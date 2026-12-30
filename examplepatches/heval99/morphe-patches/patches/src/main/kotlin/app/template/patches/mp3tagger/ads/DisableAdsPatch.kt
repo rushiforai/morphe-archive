@@ -22,7 +22,7 @@ private fun MutableMethod.endBefore(unit: String) {
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes ads.",
+    description = "Removes ads, also the ones you can watch for batch credits.",
 ) {
     compatibleWith(COMPATIBILITY_MP3TAGGER)
 

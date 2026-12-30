@@ -186,9 +186,18 @@ def prepare(args, run=subprocess.run, opener=urllib.request.urlopen):
 
 
 def patch_names(package, patches_list):
+    """The package's patches that can run without the user, and those left out (needs_the_user)."""
     doc = json.loads(Path(patches_list).read_text(encoding="utf-8"))
-    return sorted(p["name"] for p in doc.get("patches", [])
-                  if any((cp or {}).get("packageName") == package for cp in (p.get("compatiblePackages") or [])))
+    patches = [p for p in doc.get("patches", [])
+               if any((cp or {}).get("packageName") == package for cp in (p.get("compatiblePackages") or []))]
+    return (sorted(p["name"] for p in patches if not needs_the_user(p)),
+            sorted(p["name"] for p in patches if needs_the_user(p)))
+
+
+def needs_the_user(patch):
+    """A required option has no value (a font or image file), and the run has nothing to give it."""
+    return any(option.get("required") and option.get("default") in (None, "")
+               for option in patch.get("options") or [])
 
 
 def parse_cli_result(path):
@@ -224,10 +233,12 @@ def apply(args, run=subprocess.run):
     prep = json.loads(Path(args.prepared).read_text(encoding="utf-8"))
     if prep.get("status") != C.ACQUIRED_VERIFIED:
         return prep
-    names = patch_names(prep["package"], args.patches_list)
+    names, not_run = patch_names(prep["package"], args.patches_list)
     out = {k: v for k, v in prep.items() if k != "apk_path"}
     if not names:
-        out.update(status=C.INCOMPLETE, reason="no patches for the package in patches-list.json", at=_now())
+        out.update(status=C.INCOMPLETE, not_run=not_run, at=_now(),
+                   reason="every patch needs a file or value from the user" if not_run
+                   else "no patches for the package in patches-list.json")
         return out
     if not Path(args.bundle).is_file():
         out.update(status=C.INCOMPLETE, reason="bundle build failed (see the Build bundle step)", at=_now())
@@ -248,7 +259,7 @@ def apply(args, run=subprocess.run):
         evidence["matcher_source"] = "cli --validate (match uniqueness of executed fingerprints, not FingerprintProbe)"
         evidence["matcher"] = "PASS" if status == C.APPLIES_CLEAN else (
             "FAIL" if status == C.FINGERPRINT_DRIFT else "UNKNOWN")
-    out.update(status=status, reason=reason, evidence=evidence, requested=names,
+    out.update(status=status, reason=reason, evidence=evidence, requested=names, not_run=not_run,
                applied=(cli or {}).get("applied"), failed=(cli or {}).get("failed"), at=_now(),
                bundle_sha256=_sha256(args.bundle), cli_sha256=_sha256(args.cli))
     return out

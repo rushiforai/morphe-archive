@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="piko_name" translatable="false">Melo</string>
-    <string name="piko_title_settings">Melo settings</string>
-    <string name="piko_title_piko_patches">Melo Patches</string>
+    <string name="piko_name" translatable="false">Meloneko</string>
+    <string name="piko_title_settings">Meloneko settings</string>
+    <string name="piko_title_piko_patches">Meloneko Patches</string>
 </resources>

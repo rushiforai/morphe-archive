@@ -1,0 +1,55 @@
+name: Publish to stores
+
+# Standing rule: every release fans out to every channel a Morphe patch source can reach.
+# Runs after every successful "Release" workflow (releases created with GITHUB_TOKEN do not
+# fire `release: published`), and on manual release / dispatch.
+on:
+  workflow_run:
+    workflows: ['Release']
+    types: [completed]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to fan out (defaults to the latest release)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-stores-${{ github.repository }}-${{ github.event.workflow_run.head_sha || github.event.release.tag_name || inputs.tag || 'latest' }}
+  cancel-in-progress: false
+
+jobs:
+  publish-stores:
+    name: Morphe · Obtainium · Komi · community indexes
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Syntax check
+        run: node --check scripts/publish-stores.mjs
+
+      - name: Fan out release to every store
+        env:
+          TAG: ${{ inputs.tag }}
+          STORE_SYNC_TOKEN: ${{ secrets.STORE_SYNC_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/publish-stores.mjs
+
+      - name: Upload store report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-dist-${{ github.event.release.tag_name || github.event.workflow_run.head_sha || inputs.tag || 'latest' }}
+          path: dist-stores/
+          if-no-files-found: warn

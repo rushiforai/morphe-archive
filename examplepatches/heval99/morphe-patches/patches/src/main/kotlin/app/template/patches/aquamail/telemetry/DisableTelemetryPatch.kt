@@ -63,7 +63,7 @@ private fun MutableMethod.forcePrefReadsFalse(key: String): Int {
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Turns off analytics, crash reporting and tracking."
+    description = "Turns off analytics, crash reporting and tracking. The app's own switches for usage statistics and crash reports then do nothing."
 ) {
     compatibleWith(COMPATIBILITY_AQUAMAIL)
 

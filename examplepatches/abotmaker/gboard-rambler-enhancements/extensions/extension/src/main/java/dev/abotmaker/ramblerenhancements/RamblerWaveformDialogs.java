@@ -148,7 +148,7 @@ final class RamblerWaveformDialogs {
                         runSafely("save animation choice", () -> consumer.accept(selected[0])))
                 .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
         return dialog;
     }
 
@@ -327,7 +327,7 @@ final class RamblerWaveformDialogs {
                             responseTitle.setText(formatMultiplier(context, voiceResponseLabel, voiceResponse[0]));
                             refreshPreview.run();
                         }))));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
         return dialog;
     }
 
@@ -395,7 +395,7 @@ final class RamblerWaveformDialogs {
                 .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
                 .create();
         holder[0] = dialog;
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
         return dialog;
     }
 
@@ -451,8 +451,11 @@ final class RamblerWaveformDialogs {
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(9)});
         input.setText(formatColor(initialColor));
         input.setSelectAllOnFocus(true);
-        input.setMinimumHeight(dp(context, 48));
-        content.addView(input);
+        RamblerUiKit.styleInput(context, input);
+        LinearLayout.LayoutParams hexLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hexLp.topMargin = dp(context, 4);
+        content.addView(input, hexLp);
 
         Runnable syncFromPicker = () -> runSafely("sync color picker", () -> {
             if (syncing[0]) {
@@ -534,7 +537,7 @@ final class RamblerWaveformDialogs {
                             consumer.accept(normalized);
                             dialog.dismiss();
                         }))));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
         return dialog;
     }
 
@@ -745,8 +748,16 @@ final class RamblerWaveformDialogs {
     }
 
     static Palette palette(Context context) {
-        boolean dark = isDarkMode(context);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        return paletteForMode(context, isDarkMode(context));
+    }
+
+    /**
+     * Resolves a Material You dynamic palette (Android 12+) or tuned fallback for an explicit
+     * dark/light polarity, independent of system {@code uiMode}. Used by on-keyboard overlays so
+     * a dark Gboard theme on a light Android system (or vice versa) never clashes.
+     */
+    static Palette paletteForMode(Context context, boolean dark) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && context != null) {
             Palette monet = tryMonetPalette(context, dark);
             if (monet != null) {
                 return monet;

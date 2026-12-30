@@ -31,3 +31,30 @@ internal object BottomNavigationActiveTabFingerprint : Fingerprint(
         methodCall(definingClass = TAB_TYPE, name = "valueOf", parameters = listOf("Ljava/lang/String;"), returnType = TAB_TYPE),
     ),
 )
+
+internal const val SPLASH_ACTIVITY = "Lcom/onefootball/android/activity/FastLaunchSplashScreenActivity;"
+private const val MAIN_CONTAINER = "Lcom/onefootball/core/navigation/MainContainerNavigation;"
+private const val ACTIVITY_UTILS = "Lcom/onefootball/core/navigation/utils/ActivityUtils;"
+
+// The first page after a normal start: the Flutter container when its remote flag is on, else Home.
+internal object GoHomeFingerprint : Fingerprint(
+    definingClass = SPLASH_ACTIVITY,
+    name = "goHome",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = MAIN_CONTAINER, name = "isEnabled"),
+        methodCall(definingClass = ACTIVITY_UTILS, name = "startActivity"),
+        methodCall(definingClass = ACTIVITY_UTILS, name = "startActivity"),
+    ),
+)
+
+// The Flutter bottom bar as JSON: the tab to open first (first parameter) and one buildRoute$tab(titles, id, route) +
+// JSONArray.put per tab. The second parameter (since 15.156) turns a tab id into its title.
+internal object FlutterBottomBarFingerprint : Fingerprint(
+    definingClass = MAIN_CONTAINER,
+    name = "buildRoute",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("Ljava/lang/String;", "L"),
+    strings = listOf("initialTab", "tabs", "/bottom_navigation/?config="),
+)

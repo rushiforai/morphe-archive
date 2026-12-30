@@ -48,6 +48,8 @@ public final class VisualEditorEntry {
     /** The window whose background preHide coloured, and the background it had (put back if no editor opens). */
     private static WeakReference<View> preHiddenBg = new WeakReference<>(null);
     @Nullable private static android.graphics.drawable.Drawable preHiddenOldBg;
+    /** Key of the settings screen the next editor opens at; null: its main menu. */
+    @Nullable private static String requestedScreen;
 
     private VisualEditorEntry() {
     }
@@ -73,6 +75,7 @@ public final class VisualEditorEntry {
      */
     public static void onSettingsInitializing(PreferenceFragment fragment) {
         try {
+            takeRequestedScreen(fragment.getActivity());
             preHide(fragment.getActivity());
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: could not hide the list before opening", ex);
@@ -84,10 +87,41 @@ public final class VisualEditorEntry {
         }
     }
 
+    /** The editor opening now goes to the requested screen; one opened later by its switch does not. */
+    @Nullable
+    static String openAt() {
+        String screen = requestedScreen;
+        requestedScreen = null;
+        return screen;
+    }
+
+    /** The editor could not open: the screen asked for opens in Morphe's own list. */
+    static void openInList(@Nullable String screen) {
+        PreferenceScreen root = liveRoot.get();
+        if (screen != null && root != null && root.findPreference(screen) instanceof PreferenceScreen s) LiveSettings.click(s);
+    }
+
+    private static boolean opensBySelf(@Nullable Activity activity) {
+        return activity != null && !activity.isFinishing() && !webViewTooOld && autoOpenedIn.get() != activity
+                && VisualEditorSettings.ENABLED.get();
+    }
+
+    /**
+     * The settings screen a button in YouTube asked for (Niconico comments' and Ghost mode's "All settings"), as Morphe's
+     * YouTubeActivityHook.EXTRA_SCREEN_KEY names it. The editor opens there, so Morphe must not open its own over it.
+     */
+    private static void takeRequestedScreen(@Nullable Activity activity) {
+        requestedScreen = null;
+        if (!opensBySelf(activity) || activity.getIntent() == null) return;
+        String screen = activity.getIntent().getStringExtra("morphe_settings_screen_key");
+        if (screen == null || !WebEditorDialog.available()) return;
+        activity.getIntent().removeExtra("morphe_settings_screen_key");
+        requestedScreen = screen;
+    }
+
     /** Hides the settings screen now, synchronously, when the editor will open by itself in this activity. */
     private static void preHide(@Nullable Activity activity) {
-        if (activity == null || activity.isFinishing() || webViewTooOld || autoOpenedIn.get() == activity
-                || !VisualEditorSettings.ENABLED.get()) return;
+        if (!opensBySelf(activity)) return;
         View content = activity.findViewById(android.R.id.content);
         if (content == null || content.getVisibility() != View.VISIBLE) return;
         content.setVisibility(View.INVISIBLE);
@@ -190,6 +224,7 @@ public final class VisualEditorEntry {
             }
         } catch (Throwable ex) {
             Logger.printException(() -> "Visual editor: could not add its entry", ex);
+            openInList(openAt());
         }
     }
 
@@ -268,13 +303,14 @@ public final class VisualEditorEntry {
     }
 
     static void show(@Nullable Activity activity) {
+        String screen = openAt();
         if (activity == null || activity.isFinishing()) return;
         // Fail safe: if anything in the editor goes wrong on this YouTube or Morphe build, the
         // regular Morphe settings are still right there and nothing else is affected.
         try {
             if (WebEditorDialog.available()) {
                 try {
-                    WebEditorDialog d = new WebEditorDialog(activity);
+                    WebEditorDialog d = new WebEditorDialog(activity, screen);
                     try { d.show(); } catch (Throwable t) { d.dismiss(); throw t; } // (its page is already loading: not left running unseen)
                     return;
                 } catch (Throwable ex) {
@@ -286,5 +322,6 @@ public final class VisualEditorEntry {
             Logger.printException(() -> "Visual editor could not open", ex);
             unsupported(activity);
         }
+        openInList(screen);
     }
 }

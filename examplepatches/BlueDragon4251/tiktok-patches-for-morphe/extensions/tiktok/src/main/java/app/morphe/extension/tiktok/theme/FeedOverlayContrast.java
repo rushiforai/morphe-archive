@@ -30,6 +30,7 @@ import java.util.WeakHashMap;
 /** Keep the caption, author and action counts legible over a moving video. */
 final class FeedOverlayContrast {
     private static final int SHADOW = 0xFA000000;
+    private static final int CLEAR = 4;
     private static final Map<View, Shade> SHADES = new WeakHashMap<>();
     private static final Map<TextView, Style> STYLES = new WeakHashMap<>();
     private static final Map<View, LayoutStyle> LAYOUTS = new WeakHashMap<>();
@@ -191,7 +192,7 @@ final class FeedOverlayContrast {
                 Shade.apply(view, 0);
             }
             if (role == TABS && id == 0x7f0a6d86 && view instanceof ViewGroup) {
-                Shade.apply(view, 1);
+                clearFeedHeader((ViewGroup) view);
                 Watch.install((ViewGroup) view, TABS);
             }
             if (parentRole == VIDEO && id == 0x7f0a3bec && view instanceof ViewGroup) {
@@ -203,6 +204,8 @@ final class FeedOverlayContrast {
             }
             if (role == TABS && (id == android.R.id.text1 || "X.06O4".equals(view.getClass().getName())
                     || "X.06P8".equals(view.getClass().getName()))) liftAlpha(view);
+            if (role == TABS && group.getId() == 0x7f0a6d86 && (id == 0x7f0a35b1 || id == 0x7f0a35b4)
+                    && view instanceof android.widget.ImageView) Shade.iconShadow(view);
             if (role == LABEL && view instanceof TextView) {
                 liftAlpha(view);
                 if (withinCaptions(view)) Shade.apply(view, 0);
@@ -234,6 +237,29 @@ final class FeedOverlayContrast {
         }
     }
 
+    // The title container spans the entire player. Clear only the tab strip
+    // and its status-bar decorations, leaving the tab text and indicator intact.
+    private static void clearFeedHeader(ViewGroup tabs) {
+        if (tabs.getBackground() != null) Shade.apply(tabs, CLEAR);
+        if (!(tabs.getParent() instanceof ViewGroup)) return;
+        ViewGroup wrapper = (ViewGroup) tabs.getParent();
+        if (wrapper.getId() != View.NO_ID || !(wrapper.getParent() instanceof ViewGroup)) return;
+        ViewGroup header = (ViewGroup) wrapper.getParent();
+        if (header.getId() != 0x7f0a8624 || !(header.getParent() instanceof ViewGroup)) return;
+        ViewGroup feed = (ViewGroup) header.getParent();
+        if (feed.getId() != 0x7f0a2d3a) return;
+        if (wrapper.getBackground() != null) Shade.apply(wrapper, CLEAR);
+        for (int i = 0; i < header.getChildCount(); i++) {
+            View child = header.getChildAt(i);
+            if (child.getId() == 0x7f0a7b2e && child.getBackground() != null) Shade.apply(child, CLEAR);
+        }
+        for (int i = 0; i < feed.getChildCount(); i++) {
+            View child = feed.getChildAt(i);
+            if (child.getId() == 0x7f0a867f && child instanceof android.widget.ImageView
+                    && child.getAlpha() > 0f) overrideAlpha(child, 0f); // title_shadow
+        }
+    }
+
     private static boolean withinCaptions(View view) {
         for (int i = 0; i < 7 && view != null; i++) {
             if (view.getId() == 0x7f0a9878) return true;
@@ -244,23 +270,26 @@ final class FeedOverlayContrast {
 
     private static void liftAlpha(View view) {
         float alpha = view.getAlpha();
-        if (alpha >= 0.4f && alpha < 1f) {
-            Dimmed saved = DIMMED.get(view);
-            if (saved == null) {
-                saved = new Dimmed();
-                DIMMED.put(view, saved);
-                view.addOnAttachStateChangeListener(saved);
-            }
-            saved.alpha = alpha;
-            view.setAlpha(1f);
+        if (alpha >= 0.4f && alpha < 1f) overrideAlpha(view, 1f);
+    }
+
+    private static void overrideAlpha(View view, float target) {
+        Dimmed saved = DIMMED.get(view);
+        if (saved == null) {
+            saved = new Dimmed();
+            DIMMED.put(view, saved);
+            view.addOnAttachStateChangeListener(saved);
         }
+        saved.alpha = view.getAlpha();
+        saved.applied = target;
+        view.setAlpha(target);
     }
 
     private static final class Dimmed implements View.OnAttachStateChangeListener {
-        float alpha;
+        float alpha, applied;
         void restore(View view) {
             view.removeOnAttachStateChangeListener(this);
-            if (view.getAlpha() == 1f) view.setAlpha(alpha);
+            if (view.getAlpha() == applied) view.setAlpha(alpha);
         }
         @Override public void onViewAttachedToWindow(View view) { }
         @Override public void onViewDetachedFromWindow(View view) {
@@ -296,7 +325,7 @@ final class FeedOverlayContrast {
                 if ("default".equals(ThemeStateStore.currentPreset(view.getContext()))) {
                     refresh(view);
                 } else {
-                    if (role == TABS) Shade.apply(view, 1);
+                    if (role == TABS) clearFeedHeader(view);
                     if (role == ACTIONS) Shade.apply(view, 3);
                     apply(view, role, 0);
                 }
@@ -352,6 +381,27 @@ final class FeedOverlayContrast {
     private static final class Shade implements View.OnAttachStateChangeListener {
         Drawable nativeValue, applied;
         ColorStateList nativeTint;
+        boolean icon;
+
+        // LIVE and Search have no text paint. The blurred alpha mask is local
+        // to each glyph and keeps the original, potentially colored icon above it.
+        static void iconShadow(View view) {
+            if (android.os.Build.VERSION.SDK_INT < 31 || !view.isHardwareAccelerated()
+                    || view.getBackground() != null || SHADES.containsKey(view)) return;
+            try {
+                float radius = Math.max(1f, view.getResources().getDisplayMetrics().density);
+                android.graphics.RenderEffect mask = android.graphics.RenderEffect.createColorFilterEffect(
+                        new android.graphics.PorterDuffColorFilter(SHADOW, android.graphics.PorterDuff.Mode.SRC_IN));
+                android.graphics.RenderEffect edge = android.graphics.RenderEffect.createBlurEffect(
+                        radius, radius, mask, Shader.TileMode.DECAL);
+                view.setRenderEffect(android.graphics.RenderEffect.createBlendModeEffect(edge,
+                        android.graphics.RenderEffect.createOffsetEffect(0f, 0f), android.graphics.BlendMode.SRC_OVER));
+                Shade shade = new Shade();
+                shade.icon = true;
+                SHADES.put(view, shade);
+                view.addOnAttachStateChangeListener(shade);
+            } catch (RuntimeException | LinkageError ignored) { }
+        }
 
         static void apply(View view, int type) {
             Shade s = SHADES.get(view);
@@ -369,7 +419,9 @@ final class FeedOverlayContrast {
             s.nativeValue = view.getBackground();
             s.nativeTint = view.getBackgroundTintList();
             Drawable fill;
-            if (type == 3) {
+            if (type == CLEAR) {
+                fill = new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+            } else if (type == 3) {
                 fill = new ActionShade(view);
             } else if (type == 2) {
                 fill = new android.graphics.drawable.GradientDrawable(
@@ -394,6 +446,10 @@ final class FeedOverlayContrast {
 
         void restore(View view) {
             view.removeOnAttachStateChangeListener(this);
+            if (icon && android.os.Build.VERSION.SDK_INT >= 31) {
+                view.setRenderEffect(null);
+                return;
+            }
             if (view.getBackground() == applied) {
                 view.setBackground(nativeValue);
                 if (nativeTint != null && view.getBackgroundTintList() == null) view.setBackgroundTintList(nativeTint);

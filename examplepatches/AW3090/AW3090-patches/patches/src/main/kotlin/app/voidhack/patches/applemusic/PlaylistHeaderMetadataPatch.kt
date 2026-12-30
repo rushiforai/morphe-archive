@@ -32,8 +32,9 @@ private object PlaylistResponseMerge : Fingerprint(
 val playlistHeaderMetadataPatch = bytecodePatch(
     name = "Fix playlist header metadata",
     description = "Keeps audio badges and the updated date when a playlist refresh omits them from the catalog response.",
-    default = false,
+    default = true,
 ) {
+    dependsOn(recordApplied("Fix playlist header metadata"))
     category("Fixes")
 
     compatibleWith(appleMusic710Compatibility)

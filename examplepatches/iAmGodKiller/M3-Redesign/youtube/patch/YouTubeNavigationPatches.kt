@@ -7,6 +7,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -36,6 +37,21 @@ private object YtFrostedGlassDrawFingerprint : Fingerprint(
     name = "draw",
     returnType = "V",
     parameters = listOf("Landroid/graphics/Canvas;")
+)
+
+private object YtLiquidGlassCapsuleDrawSearchIconFingerprint : Fingerprint(
+    definingClass = "Lapp/morphe/extension/youtube/patches/liquidglass/LiquidGlassCapsule;",
+    name = "drawSearchIcon",
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/graphics/Canvas;",
+        "Landroid/graphics/Paint;",
+        "F",
+        "F",
+        "F",
+        "F",
+        "Z"
+    )
 )
 
 @Suppress("unused")
@@ -227,7 +243,7 @@ val glassNavBarBlurPatch = patch(
 @Suppress("unused")
 val navBarIconOutlineShadowPatch = patch(
     name = "Navigation bar icon outline shadow",
-    description = "Adds a customizable outline shadow or soft drop shadow around all icons in YouTube's navigation bar (and optionally tab labels) for sharper contrast over glass and video thumbnails.",
+    description = "Adds a customizable outline shadow or soft drop shadow around all icons in YouTube's navigation bar (including the detached liquid glass search icon, and optionally tab labels) for sharper contrast over glass and video thumbnails.",
     default = false
 ) {
     compatibleWith(COMPATIBILITY_YOUTUBE_ANY)
@@ -324,6 +340,31 @@ val navBarIconOutlineShadowPatch = patch(
 
         hookPivotBarEnumTrackingIfNeeded()
         hookPivotBarTabSelectedIfNeeded()
+
+        YtLiquidGlassCapsuleDrawSearchIconFingerprint.clearMatch()
+        runCatching { YtLiquidGlassCapsuleDrawSearchIconFingerprint.matchOrNull() }
+            .getOrNull()
+            ?.let { match ->
+                val method = match.method
+                if (!AccessFlags.STATIC.isSet(method.accessFlags)) {
+                    return@let
+                }
+                val instrs = method.implementation?.instructions?.toList() ?: return@let
+                val alreadyHooked = instrs.any { insn ->
+                    val ref = (insn as? ReferenceInstruction)?.getReference<MethodReference>()
+                    ref != null
+                        && ref.definingClass == EXTENSION_CLASS
+                        && ref.name == "drawLiquidGlassSearchIconShadow"
+                }
+                if (!alreadyHooked) {
+                    method.addInstruction(
+                        0,
+                        "invoke-static/range { p0 .. p6 }, " +
+                            "$EXTENSION_CLASS->drawLiquidGlassSearchIconShadow(" +
+                            "Landroid/graphics/Canvas;Landroid/graphics/Paint;FFFFZ)V"
+                    )
+                }
+            }
     }
 }
 

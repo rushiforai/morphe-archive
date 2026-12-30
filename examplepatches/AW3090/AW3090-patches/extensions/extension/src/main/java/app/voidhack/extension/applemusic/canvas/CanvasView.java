@@ -35,6 +35,8 @@ final class CanvasView extends TextureView implements TextureView.SurfaceTexture
     CanvasView(Context c, String url) {
         super(c);
         this.url = url;
+        // An opaque TextureView ignores the edge mask's alpha and leaves a bright haze.
+        setOpaque(false);
         setAlpha(0f);
         setSurfaceTextureListener(this);
     }

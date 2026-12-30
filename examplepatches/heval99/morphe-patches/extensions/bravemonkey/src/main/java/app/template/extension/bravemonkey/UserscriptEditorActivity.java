@@ -42,6 +42,7 @@ public final class UserscriptEditorActivity extends Activity {
     private boolean saving;
 
     @Override protected void onCreate(Bundle state) {
+        ScreenHost.prepare(this);
         super.onCreate(state);
         String id = getIntent().getStringExtra(EXTRA_ID);
         script = id == null ? null : MonkeyStore.get(this, id);
@@ -107,7 +108,7 @@ public final class UserscriptEditorActivity extends Activity {
         add(bottom, "Duplicate", false, this::duplicate);
         add(bottom, "Delete", false, this::delete);
         root.addView(bottom, params(-1, -2, 8, 0));
-        setContentView(root);
+        MonkeyUi.content(this, root);
     }
 
     // Off the UI thread: newly declared @require files are downloaded before anything is saved.

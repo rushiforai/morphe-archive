@@ -42,19 +42,23 @@ val xpHeroFreeTickets400 = rawResourcePatch(
     execute {
         // Select the verified Unity TextAsset files for XP Hero 27.0.0.
         // Keep the 26.2.0 names and existing field matching code unchanged.
+        val remote291 = get(XP134TicketEditor.REMOTE_29_1)
         val remote29 = get(XP134TicketEditor.REMOTE_29)
         val remote272 = get(XP134TicketEditor.REMOTE_27_2)
         val remote27 = get(XP134TicketEditor.REMOTE_27)
         val pvp27 = get(XP134TicketEditor.PVP_27)
         val remote = when {
+            remote291.isFile -> remote291
             remote29.isFile -> remote29
             remote272.isFile -> remote272
             remote27.isFile -> remote27
             else -> get(XP134TicketEditor.REMOTE)
         }
         val pvp = if (pvp27.isFile) pvp27 else get(XP134TicketEditor.PVP)
-        val natives = listOf(get(XP135NativeEditor.ARM64), get(XP135NativeEditor.ARM32)).filter { it.isFile }
-        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
+        val natives = XP135NativeEditor.selectNativeLibraries(
+            get(XP135NativeEditor.ARM64),
+            get(XP135NativeEditor.ARM32),
+        )
         // Check all assets and native libraries before writing any file.
         val (newRemote, newPvp) = XP134TicketEditor.freeTicketRecharge(
             remote.readBytes(), pvp.readBytes(),

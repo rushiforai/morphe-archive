@@ -42,12 +42,6 @@ class TruecallerAgeSignalsSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
-
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-
     /** Branch and switch targets of each instruction, as instruction indices; switch payloads as key -> index. */
     private fun branchTargets(insns: List<Instruction>): Pair<Map<Int, List<Int>>, Map<Int, Map<Int, Int>>> {
         val offsets = insns.runningFold(0) { acc, insn -> acc + insn.codeUnits }

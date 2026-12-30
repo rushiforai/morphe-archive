@@ -10,8 +10,10 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 
@@ -35,6 +37,15 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  * it back at its place on the list. The row's "Your story" entry, and every special or ad entry,
  * keep the slot they were in. An account on the list that isn't in the row does nothing, and nothing
  * is fetched.
+ *
+ * <p>From 460 Instagram loads the row a page at a time: about a dozen reels come with the tray, and
+ * the rest only as the row is scrolled near the end of what's loaded. A listed account further
+ * along isn't in any list until its page comes in. Then the store hands the whole row back through
+ * the same hooks, so the account goes first as soon as its page arrives (#1271). The log line says
+ * how many listed accounts were left watched, only on tiles that keep their slot, or not in the row
+ * yet ({@link #listedElsewhere}). A highlight rewind tile, the far-down one with a heart badge, is a
+ * reel of its own that replays old highlights, not a new story; it keeps its slot like the other
+ * special entries.
  *
  * <p>The patch hands the lists the reel store gives out for the tray to {@link #order}, the same
  * lists {@link StoryTrayOrder} sorts, after it. Off, paused, an empty list, settings that aren't
@@ -132,7 +143,7 @@ public final class StoryPriority {
             for (int index = 0; index < count; index++) ordered.set(slots[index], sequence.get(index));
             for (int index = 0; index < first.size(); index++) HookStatus.counted(FamilyNames.STORY_PRIORITY, MOVED);
             int moved = first.size();
-            Logger.printDebug(() -> "Story priority: " + moved + " stories put first");
+            Logger.printDebug(() -> "Story priority: " + moved + " stories put first" + listedElsewhere(reels, wanted, reader));
             return ordered;
         } catch (Throwable failure) {
             try {
@@ -142,6 +153,32 @@ public final class StoryPriority {
             }
             return reels;
         }
+    }
+
+    /**
+     * What became of the listed accounts not put first, for the log line (#1271): how many have only
+     * watched stories in [reels], how many are in it only as a tile that keeps its slot (a highlight
+     * rewind tile, the one with a heart, is its own reel that never moves), and how many aren't in it
+     * yet, such as an account past the pages of the row Instagram has loaded. Read only while debug
+     * logging is on.
+     */
+    static String listedElsewhere(List<Object> reels, List<String> wanted, Reader reader) {
+        Set<String> unseen = new HashSet<>();
+        Set<String> watched = new HashSet<>();
+        Set<String> kept = new HashSet<>();
+        for (Object reel : reels) {
+            if (reel == null) continue;
+            int state = reader.seen(reel);
+            String name = normalize(reader.username(reel));
+            if (name == null || !wanted.contains(name)) continue;
+            (state == 0 ? unseen : state == 1 ? watched : kept).add(name);
+        }
+        watched.removeAll(unseen);
+        kept.removeAll(unseen);
+        kept.removeAll(watched);
+        int missing = wanted.size() - unseen.size() - watched.size() - kept.size();
+        return "; of the rest of the list, " + watched.size() + " watched, " + kept.size()
+                + " only on tiles that keep their place and " + missing + " not in the row yet";
     }
 
     /** The list while the switch is on, read only once the settings are; empty while off or paused. */

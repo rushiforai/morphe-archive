@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.hevalControlsPatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -45,8 +46,44 @@ internal const val SOFASCORE_START_SPORT = "Lapp/template/extension/sofascore/St
 /** The "Default match tab" hook (the match page's initialTab when none was given) in extensions/sofascore. */
 internal const val SOFASCORE_MATCH_TAB = "Lapp/template/extension/sofascore/MatchTab;"
 
-/** The "Default competition tab" and "Default team tab" hooks (fresh-page note, initial tab) in extensions/sofascore. */
+/** The "Default competition / team / player / Favorites tab" hooks (fresh-page note, initial tab) in extensions/sofascore. */
 internal const val SOFASCORE_PAGE_TABS = "Lapp/template/extension/sofascore/PageTabs;"
+
+/** The "Hide competition cards" hook (the competition page's card list) in extensions/sofascore. */
+internal const val SOFASCORE_COMPETITION_CARDS = "Lapp/template/extension/sofascore/CompetitionCards;"
+
+/** The "Hide shorts and influencer videos" hook (the group a feed place gets) in extensions/sofascore. */
+internal const val SOFASCORE_FEED_VIDEOS = "Lapp/template/extension/sofascore/FeedVideos;"
+
+/** The "Hide finished matches", "Only show matches between two times" and "Hide competition types" rules (day check, Live tab) in extensions/sofascore. */
+internal const val SOFASCORE_MATCH_FILTER = "Lapp/template/extension/sofascore/MatchFilter;"
+
+/** The "Quiet hours" and "Separate red card and penalty alerts" hooks in extensions/sofascore. */
+internal const val SOFASCORE_ALERTS = "Lapp/template/extension/sofascore/Alerts;"
+
+/** The "Delay alerts" hooks (push receiver, app start, read-aloud start) in extensions/sofascore. */
+internal const val SOFASCORE_DELAYED_ALERTS = "Lapp/template/extension/sofascore/DelayedAlerts;"
+
+/** The "Full standings details" hooks (difference column, logos, cell text) in extensions/sofascore. */
+internal const val SOFASCORE_STANDINGS_DETAILS = "Lapp/template/extension/sofascore/StandingsDetails;"
+
+/** The "Copy match details" hooks (match page menu item) in extensions/sofascore. */
+internal const val SOFASCORE_COPY_MATCH = "Lapp/template/extension/sofascore/CopyMatch;"
+
+/** The "Add TV channels to calendar entries" hooks (loaded channels, calendar button) in extensions/sofascore. */
+internal const val SOFASCORE_CALENDAR_TV = "Lapp/template/extension/sofascore/CalendarTv;"
+
+/** The "Hide news with chosen words" hook (the builder of the news cards) in extensions/sofascore. */
+internal const val SOFASCORE_NEWS_WORDS = "Lapp/template/extension/sofascore/NewsWords;"
+
+/** The "Copy match statistics" hooks (match page menu item, the statistics tab's period) in extensions/sofascore. */
+internal const val SOFASCORE_COPY_STATISTICS = "Lapp/template/extension/sofascore/CopyStatistics;"
+
+/** The "Hide player sheet sections" hook (the sections of a player's match sheet) in extensions/sofascore. */
+internal const val SOFASCORE_PLAYER_SHEET = "Lapp/template/extension/sofascore/PlayerSheet;"
+
+/** The "Hide in line-ups" hooks (what a player is drawn with) in extensions/sofascore. */
+internal const val SOFASCORE_LINEUPS = "Lapp/template/extension/sofascore/Lineups;"
 
 /** The "Date order" hook (the locale of the date skeleton lookup) in extensions/sofascore. */
 internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/DateOrder;"
@@ -61,10 +98,11 @@ internal const val SOFASCORE_DATE_ORDER = "Lapp/template/extension/sofascore/Dat
  */
 internal object SofascoreControlsCategory {
     const val SPOILER_FREE = "Scores and spoilers"
-    const val LEAGUES = "Leagues and countries"
+    const val LEAGUES = HevalGroup.MATCH_FILTERS
     const val SPORTS = "Sports"
     const val MATCH_PAGE = "Match page"
-    const val PAGES = "Competition and team pages"
+    const val PAGES = "Competition, team and player pages"
+    const val FEED = "Never Miss"
     const val MAIN_TABS = "Bottom tabs"
     const val POPUPS = "Pop-ups and banners"
     const val BETTING = "Betting and promotions"
@@ -75,8 +113,10 @@ internal object SofascoreControlsCategory {
     // Heval Controls 2.0 (2026-12-19): sections that the home screen files under Navigation and behaviour
     // and Privacy. Only titles move; feature ids, and so saved choices, stay.
     const val BEHAVIOUR = "Behaviour"
-    const val START = "Start screen"
     const val PRIVACY = "Privacy"
+
+    /** Added 2026-12-24 with "Quiet hours". */
+    const val NOTIFICATIONS = "Notifications"
 }
 
 /**

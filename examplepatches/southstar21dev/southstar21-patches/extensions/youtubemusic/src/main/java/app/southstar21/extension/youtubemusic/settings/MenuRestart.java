@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import app.southstar21.extension.youtubemusic.compat.Compatibility;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's restart banner, counting the changes that wait for YouTube Music to restart. */
 @SuppressWarnings("deprecation")
@@ -81,7 +82,7 @@ final class MenuRestart {
         TextView[] restart = new TextView[1];
         restart[0] = Fluid.button(activity, kit, "Restart", true, () -> {
             // Answers the tap at once: the button says what's happening before the app closes.
-            restart[0].setText("Restarting");
+            restart[0].setText(Tr.t("Restarting"));
             restart[0].setEnabled(false);
             restart[0].postDelayed(() -> RestartSplash.restart(activity, SettingsMenu.SPLASH), 120);
         });
@@ -131,11 +132,13 @@ final class MenuRestart {
         int count = SettingsMenu.restartChanged.size();
         boolean show = count > 0;
         if (count > 0) {
-            restartTitle.setText(count == 1 ? "1 change waits for a restart" : count + " changes wait for a restart");
-            restartSummary.setText(TextUtils.join(", ", SettingsMenu.restartChanged.values()));
+            restartTitle.setText(Tr.n(count, "1 change waits for a restart", "%s changes wait for a restart"));
+            java.util.List<String> changedNames = new java.util.ArrayList<>();
+            for (String name : SettingsMenu.restartChanged.values()) changedNames.add(Tr.t(name));
+            restartSummary.setText(TextUtils.join(", ", changedNames));
         } else {
-            restartTitle.setText("Restart required");
-            restartSummary.setText("Some changes apply after YouTube Music restarts.");
+            restartTitle.setText(Tr.t("Restart required"));
+            restartSummary.setText(Tr.t("Some changes apply after YouTube Music restarts."));
         }
         if (!show && !bannerShown) {
             menu.undo.positionUndoBar();

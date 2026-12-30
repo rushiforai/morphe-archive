@@ -50,6 +50,9 @@ import java.util.Set;
  * an unknown key is ignored and the group is inferred) and the search keywords, escaped like the text
  * fields. Registries without them are byte-for-byte what they were before.
  *
+ * <p>Optional fields sixteen and seventeen (added 2026-12-23) are the title of a checklist and the option's
+ * short name in it ({@link Feature#checklist}, {@link Feature#label}), escaped like the text fields.
+ *
  * <p>The decoder never throws: a malformed record is skipped, an unknown header version yields an
  * empty, unsupported registry (every hook then answers stock).
  */
@@ -71,6 +74,8 @@ public final class RegistryCodec {
     private static final int GROUP_FIELD = 13;
     /** Index of the optional search keywords field (2026-12-19). */
     private static final int KEYWORDS_FIELD = 14;
+    /** Indexes of the optional checklist title and option label fields (2026-12-23). */
+    private static final int CHECKLIST_FIELD = 15, LABEL_FIELD = 16;
 
     /** Result of {@link #decode(String)}. */
     public static final class Result {
@@ -139,7 +144,7 @@ public final class RegistryCodec {
         int defaultOn = flag(fields[4]), restart = flag(fields[5]), buildTime = flag(fields[6]);
         if (id == null || name == null || description == null || category == null) return null;
         if (defaultOn < 0 || restart < 0 || buildTime < 0 || !Feature.isValidId(id)) return null;
-        boolean list = fields.length > KIND_FIELD && Feature.KIND_LIST.equals(fields[KIND_FIELD]);
+        boolean list = fields.length > KIND_FIELD && Feature.isListKind(fields[KIND_FIELD]);
         if (list && buildTime == 1) return null;
         boolean page = fields.length > KIND_FIELD && Feature.KIND_PAGE.equals(fields[KIND_FIELD]);
         String pageClass = page && fields.length > PAGE_FIELD ? unescape(fields[PAGE_FIELD]) : "";
@@ -162,9 +167,11 @@ public final class RegistryCodec {
         String group = fields.length > GROUP_FIELD ? fields[GROUP_FIELD] : "";
         String keywords = fields.length > KEYWORDS_FIELD ? unescape(fields[KEYWORDS_FIELD]) : "";
         if (keywords == null) keywords = "";
+        String checklist = fields.length > CHECKLIST_FIELD ? unescape(fields[CHECKLIST_FIELD]) : "";
+        String label = fields.length > LABEL_FIELD ? unescape(fields[LABEL_FIELD]) : "";
         return new Feature(id, name, description, category, defaultOn == 1, restart == 1, buildTime == 1, dependencies,
-                list ? Feature.KIND_LIST : page ? Feature.KIND_PAGE : Feature.KIND_SWITCH, icon, choice, calm,
-                pageClass, group, keywords);
+                list ? fields[KIND_FIELD] : page ? Feature.KIND_PAGE : Feature.KIND_SWITCH, icon, choice, calm,
+                pageClass, group, keywords, checklist, label);
     }
 
     private static int flag(String field) {

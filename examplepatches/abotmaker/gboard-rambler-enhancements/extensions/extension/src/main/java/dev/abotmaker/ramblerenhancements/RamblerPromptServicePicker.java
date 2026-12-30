@@ -75,9 +75,12 @@ final class RamblerPromptServicePicker {
         keyInput.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_hint));
         keyInput.setSingleLine(true);
         keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        form.addView(keyInput, spaced(dp * 4));
-        form.addView(getKey, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        RamblerUiKit.styleInput(activity, keyInput);
+        form.addView(keyInput, spaced(dp * 6));
+        LinearLayout.LayoutParams getKeyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        getKeyLp.topMargin = dp * 6;
+        form.addView(getKey, getKeyLp);
         refresh();
     }
 
@@ -146,5 +149,30 @@ final class RamblerPromptServicePicker {
 
     String selected() {
         return selected;
+    }
+
+    /**
+     * Resolves the AI config to use when testing a prompt right from the editor, including any
+     * unsaved key typed into this picker. Returns {@code null} when no usable service is ready.
+     */
+    RamblerWritingToolsByokClient.Config resolveConfigForTest() {
+        RamblerWritingToolsByokClient.Config usual =
+                RamblerWritingToolsByokClient.readConfig(activity);
+        if (!usual.isReady()) {
+            return null;
+        }
+        if (selected.isEmpty() || selected.equals(usual.presetId())) {
+            return usual;
+        }
+        String typed = keyInput.getText() == null ? "" : keyInput.getText().toString().trim();
+        if (needsKey() && !typed.isEmpty()) {
+            RamblerWritingToolsByokClient.Preset preset =
+                    RamblerWritingToolsByokClient.presetById(selected);
+            if (preset != null) {
+                return new RamblerWritingToolsByokClient.Config(
+                        true, preset.provider, typed, preset.baseUrl, preset.model);
+            }
+        }
+        return RamblerWritingToolsByokClient.forService(activity, usual, selected);
     }
 }

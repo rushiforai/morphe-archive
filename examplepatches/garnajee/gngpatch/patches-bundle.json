@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-28T20:36:00",
+  "description": "## [1.1.0](https://github.com/garnajee/gngpatch/compare/v1.0.0...v1.1.0) (2026-12-28)\n\n### ✨ New Features\n\n* Add optional `Disable forced update` patch ([489d813](https://github.com/garnajee/gngpatch/commit/489d8136e6901a91089e084b41ee7a14ededb8a9))",
+  "download_url": "https://github.com/garnajee/gngpatch/releases/download/v1.1.0/patches-1.1.0.mpp",
+  "signature_download_url": "",
+  "version": "1.1.0"
+}

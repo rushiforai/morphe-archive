@@ -95,7 +95,7 @@ internal val COMPACT_MATCH_LISTS = HevalFeature(
 val compactMatchListsPatch = sofascoreControls.featurePatch(
     COMPACT_MATCH_LISTS,
     name = "Compact match lists",
-    description = "Shortens the match rows in the player and manager lists.",
+    description = "Shortens the match rows on player and manager pages, not in the main list.",
     default = false,
     dependencies = setOf(compactMatchListsLayoutPatch),
 ) {

@@ -103,5 +103,12 @@ export const migrations: Migration[] = [
     ],
     "folderMillis": 1798449793763,
     "hash": "07d1bf7f145311e790f7323bed6a7888dc8b552d1ed2cf7f2a10a223a1196838"
+  },
+  {
+    "sql": [
+      "DELETE FROM `setting` WHERE `name` = 'reply_recall' AND `value` = '0';\n"
+    ],
+    "folderMillis": 1798484198220,
+    "hash": "1c515d3c7e567c5dd140fa03a53da9d5ce0edb99da5ac840232b452aa50f62c7"
   }
 ];

@@ -1,3 +1,8 @@
+// Based on semicoloncolonel/mobile-morphe-patches (GPL-3.0), https://github.com/semicoloncolonel/mobile-morphe-patches:
+// patches/src/main/kotlin/semicoloncolonel/mobilestream/patches/wsj/misc/HideMarketingPopupsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored on 15.15.0, campaign bar and welcome tour
+// added.
+
 package app.template.patches.wsj.misc.nags
 
 import app.morphe.patcher.Fingerprint
@@ -55,7 +60,7 @@ internal val needsToShowFingerprint = tooltipCheck("needsToShow", listOf("Lcom/d
 @Suppress("unused")
 val disableNagsPatch = bytecodePatch(
     name = "Disable nags",
-    description = "Hides marketing pop-ups, the campaign bar and the welcome tour.",
+    description = "Hides pop-up messages, the campaign bar and the welcome tour.",
 ) {
     compatibleWith(COMPATIBILITY_WSJ)
 

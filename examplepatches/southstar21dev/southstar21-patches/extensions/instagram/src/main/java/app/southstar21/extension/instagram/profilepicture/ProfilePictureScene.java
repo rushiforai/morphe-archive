@@ -17,12 +17,12 @@ import app.southstar21.extension.instagram.settings.Setting;
 final class ProfilePictureScene extends Scene {
     private static final long TAP_MS = 4600;
 
-    private ProfilePictureScene(Activity activity, Setting focus, boolean demo) {
-        super(activity, ViewProfilePicturePatch.SETTINGS, focus, demo);
+    private ProfilePictureScene(Activity activity, Setting focus) {
+        super(activity, ViewProfilePicturePatch.SETTINGS, focus);
     }
 
-    static View create(Activity activity, Setting focus, boolean demo) {
-        return new ProfilePictureScene(activity, focus, demo);
+    static View create(Activity activity, Setting focus) {
+        return new ProfilePictureScene(activity, focus);
     }
 
     @Override
@@ -38,7 +38,7 @@ final class ProfilePictureScene extends Scene {
     @Override
     protected void paintScene(Canvas c) {
         boolean on = patchOn();
-        float button = demo ? (on ? 1f : 0f) : onF(patch.enabled);
+        float button = on ? 1f : 0f;
         long t = resting() ? 0 : beat(TAP_MS);
         float ax = 58f, ay = 66f, ar = 38f;
 
@@ -70,8 +70,7 @@ final class ProfilePictureScene extends Scene {
             c.drawCircle(bx, by, 11f, paint);
             icon(c, "expand", bx, by, 13f, ink, 2.2f, Math.round(255 * button));
             c.restore();
-            if (!demo && clock() < 3600) mark(c, bx, by, 17f, clamp(1f - (clock() - 600) / 3000f));
-        }
+            }
 
         // The tap, and the picture opening full size.
         float press = t < 700 ? 0f : t < 1100 ? 1f : 1f - span(t, 1100, 1300);

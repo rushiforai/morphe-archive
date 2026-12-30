@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Allow work profile",
@@ -22,6 +22,15 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             },
             {
@@ -88,6 +97,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -151,6 +169,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -211,6 +238,15 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             },
             {
@@ -331,6 +367,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -394,6 +439,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -454,6 +508,15 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             },
             {
@@ -583,6 +646,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -646,6 +718,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -706,6 +787,15 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             },
             {
@@ -826,6 +916,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -886,6 +985,15 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             },
             {
@@ -952,6 +1060,15 @@
               "description": null
             },
             {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
+              "description": null
+            },
+            {
               "version": "17.85.20.ve.arm64",
               "versionCodes": {
                 "ARM64_V8A": 301853776
@@ -994,7 +1111,7 @@
     },
     {
       "name": "microG support",
-      "description": "Installs the Google app as a separate clone that signs in with microG (app.revanced.android.gms) instead of Google Play services. microG must be installed in the same profile.",
+      "description": "Installs the Google app as a separate clone that signs in with Morphe microG 8.x or MicroG-RE 7.x instead of Google Play services. microG must be installed in the same profile.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1012,6 +1129,15 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.86.11.sa.arm64",
+              "versionCodes": {
+                "ARM64_V8A": 301855509
+              },
+              "isExperimental": false,
+              "minSdk": 30,
               "description": null
             },
             {
@@ -1053,7 +1179,20 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microgVendor",
+          "title": "microG version",
+          "description": "Choose the microG installation that holds your account in this profile.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "Morphe microG 8.x": "app.morphe",
+            "MicroG-RE 7.x": "app.revanced"
+          }
+        }
+      ]
     }
   ]
 }

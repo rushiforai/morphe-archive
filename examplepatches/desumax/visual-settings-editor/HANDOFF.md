@@ -2,6 +2,11 @@
 
 One section per thread. Update it before a thread ends or nears its context limit.
 
+## Bug-hunt fixes (Dec 29)
+- **Goal:** all 55 bugs and the ranked refactors of the report; nothing released.
+- **Progress:** done on `claude/bug-hunt-fixes`, see STATUS.md for groups, checks and what only a phone can tell.
+- **Next action:** Max tries the preview; on his word a phone build, then merge and release (release thread). His two open choices are in ROADMAP.md.
+
 ## Morphe's liquid glass in the Glass design (Dec 27)
 - **Goal:** the Glass design's own glass code replaced by Morphe's, same look, same Full / Light / Flat.
 - **Progress:** built on `claude/morphe-glass`; see STATUS.md. No pull request asked for.

@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.haptics.Motion;
 import app.morphe.extension.syncforreddit.ui.swipe.SwipeBack;
 
@@ -83,7 +84,7 @@ public final class PredictiveBack {
 
     /** The main screen, the root of the app: back leaves it for the home screen. */
     static boolean isMain(Activity activity) {
-        return activity.getClass().getSimpleName().equals("MainActivity");
+        return Ids.className(activity).equals("MainActivity");
     }
 
     /**
@@ -152,7 +153,7 @@ public final class PredictiveBack {
             activity.onKeyUp(android.view.KeyEvent.KEYCODE_BACK, up);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "back: could not hand back to "
-                    + activity.getClass().getSimpleName() + ": " + ex);
+                    + Ids.className(activity) + ": " + ex);
             activity.finish();
         }
     }
@@ -178,7 +179,7 @@ public final class PredictiveBack {
     /** How a gesture is drawn on this screen: a post's has a row of its own. */
     static String style(Activity activity) {
         boolean post = activity != null
-                && activity.getClass().getSimpleName().equals("CommentsActivity");
+                && Ids.className(activity).equals("CommentsActivity");
         String said = app.morphe.extension.syncforreddit.settings.SyncUpSettings.word(
                 post ? STYLE_KEY : SCREENS_KEY, SLIDE);
         return OFF.equals(said) || SHRINK.equals(said) ? said : SLIDE;
@@ -301,7 +302,7 @@ public final class PredictiveBack {
             if (screen instanceof com.laurencedawson.reddit_sync.ui.activities.CasualActivity) {
                 return ((com.laurencedawson.reddit_sync.ui.activities.CasualActivity) screen).a();
             }
-            String name = activity.getClass().getSimpleName();
+            String name = Ids.className(activity);
             if (name.equals("MainActivity")) return MainScreen.keeps(activity);
             if (name.equals("OnboardingActivity")) return true;
             if (name.equals("WebViewActivity")) {
@@ -325,7 +326,7 @@ public final class PredictiveBack {
     /** The first view in a tree whose class is named this, since Sync's classes cannot be named. */
     @Nullable
     static View byClass(View view, String simpleName) {
-        if (view.getClass().getSimpleName().equals(simpleName)) return view;
+        if (Ids.className(view).equals(simpleName)) return view;
         if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup group = (android.view.ViewGroup) view;
             for (int at = 0; at < group.getChildCount(); at++) {
@@ -360,8 +361,8 @@ public final class PredictiveBack {
 
         static boolean keeps(Activity activity) throws Exception {
             Class<?> type = activity.getClass();
-            if ((Boolean) type.getMethod("a").invoke(activity)) return true;
-            if ((Boolean) type.getMethod("b1").invoke(activity)) return true;
+            if ((Boolean) method(type, "a").invoke(activity)) return true;
+            if ((Boolean) method(type, "b1").invoke(activity)) return true;
             com.laurencedawson.reddit_sync.singleton.SettingsSingleton.Settings settings =
                     com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x();
             if (settings == null) return true;
@@ -385,8 +386,8 @@ public final class PredictiveBack {
         static boolean swaps(Activity activity) {
             try {
                 Class<?> type = activity.getClass();
-                if ((Boolean) type.getMethod("a").invoke(activity)) return false;
-                if ((Boolean) type.getMethod("b1").invoke(activity)) return true;
+                if ((Boolean) method(type, "a").invoke(activity)) return false;
+                if ((Boolean) method(type, "b1").invoke(activity)) return true;
                 com.laurencedawson.reddit_sync.singleton.SettingsSingleton.Settings settings =
                         com.laurencedawson.reddit_sync.singleton.SettingsSingleton.x();
                 return settings != null && settings.postsHome
@@ -395,6 +396,19 @@ public final class PredictiveBack {
             } catch (Throwable ex) {
                 return false;
             }
+        }
+
+        private static final java.util.Map<String, java.lang.reflect.Method> methods =
+                new java.util.HashMap<>();
+
+        private static java.lang.reflect.Method method(Class<?> type, String name)
+                throws Exception {
+            java.lang.reflect.Method found = methods.get(name);
+            if (found == null) {
+                found = type.getMethod(name);
+                methods.put(name, found);
+            }
+            return found;
         }
 
         private static final java.util.Map<String, java.lang.reflect.Field> fields =
@@ -436,7 +450,7 @@ public final class PredictiveBack {
         if (held != null && held.get() == activity) {
             carriedOff = null;
             activity.overridePendingTransition(0, 0);
-            Logger.printDebug(() -> "back: " + activity.getClass().getSimpleName()
+            Logger.printDebug(() -> "back: " + Ids.className(activity)
                     + " closed with nothing more drawn");
             return;
         }
@@ -775,7 +789,7 @@ public final class PredictiveBack {
                 registered = wanted;
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "back: could not change the callback of "
-                        + activity.getClass().getSimpleName() + ": " + ex);
+                        + Ids.className(activity) + ": " + ex);
             }
         }
 
@@ -1243,7 +1257,7 @@ public final class PredictiveBack {
                 });
             } catch (Throwable ex) {
                 Logger.printInfo(() -> "back: could not watch "
-                        + activity.getClass().getSimpleName() + ": " + ex);
+                        + Ids.className(activity) + ": " + ex);
             }
         }
 

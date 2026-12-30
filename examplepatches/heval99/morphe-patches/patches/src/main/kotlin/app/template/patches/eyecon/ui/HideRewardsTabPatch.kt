@@ -15,7 +15,7 @@ private const val REWARDS_TAB_KEY = "rewards_tab_enabled"
 @Suppress("unused")
 val hideRewardsTabPatch = bytecodePatch(
     name = "Hide Rewards tab",
-    description = "Hides the Rewards tab in the bottom bar.",
+    description = "Hides the Rewards tab in the bottom bar. The Spam tab then shows again, unless you hide it too.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_EYECON)

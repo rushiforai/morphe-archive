@@ -3,6 +3,7 @@ package app.template.extension.flashscore;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Application;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,8 +20,11 @@ import java.lang.reflect.Method;
  * and nothing is registered, so the app is stock.
  *
  * <ul>
- *   <li>{@link #durationScale} replaces the app's {@code ValueAnimator.getDurationScale()} read
- *       (the Compose motion scale), returning the system scale times the switch factor.</li>
+ *   <li>Every app call to {@code Settings.Global.getFloat(ContentResolver, String, float)} goes to
+ *       {@link #getFloat}, which scales only "animator_duration_scale" (Compose's motion scale,
+ *       Material progress indicators read it there).</li>
+ *   <li>{@link #durationScale} replaces the app's {@code ValueAnimator.getDurationScale()} read (the
+ *       scale of androidx's springs).</li>
  *   <li>{@link #init} (called right after the Application's super.onCreate) scales
  *       ValueAnimator's own duration scale and keeps it scaled when the framework sets it again.</li>
  *   <li>"Turn off animations" also drops the activity open and close transitions.</li>
@@ -42,6 +46,8 @@ public final class AnimationSpeed {
     private static volatile Context context;
     private static volatile Method setDurationScale;
     private static volatile boolean applying;
+    /** True once ValueAnimator's own scale holds the factor (see {@link #enforce}). */
+    private static volatile boolean animatorScaled;
     private static volatile boolean loggedFailure;
 
     /** Held strongly: ValueAnimator keeps its listeners as weak references. */
@@ -61,11 +67,25 @@ public final class AnimationSpeed {
         return value == value ? value : readFactor();
     }
 
-    /** Replaces {@code ValueAnimator.getDurationScale()} in the app (Compose's motion scale). */
-    public static float durationScale() {
-        float value = ValueAnimator.getDurationScale();
+    /**
+     * Replaces {@code Settings.Global.getFloat(resolver, name, def)} in the app. Answers the system value for
+     * every key, scaled only for "animator_duration_scale" while a switch is on.
+     */
+    public static float getFloat(ContentResolver resolver, String name, float def) {
+        float value = Settings.Global.getFloat(resolver, name, def);
+        if (!ANIMATOR_DURATION_SCALE.equals(name)) return value;
         float scale = currentFactor();
         return scale == 1f ? value : value * scale;
+    }
+
+    /** Replaces {@code ValueAnimator.getDurationScale()} in the app (the scale of androidx's springs). */
+    public static float durationScale() {
+        return springScale(ValueAnimator.getDurationScale(), animatorScaled, currentFactor());
+    }
+
+    /** {@code animator} already holds the factor once it is {@code scaled}: applied again, twice as fast would be four times. */
+    static float springScale(float animator, boolean scaled, float factor) {
+        return scaled || factor == 1f ? animator : animator * factor;
     }
 
     /** Called right after the Application's super.onCreate. Does nothing while both switches are off. */
@@ -100,11 +120,14 @@ public final class AnimationSpeed {
             if (app == null) return;
             float target = Settings.Global.getFloat(app.getContentResolver(), ANIMATOR_DURATION_SCALE, 1f)
                 * currentFactor();
-            if (ValueAnimator.getDurationScale() == target) return;
+            if (ValueAnimator.getDurationScale() == target) {
+                animatorScaled = true;
+                return;
+            }
             Method setter = setDurationScale;
             if (setter == null) {
-                // Hidden API (@hide, unsupported app usage). If it is ever blocked, the
-                // durationScale redirect still covers Compose.
+                // Hidden API (@hide, unsupported app usage). If it is ever blocked, the two
+                // redirects still cover Compose, Material and the springs.
                 setter = ValueAnimator.class.getDeclaredMethod("setDurationScale", float.class);
                 setter.setAccessible(true);
                 setDurationScale = setter;
@@ -112,6 +135,7 @@ public final class AnimationSpeed {
             applying = true;
             try {
                 setter.invoke(null, target);
+                animatorScaled = true;
             } finally {
                 applying = false;
             }

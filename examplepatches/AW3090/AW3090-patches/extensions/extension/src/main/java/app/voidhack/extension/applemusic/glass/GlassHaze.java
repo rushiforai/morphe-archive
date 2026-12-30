@@ -1,12 +1,12 @@
 package app.voidhack.extension.applemusic.glass;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.RenderEffect;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.os.Build;
-import android.util.Log;
 import android.util.LruCache;
 
 import java.util.Collections;
@@ -71,7 +71,7 @@ public final class GlassHaze {
             effects.put(key, effect);
             return effect;
         } catch (IllegalArgumentException exception) {
-            Log.w(LiquidGlass.TAG, "Using native control background", exception);
+            PatchLog.w(LiquidGlass.TAG, "Using native control background", exception);
             return null;
         }
     }

@@ -1195,6 +1195,176 @@ public class LiveUnseenRoomBarTest {
         }
     }
 
+    /**
+     * A LIVE room page as 48.4.2's LivePlayFragment is when opened from search with its enter
+     * held: no room on the page until the enter is answered, only the room ID it was opened with
+     * behind its own getRoomId().
+     */
+    public static final class SearchRoomPage {
+        Room room;
+        final EnterRoomConfig config = new EnterRoomConfig();
+        private final Activity activity;
+        private final long roomId;
+
+        SearchRoomPage(Activity activity, long roomId) {
+            this.activity = activity;
+            this.roomId = roomId;
+        }
+
+        public long getRoomId() {
+            return roomId;
+        }
+
+        public Activity getActivity() {
+            return activity;
+        }
+
+        public boolean isResumed() {
+            return true;
+        }
+    }
+
+    /**
+     * #834 on 48.4.2: the held room opened from search was found in front, but its page had no
+     * room yet, so the eye showed with no host and no close button, and its tap said it couldn't
+     * tell which LIVE this was. The page's own room ID names the room: the host comes from the
+     * room its enter config loaded, the close button shows, and the eye's tap has the page enter
+     * the room again.
+     */
+    @Test public void aHeldRoomPageWithOnlyItsRoomIdStillGetsTheHostCloseAndEye() throws Exception {
+        on();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        SearchRoomPage page = new SearchRoomPage(activity, Long.parseLong(ROOM));
+        Room loaded = new Room();
+        loaded.idStr = ROOM;
+        loaded.owner = new User(7_000_000_001L, "Search Host");
+        page.config.mRoomsData.enterRoomCache = loaded;
+        java.util.List<String> toasts = new java.util.ArrayList<>();
+        app.morphe.extension.shared.Utils.setToastObserver(toasts::add);
+        java.util.List<Object> entered = new java.util.ArrayList<>();
+        LiveUnseen.reentry = (onPage, room) -> {
+            entered.add(onPage);
+            entered.add(room);
+            return true;
+        };
+        LiveUnseenTest.Interceptor enter = new LiveUnseenTest.Interceptor(ENTER);
+        try {
+            assertThrows(IOException.class, () -> LiveUnseen.holdEnter(enter, "chain"));
+            assertTrue("the held enter keeps the room open", LiveUnseen.keepRoom(page, LiveUnseenTest.Leave.ENTER_FAILED));
+            LiveUnseenButton.noteRoomFragment(page);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(ROOM, LiveUnseenButton.roomInFront(activity));
+            LiveUnseenButton.refresh(activity);
+            layOut(activity);
+            assertNotNull("a way out", close(content));
+            LinearLayout bar = bar(content);
+            assertNotNull("and its host", bar);
+            assertEquals("Search Host", ((TextView) ((LinearLayout) bar.getChildAt(0)).getChildAt(1)).getText().toString());
+
+            View eye = null;
+            for (int i = 0; i < content.getChildCount(); i++) {
+                if ("Let the host see you".equals(String.valueOf(content.getChildAt(i).getContentDescription()))) {
+                    eye = content.getChildAt(i);
+                }
+            }
+            assertNotNull("the eye", eye);
+            toasts.clear();
+            assertTrue(eye.performClick());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(Arrays.asList(page, Long.parseLong(ROOM)), entered);
+            assertEquals(Arrays.asList("The host can see you now"), toasts);
+            assertTrue(LiveUnseen.revealed(ROOM));
+            assertTrue("nothing else was sent", enter.sentWith.isEmpty());
+        } finally {
+            app.morphe.extension.shared.Utils.setToastObserver(null);
+            activity.finish();
+        }
+    }
+
+    /** A search result's room as TikTok's feed loads it: IDs, its host and how many watch. */
+    private static com.ss.android.ugc.aweme.feed.model.live.LiveRoomStruct searchResult(
+            String roomId, String hostId, String nickname, String username, int viewers) {
+        com.ss.android.ugc.aweme.feed.model.live.LiveRoomStruct struct = new com.ss.android.ugc.aweme.feed.model.live.LiveRoomStruct();
+        struct.id = Long.parseLong(roomId);
+        struct.idStr = roomId;
+        struct.userId = Long.parseLong(hostId);
+        struct.user_count = viewers;
+        com.ss.android.ugc.aweme.profile.model.User owner = new com.ss.android.ugc.aweme.profile.model.User();
+        owner.uid = hostId;
+        owner.nickname = nickname;
+        owner.uniqueId = username;
+        owner.avatarThumb = new Picture("https://images.example/" + username + ".webp");
+        struct.owner = owner;
+        return struct;
+    }
+
+    /** TikTok's UrlModel as the host lookup reads it. */
+    public static final class Picture {
+        public final java.util.List<String> urlList;
+
+        Picture(String url) {
+            urlList = Arrays.asList("http://images.example/plain.webp", url);
+        }
+    }
+
+    /**
+     * #834 on 48.4.2, S22 pass w: a LIVE opened from search's LIVE tab showed the eye, the X and
+     * the time, but the pill had no picture, no name and no viewer count. TikTok turns the result's
+     * room into the page's enter config with only the room's and the host's IDs and a stream, so
+     * the page and its config name no one. The results TikTok loaded have the host and the count:
+     * the room tapped and each room the page can swipe to are read as TikTok converts them, and the
+     * pill and the line take them from there, for that room only.
+     */
+    @Test public void aHeldLiveOpenedFromSearchNamesItsHostAndViewersFromTheResults() throws Exception {
+        on();
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        SearchRoomPage page = new SearchRoomPage(activity, Long.parseLong(ROOM));
+        // All 48.4.2's conversion puts in the config: the IDs, no room, no host details.
+        page.config.mRoomsData.roomId = Long.parseLong(ROOM);
+        page.config.mRoomsData.userId = "7000000001";
+        LiveUnseenTest.Interceptor enter = new LiveUnseenTest.Interceptor(ENTER);
+        try {
+            assertThrows(IOException.class, () -> LiveUnseen.holdEnter(enter, "chain"));
+            assertNull("the page and its config name no one", LiveUnseenRoomBar.host(null, page));
+
+            // The results' next room, then the one tapped, as TikTok's open converts them.
+            LiveUnseenRoomBar.noteLiveRoomStruct(searchResult("7571234567890123999", "7000000002", "Next Host", "next.host", 40));
+            LiveUnseenRoomBar.noteLiveRoomStruct(searchResult(ROOM, "7000000001", "EdMAi", "edmai", 5_712));
+            LiveUnseenRoomBar.refresh(activity, page);
+            LinearLayout bar = bar(content);
+            assertNotNull(bar);
+            LinearLayout pill = (LinearLayout) bar.getChildAt(0);
+            assertEquals(View.VISIBLE, pill.getVisibility());
+            assertEquals("EdMAi", ((TextView) pill.getChildAt(1)).getText().toString());
+            assertEquals("Show EdMAi's profile card", pill.getContentDescription().toString());
+            String text = ((TextView) bar.getChildAt(1)).getText().toString();
+            assertTrue(text, text.endsWith("5.7K watching"));
+            LiveUnseenRoomBar.Host host = LiveUnseenRoomBar.host(null, page);
+            assertEquals("edmai", host.handle);
+            assertEquals("only a secure address", "https://images.example/edmai.webp", host.picture);
+            assertTrue("nothing was sent", enter.sentWith.isEmpty());
+
+            // Another room of the results keeps its own host; a room nobody loaded has none.
+            assertEquals("Next Host", LiveUnseenRoomBar.host(null, new SearchRoomPage(activity, 7_571_234_567_890_123_999L)).name);
+            assertNull(LiveUnseenRoomBar.host(null, new SearchRoomPage(activity, 7_571_234_567_890_124_000L)));
+            assertEquals(0, LiveUnseenRoomBar.listedViewers("7571234567890124000"));
+        } finally {
+            activity.finish();
+        }
+    }
+
+    @Test public void aSearchResultIsReadOnlyWithWatchLivesUnseenOn() {
+        LiveUnseenRoomBar.noteLiveRoomStruct(searchResult(ROOM, "7000000001", "EdMAi", "edmai", 5_712));
+        on();
+        assertNull("noted with the switch off", LiveUnseenRoomBar.host(null, new SearchRoomPage(null, Long.parseLong(ROOM))));
+        assertEquals(0, LiveUnseenRoomBar.listedViewers(ROOM));
+        LiveUnseenRoomBar.noteLiveRoomStruct(null);
+        LiveUnseenRoomBar.noteLiveRoomStruct(new Object());
+        assertNull(LiveUnseenRoomBar.host(null, new SearchRoomPage(null, Long.parseLong(ROOM))));
+    }
+
     /** #744: TikTok's enter went out for this room, so TikTok drew its own close button. */
     @Test public void aRoomTikTokEnteredKeepsOnlyItsOwnCloseButton() throws Exception {
         on();

@@ -41,6 +41,11 @@ import app.southstar21.extension.instagram.Health;
  * moved. A reel the zoom of Liquid Glass fills the screen with, or one that fills it itself, shows
  * no bars, and nothing is built for it.
  *
+ * Litho may mount the video layout before its page is in the pager. The light waits for the page
+ * then: on the video layout itself it lay over the reel as a card of its own colors. A post of
+ * photos gets none: it shows its photos outside the video layout, whose video is only a small box
+ * in the middle, never shown.
+ *
  * A reel's page is reused for other reels: when it comes back on screen, or Litho mounts its video
  * layout again, colors from a cover it no longer shows are dropped and read again.
  */
@@ -80,7 +85,7 @@ public final class ReelGlow {
     private static int failures;
     private static float strength;
     private static float spread;
-    private static int idLayout, idContainer, idPager;
+    private static int idLayout, idContainer, idPager, idPhotos;
 
     private static final WeakHashMap<View, Reel> REELS = new WeakHashMap<>();
     private static final int[] SAMPLE = new int[PostGlow.GRID * PostGlow.GRID];
@@ -130,6 +135,7 @@ public final class ReelGlow {
         idLayout = v.getResources().getIdentifier("clips_viewer_video_layout", "id", c.getPackageName());
         idContainer = v.getResources().getIdentifier("clips_video_container", "id", c.getPackageName());
         idPager = v.getResources().getIdentifier("clips_viewer_view_pager", "id", c.getPackageName());
+        idPhotos = v.getResources().getIdentifier("clips_carousel_viewpager", "id", c.getPackageName());
         // No ids: nothing here is a reel.
         if (idLayout == 0 || idContainer == 0 || idPager == 0) fail(new IllegalStateException("no reel ids"));
     }
@@ -243,17 +249,24 @@ public final class ReelGlow {
     /**
      * The page of the reels pager that holds [layout]. A reel narrower than the screen is shrunk by a
      * view above its video layout, so the bars lie outside the layout and the page has to draw them.
+     * Null while the layout isn't in a pager (yet).
      */
     private static ViewGroup pageOf(ViewGroup layout) {
         View v = layout;
         for (int level = 0; level < 12; level++) {
             ViewParent p = v.getParent();
-            if (!(p instanceof View)) return layout;
+            if (!(p instanceof View)) return null;
             ViewParent pp = p.getParent();
             if (pp instanceof View && ((View) pp).getId() == idPager && v instanceof ViewGroup) return (ViewGroup) v;
             v = (View) p;
         }
-        return layout;
+        return null;
+    }
+
+    /** Whether [page] shows a post of photos instead of a video. */
+    private static boolean showsPhotos(View page) {
+        View photos = idPhotos == 0 ? null : page.findViewById(idPhotos);
+        return photos != null && photos.isShown() && photos.getHeight() > 0;
     }
 
     private static View containerOf(ViewGroup layout) {
@@ -271,7 +284,8 @@ public final class ReelGlow {
 
     private static final class Reel {
         final WeakReference<ViewGroup> layout;
-        final WeakReference<ViewGroup> page;
+        /** The page the light is on, found once the layout is in one (see {@link #install}). */
+        WeakReference<ViewGroup> page = new WeakReference<>(null);
         final Light light = new Light(this);
         int[] colors;
         int version;
@@ -279,6 +293,8 @@ public final class ReelGlow {
         WeakReference<ImageView> coverView = new WeakReference<>(null);
         int coverGeneration;
         Drawable installed;
+        /** The page's own background, under the light. */
+        Drawable under;
         int tries;
         WeakReference<View> watched = new WeakReference<>(null);
         /** Where the video was when the page last drew its light. */
@@ -314,7 +330,7 @@ public final class ReelGlow {
                 if (l == null || p == null || colors == null || failed || !p.isAttachedToWindow()) return;
                 try {
                     View container = containerOf(l);
-                    if (container == null || !videoRect(container, p, now)) return;
+                    if (container == null || showsPhotos(p) || !videoRect(container, p, now)) return;
                     if (same(now, drawn)) {
                         stable++;
                     } else {
@@ -353,12 +369,12 @@ public final class ReelGlow {
 
         Reel(ViewGroup layout) {
             this.layout = new WeakReference<>(layout);
-            this.page = new WeakReference<>(pageOf(layout));
             layout.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View v) {
                     try {
                         observe(v);
+                        install();
                         rebind();
                         settle();
                     } catch (Throwable t) {
@@ -371,12 +387,7 @@ public final class ReelGlow {
                     try {
                         unobserve();
                         v.removeCallbacks(frame);
-                        ViewGroup p = page.get();
-                        if (p != null) {
-                            p.removeCallbacks(check);
-                            p.removeCallbacks(light.rebuild);
-                        }
-                        settlePosted = false;
+                        uninstall();
                     } catch (Throwable t) {
                         skip(t);
                     }
@@ -439,15 +450,38 @@ public final class ReelGlow {
             if (l != null) l.invalidate();
         }
 
-        /** The light goes behind whatever background the layout has, and is put back if Litho takes it off. */
+        /**
+         * The light goes behind whatever background the page has, and is put back if Litho takes it
+         * off. Litho can move the layout to another page: the light moves along.
+         */
         void install() {
-            ViewGroup l = page.get();
-            if (l == null) return;
-            Drawable current = l.getBackground();
+            ViewGroup l = layout.get();
+            ViewGroup p = l == null ? null : pageOf(l);
+            if (p != page.get()) {
+                uninstall();
+                page = new WeakReference<>(p);
+            }
+            if (p == null) return;
+            Drawable current = p.getBackground();
             if (current != null && current == installed) return;
+            under = current;
             if (current == null) installed = light;
             else installed = new LayerDrawable(new Drawable[]{light, current});
-            l.setBackground(installed);
+            p.setBackground(installed);
+        }
+
+        /** Takes the light off its page, which gets its own background back. */
+        private void uninstall() {
+            ViewGroup p = page.get();
+            settlePosted = false;
+            if (p != null) {
+                p.removeCallbacks(check);
+                p.removeCallbacks(light.rebuild);
+                if (installed != null && p.getBackground() == installed) p.setBackground(under);
+            }
+            installed = null;
+            under = null;
+            page = new WeakReference<>(null);
         }
 
         /** Without a cover, the first decoded frame of the player gives the colors. */
@@ -507,7 +541,7 @@ public final class ReelGlow {
                     container.addOnLayoutChangeListener(reel.watch);
                 }
                 if (container == null || container.getVisibility() != View.VISIBLE || w <= 0 || h <= 0
-                        || container.getWidth() <= 0 || container.getHeight() <= 0
+                        || container.getWidth() <= 0 || container.getHeight() <= 0 || showsPhotos(page)
                         || !videoRect(container, page, rect)) {
                     return;
                 }

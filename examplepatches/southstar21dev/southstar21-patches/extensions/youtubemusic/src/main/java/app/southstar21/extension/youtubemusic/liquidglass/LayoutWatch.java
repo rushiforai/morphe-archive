@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.liquidglass.Siblings;
+
 /**
  * Whether anything a glass's recording of what's under it keeps as it was recorded changed.
  * <p>

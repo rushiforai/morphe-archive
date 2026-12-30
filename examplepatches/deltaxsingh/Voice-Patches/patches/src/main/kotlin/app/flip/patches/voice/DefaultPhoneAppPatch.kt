@@ -4,9 +4,12 @@ import app.flip.patches.voice.Constants.COMPATIBILITY_GOOGLE_VOICE
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.returnEarly
 import app.morphe.patcher.xml.XmlElement
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -17,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXT = "app.flip.voicedialer.extension"
+private const val VOICEDIALER_CRASH_LOG = "Lapp/flip/voicedialer/extension/CrashLog;"
 private const val EMERGENCY_PKG = "app.flip.emergency"
 private const val EMERGENCY_HANDLER = "Lapp/flip/emergency/EmergencyCallHandler;"
 
@@ -186,6 +190,15 @@ val defaultPhoneAppPatch = patch(
     ) { it == null || it.isBlank() || it.any(Char::isDigit) }
 
     execute {
+        // Disable legacy voicedialer CrashLog file output (flip-voice-patch-log.txt).
+        // Leave CrashLog$$ExternalSyntheticApiModelOutline0 untouched (used by VoiceInCallService).
+        if (classDefByOrNull(VOICEDIALER_CRASH_LOG) != null) {
+            val disabledMethods = setOf("install", "log", "error", "write", "appendToDownloads")
+            mutableClassDefByOrNull(VOICEDIALER_CRASH_LOG)?.methods
+                ?.filter { it.returnType == "V" && it.name in disabledMethods }
+                ?.forEach { it.returnEarly() }
+        }
+
         val rawTestNumber = testEmergencyNumberOption.value?.trim().orEmpty()
         val cleanedTestNumber = buildString {
             rawTestNumber.removePrefix("tel:").trim().forEach { c ->
@@ -198,7 +211,6 @@ val defaultPhoneAppPatch = patch(
         resourceXml("AndroidManifest.xml").use { manifest ->
             val root = manifest.root
             val application = manifest.elements("application").first()
-            val packageName = root.attribute("package")!!
 
             fun XmlElement.add(tag: String, vararg attrs: Pair<String, String>, init: XmlElement.() -> Unit = {}) =
                 appendChild(tag) {
@@ -253,15 +265,6 @@ val defaultPhoneAppPatch = patch(
                     "android:value" to "tel:$cleanedTestNumber",
                 )
             }
-
-            // Starts the voicedialer extension's crash log as early as possible.
-            application.add(
-                "provider",
-                "android:name" to "$EXT.LogProvider",
-                "android:authorities" to "$packageName.morphevoicepatchlog",
-                "android:exported" to "false",
-                "android:initOrder" to "2147483647",
-            )
 
             // Handles ACTION_DIAL / ACTION_VIEW (tel:): overrides emergency numbers and forwards everything else
             // to voicedialer's DialActivity.

@@ -20,6 +20,7 @@ import java.util.Map;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.ButtonsEditor;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Choosing which rows the post's menu shows, and in what order.
@@ -283,7 +284,7 @@ public final class PostMenu {
     }
 
     private static int idOf(Context context, String name) {
-        return context.getResources().getIdentifier(name, "id", context.getPackageName());
+        return Ids.id(name);
     }
 
     /** Wires the row that opens the editor, where a settings screen holds it. */
@@ -344,8 +345,7 @@ public final class PostMenu {
     @Nullable
     private static android.graphics.drawable.Drawable iconOf(Context context, String key) {
         try {
-            int id = context.getResources().getIdentifier(ICONS.get(key), "drawable",
-                    context.getPackageName());
+            int id = Ids.drawable(ICONS.get(key));
             return id == 0 ? null : context.getDrawable(id).mutate();
         } catch (Throwable ex) {
             return null;

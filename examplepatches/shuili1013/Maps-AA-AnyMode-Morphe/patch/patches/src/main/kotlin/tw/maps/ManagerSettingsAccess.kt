@@ -14,7 +14,7 @@ internal val managerSettingsAccessPatch = resourcePatch(
             val queries = doc.getElementsByTagName("queries").item(0) as Element?
                 ?: doc.createElement("queries").also { doc.documentElement.appendChild(it) }
             queries.appendChild(doc.createElement("package").apply {
-                setAttributeNS("http://schemas.android.com/apk/res/android", "android:name", "tw.pamogug.manager")
+                setAttributeNS("http://schemas.android.com/apk/res/android", "android:name", "tw.pamogug.app")
             })
         }
     }

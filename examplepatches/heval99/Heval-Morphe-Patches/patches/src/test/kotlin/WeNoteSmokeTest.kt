@@ -29,13 +29,6 @@ class WeNoteSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings() =
-        instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
-
     /** Opcode, registers, literal and reference of [insn]; branch offsets and goto width are ignored. */
     private fun sig(insn: Instruction): String = buildString {
         append(
@@ -150,6 +143,7 @@ class WeNoteSmokeTest {
             "cloudUser getter must stay stock",
         )
 
+        assertFirebaseSwitchesForced(patched, analytics = true, crashlytics = true, sessions = true, performance = false)
         // Disable telemetry 1: deactivated flag reads TRUE, Crashlytics getter false, sessions FALSE.
         for ((cls, m) in deactivatedReaders) {
             check(patchedMethod(cls, m).instructions().any {

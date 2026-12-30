@@ -1,5 +1,47 @@
 # Changelog
 
+## [2.0.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.9.0...v2.0.0) (2026-12-29)
+
+### ⚠ BREAKING CHANGES
+
+* bump to v2.0.0 (breaking) to bypass existing v1.x tags
+
+### Features
+
+* bump to v2.0.0 (breaking) to bypass existing v1.x tags ([3a0f250](https://github.com/assc0d3r/GLYPHCHEMY/commit/3a0f25057171895c9f4d6e44d7c9d86ef3713568))
+* **coloros17:** add ColorOS 17 patches for settings and UI ([5b2114c](https://github.com/assc0d3r/GLYPHCHEMY/commit/5b2114cbccffbf82aa187239429787186854131c))
+* **docs:** add release notes for 1.11.0 ([a14009d](https://github.com/assc0d3r/GLYPHCHEMY/commit/a14009d9585505d50f4720902461578afab476dc))
+* **gboard-18.8.3:** port hermetic flag overrides and signature bypass ([bd9479f](https://github.com/assc0d3r/GLYPHCHEMY/commit/bd9479f949e68ff516dc07df6b68d6974d8d78c5))
+* **rambler:** port live transcription preview with last-two-lines fix ([d48edff](https://github.com/assc0d3r/GLYPHCHEMY/commit/d48edfff7b3dc73aa7068df4a860070559a9ffd5))
+* **rambler:** support longer saved AI prompts ([38e4675](https://github.com/assc0d3r/GLYPHCHEMY/commit/38e46756738a4537ab3e7479a47d10b046f24eae))
+
+### Bug Fixes
+
+* rebuild gboard-patches.rve with hermetic flag classes ([b830bb2](https://github.com/assc0d3r/GLYPHCHEMY/commit/b830bb2b2ddfddd5da3462fb9856d5f832e7ed3e))
+
+## [1.10.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.9.0...v1.10.0) (2026-12-29)
+
+### Features
+
+* **coloros17:** add ColorOS 17 patches for settings and UI ([5b2114c](https://github.com/assc0d3r/GLYPHCHEMY/commit/5b2114cbccffbf82aa187239429787186854131c))
+* **rambler:** port live transcription preview with last-two-lines fix ([d48edff](https://github.com/assc0d3r/GLYPHCHEMY/commit/d48edfff7b3dc73aa7068df4a860070559a9ffd5))
+* **rambler:** support longer saved AI prompts ([38e4675](https://github.com/assc0d3r/GLYPHCHEMY/commit/38e46756738a4537ab3e7479a47d10b046f24eae))
+
+## [1.10.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.9.0...v1.10.0) (2026-12-29)
+
+### Features
+
+* **coloros17:** add ColorOS 17 patches for settings and UI ([5b2114c](https://github.com/assc0d3r/GLYPHCHEMY/commit/5b2114cbccffbf82aa187239429787186854131c))
+* **rambler:** port live transcription preview with last-two-lines fix ([d48edff](https://github.com/assc0d3r/GLYPHCHEMY/commit/d48edfff7b3dc73aa7068df4a860070559a9ffd5))
+* **rambler:** support longer saved AI prompts ([38e4675](https://github.com/assc0d3r/GLYPHCHEMY/commit/38e46756738a4537ab3e7479a47d10b046f24eae))
+
+## [1.10.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.9.0...v1.10.0) (2026-12-29)
+
+### Features
+
+* **rambler:** port live transcription preview with last-two-lines fix ([d48edff](https://github.com/assc0d3r/GLYPHCHEMY/commit/d48edfff7b3dc73aa7068df4a860070559a9ffd5))
+* **rambler:** support longer saved AI prompts ([38e4675](https://github.com/assc0d3r/GLYPHCHEMY/commit/38e46756738a4537ab3e7479a47d10b046f24eae))
+
 ## [1.9.0](https://github.com/assc0d3r/GLYPHCHEMY/compare/v1.8.1...v1.9.0) (2026-12-28)
 
 ### Features

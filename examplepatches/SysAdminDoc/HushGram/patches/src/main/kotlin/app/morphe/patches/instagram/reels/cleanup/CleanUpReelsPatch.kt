@@ -110,8 +110,13 @@ private const val PATCH = "Clean up Reels"
  *
  * The Ray-Ban Meta glasses and Cutouts labels in the row under a reel's caption go with the
  * promotion pills: the row's render hands each attribution's type to the extension and skips the
- * ones it answers yes for (#1046). See ReelAttributions.kt. A build where it doesn't fit gets the
- * patch without it, with a note.
+ * ones it answers yes for (#1046). The labels taking turns under a reel's author lose them too: the
+ * method that lines up every attribution type for a reel hands its list to the extension, which
+ * takes those two off. The glasses line 460 builds on its own under the author goes as well: its
+ * builder asks the extension first and on a yes answers Instagram's own no line. So does the Try it
+ * button in the comment bar of a reel opened outside the Reels tab, which takes Instagram's own gone
+ * when the extension answers no. See
+ * ReelAttributions.kt. A build where one doesn't fit gets the patch without it, with a note.
  *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
@@ -153,8 +158,14 @@ val cleanUpReelsPatch = patch(
         val viewCount = findReelViewCountWhereItFits(parts.ufiParts.getValue(COMMENT_COUNT))
         val followingStart = findFollowingStartWhereItFits()
         val attributions = findAttributionSkipWhereItFits()
+        val attributionTypes = findAttributionTypesWhereItFits()
+        val commentBarCta = findCommentBarCtaWhereItFits(parts.bar.created)
+        val glassesSubtitle = findGlassesSubtitleWhereItFits()
         // Before the parts, so its place in the row's render is the one worked out above.
         attributions?.let { skipPromotedAttributions(it) }
+        attributionTypes?.let { leaveOutPromotedAttributions(it) }
+        commentBarCta?.let { hideCommentBarCta(it) }
+        glassesSubtitle?.let { hideGlassesSubtitle(it) }
         hideReelParts(parts)
         leaveOutAuthorPhoto(authorPhoto)
         hideCameraButton(cameraButton)
@@ -180,8 +191,7 @@ val cleanUpReelsPatch = patch(
  * [REEL_PARTS], [SAVE_PARTS], the clips UFI's builders in [ufiParts] and [PAUSE_PARTS], the reel
  * CTA's product button, asked about at instruction [productCtaAt] with a local free there in
  * [productCtaFree], the floating bubbles use case with its no-bubbles state [none], the read of
- * the social context line's type, the share count's add, and the two bars. [anchored] names the
- * markers whose part was found by its anchor, there being no method holding the marker.
+ * the social context line's type, the share count's add, and the two bars.
  */
 internal class ReelPartSites(
     val renders: Map<ReelPart, Method>,
@@ -197,12 +207,11 @@ internal class ReelPartSites(
     val shareCount: ShareCountAdd,
     val bar: CommentBar,
     val replyBar: DirectReplyBar,
-    val anchored: Set<String>,
 )
 
 /**
- * Finds the method behind each part, by its marker or, on a build that dropped the marker, by the
- * anchor [ReelPartFinder] keeps for it, and checks each has the shape its kind has.
+ * Finds the method behind each part, by the marker 460 still holds or, for a part whose marker it
+ * dropped, by the anchor [ReelPartFinder] keeps for it, and checks each has the shape its kind has.
  */
 internal fun findReelParts(): ReelPartSites {
     val finder = ReelPartFinder()
@@ -215,9 +224,12 @@ internal fun findReelParts(): ReelPartSites {
     val socialContext = holding(SOCIAL_CONTEXT_CHECK)
     methods.forEach { (part, method) -> requireShape(part, method) }
     saves.forEach { (part, method) -> requireSaveShape(part, method) }
-    // A builder of its own is asked first thing, and a render that builds the button itself where it does.
-    val productCtaAt = inlinedProductCta(productCta) ?: 0.also { requireProductCtaShape(productCta) }
-    val productCtaFree = if (productCtaAt == 0) 0 else productCta.freeLocalsAt(PATCH, productCtaAt, 1).single()
+    // The CTA's render builds the product button itself, and is asked right where it starts building it.
+    val productCtaAt = inlinedProductCta(productCta) ?: throw PatchException(
+        "$PATCH: ${productCta.definingClass}->${productCta.name}, holding the ${PRODUCT_CTA.marker} marker, " +
+            "doesn't build the product button after finding a product and a label",
+    )
+    val productCtaFree = productCta.freeLocalsAt(PATCH, productCtaAt, 1).single()
     // The Like and Comment buttons and their counts, built in the clips UFI that holds the Like builders (#668).
     val likes = LIKE_PARTS.associateWith { holding(it.marker) }
     val ufi = likes.getValue(LIKE_PARTS[0]).definingClass
@@ -256,7 +268,7 @@ internal fun findReelParts(): ReelPartSites {
     if (replyBarMethods.toSet().size != replyBarMethods.size || replyBarMethods.any { it in written }) {
         throw PatchException("$PATCH: the direct reply bar's show or onViewCreated is a method another part changes: $replyBarMethods")
     }
-    return ReelPartSites(methods, saves, ufiParts, pauses, productCta, productCtaAt, productCtaFree, bubbles, none, line, shareCount, bar, replyBar, finder.anchored.toSet())
+    return ReelPartSites(methods, saves, ufiParts, pauses, productCta, productCtaAt, productCtaFree, bubbles, none, line, shareCount, bar, replyBar)
 }
 
 /**
@@ -528,17 +540,18 @@ internal class DirectReplyBar(
 
 /**
  * A read of the reply bar's hidden flag: instruction [at], into v[flag], off the controller in
- * v[controller]. When the read puts the flag over the controller, as 456's show shared with the
- * Spotlight reply bar does over the controller it cast, [kept] is that register, and the controller
- * is first copied into v[controller], a local nothing reads there.
+ * v[controller]. When the read puts the flag over the controller, as 460's show shared with the
+ * Spotlight reply bar does over the controller it cast (0UM3.A1R on 386614099, on all four builds),
+ * [kept] is that register, and the controller is first copied into v[controller], a local nothing
+ * reads there.
  */
 internal class FlagRead(val at: Int, val flag: Int, val controller: Int, val kept: Int? = null)
 
 /**
  * Checks the reply bar's controller before anything changes. Its onViewCreated names its class,
- * which holds the viewer's source in one field, an enum naming [CHAT_SOURCE]. Its show and hide
- * take nothing and sit in the controller or, merged with the Spotlight reply bar's, in a class it
- * extends. The show reads one boolean field of the controller, once: the flag Instagram sets to
+ * which holds the viewer's source in one public field, an enum naming [CHAT_SOURCE]. Its show and
+ * hide take nothing and, merged with the Spotlight reply bar's, sit in a class it extends, which the
+ * controller doesn't override. The show reads one boolean field of the controller, once: the flag Instagram sets to
  * keep the bar hidden, which the show turns into visible or gone. The onViewCreated reads the same
  * flag once and, when it's set, calls the hide on the controller it read it off, which is what
  * makes it the hidden flag. A hook right after either read only adds to the flag. It reads the
@@ -560,13 +573,16 @@ private fun directReplyBar(show: Method, hide: Method, created: Method): DirectR
         if (AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.isNotEmpty() || method.returnType != "V" ||
             method.implementation == null
         ) throw PatchException("$what: ${method.definingClass}->${method.name} isn't an instance method taking nothing")
-        if (method.definingClass != type && method.definingClass !in extended) {
-            throw PatchException("$what: ${method.definingClass}->${method.name} is in neither the controller nor a class it extends")
+        if (method.definingClass !in extended) {
+            throw PatchException("$what: ${method.definingClass}->${method.name} isn't in a class it extends")
+        }
+        if (!resolvesTo(type, method, method)) {
+            throw PatchException("$what: it overrides ${method.definingClass}->${method.name}")
         }
     }
     val sources = controller.fields.filter { it.type == CLIPS_VIEWER_SOURCE && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val source = sources.singleOrNull() ?: throw PatchException("$what: expected one field holding the viewer's source, found ${sources.size}")
-    if (show.definingClass != type && !AccessFlags.PUBLIC.isSet(source.accessFlags)) {
+    if (!AccessFlags.PUBLIC.isSet(source.accessFlags)) {
         throw PatchException("$what: its show, in ${show.definingClass}, can't read the viewer's source, which isn't public")
     }
     val named = classDefByOrNull(CLIPS_VIEWER_SOURCE)?.methods?.filter { it.name == "<clinit>" }.orEmpty().flatMap { initializer ->
@@ -588,13 +604,11 @@ private fun directReplyBar(show: Method, hide: Method, created: Method): DirectR
     val check = code.getOrNull(madeAt + 1)
     val call = code.getOrNull(madeAt + 2)
     val called = (call as? ReferenceInstruction)?.reference as? MethodReference
-    // The call may name the hide on a class the controller extends (on 451's 385713073 onViewCreated
-    // calls the abstract LX/0Fk2;->A0r, which LX/0P82, the controller, overrides with the hide): on the
-    // controller it reads the flag off, it has to reach the hide all the same.
+    // The call names the hide itself (0UM3.A1Q from 0UL9's onViewCreated on 386614099), which the
+    // controller was checked not to override, so on the controller it reads the flag off it runs the hide.
     val hides = check != null && check.opcode == Opcode.IF_EQZ && (check as OneRegisterInstruction).registerA == read.registerA &&
-        call != null && call.opcode == Opcode.INVOKE_VIRTUAL && called != null && called.name == hide.name &&
-        called.parameterTypes.isEmpty() && called.returnType == "V" &&
-        (called.definingClass == type || called.definingClass in extended) && resolvesTo(type, called, hide) &&
+        call != null && call.opcode == Opcode.INVOKE_VIRTUAL && called != null && called.definingClass == hide.definingClass &&
+        called.name == hide.name && called.parameterTypes.isEmpty() && called.returnType == "V" &&
         (call as FiveRegisterInstruction).let { it.registerCount == 1 && it.registerC == read.registerB }
     if (!hides) {
         throw PatchException("$what: onViewCreated doesn't call the hide on the controller right after finding the hidden flag $flag set")
@@ -728,19 +742,16 @@ private fun hideFloatingBubbles(found: Method, none: String) {
 /**
  * Where [method], the one deciding on the social context line, reads the line's type: the hook goes
  * in at instruction [at], right after the read, with the type in v[type] and v[free] a local nothing
- * reads there. [leaveOut] is what the method answers to leave the line out: up to 456 it made the line
- * and answered whether to show it (0 leaves it out); from 457 it's handed the line and answers whether
- * to skip it (1 leaves it out), so its callers skip the render on yes (`LX/0TtZ;->A0p` and
- * `LX/0Iqw;->A07` on 386314341, #1013).
+ * reads there. The method is handed the line and answers whether to skip it, so 1 leaves it out and
+ * its callers skip the render on yes (#1013; `LX/01D3;->A08` on 386614099 reads `LX/01D8;->A01`).
  */
-internal class SocialContextRead(val method: Method, val at: Int, val type: Int, val free: Int, val leaveOut: Int)
+internal class SocialContextRead(val method: Method, val at: Int, val type: Int, val free: Int)
 
 /**
  * Finds where the method deciding on the social context line reads the line's type, before
- * anything changes. The method answers a boolean, whether to show the line. It makes the line with
- * a call (or from 457 is handed it) and reads its type straight off it: a field holding an enum
- * naming [SOCIAL_CONTEXT_TYPES], whose ordinal it asks later. That read has to be there once, and
- * nothing may jump to just past it.
+ * anything changes. The method answers a boolean, whether to leave the line out. It's handed the
+ * line and reads its type straight off it: a field holding an enum naming [SOCIAL_CONTEXT_TYPES],
+ * whose ordinal it asks later. That read has to be there once, and nothing may jump to just past it.
  */
 private fun socialContextRead(method: Method): SocialContextRead {
     val what = "$PATCH: ${method.definingClass}->${method.name}, holding the $SOCIAL_CONTEXT_CHECK marker,"
@@ -752,14 +763,11 @@ private fun socialContextRead(method: Method): SocialContextRead {
         val field = (read as? ReferenceInstruction)?.reference as? FieldReference
         if (read.opcode != Opcode.IGET_OBJECT || field == null) return@filter false
         val registers = read as TwoRegisterInstruction
-        val made = code.getOrNull(at - 1)
-        // From 457 the line comes in as a parameter (LX/0Iqx; to LX/0Iqw;->A06 on 386314341).
-        val madeOrHanded = made?.opcode == Opcode.MOVE_RESULT_OBJECT && (made as OneRegisterInstruction).registerA == registers.registerB ||
-            field.definingClass in parameters
-        madeOrHanded && (at + 1 until code.size).any { code[it].asksOrdinalOf(registers.registerA) } && namesSocialContextTypes(field.type)
+        field.definingClass in parameters && (at + 1 until code.size).any { code[it].asksOrdinalOf(registers.registerA) } &&
+            namesSocialContextTypes(field.type)
     }
     val read = reads.singleOrNull() ?: throw PatchException(
-        "$what: expected it to read the type of the line it makes, an enum naming $SOCIAL_CONTEXT_TYPES, once, found ${reads.size}",
+        "$what: expected it to read the type of the line it's handed, an enum naming $SOCIAL_CONTEXT_TYPES, once, found ${reads.size}",
     )
     val at = read + 1
     if (at >= code.size || at in method.jumpTargets()) {
@@ -767,8 +775,7 @@ private fun socialContextRead(method: Method): SocialContextRead {
     }
     val type = (code[read] as TwoRegisterInstruction).registerA
     val free = method.freeLocalsAt(what, at, 1, except = listOf(type)).single()
-    val handed = ((code[read] as ReferenceInstruction).reference as FieldReference).definingClass in parameters
-    return SocialContextRead(method, at, type, free, if (handed) 1 else 0)
+    return SocialContextRead(method, at, type, free)
 }
 
 private fun Instruction.asksOrdinalOf(register: Int): Boolean {
@@ -785,10 +792,9 @@ private fun namesSocialContextTypes(type: String): Boolean {
 }
 
 /**
- * Has the method deciding on the social context line answer its leave-it-out answer
- * ([SocialContextRead.leaveOut]) for a line about friends' activity, right after it reads the line's
- * type. The type comes off the line the method has just read it from, so the hook adds no failure of
- * its own.
+ * Has the method deciding on the social context line answer yes, leave it out, for a line about
+ * friends' activity, right after it reads the line's type. The type comes off the line the method
+ * has just read it from, so the hook adds no failure of its own.
  */
 private fun hideFriendsSocialContext(line: SocialContextRead) {
     val method = mutable(line.method)
@@ -798,7 +804,7 @@ private fun hideFriendsSocialContext(line: SocialContextRead) {
             invoke-static/range { v${line.type} .. v${line.type} }, $HIDE_SOCIAL_CONTEXT
             move-result v${line.free}
             if-eqz v${line.free}, :check
-            const/4 v${line.free}, ${line.leaveOut}
+            const/4 v${line.free}, 0x1
             return v${line.free}
         """,
         ExternalLabel("check", method.getInstruction(line.at)),
@@ -936,7 +942,7 @@ internal class ShareCountAdd(val render: Method, val at: Int, val count: Int, va
 
 /**
  * Finds the share count's add in the clips UFI's render [render] before anything changes. After the
- * [SHARE_COUNT_MARKER] marker comes the first call of one of the UFI [ufi]'s own builders answering
+ * render loads the UFI's own id comes the first call of one of the UFI [ufi]'s own builders answering
  * its [text], that answer moved into a register, and right after it that register handed to a
  * one-argument add answering nothing. Every way to the add meets there, a count or none, so the hook
  * goes in at its label, and nothing may read the register after the add, its own handlers included.
@@ -947,18 +953,13 @@ private fun shareCountAdd(render: Method, ufi: String, text: String): ShareCount
         throw PatchException("$what is not built in an instance method of the clips UFI $ufi")
     }
     val code = render.implementation?.instructions?.toList().orEmpty()
-    val marker = code.indexOfFirst { instruction ->
-        (instruction.opcode == Opcode.CONST_STRING || instruction.opcode == Opcode.CONST_STRING_JUMBO) &&
-            PURGE_MARKER.find(((instruction as ReferenceInstruction).reference as StringReference).string)?.groupValues?.get(1) == SHARE_COUNT_MARKER
-    }
-    // On 456 the marker is gone, and the render loads the UFI's own id right before the share count.
-    val start = if (marker >= 0) marker else code.indexOfFirst { it.loadsLiteral(UFI_ID) }
-    if (start < 0) throw PatchException("$what: it loads neither the $SHARE_COUNT_MARKER marker nor the UFI's id")
+    val start = code.indexOfFirst { it.loadsLiteral(UFI_ID) }
+    if (start < 0) throw PatchException("$what: it doesn't load the UFI's id")
     val build = (start + 1 until code.size).firstOrNull { index ->
         val call = code[index]
         (call.opcode == Opcode.INVOKE_DIRECT || call.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
             ((call as ReferenceInstruction).reference as MethodReference).let { it.definingClass == ufi && it.returnType == text }
-    } ?: throw PatchException("$what: no call of the UFI's own $text builder follows the $SHARE_COUNT_MARKER marker")
+    } ?: throw PatchException("$what: no call of the UFI's own $text builder follows the UFI's id")
     val moved = code.getOrNull(build + 1)
     if (moved?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$what: the text builder's answer isn't kept in a register")
     val count = (moved as OneRegisterInstruction).registerA
@@ -997,18 +998,6 @@ private fun hideShareCount(add: ShareCountAdd) {
 
 private fun Instruction.loadsUfiCount() =(opcode == Opcode.CONST_STRING || opcode == Opcode.CONST_STRING_JUMBO) &&
     ((this as ReferenceInstruction).reference as StringReference).string == UFI_COUNT
-
-/** The reel CTA's product button is built from the component scope and its label, and answers the component. */
-private fun requireProductCtaShape(method: Method) {
-    val types = method.parameterTypes.map { it.toString() }
-    val problem = when {
-        method.implementation == null -> "has no body"
-        AccessFlags.STATIC.isSet(method.accessFlags) || types.size != 2 || types[1] != "Ljava/lang/String;" ||
-            !method.returnType.startsWith("L") -> "is not a builder taking a scope and a label and answering a component"
-        else -> null
-    } ?: return
-    throw PatchException("$PATCH: ${method.definingClass}->${method.name}, holding the ${PRODUCT_CTA.marker} marker, $problem")
-}
 
 /** A render takes one component scope and answers an object; the check is static and answers a boolean. */
 private fun requireShape(part: ReelPart, method: Method) {

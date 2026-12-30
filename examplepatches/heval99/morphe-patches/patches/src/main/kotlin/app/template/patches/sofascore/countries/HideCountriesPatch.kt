@@ -3,6 +3,7 @@ package app.template.patches.sofascore.countries
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.returnEarly
+import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.HevalListFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
@@ -24,6 +25,23 @@ internal val HIDDEN_COUNTRIES = HevalListFeature(
     id = "sofascore.hidden_countries",
     name = "Hide countries",
     description = "Hides the countries you pick from match lists and search, not pinned leagues.",
+    category = SofascoreControlsCategory.LEAGUES,
+    restartRequired = true,
+)
+
+internal val ONLY_SHOW_COUNTRIES = HevalFeature(
+    id = "sofascore.hidden_countries_only",
+    name = "Only show picked countries",
+    description = "Shows only the countries you pick, plus international competitions.",
+    category = SofascoreControlsCategory.LEAGUES,
+    default = false,
+    restartRequired = true,
+)
+
+internal val HIDDEN_COUNTRIES_IN_SPORT = HevalListFeature(
+    id = "sofascore.hidden_countries_sport",
+    name = "Hide countries in one sport",
+    description = "Hides a country in the sport you pick it under; it is listed once the app has shown it.",
     category = SofascoreControlsCategory.LEAGUES,
     restartRequired = true,
 )
@@ -98,7 +116,7 @@ private fun MutableMethod.returnString(value: String) {
     implementation.addInstruction(1, BuilderInstruction11x(Opcode.RETURN_OBJECT, 0))
 }
 
-// A Patch settings list (2026-11-03, owner request), opt-in in Manager. The keys are the categories'
+// A Patch settings list (2026-11-03, owner request); selected in Manager, empty until used. The keys are the categories'
 // alpha2 codes (Sofascore's own: EN England, SX Scotland, WA Wales, NX Northern Ireland, XK Kosovo,
 // ...); categories without one (World, Europe, International, tours) are "slug:<slug>". CountryFilter
 // in extensions/sofascore does the filtering; the hook sites are in sofascoreListFiltersPatch
@@ -123,7 +141,7 @@ val hideCountriesPatch = sofascoreControls.featurePatch(
     HIDDEN_COUNTRIES,
     name = "Hide countries",
     description = "Hides the countries you pick in Patch settings from match lists, leagues and search.",
-    default = false,
+    default = true,
     dependencies = setOf(sofascoreListFiltersPatch),
 ) {
     val filter = mutableClassDefBy(COUNTRY_FILTER)
@@ -141,4 +159,6 @@ val hideCountriesPatch = sofascoreControls.featurePatch(
     seedsGetter.returnString(seeds.entries.joinToString("\n") { (code, name) -> "$code\t$name" })
     // The shared hooks run the country list.
     patched.returnEarly(true)
+    sofascoreControls.register(ONLY_SHOW_COUNTRIES)
+    sofascoreControls.register(HIDDEN_COUNTRIES_IN_SPORT)
 }

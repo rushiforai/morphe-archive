@@ -1,7 +1,6 @@
 package app.gwp.patches.google.microg
 
 import app.gwp.patches.shared.Constants.COMPATIBILITY_GOOGLE
-import app.gwp.patches.shared.Constants.MICROG_EXTENDED_ACCESS
 import app.gwp.patches.shared.addMethod
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
@@ -29,7 +28,7 @@ val requestMicrogPermissionsPatch = patch(
 
         // Own helper with its own registers: v0..v2 locals, p0 = this.
         activity.addMethod(HELPER, emptyList(), "V", AccessFlags.PRIVATE.value or AccessFlags.FINAL.value, locals = 3, """
-            const-string v0, "$MICROG_EXTENDED_ACCESS"
+            const-string v0, "$microgExtendedAccess"
             invoke-virtual {p0, v0}, Landroid/content/Context;->checkSelfPermission(Ljava/lang/String;)I
             move-result v0
             if-nez v0, :request
@@ -44,7 +43,7 @@ val requestMicrogPermissionsPatch = patch(
             const-string v2, "android.permission.GET_ACCOUNTS"
             aput-object v2, v0, v1
             const/4 v1, 0x1
-            const-string v2, "$MICROG_EXTENDED_ACCESS"
+            const-string v2, "$microgExtendedAccess"
             aput-object v2, v0, v1
             const/16 v1, 0x6d47
             invoke-virtual {p0, v0, v1}, Landroid/app/Activity;->requestPermissions([Ljava/lang/String;I)V

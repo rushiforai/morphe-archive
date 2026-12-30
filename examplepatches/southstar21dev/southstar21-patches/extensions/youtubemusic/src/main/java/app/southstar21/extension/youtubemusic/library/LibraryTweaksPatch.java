@@ -8,6 +8,7 @@ import android.view.ViewTreeObserver;
 import android.view.accessibility.AccessibilityEvent;
 
 import java.lang.ref.WeakReference;
+import java.util.List;
 
 import app.southstar21.extension.youtubemusic.Pages;
 import app.southstar21.extension.youtubemusic.Res;
@@ -19,7 +20,9 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
  * <p>
  * Search in downloads: YouTube Music can search your downloads itself (a Downloads tab in search,
  * from an index of the downloads kept on the phone), behind a server setting that's off for most
- * accounts. The patch passes that setting through here.
+ * accounts. The patch passes that setting through here. Online, YouTube Music only fills in a
+ * Downloads tab its servers sent, which they don't for everyone, while offline it adds its own: so
+ * for results that came without that tab, it's told to add its own too.
  * <p>
  * Remember the filter: YouTube Music keeps the Library's page while it runs, but after a restart
  * the Library opens unfiltered. The chips at its top are Litho views in a horizontal strip, so
@@ -30,7 +33,8 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
  * After a restart the Library may first show a strip of its own (downloads and device files):
  * without the chip picked, that strip is left alone until the Library's chips come. Only the
  * chips of the Library's page count, told by the page they're on (see {@link Pages}), however
- * the Library came back (its tab, or Back from a page opened from it).
+ * the Library came back (its tab, or Back from a page opened from it). From the tap until the
+ * filter shows, what's under the chips stays out of sight: the unfiltered Library never flashes by.
  */
 @SuppressWarnings("unused")
 public final class LibraryTweaksPatch {
@@ -57,6 +61,11 @@ public final class LibraryTweaksPatch {
     private static final long TAP_RETRY_MS = 800;
     private static final int MAX_TAPS = 3;
     private static final int MAX_SCROLLS = 4;
+    /** What's under the chips, unseen until the filter shows, and what alpha each view had. */
+    private static final java.util.Map<View, Float> covered = new java.util.WeakHashMap<>();
+    private static long coveredAt, filteredAt;
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable UNCOVER = LibraryTweaksPatch::uncover;
 
     private LibraryTweaksPatch() {
     }
@@ -84,6 +93,56 @@ public final class LibraryTweaksPatch {
         }
     }
 
+    /** Replaced by the patch: whether these search results have this tab. */
+    public static boolean hasSearchTab(Object results, Object tab) {
+        return false;
+    }
+
+    /** Replaced by the patch: YouTube Music's name for search's Downloads tab, one of an enum. */
+    public static Object downloadsTab() {
+        return null;
+    }
+
+    /**
+     * Called by the patch with how a search went (LOADED, ERROR...), where YouTube Music adds its own
+     * Downloads tab if it failed. Results with tabs, but not that one, go the same way.
+     */
+    public static Object searchTabState(Object state, Object failed, Object results) {
+        try {
+            if (state == failed || !isIncluded() || !Settings.searchDownloads()) return state;
+            if (!(state instanceof Enum) || !"LOADED".equals(((Enum<?>) state).name())) return state;
+            Object downloads = downloadsTab();
+            if (downloads == null || hasSearchTab(results, downloads)) return state;
+            // Without tabs of their own (the results of a filter), a tab added would take their place.
+            for (java.lang.reflect.Field field : downloads.getClass().getFields()) {
+                if (field.getType() != downloads.getClass()) continue;
+                Object tab = field.get(null);
+                if (tab instanceof Enum && "MUSIC_SEARCH_CATALOG".equals(((Enum<?>) tab).name())) {
+                    return hasSearchTab(results, tab) ? failed : state;
+                }
+            }
+        } catch (Throwable t) {
+            Log.e(YouTubeMusicHooks.TAG, "Downloads tab", t);
+        }
+        return state;
+    }
+
+    /** Called by the patch with the items of a page's list or grid, as YouTube Music puts them together. */
+    public static List<?> pageItems(List<?> items) {
+        try {
+            if (isIncluded() && Settings.hideLikedSongs() && items != null) LikedSongs.remove(items);
+        } catch (Throwable t) {
+            Log.e(YouTubeMusicHooks.TAG, "Liked songs", t);
+        }
+        return items;
+    }
+
+    /** Applies a change to what search shows as it opens. */
+    public static void refresh() {
+        Activity activity = watched.get();
+        if (activity != null) SearchStart.onLayout(activity);
+    }
+
     /** Called by the patch as a page opens from a tab or a link. */
     public static void onNavigate(Object command) {
         try {
@@ -91,6 +150,7 @@ public final class LibraryTweaksPatch {
             String id = browseId(command, null, 0);
             scrolls = 0;
             taps = 0;
+            MAIN.post(UNCOVER);
             openedAt = LIBRARY.equals(id) && Settings.rememberLibraryFilter() && Settings.libraryChip() >= 0
                     ? System.currentTimeMillis() : 0;
         } catch (Throwable t) {
@@ -106,8 +166,11 @@ public final class LibraryTweaksPatch {
         headerId = Res.id(activity, "header_container");
         ViewTreeObserver.OnGlobalLayoutListener listener = () -> {
             try {
+                SearchStart.onLayout(activity);
                 if (headerId != 0) onLayout(activity);
             } catch (Throwable t) {
+                openedAt = 0;
+                uncover();
                 if (!layoutFailureLogged) {
                     layoutFailureLogged = true;
                     Log.e(YouTubeMusicHooks.TAG, "Library filter", t);
@@ -134,10 +197,21 @@ public final class LibraryTweaksPatch {
 
     private static void onLayout(Activity activity) {
         ViewGroup page = libraryPage(activity);
-        if (page == null) return;
-        ViewGroup strip = findStrip(page);
-        if (strip == null) return;
-        boolean filtered = isFiltered(strip);
+        ViewGroup strip = page == null ? null : findStrip(page);
+        boolean filtered = strip != null && isFiltered(strip);
+        if (strip != null) onStrip(activity, strip, filtered);
+        // Whatever came of it: what was hidden shows again unless the filter is still to come.
+        if (covered.isEmpty()) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (filtered && filteredAt == 0) {
+            // The chip is ahead of its list, which still has to take the old one's place.
+            filteredAt = now;
+            MAIN.postDelayed(UNCOVER, FilterWait.FADE_MS);
+        }
+        if (FilterWait.over(coveredAt, now, filteredAt, page != null && (openedAt != 0 || filteredAt != 0))) uncover();
+    }
+
+    private static void onStrip(Activity activity, ViewGroup strip, boolean filtered) {
         for (int i = 0; i < strip.getChildCount(); i++) {
             View chip = chipOf(strip.getChildAt(i));
             if (chip != null && !(chip.getAccessibilityDelegate() instanceof ChipWatcher)) {
@@ -228,13 +302,21 @@ public final class LibraryTweaksPatch {
 
     /** Taps the chip (soon, as a tap would), then looks whether it took. */
     private static void tap(Activity activity, ViewGroup strip, View chip) {
-        taps++;
+        if (taps++ == 0) cover(strip, libraryPage(activity));
         lastTap = android.os.SystemClock.uptimeMillis();
         chip.post(() -> {
-            if (!chip.isAttachedToWindow()) return;
+            // Gone meanwhile (its strip changed): nothing to wait for unseen.
+            if (!chip.isAttachedToWindow()) {
+                uncover();
+                return;
+            }
             replaying = true;
             try {
-                chip.performClick();
+                if (!chip.performClick()) uncover();
+            } catch (Throwable t) {
+                openedAt = 0;
+                uncover();
+                Log.e(YouTubeMusicHooks.TAG, "Library filter", t);
             } finally {
                 replaying = false;
             }
@@ -243,10 +325,50 @@ public final class LibraryTweaksPatch {
         strip.postDelayed(() -> lookAgain(activity), TAP_RETRY_MS + 50);
     }
 
+    /** Hides what the page shows under the strip: the views beside the ones the strip is in, below it. */
+    private static void cover(ViewGroup strip, View page) {
+        if (page == null) return;
+        // First, and not on the page's views: it shows again whatever becomes of them.
+        MAIN.removeCallbacks(UNCOVER);
+        MAIN.postDelayed(UNCOVER, FilterWait.MAX_MS);
+        filteredAt = 0;
+        int[] location = new int[2];
+        strip.getLocationOnScreen(location);
+        int bottom = location[1] + strip.getHeight();
+        View inside = strip;
+        for (int depth = 0; depth < 12 && inside.getParent() instanceof ViewGroup; depth++) {
+            ViewGroup parent = (ViewGroup) inside.getParent();
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                if (child == inside || child.getVisibility() != View.VISIBLE || covered.containsKey(child)) continue;
+                child.getLocationOnScreen(location);
+                // A list may start above the chips, padded to begin under them.
+                if (location[1] + child.getHeight() <= bottom || !(child instanceof ViewGroup)) continue;
+                covered.put(child, child.getAlpha());
+                child.setAlpha(0f);
+            }
+            if (parent == page) break;
+            inside = parent;
+        }
+        coveredAt = android.os.SystemClock.uptimeMillis();
+    }
+
+    private static void uncover() {
+        if (covered.isEmpty()) return;
+        for (java.util.Map.Entry<View, Float> entry : covered.entrySet()) {
+            // YouTube Music faded it itself since: that's its own.
+            if (entry.getKey().getAlpha() == 0f) entry.getKey().setAlpha(entry.getValue());
+        }
+        covered.clear();
+    }
+
     private static void lookAgain(Activity activity) {
         try {
             if (openedAt != 0) onLayout(activity);
+            else uncover();
         } catch (Throwable t) {
+            openedAt = 0;
+            uncover();
             Log.e(YouTubeMusicHooks.TAG, "Library filter", t);
         }
     }
@@ -337,6 +459,7 @@ public final class LibraryTweaksPatch {
         if (!strip.isShown() || !isLibrary(Pages.of(strip)) || !inHeader(strip)) return;
         // A pick of the user's ends any tap of this one's still to come.
         openedAt = 0;
+        uncover();
         if (isFiltered(strip)) {
             // The clear button: the Library opens on everything again.
             if (strip.getChildAt(0) == wrapper) Settings.setLibraryChip(-1, null);

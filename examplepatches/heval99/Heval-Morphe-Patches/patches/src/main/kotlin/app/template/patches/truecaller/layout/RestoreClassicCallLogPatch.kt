@@ -37,7 +37,7 @@ val restoreClassicCallLogPatch = truecallerControls.featurePatch(
     HevalFeature(
         id = FEATURE,
         name = "Restore classic call log",
-        description = "Experimental: restores the classic call log.",
+        description = "Shows the classic call log. The switches that change the new call log then do nothing.",
         category = TruecallerControlsCategory.CALL_LOG,
         restartRequired = true,
         default = false,

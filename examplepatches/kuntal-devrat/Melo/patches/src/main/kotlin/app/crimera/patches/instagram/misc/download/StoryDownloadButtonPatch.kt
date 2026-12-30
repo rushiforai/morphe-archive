@@ -107,6 +107,27 @@ private fun hookStoryToolbarBinder() {
     val binder = StoryToolbarBinderFingerprint.method
     val items = storyViewerItemList()
     val reelType = items.definingClass
+    val (container, media, session, reel) = binder.reserveFreeRegisters(0, 4, 15)
+    val holderType = holder.originalClassDef.type
+    val binderParams = binder.parameterTypes.map(CharSequence::toString)
+    val loadToolbar = if (holderType in binderParams) {
+        moveObject(container, binder.parameterRegister(holderType))
+    } else {
+        val (parentType, toolbarField) = binderParams.asSequence()
+            .distinct()
+            .mapNotNull { paramType ->
+                val field = classDefByOrNull(paramType)?.fields?.singleOrNull {
+                    !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == holderType
+                } ?: return@mapNotNull null
+                paramType to field
+            }
+            .firstOrNull()
+            ?: throw PatchException("Method ${binder.definingClass}->${binder.name}(${binderParams.joinToString("")})${binder.returnType} has no $holderType parameter or holder field")
+        """
+        ${moveObject(container, binder.parameterRegister(parentType))}
+        iget-object v$container, v$container, $toolbarField
+        """.trimIndent()
+    }
     Fingerprint(definingClass = STORY_DOWNLOAD_MEDIA, name = "nativeItems").method.addInstructions(
         0, """
         check-cast p0, $reelType
@@ -122,11 +143,10 @@ private fun hookStoryToolbarBinder() {
         return-object p0
         """.trimIndent(),
     )
-    val (container, media, session, reel) = binder.reserveFreeRegisters(0, 4, 15)
     binder.addInstructions(
         0,
         """
-        ${moveObject(container, binder.parameterRegister(holder.originalClassDef.type))}
+        $loadToolbar
         iget-object v$container, v$container, $containerField
         ${moveObject(media, binder.parameterRegister(REEL_ITEM_DESCRIPTOR))}
         if-eqz v$media, :piko_story_media

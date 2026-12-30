@@ -767,12 +767,13 @@ module.exports = [
         return [...document.querySelectorAll("#canvas .lkc7")].map(l => l.closest('div[style*="background:#272727"]')).map(pl => {
           let c = pl.parentElement; while (c && getComputedStyle(c).overflow === "visible") c = c.parentElement;
           const a = pl.getBoundingClientRect(), z = c.getBoundingClientRect(), l = pl.querySelector(".lkc7"), sp = l.parentElement.parentElement.getBoundingClientRect(), lr = l.getBoundingClientRect();
-          return { text: l.textContent, room: z.right - a.right, gap: sp.right - lr.right, shrinks: [...pl.children].some(x => getComputedStyle(x).flexShrink !== "0") };
+          return { text: l.textContent, room: (z.right - a.right) / (a.width / pl.offsetWidth), gap: sp.right - lr.right, shrinks: [...pl.children].some(x => getComputedStyle(x).flexShrink !== "0") };
         });
       });
       ok(r.length === 2, `like pills: ${JSON.stringify(r)}`);
-      // nothing in the pill may shrink (a squeezed label ran into the divider), and the pill fits with room to spare
-      r.forEach(x => ok(x.room >= 8 && x.gap >= 3 && !x.shrinks, `"${x.text}" has no room: ${JSON.stringify(x)}`));
+      // nothing in the pill may shrink (a squeezed label ran into the divider), and the pill fits with room to spare: in the
+      // phone's own px (3.6 on Windows; over 4 on GitHub, which draws the words a little narrower). A clipped pill has 0
+      r.forEach(x => ok(x.room >= 2 && x.gap >= 3 && !x.shrinks, `"${x.text}" has no room: ${JSON.stringify(x)}`));
       await ctx.close();
     },
   },

@@ -23,7 +23,7 @@ final class LensLayout {
     private final LiquidGlassLens owner;
     private final float density;
 
-    private float appliedMinimize = -1f;
+    private boolean applied;
     private boolean styleApplied;
     /** Since when no tab has been marked selected (uptime ms), 0 while one is. */
     private long noneSince;
@@ -80,8 +80,7 @@ final class LensLayout {
         // had nowhere to sit and flew in from nowhere on the first press. Start it on the first
         // tab (Home) until YouTube Music selects one.
         if (selected == null && owner.lastSelected == null) selected = firstLaidOutTab();
-        if (selected != owner.lastSelected && owner.lastSelected != null) owner.expand();
-        applyMinimize(selected);
+        applySwell(selected);
         if (owner.southstar21) owner.glass.setGlow(owner.glow.value, owner.x.value + owner.getLeft() - owner.bar.getLeft());
         if (selected != owner.lastSelected) {
             if (owner.lastSelected == null || selected == null) {
@@ -109,7 +108,7 @@ final class LensLayout {
         } else if (selected != null && !owner.tracking && owner.returnAt == 0 && !(owner.southstar21 && owner.pendingClick != null)) {
             // (In the southstar21 style a released drop waits on the tab it went to, for the
             // click it's about to send or for YouTube Music to select it, before following again.)
-            // Follow the tab when the bar moves under it (layout, shrinking while scrolling).
+            // Follow the tab when the bar moves under it (layout, a press).
             // A settled lens stays locked to the tab; one still gliding is only retargeted, so
             // it never jumps mid-animation.
             float c = owner.centerOf(selected);
@@ -123,15 +122,18 @@ final class LensLayout {
         }
         // Only when something changed: an unconditional invalidate here kept the app drawing
         // every frame.
-        if (backdropChanged || owner.tracking || owner.isAnimating()) owner.invalidate();
+        // An animation asks once and goes on by itself as it's drawn: a lens out of sight (scrolled
+        // away, in a preview that's hidden) isn't, and asked for frames without end.
+        if (backdropChanged || owner.tracking || owner.isAnimating() && !owner.asked) {
+            owner.asked = true;
+            owner.invalidate();
+        }
     }
 
     /**
-     * Scales the whole bar down around its bottom center while content scrolls, like iOS
-     * Instagram: the pill and all its tabs shrink together and stay tappable. (Off here.)
+     * Swells and leans the whole bar with a press or a drag: the pill and all its tabs together.
      */
-    private void applyMinimize(View selected) {
-        float m = Math.max(0f, Math.min(1f, owner.minimize.value));
+    private void applySwell(View selected) {
         float swell = 1f;
         float leanPx = 0f;
         if (owner.southstar21) {
@@ -156,27 +158,25 @@ final class LensLayout {
             if (leanPx != owner.appliedLean) owner.x.value += leanPx - owner.appliedLean;
         }
         boolean transformed = swell != 1f || leanPx != 0f || owner.appliedSwell != 1f || owner.appliedLean != 0f;
-        if (m == appliedMinimize && swell == owner.appliedSwell && leanPx == owner.appliedLean && selected == owner.lastSelected) {
+        if (applied && swell == owner.appliedSwell && leanPx == owner.appliedLean && selected == owner.lastSelected) {
             return;
         }
-        appliedMinimize = m;
+        applied = true;
         owner.appliedSwell = swell;
         owner.appliedLean = leanPx;
 
-        owner.glass.setMinimize(m);
         owner.glass.setPaneTransform(swell, leanPx);
         owner.bar.invalidateOutline();
 
         RectF full = owner.glass.getFullPill();
-        float scale = owner.glass.currentScale();
-        // The swell is around the shrunk pill's center, half its height above the shared pivot.
-        float swellDy = full.height() * scale / 2f * (swell - 1f);
+        // The swell is around the pill's center, half its height above the shared pivot.
+        float swellDy = full.height() / 2f * (swell - 1f);
         for (View child : owner.tabs.transformed()) {
-            // Shared pivot so the tabs keep their spacing relative to the shrinking pill.
+            // Shared pivot so the tabs keep their spacing relative to the pill.
             child.setPivotX(full.centerX() - child.getLeft());
             child.setPivotY(full.bottom - child.getTop());
-            child.setScaleX(scale * swell);
-            child.setScaleY(scale * swell);
+            child.setScaleX(swell);
+            child.setScaleY(swell);
             // Only touch the tabs' translation while the southstar21 style moves them.
             if (transformed) {
                 child.setTranslationX(leanPx);
@@ -193,7 +193,6 @@ final class LensLayout {
         // The drop moves on a stiff, critically damped spring; the iOS one overshoots a little.
         owner.x.tune(on ? 1000f : 420f, on ? 1f : 0.68f);
         owner.press.tune(on ? 1000f : 560f, on ? 1f : 0.62f);
-        owner.minimize.tune(on ? 420f : 260f, 0.86f);
         owner.dropScaleX.snap(1f);
         owner.dropScaleY.snap(1f);
         owner.squash.snap(0f);

@@ -151,6 +151,21 @@ public final class ScreenColors {
                 new int[]{disabled, focused, focused, focused, focused, focused, normal});
     }
 
+    /**
+     * A row card's edge: [fill] at rest, the heading under a keyboard's focus. The list marks the
+     * focused row selected, and a greyed row a tap still reaches takes that focus too, so selected
+     * comes before disabled here (#857); the list's own grey used to show it around the card. The
+     * category open beside the list is activated and keeps an accent edge, so the focus still
+     * shows when it reaches that row.
+     */
+    private ColorStateList rowOutline(@ColorInt int fill) {
+        return new ColorStateList(new int[][]{
+                {android.R.attr.state_selected}, {-android.R.attr.state_enabled},
+                {android.R.attr.state_focused}, {android.R.attr.state_hovered},
+                {android.R.attr.state_activated}, {android.R.attr.state_checked}, {}},
+                new int[]{heading, fill, heading, heading, accent, heading, fill});
+    }
+
     /** A press in [color] at 20%, and none on a disabled row. */
     static ColorStateList interactionRipple(@ColorInt int color) {
         return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}},
@@ -161,6 +176,26 @@ public final class ScreenColors {
     ColorStateList choiceFill(@ColorInt int normal) {
         return new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}},
                 new int[]{(accent & 0x00FFFFFF) | 0x22000000, normal});
+    }
+
+    /**
+     * Whether [preference] is the category open in the pane beside the list on a wide screen
+     * (#856), whose row the list marks.
+     */
+    static boolean isCurrent(Preference preference) {
+        return preference instanceof SettingsMenuPreference && ((SettingsMenuPreference) preference).isCurrent();
+    }
+
+    /**
+     * The card under the category open beside the list: the card with the accent mixed in at 16%,
+     * opaque, so the page's background never shows through it and the title keeps its contrast.
+     */
+    @ColorInt int currentCard() {
+        float share = 0.16f;
+        return Color.rgb(
+                Math.round(Color.red(card) + (Color.red(accent) - Color.red(card)) * share),
+                Math.round(Color.green(card) + (Color.green(accent) - Color.green(card)) * share),
+                Math.round(Color.blue(card) + (Color.blue(accent) - Color.blue(card)) * share));
     }
 
     /** A switch's track and thumb while greyed: the colour at half strength, as Material draws it. */
@@ -222,6 +257,10 @@ public final class ScreenColors {
             summary.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
             summary.setPaddingRelative(0, dp(row, 2), 0, 0);
         }
+        // The category open in the pane beside the list (#856) names itself in medium.
+        if (title != null && isCurrent(preference)) {
+            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        }
         SettingsUi.styleSwitches(row);
         paintChevron(row, preference);
         int lead = paintLead(row, preference, overview);
@@ -254,7 +293,7 @@ public final class ScreenColors {
             }
             icon.setPadding(0, 0, 0, 0);
             icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            icon.setImageTintList(dimmedWhenDisabled(summary));
+            icon.setImageTintList(dimmedWhenDisabled(isCurrent(preference) ? accent : summary));
             icon.setBackground(null);
             icon.setVisibility(View.VISIBLE);
             if (frame != null) frame.setVisibility(View.VISIBLE);
@@ -354,7 +393,7 @@ public final class ScreenColors {
     }
 
     /** Keyed tag in the app's id space: what a row's surface was last painted as. */
-    private static final int TAG_SURFACE = 0x7f7f4007;
+    static final int TAG_SURFACE = 0x7f7f4007;
 
     /** A card's outer corners. The rows inside one meet square, a hairline between them. */
     public static final int CARD_RADIUS_DP = 12;
@@ -377,16 +416,17 @@ public final class ScreenColors {
      */
     void paintSurface(View row, Preference preference, boolean overview, boolean first, boolean last) {
         boolean selectable = preference.isSelectable();
+        boolean current = isCurrent(preference);
         // A list recycles its rows on every frame of a scroll. One that comes back with the same
         // shape in the same theme keeps the card it has.
         Integer look = (light ? 1 : 0) | (overview ? 2 : 0) | (first ? 4 : 0) | (last ? 8 : 0)
-                | (selectable ? 16 : 0);
+                | (selectable ? 16 : 0) | (current ? 32 : 0);
         if (!look.equals(row.getTag(TAG_SURFACE)) || row.getBackground() == null) {
             float radius = dp(row, CARD_RADIUS_DP);
             GradientDrawable surface = new GradientDrawable();
-            surface.setColor(card);
-            surface.setStroke(dp(row, 1), selectable ? interactionOutline(card, heading, card)
-                    : ColorStateList.valueOf(card));
+            int fill = current ? currentCard() : card;
+            surface.setColor(fill);
+            surface.setStroke(dp(row, 1), selectable ? rowOutline(fill) : ColorStateList.valueOf(fill));
             float top = first ? radius : 0;
             float bottom = last ? radius : 0;
             surface.setCornerRadii(new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
@@ -474,6 +514,10 @@ public final class ScreenColors {
         RelativeLayout.LayoutParams titleAt = (RelativeLayout.LayoutParams) title.getLayoutParams();
         RelativeLayout.LayoutParams summaryAt = (RelativeLayout.LayoutParams) summary.getLayoutParams();
         if (wanted) {
+            // Both ends held: the title starts at the row's text inset and stops at the value. With
+            // only its end tied to the value, a short title lined its end up there instead and
+            // floated toward the value, and moved again whenever its width changed.
+            titleAt.addRule(RelativeLayout.ALIGN_PARENT_START);
             titleAt.addRule(RelativeLayout.START_OF, android.R.id.summary);
             summaryAt.removeRule(RelativeLayout.BELOW);
             summaryAt.removeRule(RelativeLayout.ALIGN_START);
@@ -484,6 +528,7 @@ public final class ScreenColors {
         } else if (atEnd(summary)) {
             // Android's own layout: the summary under the title, lined up with its start.
             titleAt.removeRule(RelativeLayout.START_OF);
+            titleAt.removeRule(RelativeLayout.ALIGN_PARENT_START);
             summaryAt.removeRule(RelativeLayout.ALIGN_BASELINE);
             summaryAt.removeRule(RelativeLayout.ALIGN_PARENT_END);
             summaryAt.addRule(RelativeLayout.BELOW, android.R.id.title);

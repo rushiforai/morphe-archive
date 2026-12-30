@@ -3,7 +3,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -24,8 +23,6 @@ class BravePortASmokeTest {
     private fun Instruction.hasString(value: String) =
         ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == value
 
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-
     private fun Instruction.literal() = (this as? NarrowLiteralInstruction)?.narrowLiteral
 
     @Test
@@ -39,7 +36,7 @@ class BravePortASmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf(
                 "Stop promo notifications",
                 "Turn off Brave News",
@@ -58,7 +55,6 @@ class BravePortASmokeTest {
         }
 
         fun Method.hasString(value: String) = instructions().any { it.hasString(value) }
-        fun Method.params() = parameterTypes.map { it.toString() }
         // The scheduler's first parameter is a Context, but R8 may narrow it on other builds, so any object type counts.
         fun String.isObject() = startsWith("L")
 

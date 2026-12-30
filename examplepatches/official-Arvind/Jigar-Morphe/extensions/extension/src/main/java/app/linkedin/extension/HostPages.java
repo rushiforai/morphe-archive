@@ -1,22 +1,8 @@
 /*
- * Copyright © 2026 Arvind Ji (Jigar Morphe)
- * https://github.com/official-Arvind/Jigar-Morphe
- * SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Lokesh Sparrow
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, version 3.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to
- * this code.
+ * Modified for Jigar Morphe, 2026-12-21 (see NOTICE).
  */
 
 package app.linkedin.extension;

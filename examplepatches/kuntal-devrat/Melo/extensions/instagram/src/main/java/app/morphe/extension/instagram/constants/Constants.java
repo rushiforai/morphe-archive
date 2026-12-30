@@ -26,7 +26,7 @@ public class Constants {
     // https://www.instagram.com/reel/<short code>/
     // https://www.instagram.com/stories/<user name>/<post id>
     public static final String REC_FLAGS = PIKO + "_recommended_flags_v3";
-    public static final String PIKO_MAPPINGS_PATH = "https://github.com/crimera/piko/raw/refs/heads/dev/docs/mappings/";
+    public static final String PIKO_MAPPINGS_PATH = "https://raw.githubusercontent.com/kuntal-devrat/Melo/dev/docs/mappings/";
 
     public static final String AB_SETTINGS_ICON = "SETTINGS_ICON";
     public static final String AB_AUDIO_CALL_ICON = "AUDIO_CALL_ICON";
@@ -67,6 +67,7 @@ public class Constants {
     public static final String PIKO_FRAGMENT_INSTANTS = "piko_frag_instants";
     public static final String PIKO_FRAGMENT_FONT = "piko_frag_font";
     public static final String PIKO_FRAGMENT_GLASS_NAVIGATION_BAR = "piko_frag_glass_navigation_bar";
+    public static final String PIKO_FRAGMENT_GLASS_EXTRAS = "piko_frag_glass_extras";
     public static final String PIKO_FRAGMENT_SECURITY = "piko_frag_security";
 
     public static void load() {

@@ -4,6 +4,7 @@ import android.animation.LayoutTransition;
 import android.animation.ValueAnimator;
 import android.app.ActionBar;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
@@ -14,6 +15,7 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.text.TextUtils;
@@ -26,7 +28,9 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
+import android.widget.Button;
 import android.widget.Checkable;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -61,6 +65,8 @@ final class RamblerUiKit {
         BACKUP,
         SANDBOX,
         SEARCH,
+        SEARCH_AI,
+        SPARKLE,
         BACK,
         CHEVRON,
         CLEAR,
@@ -69,7 +75,18 @@ final class RamblerUiKit {
         GITHUB,
         X_SOCIAL,
         LANGUAGE,
-        HELP
+        HELP,
+        STAR_FILLED,
+        STAR_OUTLINE,
+        ARROW_UP,
+        ARROW_DOWN,
+        EDIT,
+        DELETE,
+        PLAY
+    }
+
+    interface BooleanConsumer {
+        void onChanged(boolean checked);
     }
 
     interface IntSelectionConsumer {
@@ -93,6 +110,7 @@ final class RamblerUiKit {
     static final class TopBarScaffold {
         final LinearLayout root;
         final LinearLayout topBar;
+        final LinearLayout barInner;
         final TextView titleView;
         final View divider;
         final ScrollView scrollView;
@@ -101,16 +119,69 @@ final class RamblerUiKit {
         TopBarScaffold(
                 LinearLayout root,
                 LinearLayout topBar,
+                LinearLayout barInner,
                 TextView titleView,
                 View divider,
                 ScrollView scrollView,
                 LinearLayout contentContainer) {
             this.root = root;
             this.topBar = topBar;
+            this.barInner = barInner;
             this.titleView = titleView;
             this.divider = divider;
             this.scrollView = scrollView;
             this.contentContainer = contentContainer;
+        }
+
+        /** Adds a compact pill action button to the right side of the top bar. */
+        LinearLayout addActionPill(
+                Context context,
+                String label,
+                IconType iconType,
+                String tag,
+                Runnable onClick) {
+            RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(context);
+            LinearLayout pill = new LinearLayout(context);
+            pill.setTag(tag);
+            pill.setOrientation(LinearLayout.HORIZONTAL);
+            pill.setGravity(Gravity.CENTER_VERTICAL);
+            pill.setPadding(dp(context, 11), dp(context, 6), dp(context, 13), dp(context, 6));
+            pill.setMinimumHeight(dp(context, 34));
+            pill.setClickable(true);
+            pill.setFocusable(true);
+            pill.setContentDescription(label);
+            pill.setBackground(pillBackground(
+                    context,
+                    pal.selected,
+                    RamblerWaveformDialogs.withAlpha(pal.accent, 90),
+                    1,
+                    pal.pressed));
+
+            if (iconType != null) {
+                VectorIconView icon = new VectorIconView(context, iconType, pal.accent);
+                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
+                        dp(context, 15), dp(context, 15));
+                iconLp.rightMargin = dp(context, 5);
+                pill.addView(icon, iconLp);
+            }
+
+            TextView tv = new TextView(context);
+            tv.setText(label);
+            tv.setSingleLine(true);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            tv.setTypeface(Typeface.DEFAULT_BOLD);
+            tv.setTextColor(pal.accent);
+            pill.addView(tv);
+
+            if (onClick != null) {
+                pill.setOnClickListener(v -> onClick.run());
+            }
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = dp(context, 8);
+            barInner.addView(pill, lp);
+            return pill;
         }
     }
 
@@ -335,7 +406,8 @@ final class RamblerUiKit {
             }
         });
 
-        return new TopBarScaffold(root, topBar, titleView, divider, scrollView, contentContainer);
+        return new TopBarScaffold(
+                root, topBar, barInner, titleView, divider, scrollView, contentContainer);
     }
 
     static LayoutTransition createSmoothLayoutTransition() {
@@ -893,6 +965,232 @@ final class RamblerUiKit {
     }
 
     /**
+     * Builds a compact 36dp circular/rounded icon button with ripple feedback.
+     */
+    static FrameLayout createIconButton(
+            Context context,
+            IconType iconType,
+            String contentDescription,
+            boolean accented,
+            boolean destructive,
+            RamblerWaveformDialogs.Palette pal,
+            Runnable onClick) {
+        FrameLayout btn = new FrameLayout(context);
+        btn.setClickable(onClick != null);
+        btn.setFocusable(onClick != null);
+        if (contentDescription != null) {
+            btn.setContentDescription(contentDescription);
+        }
+        int iconColor = destructive
+                ? (pal.isDark ? 0xFFF28B82 : 0xFFC5221F)
+                : (accented ? pal.accent : pal.secondary);
+        int fillColor = destructive
+                ? (pal.isDark ? 0x26F28B82 : 0x16C5221F)
+                : (accented ? pal.selected : pal.surfaceAlt);
+        int strokeColor = destructive
+                ? (pal.isDark ? 0x55F28B82 : 0x40C5221F)
+                : (accented ? RamblerWaveformDialogs.withAlpha(pal.accent, 90) : pal.stroke);
+        btn.setBackground(pillBackground(context, fillColor, strokeColor, 1, pal.pressed));
+
+        VectorIconView icon = new VectorIconView(context, iconType, iconColor);
+        btn.addView(icon, new FrameLayout.LayoutParams(
+                dp(context, 17), dp(context, 17), Gravity.CENTER));
+        if (onClick != null) {
+            btn.setOnClickListener(v -> onClick.run());
+        }
+        return btn;
+    }
+
+    /**
+     * Applies unified Material 3 outlined input styling (rounded 14dp container with focus border)
+     * directly to an existing {@link EditText} without changing its text, hint, or tag.
+     */
+    static EditText styleInput(Context context, EditText input) {
+        if (context == null || input == null) {
+            return input;
+        }
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(context);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        input.setTextColor(pal.primary);
+        input.setHintTextColor(pal.secondary);
+        input.setPadding(dp(context, 14), dp(context, 11), dp(context, 14), dp(context, 11));
+        input.setMinimumHeight(dp(context, 46));
+        Drawable unfocusedBg = roundedBackground(context, 14, pal.surfaceAlt, pal.stroke, 1);
+        Drawable focusedBg = roundedBackground(context, 14, pal.surfaceAlt, pal.accent, 2);
+        input.setBackground(input.hasFocus() ? focusedBg : unfocusedBg);
+        View.OnFocusChangeListener prev = input.getOnFocusChangeListener();
+        input.setOnFocusChangeListener((v, hasFocus) -> {
+            input.setBackground(hasFocus ? focusedBg : unfocusedBg);
+            if (prev != null) {
+                prev.onFocusChange(v, hasFocus);
+            }
+        });
+        return input;
+    }
+
+    /**
+     * M3 card row with a {@link PillSwitchView} for dialogs (replaces raw stock {@code CheckBox}).
+     */
+    static final class DialogSwitchRow {
+        final LinearLayout view;
+        final TextView labelView;
+        final PillSwitchView switchView;
+
+        DialogSwitchRow(LinearLayout view, TextView labelView, PillSwitchView switchView) {
+            this.view = view;
+            this.labelView = labelView;
+            this.switchView = switchView;
+        }
+
+        boolean isChecked() {
+            return switchView.isChecked();
+        }
+
+        void setChecked(boolean checked) {
+            switchView.setChecked(checked, false);
+        }
+
+        void setVisibility(int visibility) {
+            view.setVisibility(visibility);
+        }
+    }
+
+    static DialogSwitchRow createDialogSwitchRow(
+            Context context,
+            String label,
+            boolean initialChecked,
+            BooleanConsumer onChanged) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(context);
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(context, 14), dp(context, 10), dp(context, 12), dp(context, 10));
+        row.setMinimumHeight(dp(context, 48));
+        row.setClickable(true);
+        row.setFocusable(true);
+        GradientDrawable content = new GradientDrawable();
+        content.setShape(GradientDrawable.RECTANGLE);
+        content.setCornerRadius(dpf(context, 14f));
+        content.setColor(pal.surfaceAlt);
+        content.setStroke(Math.max(1, dp(context, 1)), pal.stroke);
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(dpf(context, 14f));
+        mask.setColor(Color.WHITE);
+        row.setBackground(new RippleDrawable(ColorStateList.valueOf(pal.pressed), content, mask));
+
+        TextView labelView = new TextView(context);
+        labelView.setText(label == null ? "" : label);
+        labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        labelView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        labelView.setTextColor(pal.primary);
+        LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+        lblLp.rightMargin = dp(context, 10);
+        row.addView(labelView, lblLp);
+
+        PillSwitchView sw = new PillSwitchView(context);
+        sw.setCheckedSilent(initialChecked);
+        sw.setClickable(false);
+        sw.setFocusable(false);
+        row.addView(sw);
+
+        row.setOnClickListener(v -> {
+            boolean next = !sw.isChecked();
+            sw.setChecked(next, true);
+            if (onChanged != null) {
+                onChanged.onChanged(next);
+            }
+        });
+        return new DialogSwitchRow(row, labelView, sw);
+    }
+
+    /**
+     * Applies unified Material 3 rounded dialog surface and pill action buttons to a shown
+     * {@link AlertDialog}, preserving standard {@link AlertDialog} button IDs for full
+     * accessibility and Robolectric compatibility.
+     */
+    static AlertDialog showM3Dialog(AlertDialog dialog) {
+        if (dialog == null) {
+            return null;
+        }
+        dialog.show();
+        styleDialog(dialog);
+        return dialog;
+    }
+
+    static void styleDialog(AlertDialog dialog) {
+        if (dialog == null) {
+            return;
+        }
+        try {
+            Context context = dialog.getContext();
+            RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(context);
+
+            Window window = dialog.getWindow();
+            if (window != null) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.RECTANGLE);
+                bg.setCornerRadius(dpf(context, 28f));
+                bg.setColor(pal.surface);
+                bg.setStroke(Math.max(1, dp(context, 1)), pal.stroke);
+                int inset = dp(context, 14);
+                window.setBackgroundDrawable(new InsetDrawable(bg, inset, inset, inset, inset));
+            }
+
+            styleDialogButton(context, dialog.getButton(AlertDialog.BUTTON_POSITIVE), true, false, pal);
+            styleDialogButton(context, dialog.getButton(AlertDialog.BUTTON_NEGATIVE), false, false, pal);
+            Button neutral = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+            if (neutral != null) {
+                CharSequence txt = neutral.getText();
+                String deleteWord = RamblerText.get(context, R.string.rambler_common_delete);
+                String resetWord = RamblerText.get(context, R.string.rambler_common_reset);
+                boolean destructive = txt != null
+                        && (txt.toString().equalsIgnoreCase(deleteWord)
+                                || txt.toString().equalsIgnoreCase(resetWord));
+                styleDialogButton(context, neutral, false, destructive, pal);
+            }
+        } catch (Throwable ignored) {
+            // Safe in Robolectric or custom host themes.
+        }
+    }
+
+    private static void styleDialogButton(
+            Context context,
+            Button button,
+            boolean primary,
+            boolean destructive,
+            RamblerWaveformDialogs.Palette pal) {
+        if (button == null || button.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        button.setAllCaps(false);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        button.setPadding(dp(context, 16), dp(context, 8), dp(context, 16), dp(context, 8));
+        button.setMinimumHeight(dp(context, 38));
+        if (primary) {
+            button.setTextColor(pal.onAccent);
+            button.setBackground(pillBackground(context, pal.accent, pal.accent, 0, pal.pressed));
+        } else if (destructive) {
+            int fg = pal.isDark ? 0xFFF28B82 : 0xFFC5221F;
+            int bg = pal.isDark ? 0x22F28B82 : 0x14C5221F;
+            button.setTextColor(fg);
+            button.setBackground(pillBackground(context, bg, Color.TRANSPARENT, 0, pal.pressed));
+        } else {
+            button.setTextColor(pal.accent);
+            button.setBackground(pillBackground(
+                    context, Color.TRANSPARENT, Color.TRANSPARENT, 0, pal.pressed));
+        }
+        ViewGroup.LayoutParams rawLp = button.getLayoutParams();
+        if (rawLp instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) rawLp;
+            lp.setMarginStart(dp(context, 6));
+            button.setLayoutParams(lp);
+        }
+    }
+
+    /**
      * Lightweight horizontal wrapping layout for chips.
      */
     static final class FlowRowLayout extends ViewGroup {
@@ -1380,6 +1678,41 @@ final class RamblerUiKit {
                     canvas.drawLine(cx + r * 0.72f, cy + r * 0.72f, ox + s * 0.84f, oy + s * 0.84f, paint);
                     break;
                 }
+                case SEARCH_AI: {
+                    // Magnifying glass with a crisp 4-point sparkle at upper-right
+                    float cx = ox + s * 0.42f;
+                    float cy = oy + s * 0.48f;
+                    float r = s * 0.25f;
+                    canvas.drawCircle(cx, cy, r, paint);
+                    canvas.drawLine(cx + r * 0.72f, cy + r * 0.72f, ox + s * 0.80f, oy + s * 0.86f, paint);
+                    float sx = ox + s * 0.76f;
+                    float sy = oy + s * 0.22f;
+                    float sr = s * 0.16f;
+                    path.reset();
+                    path.moveTo(sx, sy - sr);
+                    path.quadTo(sx, sy, sx + sr, sy);
+                    path.quadTo(sx, sy, sx, sy + sr);
+                    path.quadTo(sx, sy, sx - sr, sy);
+                    path.quadTo(sx, sy, sx, sy - sr);
+                    path.close();
+                    canvas.drawPath(path, fillPaint);
+                    break;
+                }
+                case SPARKLE: {
+                    // Clean single 4-point sparkle for smart search tip & AI search
+                    float cx = ox + s * 0.50f;
+                    float cy = oy + s * 0.50f;
+                    float r = s * 0.40f;
+                    path.reset();
+                    path.moveTo(cx, cy - r);
+                    path.quadTo(cx, cy, cx + r, cy);
+                    path.quadTo(cx, cy, cx, cy + r);
+                    path.quadTo(cx, cy, cx - r, cy);
+                    path.quadTo(cx, cy, cx, cy - r);
+                    path.close();
+                    canvas.drawPath(path, fillPaint);
+                    break;
+                }
                 case BACK: {
                     float cy = oy + s * 0.50f;
                     canvas.drawLine(ox + s * 0.80f, cy, ox + s * 0.22f, cy, paint);
@@ -1447,6 +1780,77 @@ final class RamblerUiKit {
                     canvas.drawLine(cx - r, cy, cx + r, cy, paint);
                     rect.set(cx - r * 0.48f, cy - r, cx + r * 0.48f, cy + r);
                     canvas.drawOval(rect, paint);
+                    break;
+                }
+                case STAR_FILLED:
+                case STAR_OUTLINE: {
+                    float cx = ox + s * 0.50f;
+                    float cy = oy + s * 0.52f;
+                    float outerR = s * 0.40f;
+                    float innerR = s * 0.18f;
+                    path.reset();
+                    for (int i = 0; i < 10; i++) {
+                        double angle = Math.toRadians(-90.0 + i * 36.0);
+                        float rad = (i % 2 == 0) ? outerR : innerR;
+                        float px = cx + (float) (Math.cos(angle) * rad);
+                        float py = cy + (float) (Math.sin(angle) * rad);
+                        if (i == 0) {
+                            path.moveTo(px, py);
+                        } else {
+                            path.lineTo(px, py);
+                        }
+                    }
+                    path.close();
+                    canvas.drawPath(path, iconType == IconType.STAR_FILLED ? fillPaint : paint);
+                    break;
+                }
+                case ARROW_UP: {
+                    float cx = ox + s * 0.50f;
+                    canvas.drawLine(cx, oy + s * 0.78f, cx, oy + s * 0.22f, paint);
+                    canvas.drawLine(ox + s * 0.26f, oy + s * 0.44f, cx, oy + s * 0.22f, paint);
+                    canvas.drawLine(ox + s * 0.74f, oy + s * 0.44f, cx, oy + s * 0.22f, paint);
+                    break;
+                }
+                case ARROW_DOWN: {
+                    float cx = ox + s * 0.50f;
+                    canvas.drawLine(cx, oy + s * 0.22f, cx, oy + s * 0.78f, paint);
+                    canvas.drawLine(ox + s * 0.26f, oy + s * 0.56f, cx, oy + s * 0.78f, paint);
+                    canvas.drawLine(ox + s * 0.74f, oy + s * 0.56f, cx, oy + s * 0.78f, paint);
+                    break;
+                }
+                case EDIT: {
+                    // Angled pencil glyph
+                    path.reset();
+                    path.moveTo(ox + s * 0.20f, oy + s * 0.80f);
+                    path.lineTo(ox + s * 0.26f, oy + s * 0.58f);
+                    path.lineTo(ox + s * 0.66f, oy + s * 0.18f);
+                    path.lineTo(ox + s * 0.82f, oy + s * 0.34f);
+                    path.lineTo(ox + s * 0.42f, oy + s * 0.74f);
+                    path.close();
+                    canvas.drawPath(path, paint);
+                    break;
+                }
+                case DELETE: {
+                    // Crisp trash can glyph
+                    canvas.drawLine(ox + s * 0.20f, oy + s * 0.28f, ox + s * 0.80f, oy + s * 0.28f, paint);
+                    canvas.drawLine(ox + s * 0.38f, oy + s * 0.18f, ox + s * 0.62f, oy + s * 0.18f, paint);
+                    path.reset();
+                    path.moveTo(ox + s * 0.28f, oy + s * 0.28f);
+                    path.lineTo(ox + s * 0.32f, oy + s * 0.82f);
+                    path.lineTo(ox + s * 0.68f, oy + s * 0.82f);
+                    path.lineTo(ox + s * 0.72f, oy + s * 0.28f);
+                    canvas.drawPath(path, paint);
+                    canvas.drawLine(ox + s * 0.44f, oy + s * 0.44f, ox + s * 0.44f, oy + s * 0.68f, paint);
+                    canvas.drawLine(ox + s * 0.56f, oy + s * 0.44f, ox + s * 0.56f, oy + s * 0.68f, paint);
+                    break;
+                }
+                case PLAY: {
+                    path.reset();
+                    path.moveTo(ox + s * 0.30f, oy + s * 0.20f);
+                    path.lineTo(ox + s * 0.80f, oy + s * 0.50f);
+                    path.lineTo(ox + s * 0.30f, oy + s * 0.80f);
+                    path.close();
+                    canvas.drawPath(path, fillPaint);
                     break;
                 }
             }

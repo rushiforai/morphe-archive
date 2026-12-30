@@ -1,8 +1,8 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.util.Log;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -170,7 +170,7 @@ final class LyricsEdits {
                 return LyricsEditTtml.DocumentEdit.fromJson(stored);
             }
         } catch (JSONException e) {
-            Log.w(TAG, "Could not read v2 lyric document edit", e);
+            PatchLog.w(TAG, "Could not read v2 lyric document edit", e);
         }
         return null;
     }
@@ -194,7 +194,7 @@ final class LyricsEdits {
                 }
             }
         } catch (JSONException | NumberFormatException e) {
-            Log.w(TAG, "Could not read lyric line edits", e);
+            PatchLog.w(TAG, "Could not read lyric line edits", e);
         }
         return result;
     }
@@ -249,7 +249,7 @@ final class LyricsEdits {
             }
             return ok;
         } catch (JSONException e) {
-            Log.w(TAG, "Could not save lyric document edits", e);
+            PatchLog.w(TAG, "Could not save lyric document edits", e);
             return false;
         }
     }
@@ -324,7 +324,7 @@ final class LyricsEdits {
             if (ok) metaEditor.apply();
             return ok;
         } catch (JSONException e) {
-            Log.w(TAG, "Could not save lyric line edits", e);
+            PatchLog.w(TAG, "Could not save lyric line edits", e);
             return false;
         }
     }

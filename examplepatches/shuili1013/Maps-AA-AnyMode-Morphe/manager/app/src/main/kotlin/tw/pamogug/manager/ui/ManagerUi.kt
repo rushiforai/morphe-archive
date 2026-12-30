@@ -127,7 +127,7 @@ fun ManagerUi(graph: Graph, opened: Boolean, onOpened: () -> Unit) {
                 val screen = shown.last()
                 kept.SaveableStateProvider(screen.name) {
                     when (screen) {
-                        Screen.HOME -> HomeScreen(graph.flow, graph.microg, graph.installer, open)
+                        Screen.HOME -> HomeScreen(graph.flow, graph.microg, graph.update, graph.installer, open)
                         Screen.FILE -> FileScreen(graph.flow, onStarted = { path = listOf(Screen.HOME, Screen.RUN) })
                         Screen.RUN -> RunScreen(graph.flow, graph.installer, open)
                         Screen.HEALTH -> HealthScreen(checks, graph, onLinksChanged = { linksChanged++ }, onPatch = { open(Screen.FILE) }, onInstall = { open(Screen.RUN) }, hasOutput = state.output != null)

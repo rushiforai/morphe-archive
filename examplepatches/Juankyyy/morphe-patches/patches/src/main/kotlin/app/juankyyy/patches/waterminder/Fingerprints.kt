@@ -77,6 +77,17 @@ object SettingsMenuPremiumFingerprint : Fingerprint(
     )
 )
 
+// The same feature enums in 5.12, with new R8 names.
+internal val featurePremiumFingerprints512 = listOf("Ltw9;", "Llo2;", "Lw57;").map { enumClass ->
+    Fingerprint(
+        definingClass = enumClass,
+        name = "isPremiumFeature",
+        returnType = "Z",
+        parameters = listOf(),
+        filters = listOf(opcode(Opcode.AGET), opcode(Opcode.RETURN))
+    )
+}
+
 /**
  * PairIP: LicenseClient.checkLicense() es el punto único de entrada del
  * check de licencia de Play. Lo llama Application.attachBaseContext y
@@ -112,6 +123,15 @@ object PurchaseStateFingerprint : Fingerprint(
     )
 )
 
+internal object PurchaseState512Fingerprint : Fingerprint(
+    definingClass = "Lu1j;",
+    name = "t",
+    returnType = "Z",
+    parameters = listOf("Lr59;"),
+    strings = listOf("is_app_purchased", "isRevenueCatPurchased", "isPromoCodeActive"),
+    filters = listOf(opcode(Opcode.CONST_STRING), opcode(Opcode.PACKED_SWITCH))
+)
+
 /**
  * Toggle "Comprobación automática de actualizaciones" (Lrk.<init>):
  * inicializa su estado con getBoolean(key, true). Cambiamos el default a false.
@@ -125,6 +145,15 @@ object UpdateCheckToggleFingerprint : Fingerprint(
         opcode(Opcode.CONST_STRING),
         opcode(Opcode.INVOKE_INTERFACE)
     )
+)
+
+internal object UpdateCheckToggle512Fingerprint : Fingerprint(
+    definingClass = "Lyl;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf(),
+    strings = listOf(UPDATE_CHECK_KEY),
+    filters = listOf(opcode(Opcode.CONST_STRING), opcode(Opcode.INVOKE_INTERFACE))
 )
 
 /** MainActivity.onCreate: lee el ajuste para decidir si busca actualizaciones. */

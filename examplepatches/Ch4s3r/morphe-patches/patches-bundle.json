@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-05T09:45:44",
-  "description": "## [1.0.1](https://github.com/Ch4s3r/morphe-patches/compare/v1.0.0...v1.0.1) (2026-12-05)\n\n### 🐛 Bug Fixes\n\n* Show the authenticator code prompt as an in-app alert ([0f1f0e2](https://github.com/Ch4s3r/morphe-patches/commit/0f1f0e2e51614dfb2634ed38a357fb27c274b096))",
-  "download_url": "https://github.com/Ch4s3r/morphe-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-30T00:26:42",
+  "description": "## [1.1.0](https://github.com/Ch4s3r/morphe-patches/compare/v1.0.1...v1.1.0) (2026-12-30)\n\n### ✨ New Features\n\n* Add Pizzapp GDPR consent popup removal patch ([a5b6061](https://github.com/Ch4s3r/morphe-patches/commit/a5b6061ff4a84b8b6d0de91fe4ed3477bf5b6e83))\n* **oebb:** Show reserved coach location with live formation and seat map ([19aaf87](https://github.com/Ch4s3r/morphe-patches/commit/19aaf87d2c9fee722a5a7b7393366abf72dfb280))",
+  "download_url": "https://github.com/Ch4s3r/morphe-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

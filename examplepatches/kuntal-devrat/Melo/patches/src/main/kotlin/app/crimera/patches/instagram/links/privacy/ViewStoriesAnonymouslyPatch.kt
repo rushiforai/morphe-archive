@@ -55,7 +55,8 @@ val viewStoriesAnonymouslyPatch =
             }
             addStorySeenResultHooks(requestType, RequestSucceededExtensionFingerprint.method)
 
-            val consumption = consumedStoryFingerprint(pendingSeenClass).match()
+            val legacyConsumption = consumedStoryFingerprint(pendingSeenClass).matchOrNull()
+            val consumption = legacyConsumption ?: consumedStory459Fingerprint(pendingSeenClass).match()
             val consumed = consumption.instructionMatches
             val reelParentClass = consumption.originalMethod.parameterTypes[1].toString()
             val excludedItemPredicate = consumed[0].methodReference
@@ -63,13 +64,13 @@ val viewStoriesAnonymouslyPatch =
             val reelModelClass = reelModelField.type
             val regularStoryPredicate = consumed[7].methodReference
             val excludedReelPredicate = consumed[10].methodReference
-            val reelOwnerIdField = consumed[13].fieldReference
-            val mediaField = consumed[14].fieldReference
-            val mediaCallerId = consumed[16].getInstruction<NarrowLiteralInstruction>().narrowLiteral
-            val mediaConversion = consumed[17].methodReference
-            val aggregateMethod = consumed[19].methodReference
-            val itemSeenTimestampMethod = consumed[20].methodReference
-            val markLocalSeenMethod = consumed[22].methodReference
+            val reelOwnerIdField = consumed[if (legacyConsumption != null) 13 else 16].fieldReference
+            val mediaField = consumed[if (legacyConsumption != null) 14 else 17].fieldReference
+            val mediaCallerId = consumed[if (legacyConsumption != null) 16 else 19].getInstruction<NarrowLiteralInstruction>().narrowLiteral
+            val mediaConversion = consumed[if (legacyConsumption != null) 17 else 20].methodReference
+            val aggregateMethod = consumed[if (legacyConsumption != null) 19 else 22].methodReference
+            val itemSeenTimestampMethod = consumed[if (legacyConsumption != null) 20 else 13].methodReference
+            val markLocalSeenMethod = consumed[if (legacyConsumption != null) 22 else 15].methodReference
 
             val reelTypeClass = ReelTypeFingerprint.originalClassDef.type
             val reelTypeField = classDefBy(reelModelClass).fields.single { it.type == reelTypeClass }

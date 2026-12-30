@@ -1,28 +1,49 @@
 "use strict";
 // Search.
 import "./rehearse.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { ext, expose } from "./env.js";
+import { expose, ext } from "./env.js";
 import { textOf } from "./text-plan.js";
 import { hook } from "./hooks.js";
 import { $, paint } from "./dom.js";
-import { I, esc, SECTIONS, A, KIND_NAME, CAT, selected, PREF, section, setSelected, state, setPrefs, NEEDS, store,
-  defaults, changedOnly, stockOf, title, shownTitle } from "./core.js";
+import {
+  A,
+  CAT,
+  I,
+  KIND_NAME,
+  MERGED,
+  NEEDS,
+  PREF,
+  SECTIONS,
+  changedOnly,
+  defaults,
+  esc,
+  replaced,
+  section,
+  selected,
+  setPrefs,
+  setSelected,
+  shownTitle,
+  state,
+  stockOf,
+  store,
+  title,
+} from "./core.js";
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, setReturnTo } from "./scenes/sections.js";
-import { offDevice, inYtVersion, deviceWhy } from "./stories/version.js";
+import { deviceWhy, inYtVersion, offDevice } from "./stories/version.js";
 import { stopScenario } from "./stories/section-order.js";
 import { stopDemo } from "./demos/engine.js";
 import { isAnimated } from "./demos/gestures.js";
 import { MEMBERS } from "./demos/more.js";
-import { PARENT_OF, sectionOf, placeLabel } from "./stories/members.js";
-import { drawTab, discardPendingCards, renderBar, chooseCard, NO_PREVIEW_OK } from "./list.js";
-import { setPicker, renderStage } from "./list-menu.js";
-import { sumHtml, summaryFor, typedLinesOut, cleanSum } from "./list-words.js";
+import { PARENT_OF, placeLabel, sectionOf } from "./stories/members.js";
+import { NO_PREVIEW_OK, chooseCard, discardPendingCards, drawTab, renderBar } from "./list.js";
+import { renderStage, setPicker } from "./list-menu.js";
+import { cleanSum, sumHtml, summaryFor, typedLinesOut } from "./list-words.js";
 import { fmtSum } from "./list-controls.js";
-import { smallScreen, renderList } from "./list-render.js";
+import { renderList, smallScreen } from "./list-render.js";
 import { readyTake } from "./ready.js";
-import { snack, PROXY_K } from "./interactions.js";
-import { cancelSwitch, switchSection, goToSetting } from "./select.js";
+import { PROXY_K, snack } from "./interactions.js";
+import { cancelSwitch, goToSetting, switchSection } from "./select.js";
 import { applyAppColors, applyLayout } from "./layout.js";
 
 // ------------------------------------------------------------------ search
@@ -90,8 +111,9 @@ const SEARCH_SAME = [["swipe", "pull", "slide", "drag", "flick"], ["zoom", "pinc
   ["playlist", "queue"], ["like", "dislike", "vote"], ["haptic", "vibration", "vibrate"], ["clock", "time", "timestamp"]];
 const searchStem = w => { w = w.replace(/(?<=.)(?:ing|ed|es|s)$/, ""); if (w.length > 3) w = w.replace(/e$/, ""); return w.replace(/([b-df-hj-np-tv-z])\1$/, "$1"); };
 // Typed plainly, a title in the app's own language is still found ("mas" finds "Más", "indirme" "İndirme"): accents are
-// left off, one letter for one letter (toLowerCase alone makes two of "İ", which moved every mark after it by one)
-const searchFold = t => String(t).replace(/[^\x00-\x7f]/g, c => c.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()[0] || c).toLowerCase();
+// left off, one letter for one letter (toLowerCase alone makes two of "İ", which moved every mark after it by one). Only
+// marks come off: a Korean syllable also splits into letters, and stays whole
+const searchFold = t => String(t).replace(/[^\x00-\x7f]/g, c => { const b = c.normalize("NFD").replace(/\p{M}/gu, ""); return b.length === 1 ? b.toLowerCase()[0] : c; }).toLowerCase();
 const searchStems0 = t => searchFold(t).replace(/[-_/·›.,:;()"“”']+/g, " ").split(/\s+/).filter(Boolean).map(searchStem);
 // (the same text gives the same stems, and a search reads about 880 settings' text at every keystroke: remembered by
 // the text itself, so a change in what a setting says, in its title or place, is simply another text)
@@ -127,23 +149,26 @@ function searchMeet(w, h) {
   let r = m.get(h); if (r === undefined) m.set(h, r = searchMeet0(w, h));
   return r;
 }
+// Chinese and Japanese write no spaces (a whole title is one word) and Korean compounds; two letters are a word there
+const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 // how well one typed stem w meets a word h of a setting: 0 the word, 1 its start, 3 inside it ("wap" in swap),
 // 4 a typo of the word or its start ("thumbnial", "queu"); null when it doesn't
 function searchMeet0(w, h) {
   if (h === w) return 0;
   if (h.startsWith(w)) return 1;
-  if (w.length >= 3 && h.includes(w)) return 3;
+  if ((w.length >= 3 || NO_SPACES.test(w)) && h.includes(w)) return 3;
   if (w.length >= 4) { const n = w.length >= 7 ? 2 : 1; if (searchEdits(w, h, n) != null || h.length > w.length && searchEdits(w, h.slice(0, w.length), n) != null) return 4; }
   return null;
 }
 // the best a typed word (its stems) does among a field's words, or null
 const searchBest = (alts, hay) => { let best = null; for (const [w, d] of alts) for (const h of hay) { const m = searchMeet(w, h); if (m != null && (best == null || m + d < best)) { best = m + d; if (!best) return 0; } } return best; };
+// settings this device leaves out of the lists (offDevice) are still found, locked, with the reason
+const searchable = () => CAT.preferences.filter(p => inYtVersion(p.key) && !replaced(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
 let searchAll = false; // a long list of results, shown whole ("Show all")
 function renderSearch() {
   $("list").dataset.view = "search";
   const q = searchFold(query.trim());
-  // settings this device leaves out of the lists (offDevice) are still found, locked, with the reason
-  const all = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key)));
+  const all = searchable();
   if (!q) { paint($("list"), `<div class="shint">Type to search all ${all.length} settings.</div>`); return; }
   const words = q.split(/\s+/).filter(Boolean);
   // a search reads words the way a person types them ("Pull up to fullscreen" found nothing):
@@ -158,10 +183,14 @@ function renderSearch() {
   const terms = searchTerms(q);
   if (!terms.length) { paint($("list"), `<div class="shint">No settings match “${esc(query)}”.</div>`); return; } // only signs ("-")
   const hits = [], sections = new Map(SECTIONS.map(s => [s.id, s]));
+  // a switch Morphe replaced by a list has no card (replaced): its words find the list. By its key too: the app has no
+  // row for it, so no title
+  const was = {}; for (const k in MERGED) if (replaced(k)) (was[MERGED[k][0]] ||= []).push(k);
   for (const p of all) {
     const rs = resSection(p.key), sec = sections.get(rs);
-    const tHay = searchStems(`${title(p.key)} ${shownTitle(p.key)}`);
-    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(rs)} ${p.key}`);
+    const old = was[p.key] || [], oldRows = old.filter(k => PREF[k]);
+    const tHay = searchStems([p.key, ...oldRows].map(k => `${title(k)} ${shownTitle(k)}`).join(" "));
+    const tw = textOf(p.key), hay = searchStems(`${p.summary || ""} ${p.summaryOn || ""} ${p.summaryOff || ""} ${tw ? [tw.on, tw.off, tw.summary].filter(Boolean).join(" ") : ""} ${p.subScreenTitle || ""} ${placeLabel(rs)} ${p.key} ${old.join(" ")} ${oldRows.map(k => `${PREF[k].summary || ""} ${PREF[k].summaryOn || ""} ${PREF[k].summaryOff || ""}`).join(" ")}`);
     let near = 0, ok = true;
     for (const alts of terms) {
       const inTitle = searchBest(alts, tHay), inRest = inTitle != null && inTitle <= 1.5 ? null : searchBest(alts, hay);
@@ -284,25 +313,65 @@ function stageDiffers() { const st = $("stage"), sc = SCENES[section]; if (!sc) 
 function commitAnswer() { ext.drawBehind = null; applyAppColors(); renderBar(); if (stageDiffers()) renderStage(); renderList(); renderInspector(); store.save(); }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { searching, setQuery, resultsBack, forgetResults, setFromResults, backToResults, setSearch, renderSearch,
-  openResult, renderInspector, renderAll, commit, commitAnswer };
-expose({ searching: () => searching, query: () => query, setQuery: () => setQuery, searchFromMenu: () => searchFromMenu,
-  fromResults: () => fromResults, resultsBack: () => resultsBack, forgetResults: () => forgetResults,
-  setFromResults: () => setFromResults, backToResults: () => backToResults, searchFocus: () => searchFocus,
-  setSearch: () => setSearch, SEARCH_LITTLE: () => SEARCH_LITTLE, SEARCH_SAME: () => SEARCH_SAME,
-  searchStem: () => searchStem, searchFold: () => searchFold, searchStems0: () => searchStems0,
-  stemMemo: () => stemMemo, searchStems: () => searchStems, searchTerms: () => searchTerms,
-  searchEdits: () => searchEdits, meetMemo: () => meetMemo, searchMeet: () => searchMeet,
-  searchMeet0: () => searchMeet0, searchBest: () => searchBest, searchAll: () => searchAll,
-  renderSearch: () => renderSearch, openResult: () => openResult, resSection: () => resSection,
-  renderInspector: () => renderInspector, selectPre: () => selectPre, renderAll: () => renderAll, commit: () => commit,
-  stageDiffers: () => stageDiffers, commitAnswer: () => commitAnswer },
-  { searching: v => (searching = v), query: v => (query = v), setQuery: v => (setQuery = v),
-  searchFromMenu: v => (searchFromMenu = v), fromResults: v => (fromResults = v),
-  forgetResults: v => (forgetResults = v), setFromResults: v => (setFromResults = v),
-  backToResults: v => (backToResults = v), searchFocus: v => (searchFocus = v), setSearch: v => (setSearch = v),
-  searchTerms: v => (searchTerms = v), searchEdits: v => (searchEdits = v), searchMeet: v => (searchMeet = v),
-  searchMeet0: v => (searchMeet0 = v), searchAll: v => (searchAll = v), renderSearch: v => (renderSearch = v),
-  openResult: v => (openResult = v), renderInspector: v => (renderInspector = v), selectPre: v => (selectPre = v),
-  renderAll: v => (renderAll = v), commit: v => (commit = v), stageDiffers: v => (stageDiffers = v),
-  commitAnswer: v => (commitAnswer = v) });
+export {
+  backToResults,
+  commit,
+  commitAnswer,
+  forgetResults,
+  openResult,
+  renderAll,
+  renderInspector,
+  renderSearch,
+  resultsBack,
+  searchable,
+  searching,
+  setFromResults,
+  setQuery,
+  setSearch,
+};
+expose({
+  NO_SPACES: () => NO_SPACES,
+  SEARCH_LITTLE: () => SEARCH_LITTLE,
+  SEARCH_SAME: () => SEARCH_SAME,
+  backToResults: () => backToResults,
+  commit: () => commit,
+  commitAnswer: () => commitAnswer,
+  forgetResults: () => forgetResults,
+  fromResults: () => fromResults,
+  meetMemo: () => meetMemo,
+  openResult: () => openResult,
+  query: () => query,
+  renderAll: () => renderAll,
+  renderInspector: () => renderInspector,
+  renderSearch: () => renderSearch,
+  resSection: () => resSection,
+  resultsBack: () => resultsBack,
+  searchAll: () => searchAll,
+  searchBest: () => searchBest,
+  searchEdits: () => searchEdits,
+  searchFocus: () => searchFocus,
+  searchFold: () => searchFold,
+  searchFromMenu: () => searchFromMenu,
+  searchMeet: () => searchMeet,
+  searchMeet0: () => searchMeet0,
+  searchStem: () => searchStem,
+  searchStems: () => searchStems,
+  searchStems0: () => searchStems0,
+  searchTerms: () => searchTerms,
+  searchable: () => searchable,
+  searching: () => searching,
+  selectPre: () => selectPre,
+  setFromResults: () => setFromResults,
+  setQuery: () => setQuery,
+  setSearch: () => setSearch,
+  stageDiffers: () => stageDiffers,
+  stemMemo: () => stemMemo,
+}, {
+  commit: v => (commit = v),
+  fromResults: v => (fromResults = v),
+  query: v => (query = v),
+  searchAll: v => (searchAll = v),
+  searchFocus: v => (searchFocus = v),
+  searchFromMenu: v => (searchFromMenu = v),
+  searching: v => (searching = v),
+});

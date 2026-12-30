@@ -41,6 +41,7 @@ val pronunciationGuidesPatch = bytecodePatch(
     description = "Generates on-device pronunciation guides for Apple Music, custom, and external lyrics (offline Japanese Kuromoji dictionary and Android ICU) with word-synced karaoke and unsynced lyrics support.",
     default = false,
 ) {
+    dependsOn(recordApplied("On-device pronunciation guides"))
     category("Lyrics")
 
     dependsOn(

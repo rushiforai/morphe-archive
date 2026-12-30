@@ -56,6 +56,14 @@ final class CanvasText {
             case "logout": return new String[] {"Đăng xuất Spotify", "Log out of Spotify", "Spotifyからログアウト", "Spotify 로그아웃", "退出 Spotify", "登出 Spotify"};
             case "login_done": return new String[] {"Đăng nhập Spotify xong", "Logged in to Spotify", "Spotifyにログインしました", "Spotify에 로그인했습니다", "已登录 Spotify", "已登入 Spotify"};
             case "logout_done": return new String[] {"Đã đăng xuất Spotify", "Logged out of Spotify", "Spotifyからログアウトしました", "Spotify에서 로그아웃했습니다", "已退出 Spotify", "已登出 Spotify"};
+            case "cookie_login": return new String[] {"Đăng nhập bằng token sp_dc", "Log in with sp_dc token", "sp_dcトークンでログイン", "sp_dc 토큰으로 로그인", "使用 sp_dc 令牌登录", "使用 sp_dc 權杖登入"};
+            case "cookie_login_d": return new String[] {"Dán cookie sp_dc lấy từ open.spotify.com", "Paste the sp_dc cookie from open.spotify.com", "open.spotify.comのsp_dc Cookieを貼り付け", "open.spotify.com의 sp_dc 쿠키 붙여넣기", "粘贴 open.spotify.com 的 sp_dc Cookie", "貼上 open.spotify.com 的 sp_dc Cookie"};
+            case "cookie_hint": return new String[] {"Dán giá trị sp_dc", "Paste the sp_dc value", "sp_dcの値を貼り付け", "sp_dc 값 붙여넣기", "粘贴 sp_dc 的值", "貼上 sp_dc 的值"};
+            case "cookie_warn": return new String[] {"Không chia sẻ giá trị này cho ai, vì nó cho phép truy cập tài khoản Spotify của bạn.", "Never share this value; it gives access to your Spotify account.", "この値は他人に共有しないでください。Spotifyアカウントにアクセスできます。", "이 값은 Spotify 계정에 접근할 수 있으므로 절대 공유하지 마세요.", "请勿分享此值，它可用于访问你的 Spotify 账户。", "請勿分享此值，它可用於存取你的 Spotify 帳戶。"};
+            case "cookie_ok": return new String[] {"Đăng nhập", "Log in", "ログイン", "로그인", "登录", "登入"};
+            case "cookie_cancel": return new String[] {"Huỷ", "Cancel", "キャンセル", "취소", "取消", "取消"};
+            case "cookie_checking": return new String[] {"Đang kiểm tra token…", "Checking token…", "トークンを確認中…", "토큰 확인 중…", "正在验证令牌…", "正在驗證權杖…"};
+            case "cookie_bad": return new String[] {"Token không hợp lệ hoặc đã hết hạn", "Invalid or expired token", "トークンが無効か期限切れです", "토큰이 잘못되었거나 만료되었습니다", "令牌无效或已过期", "權杖無效或已過期"};
             case "found": return new String[] {"Canvas: đã tìm thấy", "Canvas found", "Canvasが見つかりました", "Canvas를 찾았습니다", "已找到 Canvas", "已找到 Canvas"};
             case "missing": return new String[] {"Canvas: bài này không tìm thấy Canvas", "No Canvas for this song", "この曲のCanvasはありません", "이 곡의 Canvas가 없습니다", "此歌曲没有 Canvas", "此歌曲沒有 Canvas"};
             case "error": return new String[] {"Lỗi Canvas: ", "Canvas error: ", "Canvasエラー: ", "Canvas 오류: ", "Canvas 错误：", "Canvas 錯誤："};

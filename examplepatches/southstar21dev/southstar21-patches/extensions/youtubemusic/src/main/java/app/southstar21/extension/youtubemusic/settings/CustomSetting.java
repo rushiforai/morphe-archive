@@ -24,6 +24,8 @@ public final class CustomSetting extends Setting {
     private final Setter setter;
     private Condition on;
     private Words words;
+    private Getter kept;
+    private boolean canReset = true;
 
     public CustomSetting(String key, String title, String summary, Object defaultValue, Getter getter, Setter setter) {
         super(key, title, summary);
@@ -41,6 +43,28 @@ public final class CustomSetting extends Setting {
     public CustomSetting words(Words words) {
         this.words = words;
         return this;
+    }
+
+    /** The setting only says how things are: its own Reset stays off. */
+    public CustomSetting notResettable() {
+        canReset = false;
+        return this;
+    }
+
+    @Override
+    public boolean canReset() {
+        return canReset;
+    }
+
+    /** What the Undo after a reset hands the setter, when the value alone can't bring it back. */
+    public CustomSetting undoWith(Getter kept) {
+        this.kept = kept;
+        return this;
+    }
+
+    @Override
+    Object undoValue() {
+        return kept != null ? kept.get() : value();
     }
 
     @Override

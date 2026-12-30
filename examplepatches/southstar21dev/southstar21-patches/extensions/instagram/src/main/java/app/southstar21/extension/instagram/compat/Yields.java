@@ -15,11 +15,13 @@ import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.look.LookPatch;
 import app.southstar21.extension.instagram.look.LookSettings;
 import app.southstar21.extension.instagram.settings.Settings;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The parts of these patches that stand down while a HushGram or Piko setting is on. Mostly Look:
  * two patches painting the same thing fight over it, so while theirs is on, Look's part stays as
- * Instagram has it and theirs shows alone. And the navigation bar's glass, which crashes Instagram
+ * Instagram has it and theirs shows alone. The same goes for the navigation bar next to HushGram's
+ * Glass tab bar, for the header and the sheets, and for the bar's glass, which crashes Instagram
  * next to HushGram's frosted edges. Our own setting is kept: it comes back once theirs is off.
  * <p>
  * Read once per launch, like Look itself, which paints Instagram as it starts.
@@ -27,6 +29,8 @@ import app.southstar21.extension.instagram.settings.Settings;
 public final class Yields {
     /** A part of these patches that another patch set can take over. */
     public enum Part {
+        /** The whole navigation bar. */
+        BAR,
         /** The navigation bar's glass: the bar is drawn Solid. */
         GLASS_BAR,
         /** The style's color and everything drawn in it: rings, badges, the heart, icons, tints. */
@@ -49,6 +53,12 @@ public final class Yields {
         GLOW_REELS,
         GLASS_CHATS,
         FROSTED_EDGES,
+        /** The blur under Home's and Explore's top bar, with the glass behind its buttons. */
+        HEADER_GLASS,
+        /** The glass or shapes behind the buttons in Home's header. Explore keeps ours. */
+        HOME_BUTTONS,
+        /** The share menu and the comments, as glass or Material 3 Expressive. */
+        SHEETS,
         /**
          * The blur under the navigation bar (the glass bar's and Frosted screen edges'): drawn
          * plain. Checked live, every frame, by {@link #bottomEdgesYieldNow}.
@@ -99,8 +109,8 @@ public final class Yields {
 
         /** Where their setting is, e.g. "HushGram settings > Layout > Accent color". */
         public String where() {
-            return section == null ? source.title + " settings > " + theirs
-                    : source.title + " settings > " + section + " > " + theirs;
+            return section == null ? Tr.f("%s settings", source.title) + " > " + theirs
+                    : Tr.f("%s settings", source.title) + " > " + section + " > " + theirs;
         }
 
         /**
@@ -109,12 +119,12 @@ public final class Yields {
          */
         public String toastText() {
             if (parts.contains(Part.GLASS_BAR)) {
-                return source.title + "'s " + theirs + " is on, so the bar is Solid. See Compatibility.";
+                return Tr.f("%1$s's %2$s is on, so the bar is Solid. See Compatibility.", source.title, theirs);
             }
             if (parts.contains(Part.BOTTOM_EDGES)) {
-                return source.title + "'s " + theirs + " is on, so the blur under the bar is plain. See Compatibility.";
+                return Tr.f("%1$s's %2$s is on, so the blur under the bar is plain. See Compatibility.", source.title, theirs);
             }
-            return source.title + "'s " + theirs + " overlaps " + ours.replace(" > ", "'s ") + ". See Compatibility.";
+            return Tr.f("%1$s's %2$s overlaps %3$s. See Compatibility.", source.title, theirs, Tr.path(ours));
         }
 
         /** A patch with no switch: it's in Instagram's resources, or nothing. */
@@ -144,11 +154,12 @@ public final class Yields {
     }
 
     private static volatile Set<Part> taken;
+    /** The start of every {@link Yield#ours} of Look's: each is written out whole, so it can be translated. */
+    private static final String LOOK = "Look > ";
 
     private Yields() {
     }
 
-    private static final String LOOK = "Look > ";
 
     /** {@code on} with Look itself on. */
     private static BooleanSupplier look(BooleanSupplier on) {
@@ -160,6 +171,11 @@ public final class Yields {
         Compatibility.Source h = Compatibility.Source.HUSHGRAM;
         Compatibility.Source p = Compatibility.Source.PIKO;
         return Arrays.asList(
+                new Yield(h, "glass_tab_bar", "Glass tab bar", "Liquid glass", "Navigation bar",
+                        "Both restyle the tab bar. Together the bar grows over the whole screen.",
+                        "HushGram's bar is used",
+                        () -> bandsInBuild() && HushGram.bool("hushgram_glass_tab_bar", false),
+                        LiquidGlassNavBarPatch::barChosen, false, Part.BAR),
                 new Yield(h, "bar_screen_edges", "Frosted edges on Home and Search", "Liquid glass", "Navigation bar",
                         "With both on, Instagram closes as soon as it opens: the glass bar and HushGram's "
                                 + "frosted edges keep blurring each other.",
@@ -179,92 +195,110 @@ public final class Yields {
                         "the blur under the bar is drawn plain",
                         () -> bandsInBuild() && HushGram.bool(ACTIVITY_EDGES, false),
                         LiquidGlassNavBarPatch::barActive, false, Part.BOTTOM_EDGES),
-                new Yield(h, "look_accent", "Accent color", "Layout", LOOK + "Style",
+                new Yield(h, "header_top_bar", "See-through top bar", "Liquid glass", "Glass settings > Header glass",
+                        "Both blur the feed under Home's top bar.",
+                        "HushGram's top bar is used",
+                        () -> HushGram.inBuild("homeTopBar") && HushGram.bool(SEE_THROUGH_TOP_BAR, false),
+                        LiquidGlassNavBarPatch::headerGlassChosen, false, Part.HEADER_GLASS),
+                new Yield(h, "header_buttons", "Glass buttons on Home's header", "Liquid glass",
+                        "Navigation bar > Header buttons",
+                        "Both put something behind the buttons at the top of Home.",
+                        "HushGram's glass discs are used",
+                        () -> bandsInBuild() && HushGram.bool("hushgram_glass_home_buttons", false),
+                        LiquidGlassNavBarPatch::headerButtonsChosen, false, Part.HOME_BUTTONS),
+                new Yield(h, "sheets", "Glass share and comments sheets", "Liquid glass",
+                        "Navigation bar > Share menu and comments",
+                        "Both restyle the share menu and the comments. Together a blurred band shows above the "
+                                + "sheet, or it turns grey.",
+                        "HushGram's sheets are used",
+                        () -> bandsInBuild() && HushGram.bool("hushgram_glass_sheets", false),
+                        LiquidGlassNavBarPatch::sheetsChosen, false, Part.SHEETS),
+                new Yield(h, "look_accent", "Accent color", "Layout", "Look > Style",
                         "Both color Instagram's buttons, links and story rings.",
                         "HushGram's color is used",
                         () -> HushGram.inBuild("accentColor") && HushGram.bool("hushgram_accent_color", false),
                         look(Yields::colorsOn), false, Part.COLORS),
-                new Yield(h, "look_black", "Pure black dark mode", null, LOOK + "Dark mode",
+                new Yield(h, "look_black", "Pure black dark mode", null, "Look > Dark mode",
                         "Both set the background of dark mode.",
                         "HushGram's black is used",
                         () -> HushGram.inBuild("pureBlack"),
                         look(() -> LookSettings.DARK.get() != LookSettings.SURFACE_INSTAGRAM), true, Part.DARK),
-                new Yield(h, "look_font", "Font", "Layout", LOOK + "Font",
+                new Yield(h, "look_font", "Font", "Layout", "Look > Font",
                         "Both change Instagram's font.",
                         "HushGram's font is used",
                         () -> HushGram.inBuild("font") && !"INSTAGRAM".equals(HushGram.string("hushgram_font", "INSTAGRAM")),
                         look(() -> LookSettings.FONT.get() != LookSettings.FONT_INSTAGRAM), false, Part.FONT),
-                new Yield(h, "look_header", "Home header text", "Layout", LOOK + "Home header",
+                new Yield(h, "look_header", "Home header text", "Layout", "Look > Home header",
                         "Both change the title at the top of Home.",
                         "HushGram's header is used",
                         () -> HushGram.inBuild("headerText")
                                 && (!HushGram.string("hushgram_header_text", "").isEmpty()
                                 || !HushGram.string("hushgram_header_picture", "").isEmpty()),
                         look(() -> LookSettings.HEADER.get() != LookSettings.HEADER_LOGO), false, Part.HEADER),
-                new Yield(h, "look_ring_color", "Ring color", "Stories > Story ring size", LOOK + "Story rings",
+                new Yield(h, "look_ring_color", "Ring color", "Stories > Story ring size", "Look > Story rings",
                         "Both color the ring around new stories.",
                         "HushGram's ring color is used",
                         () -> HushGram.inBuild("storyRingSize") && HushGram.bool("hushgram_story_ring", true)
                                 && !"INSTAGRAM".equals(HushGram.string("hushgram_story_ring_color", "INSTAGRAM")),
                         look(() -> LookSettings.RINGS.get() && colorsOn()), false, Part.STORY_RINGS),
-                new Yield(h, "look_ring_size", "Story ring size", "Stories", LOOK + "Large stories",
+                new Yield(h, "look_ring_size", "Story ring size", "Stories", "Look > Large stories",
                         "Both change how big stories are at the top of Home.",
                         "HushGram's size is used",
                         () -> HushGram.inBuild("storyRingSize") && HushGram.bool("hushgram_story_ring", true)
                                 && !"INSTAGRAM".equals(HushGram.string("hushgram_story_ring_size", "INSTAGRAM")),
                         look(LookSettings.LARGE_STORIES::get), false, Part.LARGE_STORIES),
-                new Yield(h, "look_story_bar", "Thicker story progress bar", "Stories", LOOK + "Thicker story bar",
+                new Yield(h, "look_story_bar", "Thicker story progress bar", "Stories", "Look > Thicker story bar",
                         "Both make the progress bar at the top of a story thicker.",
                         "HushGram's bar is used",
                         () -> HushGram.inBuild("storyProgressBar") && HushGram.bool("hushgram_thicker_story_bar", false),
                         look(LookSettings.THICK_STORY_BAR::get), false, Part.THICK_STORY_BAR),
-                new Yield(h, "look_post_corners", "Rounded corners on posts", "Feed", LOOK + "Post corners and cards",
+                new Yield(h, "look_post_corners", "Rounded corners on posts", "Feed", "Look > Post corners and cards",
                         "Both round the corners of posts in your feed.",
                         "HushGram's corners are used",
                         () -> HushGram.inBuild("roundedPostCorners")
                                 && HushGram.bool("hushgram_rounded_post_corners", false),
                         look(() -> LookSettings.POST_CORNERS.get() > 0 || LookSettings.POST_CARDS.get()), false,
                         Part.POST_SHAPES),
-                new Yield(h, "look_ambient", "Ambient light", "Feed", LOOK + "Glow",
+                new Yield(h, "look_ambient", "Ambient light", "Feed", "Look > Glow",
                         "Both light up the space around posts with their colors.",
                         "HushGram's light is used",
                         () -> HushGram.inBuild("ambientLight") && HushGram.bool("hushgram_ambient_light", false),
                         look(() -> LookSettings.GLOW.get() != LookSettings.GLOW_OFF), false,
                         Part.GLOW_POSTS, Part.GLOW_REELS),
-                new Yield(h, "look_reel_bars", "Blur the bars around a reel", "Liquid glass", LOOK + "Glow on Reels",
+                new Yield(h, "look_reel_bars", "Blur the bars around a reel", "Liquid glass", "Look > Glow on Reels",
                         "Both fill the space around a reel that doesn't cover the whole screen.",
                         "HushGram's blur is used",
                         () -> HushGram.inBuild("reelBlurBars") && HushGram.bool("hushgram_blur_reel_bars", false),
                         look(() -> LookSettings.GLOW.get() != LookSettings.GLOW_OFF && LookSettings.GLOW_REELS.get()),
                         false, Part.GLOW_REELS),
-                new Yield(h, "look_glass_chat", "Glass in chats", "Messages", "Liquid Glass > Glass chats",
+                new Yield(h, "look_glass_chat", "Glass in chats", "Messages", "Glass settings > Glass chats",
                         "Both add glass to chats.",
                         "HushGram's glass is used",
                         () -> HushGram.inBuild("glassChat") && HushGram.bool("hushgram_glass_chat", false),
                         LiquidGlassNavBarPatch::glassChatsChosen, false, Part.GLASS_CHATS),
-                new Yield(h, "look_screen_edges", "Frosted edges on Home and Search", "Liquid glass", "Liquid Glass > Frosted screen edges",
+                new Yield(h, "look_screen_edges", "Frosted edges on Home and Search", "Liquid glass", "Glass settings > Frosted screen edges",
                         "Both frost the top and bottom of Home and Search.",
                         "HushGram's edges are used",
                         () -> HushGram.bool("hushgram_glass_screen_edges", false),
                         LiquidGlassNavBarPatch::frostedEdgesChosen, false, Part.FROSTED_EDGES),
-                new Yield(p, "look_material_you", "Material You", "Theme", LOOK + "Style and backgrounds",
+                new Yield(p, "look_material_you", "Material You", "Theme", "Look > Style and backgrounds",
                         "Both recolor all of Instagram.",
                         "Piko's colors are used",
                         () -> Piko.inBuild("theme") && Piko.bool("material_you_theme", false),
                         look(() -> colorsOn() || LookSettings.DARK.get() != LookSettings.SURFACE_INSTAGRAM
                                 || LookSettings.LIGHT.get() != LookSettings.LIGHT_WHITE),
                         false, Part.COLORS, Part.DARK, Part.LIGHT),
-                new Yield(p, "look_amoled", "AMOLED", "Theme", LOOK + "Dark mode",
+                new Yield(p, "look_amoled", "AMOLED", "Theme", "Look > Dark mode",
                         "Both set the background of dark mode.",
                         "Piko's black is used",
                         () -> Piko.inBuild("theme") && Piko.bool("amoled_theme", false),
                         look(() -> LookSettings.DARK.get() != LookSettings.SURFACE_INSTAGRAM), false, Part.DARK),
-                new Yield(p, "look_piko_font", "Custom font", "Font", LOOK + "Font",
+                new Yield(p, "look_piko_font", "Custom font", "Font", "Look > Font",
                         "Both change Instagram's font.",
                         "Piko's font is used",
                         Yields::pikoFontOn,
                         look(() -> LookSettings.FONT.get() != LookSettings.FONT_INSTAGRAM), false, Part.FONT),
-                new Yield(p, "look_piko_rings", "Customise story ring size", "Stories", LOOK + "Large stories",
+                new Yield(p, "look_piko_rings", "Customise story ring size", "Stories", "Look > Large stories",
                         "Both change how big stories are at the top of Home.",
                         "Piko's size is used",
                         () -> Piko.inBuild("customiseStoryRingSize")

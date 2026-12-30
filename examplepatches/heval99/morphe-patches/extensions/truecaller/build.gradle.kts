@@ -11,8 +11,8 @@ android {
 
     // The floating glass navigation bar (glass/, ported from hxreborn) uses text blocks for its
     // AGSL shaders and pattern-matching instanceof. Language level only: minSdk stays the default.
-    // The glass needs API 31+ and FloatingNavigationBar.install returns below 32, but a minSdk of 32
-    // lets D8 drop those SDK_INT checks, and the bar then crashed on Android 11 (#278).
+    // The blur needs API 31+ and is skipped below it at run time, but a minSdk that high lets D8 drop
+    // those SDK_INT checks, and the bar then failed on Android 11 (#278).
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

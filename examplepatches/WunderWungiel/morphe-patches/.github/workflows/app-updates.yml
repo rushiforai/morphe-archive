@@ -1,0 +1,26 @@
+name: App updates
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-updates
+
+jobs:
+  check:
+    name: Check the Play Store for new app versions
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/check_app_updates.py --update-issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

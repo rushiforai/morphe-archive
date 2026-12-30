@@ -25,8 +25,8 @@ import java.lang.reflect.Constructor;
  * authorization code, which it sends to its server. Only the second step is needed. MicroG RE's
  * sign-in screen returns its result in the format that Waze already reads after that step.
  *
- * Reflection is used because most of these names are minified and differ between Waze versions.
- * The names below are for Waze 5.29.5.0.
+ * Reflection is used because most of these names are minified and differ between Waze versions. The
+ * patches write the ones of the patched version into {@link WazeNames}.
  */
 @SuppressWarnings("unused")
 public final class GoogleSignIn {
@@ -36,13 +36,6 @@ public final class GoogleSignIn {
     private static final String[] MICROG_PACKAGES = {
             "app.morphe.android.gms", "app.revanced.android.gms"
     };
-
-    /** Base class of the sign-in flow's controllers. t() returns the services of the flow. */
-    private static final String CONTROLLER = "com.waze.uid.b.m";
-    /** Event that opens a PendingIntent and reads the authorization result it returns. */
-    private static final String OPEN_AUTHORIZATION_EVENT = "com.waze.uid.state_impl.b.k";
-    /** k() returns the instance and a() its application context. */
-    private static final String SHARED_UI = "com.waze.sharedui.h";
 
     private static final String SIGN_IN_OPTIONS =
             "com.google.android.gms.auth.api.signin.GoogleSignInOptions";
@@ -58,8 +51,7 @@ public final class GoogleSignIn {
      */
     public static Object replaceEvent(Object originalEvent) {
         try {
-            Object sharedUi = Class.forName(SHARED_UI).getMethod("k").invoke(null);
-            Context context = (Context) Class.forName(SHARED_UI).getMethod("a").invoke(sharedUi);
+            Context context = PatchSettings.application();
 
             Intent intent = signInIntent(context);
             if (intent == null) {
@@ -72,7 +64,8 @@ public final class GoogleSignIn {
 
             PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            Constructor<?> event = Class.forName(OPEN_AUTHORIZATION_EVENT)
+            // The event that opens a PendingIntent and reads the authorization result it returns.
+            Constructor<?> event = WazeNames.type("OpenAuthorizationEvent")
                     .getDeclaredConstructor(PendingIntent.class);
             event.setAccessible(true);
             return event.newInstance(pendingIntent);
@@ -107,7 +100,8 @@ public final class GoogleSignIn {
                 .toString();
 
         Class<?> optionsClass = Class.forName(SIGN_IN_OPTIONS);
-        Object options = optionsClass.getMethod("b", String.class).invoke(null, json);
+        Object options = optionsClass
+                .getMethod(WazeNames.get("GoogleSignInOptions.fromJson"), String.class).invoke(null, json);
         return (Parcelable) Class.forName(SIGN_IN_CONFIGURATION)
                 .getConstructor(String.class, optionsClass)
                 .newInstance(packageName, options);
@@ -116,12 +110,13 @@ public final class GoogleSignIn {
     private static String scopes() throws Exception {
         Object config = Class.forName("com.waze.config.ConfigValues")
                 .getField("CONFIG_VALUE_SIGNUP_UID_GOOGLE_LOGIN_SCOPES").get(null);
-        return (String) config.getClass().getMethod("b").invoke(config);
+        return (String) config.getClass().getMethod(WazeNames.get("ConfigValue.get")).invoke(config);
     }
 
     private static String serverClientId() throws Exception {
-        Object services = Class.forName(CONTROLLER).getMethod("t").invoke(null);
-        Object constants = services.getClass().getField("g").get(services);
-        return (String) constants.getClass().getMethod("a").invoke(constants);
+        Object services = WazeNames.type("SignInController")
+                .getMethod(WazeNames.get("SignInController.services")).invoke(null);
+        Object constants = WazeTypes.property(services, "UidServices.runtimeConstants");
+        return (String) WazeTypes.property(constants, "WazeRuntimeConstants.googleSignInClientId");
     }
 }

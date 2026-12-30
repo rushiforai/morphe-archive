@@ -362,9 +362,75 @@ public class SettingsLookTest {
             TextView title = row.findViewById(android.R.id.title);
             assertEquals("Report a problem", String.valueOf(title.getText()));
             assertTrue("what it does isn't behind a ?", title.getCompoundDrawablesRelative()[2] instanceof RowMarks.Mark);
-            View export = rendered(list, positionOf(list, PineDramaPreferenceFragment.EXPORT_KEY));
-            assertFalse("Export grew a ? with nothing behind it",
-                    ((TextView) export.findViewById(android.R.id.title)).getCompoundDrawablesRelative()[2] instanceof RowMarks.Mark);
+        }
+    }
+
+    /** Export settings and Import settings say what they do behind their ?, like Report a problem. */
+    @Test public void exportAndImportKeepWhatTheyDoBehindTheirMark() throws Exception {
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            PineDramaPreferenceFragment home = attach(activity, null);
+            ListView list = list(home);
+            for (String key : new String[]{PineDramaPreferenceFragment.EXPORT_KEY, PineDramaPreferenceFragment.IMPORT_KEY}) {
+                View row = rendered(list, positionOf(list, key));
+                TextView title = row.findViewById(android.R.id.title);
+                assertTrue(title.getText() + " has no ?", title.getCompoundDrawablesRelative()[2] instanceof RowMarks.Mark);
+                TextView summary = row.findViewById(android.R.id.summary);
+                assertFalse(title.getText() + " shows its line instead", summary != null && summary.isShown());
+            }
+        }
+    }
+
+    /** The status card has no outline of its own, and Diagnostics is a plain text button like Got it. */
+    @Test public void theStatusCardHasNoOutlineAndDiagnosticsIsPlainText() throws Exception {
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            assertTrue("the check can't see an outline",
+                    boxAtRest(SettingsUi.borderedSurface(activity, SettingsUi.RADIUS_SETTINGS_CARD, true)));
+            try {
+                for (boolean dark : new boolean[]{false, true}) {
+                    Utils.setIsDarkModeEnabled(dark);
+                    String theme = dark ? "dark" : "light";
+                    View holder = new SettingsStatusPreference(activity, "0.7.0", "48.3.4", () -> {}).getView(null, null);
+                    Drawable card = holder.findViewWithTag(SettingsStatusPreference.ROW_TAG).getBackground();
+                    assertTrue(theme + ": no card behind the status: " + card, card instanceof GradientDrawable);
+                    assertFalse(theme + ": the status card has an outline", stroked((GradientDrawable) card));
+                    TextView diagnostics = holder.findViewWithTag(SettingsStatusPreference.ACTION_TAG);
+                    assertEquals("Diagnostics", String.valueOf(diagnostics.getText()));
+                    assertFalse(theme + ": Diagnostics sits in a box or pill", boxAtRest(diagnostics.getBackground()));
+                    assertEquals(theme + ": Diagnostics isn't Got it's size",
+                            sp(activity, 15), diagnostics.getTextSize(), 0.01f);
+                    assertFalse(theme + ": Diagnostics is heavier than Got it",
+                            (diagnostics.getTypeface().getStyle() & Typeface.BOLD) != 0);
+                }
+            } finally {
+                org.robolectric.util.ReflectionHelpers.setStaticField(Utils.class, "isDarkModeEnabled", null);
+            }
+        }
+    }
+
+    /** The ? help sheet keeps its corners and colour with no outline, and Close is a plain text button. */
+    @Test public void theHelpSheetHasNoOutlineAndItsCloseIsPlainText() throws Exception {
+        try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
+            Activity activity = owner.get();
+            Utils.setContext(activity);
+            android.app.AlertDialog sheet = RowMarks.show(activity, "Hide a VPN connection",
+                    "Apps on this phone can't tell a VPN is on.");
+            idle();
+            Drawable panel = sheet.getWindow().getDecorView().getBackground();
+            if (panel instanceof InsetDrawable) panel = ((InsetDrawable) panel).getDrawable();
+            assertTrue("the sheet lost its panel: " + panel, panel instanceof GradientDrawable);
+            GradientDrawable shape = (GradientDrawable) panel;
+            assertFalse("the sheet has an outline", stroked(shape));
+            assertEquals("the sheet lost its corners", dp(activity, SettingsUi.RADIUS_SETTINGS_CARD),
+                    shape.getCornerRadius(), 0.01f);
+            assertEquals("the sheet lost its colour", SettingsUi.liftedSurface(), shape.getColor().getDefaultColor());
+            android.widget.Button close = sheet.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+            assertEquals("Close", String.valueOf(close.getText()));
+            assertFalse("Close sits in a box or pill", boxAtRest(close.getBackground()));
+            sheet.dismiss();
         }
     }
 
@@ -393,6 +459,39 @@ public class SettingsLookTest {
             }
         }
         return false;
+    }
+
+    /**
+     * Whether [background] paints anything at rest outside a ripple's mask: an outline, or a fill
+     * that isn't clear. A press ripple, or a focus wash that's clear until focus, doesn't count.
+     */
+    private static boolean boxAtRest(Drawable background) throws Exception {
+        if (background instanceof android.graphics.drawable.LayerDrawable) {
+            android.graphics.drawable.LayerDrawable layers = (android.graphics.drawable.LayerDrawable) background;
+            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+                if (layers.getId(i) == android.R.id.mask) continue;
+                if (boxAtRest(layers.getDrawable(i))) return true;
+            }
+            return false;
+        }
+        if (background instanceof GradientDrawable) {
+            GradientDrawable shape = (GradientDrawable) background;
+            if (stroked(shape)) return true;
+            android.content.res.ColorStateList fill = shape.getColor();
+            return fill != null && android.graphics.Color.alpha(fill.getColorForState(new int[0], fill.getDefaultColor())) != 0;
+        }
+        if (background instanceof android.graphics.drawable.ColorDrawable) {
+            return android.graphics.Color.alpha(((android.graphics.drawable.ColorDrawable) background).getColor()) != 0;
+        }
+        return background != null;
+    }
+
+    /** Whether [shape] carries an outline: its state's stroke width, which stays -1 with none. */
+    private static boolean stroked(GradientDrawable shape) throws Exception {
+        Object state = shape.getConstantState();
+        Field width = state.getClass().getDeclaredField("mStrokeWidth");
+        width.setAccessible(true);
+        return width.getInt(state) > 0;
     }
 
     private static ImageView findImage(View view) {

@@ -51,7 +51,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 /**
  * Opens stories with their sound on, through Instagram's own audio state.
  *
- * Instagram 450 keeps one audio state per account: a small object the speaker icon and the volume
+ * Instagram keeps one audio state per account: a small object the speaker icon and the volume
  * keys flip, that a story's player reads when it starts (with nothing saved it plays with sound only
  * while the phone's ringer is on and its volume is up). A muted state left behind by a reel or a
  * feed video therefore silences the next story. The patch asks the extension once, as the story
@@ -158,7 +158,7 @@ internal fun findStorySoundSite(): StorySoundSite {
     }
     val setterMethod = classDefBy(stateType).methods.singleOrNull {
         it.name == setter.name && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" &&
-            it.parameterTypes.map(Any::toString).let { it == listOf("Z") || it == listOf("Z", "Z") }
+            it.parameterTypes.map(Any::toString) == listOf("Z", "Z")
     }
     val getterMethod = classDefBy(stateType).methods.singleOrNull {
         it.name == getter.name && !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "Z" &&
@@ -215,8 +215,8 @@ private fun findSessionGetter(start: String?): MethodReference {
 
 /**
  * The Reels audio toggle ([reelsAudioToggle]) takes the audio state from the session (a static taking
- * the session), asks it whether sound is on (a no-argument boolean), flips that with an xor and
- * hands the result to a boolean setter on the same object. Found once, or the patch stops.
+ * the session), asks it whether sound is on (a no-argument boolean), flips that with a branch over
+ * a 1 ([soundFlipAt]) and hands the result to a boolean setter on the same object. Found once, or the patch stops.
  * `Start reels with sound` sets the same state.
  */
 internal fun findAudioState(): Triple<MethodReference, MethodReference, MethodReference> {
@@ -260,11 +260,9 @@ internal fun requireViewerReadsIt(factory: MethodReference): MethodReference {
  * Anything missing along the way, no yes or no session, goes on to Instagram's own code.
  */
 internal fun applyStorySound(site: StorySoundSite) {
-    fun setter(state: Int, value: Int, extra: Int) = if (site.setter.parameterTypes.size == 2) {
+    // The setter takes a second boolean (LX/03fa;->A05(ZZ)V on 386614099), handed a false here.
+    fun setter(state: Int, value: Int, extra: Int) =
         "const/4 v$extra, 0x0\n                invoke-virtual { v$state, v$value, v$extra }, ${site.setter}"
-    } else {
-        "invoke-virtual { v$state, v$value }, ${site.setter}"
-    }
     val (flag, state, viewer, setterExtra) = site.scratch
     mutable(site.onCreate).apply {
         addInstructions(

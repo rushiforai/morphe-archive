@@ -90,6 +90,7 @@ final class AniListClient {
     private long limitedUntil;
     private int aniZipFailures;
     private long aniZipDisabledUntil;
+    private boolean episodeDataMissing;
 
     AniListClient(String apiUrl, String episodesUrl, Supplier<String> tokenSupplier,
                   int apiTimeoutMs, int aniZipTimeoutMs, LongSupplier clock,
@@ -133,6 +134,7 @@ final class AniListClient {
 
     Map<Integer, AniListMatcher.Ref> matchEpisodes(
             List<AniListMatcher.Episode> episodes, String series, String season) throws Exception {
+        episodeDataMissing = false;
         Map<Integer, AniListMatcher.Entry> found = new LinkedHashMap<>();
         Map<Integer, AniListMatcher.Ref> best = Collections.emptyMap();
         for (String query : AniListMatcher.queries(series, season == null ? "" : season)) {
@@ -162,13 +164,16 @@ final class AniListClient {
 
     Map<Integer, AniListMatcher.Ref> matchChosen(
             List<AniListMatcher.Episode> episodes, String choice) throws Exception {
+        episodeDataMissing = false;
         Map<Integer, AniListMatcher.Entry> found = new HashMap<>();
         JSONArray ids = new JSONArray("[" + choice + "]");
         search(found, "$ids:[Int]", "id_in:$ids", new JSONObject().put("ids", ids));
         if (found.size() != ids.length()) {
             throw new PermanentSyncException("AniList entry missing: " + choice);
         }
-        return AniListMatcher.matchChosen(episodes, found.values());
+        // Counting in order is only safe when ani.zip has nothing better.
+        return episodeDataMissing ? AniListMatcher.match(episodes, found.values())
+                : AniListMatcher.matchChosen(episodes, found.values());
     }
 
     void addOptions(Map<Integer, AniListSyncHelper.Option> options, String query) throws Exception {
@@ -187,6 +192,11 @@ final class AniListClient {
             options.put(id, new AniListSyncHelper.Option(id,
                     media.getJSONObject("title").optString("userPreferred") + "\n" + details));
         }
+    }
+
+    /** Whether ani.zip was unavailable during the last match, so a missing match is not final. */
+    boolean episodeDataMissing() {
+        return episodeDataMissing;
     }
 
     String title(int mediaId) {
@@ -226,7 +236,9 @@ final class AniListClient {
                     start.isNull("year") || start.isNull("month") || start.isNull("day") ? null
                             : LocalDate.of(start.getInt("year"), start.getInt("month"), start.getInt("day")));
 
-            if (clock.getAsLong() >= aniZipDisabledUntil) {
+            if (clock.getAsLong() < aniZipDisabledUntil) {
+                episodeDataMissing = true;
+            } else {
                 try {
                     JSONObject episodes = new JSONObject(request(episodesUrl + id, null, null, aniZipTimeoutMs))
                             .optJSONObject("episodes");
@@ -242,6 +254,7 @@ final class AniListClient {
                         }
                     }
                 } catch (Exception e) {
+                    episodeDataMissing = true;
                     warn.accept("ani.zip failed for " + id, e);
                     if (++aniZipFailures >= ANIZIP_MAX_FAILURES) {
                         aniZipDisabledUntil = clock.getAsLong() + ANIZIP_COOLDOWN_MS;

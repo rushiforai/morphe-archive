@@ -33,18 +33,14 @@ export interface ChatContext {
   /** The newest messages, oldest first. */
   recent: ReadonlyArray<Turn> | null;
   memory: ChatMemories | null;
-  /** The chat's messages that nothing was learned from yet, oldest first. */
-  tail?: ReadonlyArray<{ id: string; text: string }>;
   /** The hashes of the chat's messages as the learner last read them, oldest first. */
   hashes?: ReadonlyArray<string>;
 }
 
 /** How many of the draft's words an entry must hold to be recalled without being picked. */
 export const WORDS_NEEDED = 2;
-/** The most reminders one draft gets by links alone. */
-const LINKED = 3;
-/** The most reminders one draft gets by the words of the reply it answers. */
-const REPLIED = 2;
+/** How many of the story's newest replies recall also searches: what a scene called for still counts an exchange later. */
+const REPLIES = 2;
 /** How many of the chat's newest messages the story's model surely still reads with the next reply. */
 const IN_CONTEXT = 6;
 
@@ -61,59 +57,44 @@ export const sameClaim = (a: Pick<Entry, 'body'>, b: Pick<Entry, 'body'>): boole
   claim(a) === claim(b);
 
 /**
- * Whether the next reply already has the entry's statement, so repeating it adds nothing: the
- * player wrote it in the draft, the last exchange or the reply recall searched holds it, or one of
+ * Says of an entry whether the next reply already has its statement, so repeating it adds nothing: the
+ * player wrote it in the draft, the last exchange or a reply recall searched holds it, or one of
  * Crack's memories that go with every reply does. Only the statement itself counts, never a shared
  * name or similar wording. A long-term memory may not reach the reply, so it covers nothing, and neither does anything that
  * was not read. A learned entry is covered also when every message it cites is one of the newest
  * `IN_CONTEXT`, which the story's model reads with the reply however the entry words it.
  */
-function isCovered(
-  entry: Pick<Entry, 'body' | 'cites'>,
+function coverage(
   draft: string,
   context: ChatContext,
-  reply = '',
-): boolean {
-  const said = claim(entry);
-  if (!said) {
-    return true;
-  }
+  replies: ReadonlyArray<string>,
+): (entry: Pick<Entry, 'body' | 'cites'>) => boolean {
   const seen = context.hashes?.slice(-IN_CONTEXT) || [];
-  if (entry.cites?.length && entry.cites.every((hash) => seen.includes(hash))) {
-    return true;
-  }
   const lastUser = context.recent ? lastOfPlayer(context.recent) : -1;
   const lastExchange = context.recent ? context.recent.slice(Math.max(lastUser, 0)) : [];
   const fresh = context.memory
     ? [...context.memory.shortTerm, ...context.memory.relationship, ...context.memory.goal]
     : [];
-  return [draft, reply, ...lastExchange.map((turn) => turn.content), ...fresh].some((text) =>
-    fold(text).includes(said),
+  const texts = [draft, ...replies, ...lastExchange.map((turn) => turn.content), ...fresh].map(
+    fold,
   );
+  return (entry) => {
+    const said = claim(entry);
+    return (
+      !said ||
+      (!!entry.cites?.length && entry.cites.every((hash) => seen.includes(hash))) ||
+      texts.some((text) => text.includes(said))
+    );
+  };
 }
 
-/** The chat without the unlearned messages from this one on. What was read of it apart from them stays. */
-export function chatBefore(context: ChatContext, messageId: string | undefined): ChatContext {
-  const at = context.tail?.findIndex(({ id }) => id === messageId) ?? -1;
-  return at < 0 ? context : { ...context, tail: context.tail?.slice(0, at) };
-}
-
-/** The text of the story's newest reply among the messages, or '' when they hold none. */
-export const lastReply = (recent: ReadonlyArray<Turn> | null): string =>
-  (recent || []).filter((turn) => turn.role === 'assistant' && !isEventMessage(turn)).pop()
-    ?.content || '';
-
-/** The entries later turns can change that a message not learned from yet speaks of, by revision: they may have changed with it. */
-export const unsureOf = (view: RoomView, tail: ReadonlyArray<string>): Set<number> =>
-  new Set(
-    tail.flatMap((text) =>
-      view
-        .matches(text)
-        .flatMap((match) =>
-          match.entry.mutable && match.terms.length >= WORDS_NEEDED ? [match.entry.revision] : [],
-        ),
-    ),
-  );
+/** The texts of the story's `REPLIES` newest replies among the messages, newest first. */
+export const lastReplies = (recent: ReadonlyArray<Turn> | null): Array<string> =>
+  (recent || [])
+    .filter((turn) => turn.role === 'assistant' && !isEventMessage(turn) && turn.content.trim())
+    .slice(-REPLIES)
+    .reverse()
+    .map((turn) => turn.content);
 
 const shares = (a: Match, b: Match) => a.terms.some((term) => b.terms.includes(term));
 
@@ -124,7 +105,7 @@ export interface Near {
 
 /**
  * Why an entry was recalled without being picked: the words of the draft it shares, as the player
- * wrote them, the words of the story's last reply it shares, the entry the draft's words recalled
+ * wrote them, the words of one of the story's last replies it shares, the entry the draft's words recalled
  * that the graph links it to, how semantically close it is, that the player repaired a reply the
  * continuity check found contradicting it, or that it is a line of the standing list.
  */
@@ -195,11 +176,7 @@ function linkedTo(
  * those that answer to the same words, none where two are equally good, and none for the words
  * already `answered`, which it adds the words it answers to.
  */
-function spokenOf(
-  qualified: ReadonlyArray<Match>,
-  answered: Set<string>,
-  unsure: ReadonlySet<number>,
-): Array<Entry> {
+function spokenOf(qualified: ReadonlyArray<Match>, answered: Set<string>): Array<Entry> {
   return qualified.flatMap((match) => {
     if (match.terms.some((term) => answered.has(term))) {
       return [];
@@ -208,54 +185,46 @@ function spokenOf(
     const tied = qualified.some(
       (other) => other !== match && other.score === match.score && shares(other, match),
     );
-    return tied || unsure.has(match.entry.revision) ? [] : [match.entry];
+    return tied ? [] : [match.entry];
   });
 }
 
 /**
- * The entries the draft recalls, best first: the ones its words recall, then at most `LINKED` of
- * the ones linked to what its words speak of. `skip` says which entries are out: those the player
- * picked or removed. Such an entry, or one already said, still brings what is linked to it, since
- * the draft speaks of it all the same; an entry that waits for unlearned turns does not, since its
- * links may have changed with it.
+ * The entries the draft recalls, best first: the ones its words recall, then the ones the story's
+ * last replies recall, then the ones linked to what the draft speaks of, so that where space is short a
+ * link never takes that of a direct match. Nothing limits how many. `skip` says which entries are
+ * out: those the player picked or removed. Such an entry, or one already said, still brings what is
+ * linked to it, since the draft speaks of it all the same.
  *
- * `reply` is the story's last reply, in a room that also recalls by it, so a draft that only answers
- * it ("of course") gets what the reply asked about. Its words recall as the draft's do, except for
- * words the draft's own reminders answer to, and at most `REPLIED` such entries go after everything
- * the draft recalls. They bring nothing linked, which only the draft's own words do.
+ * `replies` are the story's last replies, newest first, in a room that also recalls by them, so a
+ * draft that only answers one ("of course") gets what the reply asked about, also an exchange later.
+ * Their words recall as the draft's do, except for words that the draft's own reminders or those of a
+ * newer reply answer to. They bring nothing linked, which only the draft's own
+ * words do.
  *
  * `semantic` is given in a room that finds by semantic search: no entry is recalled by the words of
- * the draft or the reply. `semantic.near` are the entries semantically close to the draft, nearest
- * first, and `semantic.reply` those close to the reply, both empty when the text could not be
- * encoded. Only the nearest entry is taken, as only the best of the entries that answer to the same
- * words is, and it passes the same checks and brings what the graph links to it. The reply recalls
- * the first of its close entries that passes and is not recalled already.
+ * the draft or the replies. `semantic.near` are the entries semantically close to the draft, nearest
+ * first, and `semantic.replies` those close to each of the replies, empty when the text could not be
+ * encoded. All of them are recalled that pass the same checks, and those close to the draft bring
+ * what the graph links to them.
  */
 export function recall(
   view: RoomView,
   draft: string,
   context: ChatContext,
   skip: (entry: Entry) => boolean,
-  reply = '',
-  semantic?: { near: ReadonlyArray<Near>; reply: ReadonlyArray<Near> },
+  replies: ReadonlyArray<string> = [],
+  semantic?: { near: ReadonlyArray<Near>; replies: ReadonlyArray<ReadonlyArray<Near>> },
 ): Array<Recalled> {
+  const byRevision = new Map(view.entries.map((entry) => [entry.revision, entry]));
+  const entriesOf = (near: ReadonlyArray<Near>) =>
+    near.flatMap(({ revision }) => byRevision.get(revision) || []);
   const matches = semantic ? [] : view.matches(draft);
   const qualified = matches.filter((match) => match.terms.length >= WORDS_NEEDED);
-  const unsure = unsureOf(
-    view,
-    (context.tail || []).map(({ text }) => text),
-  );
-  const passes = (entry: Entry) =>
-    !unsure.has(entry.revision) && !skip(entry) && !isCovered(entry, draft, context, reply);
+  const isCovered = coverage(draft, context, replies);
+  const passes = (entry: Entry) => !skip(entry) && !isCovered(entry);
   const answered = new Set<string>();
-  const nearest = semantic?.near.length
-    ? view.entries.find((entry) => entry.revision === semantic.near[0].revision)
-    : undefined;
-  const spoken = semantic
-    ? nearest && !unsure.has(nearest.revision)
-      ? [nearest]
-      : []
-    : spokenOf(qualified, answered, unsure);
+  const spoken = semantic ? entriesOf(semantic.near) : spokenOf(qualified, answered);
   // An entity and what is linked to it do not compete: the draft speaks of the entity also when one of those answered its words.
   const behind = qualified.flatMap((match) =>
     match.entry.kind === 'entity' &&
@@ -264,39 +233,41 @@ export function recall(
       ? [match.entry]
       : [],
   );
-  const found: Array<Recalled> = semantic
-    ? spoken.filter(passes).map((entry) => ({ entry, why: { by: 'meaning' } }))
-    : qualified.flatMap((match): Array<Recalled> =>
-        spoken.includes(match.entry) && passes(match.entry)
-          ? [{ entry: match.entry, why: { by: 'words', words: wordsGiving(draft, match.terms) } }]
+  const recalled: Array<Recalled> = [];
+  const claims = new Set<string>();
+  /** Adds those that pass and that say what none before them does. */
+  const add = (found: ReadonlyArray<Recalled>) => {
+    for (const each of found) {
+      const said = claim(each.entry);
+      if (!claims.has(said) && passes(each.entry)) {
+        claims.add(said);
+        recalled.push(each);
+      }
+    }
+  };
+  add(
+    semantic
+      ? spoken.map((entry) => ({ entry, why: { by: 'meaning' } }))
+      : qualified.flatMap((match): Array<Recalled> =>
+          spoken.includes(match.entry)
+            ? [{ entry: match.entry, why: { by: 'words', words: wordsGiving(draft, match.terms) } }]
+            : [],
+        ),
+  );
+  for (const near of semantic?.replies || []) {
+    add(entriesOf(near).map((entry) => ({ entry, why: { by: 'reply', words: [] } })));
+  }
+  for (const reply of semantic ? [] : replies) {
+    const heard = view.matches(reply).filter((match) => match.terms.length >= WORDS_NEEDED);
+    const replied = spokenOf(heard, answered);
+    add(
+      heard.flatMap((match): Array<Recalled> =>
+        replied.includes(match.entry)
+          ? [{ entry: match.entry, why: { by: 'reply', words: wordsGiving(reply, match.terms) } }]
           : [],
-      );
-  const linked = linkedTo(view, spoken.concat(behind), matches).filter(
-    (each) =>
-      passes(each.entry) &&
-      !(semantic && found.some((other) => sameClaim(other.entry, each.entry))),
-  );
-  const own = found.concat(linked.slice(0, LINKED));
-  if (!reply.trim()) {
-    return own;
-  }
-  if (semantic) {
-    const close = semantic.reply.flatMap(
-      (found) => view.entries.find((entry) => entry.revision === found.revision) || [],
+      ),
     );
-    const first = close.find(
-      (entry) => passes(entry) && !own.some((found) => sameClaim(found.entry, entry)),
-    );
-    return first ? own.concat({ entry: first, why: { by: 'reply', words: [] } }) : own;
   }
-  const heard = view.matches(reply).filter((match) => match.terms.length >= WORDS_NEEDED);
-  const replied = spokenOf(heard, answered, unsure);
-  const byReply = heard.flatMap((match): Array<Recalled> =>
-    replied.includes(match.entry) &&
-    passes(match.entry) &&
-    !own.some((found) => sameClaim(found.entry, match.entry))
-      ? [{ entry: match.entry, why: { by: 'reply', words: wordsGiving(reply, match.terms) } }]
-      : [],
-  );
-  return own.concat(byReply.slice(0, REPLIED));
+  add(linkedTo(view, spoken.concat(behind), matches));
+  return recalled;
 }

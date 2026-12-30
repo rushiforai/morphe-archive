@@ -31,6 +31,7 @@ jobs:
         with:
           distribution: zulu
           java-version: '27'
+      - run: python3 .github/scripts/test_check_app_updates.py
       - run: python3 .github/scripts/test_check_commit_scopes.py
       - run: ./gradlew build --no-daemon
       - name: Check the app names in the commits to release

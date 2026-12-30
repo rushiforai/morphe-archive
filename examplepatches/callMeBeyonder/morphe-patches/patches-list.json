@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.47.0",
+  "version": "1.48.0",
   "patches": [
     {
       "name": "Bypass PairIP checks",
@@ -125,6 +125,39 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Disable CodePush OTA updates",
+      "description": "Stops the Revopush CodePush client from downloading or activating an OTA JavaScript bundle, and pins the React host to the embedded assets/index.android.bundle. Required by bundle patches so an OTA update cannot replace the patched JavaScript.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.TrainHeroic.TrainHeroic",
+          "name": "TrainHeroic",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F1FD53",
+          "signatures": [
+            "eb94e78e50a7b216271eea552c25254103a05bceaa776fef320f5f9824b38d92"
+          ],
+          "targets": [
+            {
+              "version": "9.9.0",
+              "versionCodes": {
+                "ARM64_V8A": 2062077703,
+                "ARMEABI_V7A": 2062077703,
+                "X86_64": 2062077703,
+                "X86": 2062077703
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Disable Crashlytics",
@@ -908,6 +941,39 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Athlete Pro",
+      "description": "Unlocks the client-side Athlete Pro features by forcing the app's `hasAthleteProAccess` selector in the Hermes bytecode bundle to true. Paid coach programs are server-licensed and remain locked. CodePush OTA updates are disabled so a downloaded bundle cannot replace the patched one.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.TrainHeroic.TrainHeroic",
+          "name": "TrainHeroic",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#F1FD53",
+          "signatures": [
+            "eb94e78e50a7b216271eea552c25254103a05bceaa776fef320f5f9824b38d92"
+          ],
+          "targets": [
+            {
+              "version": "9.9.0",
+              "versionCodes": {
+                "ARM64_V8A": 2062077703,
+                "ARMEABI_V7A": 2062077703,
+                "X86_64": 2062077703,
+                "X86": 2062077703
+              },
+              "isExperimental": false,
+              "minSdk": 26,
               "description": null
             }
           ]

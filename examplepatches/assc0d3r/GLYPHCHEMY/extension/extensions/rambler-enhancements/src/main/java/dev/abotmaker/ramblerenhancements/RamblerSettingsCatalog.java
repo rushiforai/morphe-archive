@@ -213,6 +213,41 @@ final class RamblerSettingsCatalog {
                         + "сообщить о проблеме повідомити про проблему 回報問題",
                 RamblerUiKit.IconType.HELP));
 
+        if (RamblerDynamicConfig.FEATURE_LIVE_PREVIEW) {
+            String sec = RamblerEnhancementsActivity.SECTION_LIVE_PREVIEW;
+            String secLabel = RamblerText.get(context, R.string.rambler_section_live_preview);
+            items.add(new SettingSearchItem(
+                    "live_transcription_preview", null, sec, secLabel,
+                    RamblerText.get(context, R.string.rambler_beh_live_preview_title),
+                    RamblerText.get(context, R.string.rambler_beh_live_preview_summary),
+                    "live preview partial interim streaming faint text box transcript captions experimental",
+                    RamblerUiKit.IconType.LIVE_PREVIEW));
+            items.add(new SettingSearchItem(
+                    "live_preview_style", "live_transcription_preview", sec, secLabel,
+                    RamblerText.get(context, R.string.rambler_lp_style_title),
+                    RamblerText.get(context, R.string.rambler_lp_style_pill_desc),
+                    "floating pill docked bar caption strip appearance style",
+                    RamblerUiKit.IconType.LIVE_PREVIEW));
+            items.add(new SettingSearchItem(
+                    "live_preview_lines", "live_transcription_preview", sec, secLabel,
+                    RamblerText.get(context, R.string.rambler_lp_lines_title),
+                    RamblerText.get(context, R.string.rambler_lp_lines_two_desc),
+                    "compact 1 line 2 lines height ticker landscape",
+                    RamblerUiKit.IconType.LIVE_PREVIEW));
+            items.add(new SettingSearchItem(
+                    "live_preview_language", "live_transcription_preview", sec, secLabel,
+                    RamblerText.get(context, R.string.rambler_lp_lang_title),
+                    RamblerText.get(context, R.string.rambler_lp_lang_fast_desc),
+                    "multilingual auto detect language fast keyboard recognizer",
+                    RamblerUiKit.IconType.LIVE_PREVIEW));
+            items.add(new SettingSearchItem(
+                    "live_preview_show_waiting", "live_transcription_preview", sec, secLabel,
+                    RamblerText.get(context, R.string.rambler_lp_waiting_title),
+                    RamblerText.get(context, R.string.rambler_lp_waiting_summary),
+                    "instant listening indicator waiting wave coral red",
+                    RamblerUiKit.IconType.LIVE_PREVIEW));
+        }
+
         if (RamblerDynamicConfig.FEATURE_WAVEFORM) {
             String sec = RamblerEnhancementsActivity.SECTION_WAVEFORM;
             String secLabel = RamblerText.get(context, R.string.rambler_section_waveform_short);

@@ -9,6 +9,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patches.instagram.feed.topbar.keepHomeTopBarPatch
 import app.morphe.patches.instagram.media.surface.videoSurfacePatch
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
@@ -73,8 +74,10 @@ internal const val CAMERA_LAYOUT =
  * read ([giveTheCameraTheNavBar], #646), and Reels asks before it makes Instagram's own bar solid
  * ([askBeforeTheSolidBar], #1187). The tab hosts let the extension keep the pill on a reel opened from a
  * Home post ([keepThePillOnHomeReelsOrWarn], #1063). Instagram's own toasts go through the extension for
- * `Instagram's messages too` under Toasts above the tab bar ([routeInstagramToasts], #1084). In the
- * default selection with its switch off.
+ * `Instagram's messages too` under Toasts above the tab bar ([routeInstagramToasts], #1084). The padding the
+ * Messages inbox gives its Compose list of chats goes through the extension too, so Glass top bars on Explore,
+ * profiles and Messages can run the chats on up under the inbox's top bar with the first still below it
+ * ([roomOverInboxList], #1285). In the default selection with its switch off.
  */
 @Suppress("unused")
 val glassTabBarPatch = patch(
@@ -88,7 +91,10 @@ val glassTabBarPatch = patch(
         "Starts off. Turn it on in HushGram settings > Tab bar, then restart Instagram.",
 ) {
     category("Interface")
-    dependsOn(settingsPatch, instagramExtensionPatch, barHeightsPatch, videoSurfacePatch, sideTabBarPatch)
+    // Keep Home's top bar's slide step is what holds a glazed Explore or profile top bar in place
+    // (GlassTopBar.pinned), so without it those bars slid away (#1285). Its hooks change nothing
+    // unless its own switch is on or a glass top bar holds.
+    dependsOn(settingsPatch, instagramExtensionPatch, barHeightsPatch, videoSurfacePatch, sideTabBarPatch, keepHomeTopBarPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
@@ -96,6 +102,7 @@ val glassTabBarPatch = patch(
         giveTheCameraTheNavBar(findBarHeights().barHeightStores()[1].field)
         askBeforeTheSolidBar()
         keepThePillOnHomeReelsOrWarn()
+        roomOverInboxList()
         enableStatus("glassTabBar")
     }
 
@@ -134,10 +141,11 @@ private fun askTheCamera(kept: FieldReference, hook: String, bar: String, patch:
     fun refuse(why: String): Nothing = throw PatchException("$patch: $why")
     classDefByOrNull(CAMERA_LAYOUT) ?: refuse("$CAMERA_LAYOUT isn't in the app")
     val holder = classDefByOrNull(kept.definingClass) ?: refuse("${kept.definingClass} isn't in the app")
-    // 456 moved the height getters to the holder's companion, the class one of its static fields holds.
-    val homes = listOf(holder) + holder.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != holder.type }
+    // The height getters are on the holder's companion, the class one of its static fields holds (on
+    // 386614099 LX/07vl;'s A01 and A02 read LX/07vn;'s A0A and A0B, and LX/07vn;->A0G holds it).
+    val companions = holder.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type != holder.type }
         .map { it.type }.distinct().mapNotNull { classDefByOrNull(it) }
-    val getters = homes.flatMap { home -> home.methods }.filter { method ->
+    val getters = companions.flatMap { companion -> companion.methods }.filter { method ->
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "I" && method.parameterTypes.isEmpty() &&
             method.implementation?.instructions?.any { it.opcode == Opcode.SGET && it.fieldIs(kept) } == true
     }.map { "${it.definingClass}->${it.name}" }.toSet()

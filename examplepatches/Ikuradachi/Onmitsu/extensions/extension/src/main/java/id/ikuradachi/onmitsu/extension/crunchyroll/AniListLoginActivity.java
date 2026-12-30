@@ -69,7 +69,7 @@ public final class AniListLoginActivity extends Activity {
         boolean connected = user != null;
         Context context = item.getContext();
         ((TextView) find(item, "third_party_app_description")).setText(connected
-                ? "Connected as " + user + ". Episodes sync at 80% watched."
+                ? "Connected as " + user + ". Episodes sync at 80% watched or when marked as watched."
                 : "Update your AniList progress as you watch. Sends series titles to AniList.");
         find(item, "third_party_connected_state").setVisibility(connected ? View.VISIBLE : View.GONE);
         TextView button = (TextView) find(item, "third_party_app_cta_button");

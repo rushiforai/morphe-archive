@@ -184,7 +184,8 @@ public class SettingsPage {
 
     public LinearLayout addListGroup(LinearLayout body) {
         LinearLayout group = card();
-        group.setPadding(dp(16), 0, dp(16), 0);
+        group.setPadding(dp(20), 0, dp(20), 0);
+        if ((activity.getResources().getConfiguration().uiMode & 48) != 32) group.setBackground(round(0xFFF3F2F7, 12));
         body.addView(group, cardParams());
         return group;
     }
@@ -201,8 +202,8 @@ public class SettingsPage {
         separateRows(parent);
         LinearLayout row = new LinearLayout(activity);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(52));
-        row.setPaddingRelative(0, dp(10), 0, dp(10));
+        row.setMinimumHeight(dp(66));
+        row.setPaddingRelative(0, dp(15), 0, dp(15));
         row.setBackground(ripple(null));
         row.setFocusable(true);
         row.setOnClickListener(v -> onClick.run());
@@ -217,9 +218,9 @@ public class SettingsPage {
         }
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
-        labels.addView(text(title, 17, false, primary));
+        labels.addView(text(title, 18, false, primary));
         if (!TextUtils.isEmpty(summary)) {
-            TextView detail = text(summary, 15, false, secondary);
+            TextView detail = text(summary, 13, false, secondary);
             detail.setPadding(0, dp(3), 0, 0);
             detail.setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED);
             if (Build.VERSION.SDK_INT >= 33) {
@@ -244,9 +245,9 @@ public class SettingsPage {
 
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
-        labels.addView(text(title, 17, false, primary));
+        labels.addView(text(title, 18, false, primary));
         if (summary != null && !summary.isEmpty()) {
-            TextView sum = text(summary, 15, false, secondary);
+            TextView sum = text(summary, 13, false, secondary);
             sum.setPadding(0, dp(3), dp(12), 0);
             sum.setLineSpacing(dp(2), 1f);
             labels.addView(sum);
@@ -272,9 +273,9 @@ public class SettingsPage {
 
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
-        labels.addView(text(title, 17, selected, selected ? accent : primary));
+        labels.addView(text(title, 18, selected, selected ? accent : primary));
         if (summary != null && !summary.isEmpty()) {
-            TextView sum = text(summary, 15, false, secondary);
+            TextView sum = text(summary, 13, false, secondary);
             sum.setPadding(0, dp(3), dp(12), 0);
             sum.setLineSpacing(dp(2), 1f);
             labels.addView(sum);
@@ -324,7 +325,7 @@ public class SettingsPage {
         tv.setTextColor(color);
         tv.setTypeface(bold ? semibold : regular);
         tv.setIncludeFontPadding(false);
-        tv.setLetterSpacing(-0.01f);
+        tv.setLetterSpacing(0.01f);
         return tv;
     }
 
@@ -365,7 +366,8 @@ public class SettingsPage {
         int resId = activity.getResources().getIdentifier(name, "color", activity.getPackageName());
         if (resId == 0) return fallback;
         try {
-            return activity.getColor(resId);
+            int color = activity.getColor(resId);
+            return "key_color".equals(name) ? MaterialYouAccent.custom(activity, color) : color;
         } catch (RuntimeException ignored) {
             return fallback;
         }

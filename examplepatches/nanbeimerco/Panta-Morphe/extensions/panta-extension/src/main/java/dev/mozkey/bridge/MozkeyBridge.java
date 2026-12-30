@@ -91,6 +91,7 @@ public final class MozkeyBridge {
         bound = nativeBind(target, data.getAbsolutePath(), profile.getAbsolutePath());
         Log.i(TAG, "bound Mozkey engine: " + bound);
         if (bound) {
+            bindHabit(context, profile);
             Settings.attach(context);
             MeltypeBridge.init(context);
             UserDictTracker.sync(context);
@@ -105,6 +106,49 @@ public final class MozkeyBridge {
             StockEngine.probeIfAsked(context);
         }
     }
+
+    /**
+     * Where the counts of the user's own slips are (Settings.TYPO_BEATS): a folder Android leaves
+     * out of its backups.
+     */
+    static File habitFile(Context context) {
+        return new File(new File(context.getNoBackupFilesDir(), "mozkey_habit"), "typo_habit.txt");
+    }
+
+    /** They were in the profile's folder before: moved from there. */
+    static void moveHabit(File old, File now) {
+        now.getParentFile().mkdirs();
+        if (old.isFile() && !now.exists()) old.renameTo(now);
+        old.delete();
+        new File(old.getPath() + ".new").delete();
+    }
+
+    private static void bindHabit(Context context, File profile) {
+        try {
+            File now = habitFile(context);
+            moveHabit(new File(profile, "typo_habit.txt"), now);
+            nativeSetHabitDir(now.getParent());
+            nativeSetNoHabit(noHabit);
+        } catch (UnsatisfiedLinkError e) {
+            Log.w(TAG, "nativeSetHabitDir unavailable in libmozkey.so", e);
+        }
+    }
+
+    private static volatile boolean noHabit = true;
+
+    /** In a password field or a private tab no slips are counted, nor when the field is not known. */
+    static void setNoHabit(boolean on) {
+        noHabit = on;
+        if (!bound) return;
+        try {
+            nativeSetNoHabit(on);
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+    }
+
+    private static native void nativeSetHabitDir(String dir);
+
+    private static native void nativeSetNoHabit(boolean on);
 
     /** The combined dictionary; Gboard's engine alone when it is off or there is no mozc.data. */
     private static void bindCombined(Context context) throws Exception {
@@ -539,6 +583,45 @@ public final class MozkeyBridge {
     }
 
     private static native byte[] nativeKanjiSplit(byte[] text);
+
+    /** For tests without the engine: what takeHead knows. */
+    static String testHead;
+
+    /**
+     * Whether [text] is what the engine fixed of the open sentence by itself, its first segments
+     * (Settings.AUTO_COMMIT): the sentence goes on. True once for each.
+     */
+    static boolean takeHead(CharSequence text) {
+        if (text == null || text.length() == 0) return false;
+        if (!bound) {
+            boolean is = text.toString().equals(testHead);
+            if (is) testHead = null;
+            return is;
+        }
+        try {
+            return nativeTakeHead(text.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
+    private static native boolean nativeTakeHead(byte[] text);
+
+    /**
+     * What changed in the open sentence by itself since the last call: {the reading fixed at its
+     * start (Settings.AUTO_COMMIT), then of the kana a typo correction just put right the start,
+     * the length and the sentence's reading up to them}; the first alone when there are none.
+     */
+    static String[] takeMarks() {
+        if (!bound) return new String[] {""};
+        try {
+            return utf8(nativeTakeMarks()).split("\t", -1);
+        } catch (UnsatisfiedLinkError e) {
+            return new String[] {""};
+        }
+    }
+
+    private static native byte[] nativeTakeMarks();
 
     /** The segments of the sentence just fixed, "value TAB reading" lines ("": not known). */
     static String takeCommitSegments() {

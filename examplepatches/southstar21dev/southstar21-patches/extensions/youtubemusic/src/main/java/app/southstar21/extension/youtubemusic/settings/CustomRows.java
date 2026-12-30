@@ -8,17 +8,25 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.InputFilter;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.southstar21.extension.youtubemusic.liquidglass.GlassGarage;
+import app.southstar21.extension.youtubemusic.logo.CustomLogoPatch;
 import app.southstar21.extension.youtubemusic.notification.NotificationTweaksPatch;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
@@ -30,6 +38,7 @@ import java.util.Collections;
 import java.util.List;
 
 import app.southstar21.extension.youtubemusic.player.ButtonOrder;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The rows no plain row fits, declared with {@link Setting#row}: the two glass styles as cards to
@@ -99,7 +108,7 @@ final class CustomRows {
     private static void swapText(TextView view, String text) {
         view.animate().cancel();
         view.animate().alpha(0f).setDuration(110).setInterpolator(Motion.EASE).withEndAction(() -> {
-            view.setText(text);
+            view.setText(Tr.t(text));
             view.animate().alpha(1f).setDuration(Motion.SHORT).setInterpolator(Motion.EASE).start();
         }).start();
     }
@@ -151,7 +160,7 @@ final class CustomRows {
         void setChosen(boolean chosen) {
             shape.setStroke(menu.dp(chosen ? 2 : 1), chosen ? p.accent : p.rim);
             tick.setOn(chosen);
-            setContentDescription(name + (chosen ? ", chosen" : ""));
+            setContentDescription(Tr.t(name) + (chosen ? Tr.t(", chosen") : ""));
             setSelected(chosen);
         }
     }
@@ -209,6 +218,11 @@ final class CustomRows {
 
     // region Lock screen wallpaper
 
+    /** The bar and mini player as they look now, opening the garage (see {@link GlassGarage#card}). */
+    static View glassLook(SettingsMenu menu, Setting setting) {
+        return GlassGarage.card(menu.activity(), menu::replaceTop);
+    }
+
     /**
      * The page's top: a live preview of the lock screen in a phone-shaped frame, and whether it's
      * set up, with a green dot once it's the wallpaper.
@@ -247,9 +261,9 @@ final class CustomRows {
         Runnable refresh = () -> {
             boolean on = NotificationTweaksPatch.lockWallpaperActive(activity);
             dotShape.setColor(on ? SystemColors.GREEN : p.sub);
-            status.setText(on ? "On your lock screen" : "Not set up yet");
-            hint.setText(on ? "Lock your phone while a song plays to see it."
-                    : "Two steps below, and your lock screen follows your music.");
+            status.setText(Tr.t(on ? "On your lock screen" : "Not set up yet"));
+            hint.setText(Tr.t(on ? "Lock your phone while a song plays to see it."
+                    : "Two steps below, and your lock screen follows your music."));
         };
         refreshOnFocus(column, refresh);
         refresh.run();
@@ -328,9 +342,9 @@ final class CustomRows {
         Runnable refresh = () -> {
             boolean isDone = done.get();
             badge.setDone(isDone);
-            if (sub != null) sub.setText(words.get());
-            firstButton.setText(first.get());
-            firstButton.setContentDescription(first.get() + ", " + setting.title);
+            if (sub != null) sub.setText(Tr.t(words.get()));
+            firstButton.setText(Tr.t(first.get()));
+            firstButton.setContentDescription(Tr.t(first.get()) + ", " + Tr.t(setting.title));
             // The next thing to do stands out; once done, its button is a plain one.
             firstButton.setBackground(Fluid.pill(isDone ? p.idle : p.accent));
             firstButton.setTextColor(isDone ? p.text : 0xFFFFFFFF);
@@ -338,8 +352,8 @@ final class CustomRows {
                 String label = second.get();
                 secondButton.setVisibility(label == null ? View.GONE : View.VISIBLE);
                 if (label != null) {
-                    secondButton.setText(label);
-                    secondButton.setContentDescription(label + ", " + setting.title);
+                    secondButton.setText(Tr.t(label));
+                    secondButton.setContentDescription(Tr.t(label) + ", " + Tr.t(setting.title));
                 }
             }
         };
@@ -525,7 +539,7 @@ final class CustomRows {
         reset.setGravity(Gravity.CENTER);
         reset.setPadding(menu.dp(16), 0, menu.dp(16), 0);
         reset.setBackground(Fluid.pill(p.idle));
-        reset.setContentDescription("Reset the button order");
+        reset.setContentDescription(Tr.t("Reset the button order"));
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 menu.dp(34));
         resetLp.setMarginStart(menu.dp(10));
@@ -536,7 +550,7 @@ final class CustomRows {
         TextView words = labels.findViewWithTag("row_sub");
         OrderList list = new OrderList(menu, shownKeys(Settings.buttonOrder()));
         Runnable refresh = () -> {
-            if (words != null) words.setText(orderWords());
+            if (words != null) words.setText(Tr.t(orderWords()));
             boolean changed = order.isChanged();
             reset.setAlpha(changed ? 1f : 0.4f);
         };
@@ -557,6 +571,63 @@ final class CustomRows {
         SettingsMenu.dipOnPress(reset, reset, SettingsMenu.PRESS_BUTTON);
         refresh.run();
         row.addView(list, SettingsMenu.matchWrap());
+        return row;
+    }
+
+    /** The logo's name: a field to type it in, taken over as it's typed. */
+    static View logoName(SettingsMenu menu, Setting setting) {
+        CustomSetting name = (CustomSetting) setting;
+        Activity activity = menu.activity();
+        Fluid.Palette p = menu.pal();
+        LinearLayout row = menu.settingRow(null, 22, 0);
+        row.setBackground(null);
+        row.addView(menu.labels(setting.title, null, true, setting),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        menu.attachLongPress(row, setting);
+        EditText field = new EditText(activity);
+        field.setSingleLine(true);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(CustomLogoPatch.MAX_NAME)});
+        field.setText(Settings.logoName());
+        field.setHint(CustomLogoPatch.OWN_NAME);
+        field.setTextColor(p.text);
+        field.setHintTextColor(p.sub);
+        field.setTextSize(15);
+        field.setBackground(Fluid.pill(p.idle));
+        field.setPadding(menu.dp(16), 0, menu.dp(16), 0);
+        field.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        field.setContentDescription(Tr.t(setting.title));
+        field.setEnabled(setting.isUsable());
+        field.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String typed = s.toString().trim();
+                if (typed.equals(name.value())) return;
+                name.put(typed, activity);
+            }
+        });
+        // What was typed counts as one change, once the field is left.
+        final Object[] before = {name.value()};
+        field.setOnFocusChangeListener((v, focused) -> {
+            if (focused) before[0] = name.value();
+            else if (!name.value().equals(before[0])) menu.patchPages.changed(name, before[0]);
+        });
+        field.setOnEditorActionListener((v, action, event) -> {
+            InputMethodManager keyboard = activity.getSystemService(InputMethodManager.class);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(v.getWindowToken(), 0);
+            v.clearFocus();
+            return true;
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(menu.dp(168), menu.dp(40));
+        lp.setMarginStart(menu.dp(10));
+        row.addView(field, lp);
         return row;
     }
 
@@ -693,7 +764,7 @@ final class CustomRows {
         /** Each row says its name and its place, for TalkBack. */
         private void describe() {
             for (int i = 0; i < rows.size(); i++) {
-                rows.get(i).setContentDescription(rows.get(i).getTag() + ", " + (i + 1) + " of " + rows.size());
+                rows.get(i).setContentDescription(Tr.f("%1$s, %2$s of %3$s", Tr.t(String.valueOf(rows.get(i).getTag())), i + 1, rows.size()));
             }
         }
 

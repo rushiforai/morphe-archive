@@ -22,6 +22,9 @@ enum GlassChoice {
     SEARCH_SIDE("search_side", "Search button side", "Puts the search button after or before the tabs",
             new String[] { "end", "start" }, new String[] { "End", "Start" });
 
+    /** Shown on the Style row where the bar is drawn solid (GlassUnits.drawsSolid). */
+    static final String SOLID_REQUIREMENT = "Frosted requires Android 12 or later";
+
     static final String FROSTED = "frosted";
 
     static final String TINTED = "tinted";
@@ -118,9 +121,9 @@ enum GlassChoice {
         }
     }
 
-    /** Frosted style: the page behind the bar is blurred (Tinted only colours it). */
+    /** Frosted style: the page behind the bar is blurred (Tinted only colours it, the only style without blur). */
     static boolean isFrosted(Context context) {
-        return FROSTED.equals(STYLE.read(context));
+        return !GlassUnits.drawsSolid() && FROSTED.equals(STYLE.read(context));
     }
 
     static boolean hasRoundEnds(Context context) {

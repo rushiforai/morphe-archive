@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -20,8 +19,6 @@ private const val COMPONENT_MODEL = "Lcom/onefootball/experience/core/model/Comp
 private const val ADS_PROTO = "Lcom/onefootball/experience/component/ads/generated/Ads\$"
 
 class OneFootballSmokeTest {
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     // Finds an ad component parser the way the patch's fingerprints do: parse shape
     // (String, I, ComponentModel, protobuf Any) -> ComponentModel plus the call to the generated
@@ -69,7 +66,7 @@ class OneFootballSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "15.155.0",
+            version = "15.156.1",
             patchNames = setOf("Disable ads", "Disable telemetry", "Hide betting content"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -175,7 +172,7 @@ class OneFootballSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk)
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "15.155.0",
+            apk = apk, workDir = workDir, pkg = PKG, version = "15.156.1",
             patchNames = setOf("Exact times"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -264,9 +261,9 @@ class OneFootballSmokeTest {
     }
 
     /**
-     * Disable rating prompts, Hide main tabs, Default match tab and Clean shared links with their
-     * default options (all four extra tabs hidden, matches open on Line-up), then Hide main tabs with
-     * only TV and Default match tab on Ticker.
+     * Disable rating prompts, Hide main tabs, Start tab, Default match tab and Clean shared links with their
+     * default options (all four extra tabs hidden, start on Matches, matches open on Line-up), then Hide main
+     * tabs with only TV, Start tab on that hidden tab and Default match tab on Ticker.
      */
     @Test
     fun `Rating, tab, match tab and share link patches change the intended code`() {
@@ -274,9 +271,9 @@ class OneFootballSmokeTest {
         val apk = File(root, "apks/onefootball/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk).associateBy { it.type }
-        val names = setOf("Disable rating prompts", "Hide main tabs", "Default match tab", "Clean shared links")
+        val names = setOf("Disable rating prompts", "Hide main tabs", "Start tab", "Default match tab", "Clean shared links")
         val patched = applyPatches(
-            apk = apk, workDir = File(workDir, "defaults"), pkg = PKG, version = "15.155.0",
+            apk = apk, workDir = File(workDir, "defaults"), pkg = PKG, version = "15.156.1",
             patchNames = names, allPatches = loadAllPatches(newestPatchBundle(root)),
         ).associateBy { it.type }
 
@@ -287,19 +284,24 @@ class OneFootballSmokeTest {
         assertTrue(reminder.referencesString("ReviewBottomSheetDialogFragment"), "ShowReviewReminder.onStart lost its stock body")
 
         assertTabs(stock, patched, hidden = listOf("GAMES_HUB", "TV", "FLICKS", "MARKETPLACE"))
+        assertFlutterTabs(patched, hidden = listOf("games_hub", "tv", "flicks", "marketplace"))
+        assertStartTab(patched, tab = "MATCHES", method = "openMatches", flags = "Z")
         assertMatchTab(stock, patched, chosen = "LINE_UP")
         assertCleanLinks(stock, patched)
 
         val options = applyPatches(
-            apk = apk, workDir = File(workDir, "options"), pkg = PKG, version = "15.155.0",
-            patchNames = setOf("Hide main tabs", "Default match tab"),
+            apk = apk, workDir = File(workDir, "options"), pkg = PKG, version = "15.156.1",
+            patchNames = setOf("Hide main tabs", "Start tab", "Default match tab"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             options = mapOf(
                 "Hide main tabs" to mapOf("hideGamesHub" to false, "hideTv" to true, "hideFlicks" to false, "hideMarketplace" to false),
+                "Start tab" to mapOf("startTab" to "TV"),
                 "Default match tab" to mapOf("matchTab" to "TICKER"),
             ),
         ).associateBy { it.type }
         assertTabs(stock, options, hidden = listOf("TV"))
+        assertFlutterTabs(options, hidden = listOf("tv"))
+        assertStartTab(options, tab = "TV", method = "openDiscovery", flags = "Z")
         assertMatchTab(stock, options, chosen = "TICKER")
     }
 
@@ -400,6 +402,60 @@ class OneFootballSmokeTest {
             (a[home] as OneRegisterInstruction).registerA == tab) { "HOME fallback does not write v$tab" }
         check(a[home + 1].opcode == Opcode.RETURN_OBJECT && (a[home + 1] as OneRegisterInstruction).registerA == tab) { "stock return" }
         assertEquals(stockActive.instructions().shape(), (a.take(valueOf + 2) + a.drop(home + 1)).shape(), "stock getBottomNavigationActiveTab around the check")
+    }
+
+    /** The Flutter bar's JSON: the hidden tabs are built but not put in the list, and asking for one opens Home. */
+    private fun assertFlutterTabs(patched: Map<String, ClassDef>, hidden: List<String>) {
+        val route = patched.getValue("Lcom/onefootball/core/navigation/MainContainerNavigation;").methods.single { it.name == "buildRoute" }
+        val stock = stockOf(route).instructions()
+        val puts = hidden.map { id ->
+            val at = stock.indexOfFirst { it.stringRef() == id }
+            val put = (at until stock.size).first { stock[it].methodRef()?.let { m -> m.definingClass == "Lorg/json/JSONArray;" && m.name == "put" } == true }
+            assertEquals(1, (at until put).count { stock[it].methodRef()?.let { m -> m.definingClass == route.definingClass && m.name == "buildRoute\$tab" } == true }, "$id: its tab")
+            put
+        }
+        assertEquals(hidden.size, puts.toSet().size, "one put per hidden tab")
+        val request = route.implementation!!.registerCount - 2 // the first of two parameters
+        assertEquals("Ljava/lang/String;", route.parameterTypes.first().toString(), "buildRoute's first parameter")
+        val inserted = hidden.flatMap {
+            listOf("const-string v0 $it", "invoke-virtual[0, $request] Ljava/lang/Object;->equals(Ljava/lang/Object;)Z", "move-result v0", "if-nez v0")
+        } + listOf("goto", "const-string v$request home")
+        assertEquals(inserted + stockOf(route).code().filterIndexed { i, _ -> i !in puts }, route.code(), "buildRoute")
+        val insns = route.instructions()
+        val home = inserted.size - 1
+        assertEquals(hidden.indices.map { it * 4 + 3 }, branchesTo(insns, home), "the hidden tabs open Home")
+        assertEquals(listOf(home - 1), branchesTo(insns, home + 1), "another tab runs the stock code")
+    }
+
+    /** Home is started first and the tab opened on it; with the Flutter bar only the tab is opened. */
+    private fun assertStartTab(patched: Map<String, ClassDef>, tab: String, method: String, flags: String) {
+        val splash = "Lcom/onefootball/android/activity/FastLaunchSplashScreenActivity;"
+        val navigation = "Lcom/onefootball/android/navigation/Navigation;"
+        val preferences = "Lcom/onefootball/repository/Preferences;"
+        val goHome = patched.getValue(splash).method("goHome", emptyList())
+        val self = goHome.implementation!!.registerCount - 1
+        val stock = stockOf(goHome).instructions()
+        val flutter = stock.indexOfFirst { it.opcode == Opcode.IF_EQZ } + 1
+        val end = stock.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+        val open = listOf(
+            "invoke-virtual[$self] $splash->getNavigation()$navigation", "move-result-object v0", "const/4 v1 #0",
+            "invoke-interface[0${", 1".repeat(flags.length)}] $navigation->$method($flags)V",
+        )
+        val save = listOf(
+            "invoke-virtual[$self] $splash->getPreferences()$preferences", "move-result-object v0",
+            "const-string v1 $tab", "invoke-interface[0, 1] $preferences->setActiveTab(Ljava/lang/String;)V",
+        )
+        assertInserted("goHome", goHome, mapOf(flutter to open + "return-void", end to save + open), takesJumps = false)
+        // What the new calls name exists, and the tab is one the bar knows.
+        listOf(splash to "getNavigation", splash to "getPreferences", navigation to method, preferences to "setActiveTab").forEach { (type, name) ->
+            val called = goHome.instructions().mapNotNull { it.methodRef() }.first { it.name == name }
+            assertTrue(
+                generateSequence(patched[type]) { patched[it.superclass] }.flatMap { it.methods }
+                    .any { it.name == name && it.parameterTypes == called.parameterTypes && it.returnType == called.returnType },
+                "$type has no $name",
+            )
+        }
+        assertTrue(patched.getValue(tabType).staticFields.any { it.name == tab && it.type == tabType }, "no tab $tab")
     }
 
     private fun assertMatchTab(stock: Map<String, ClassDef>, patched: Map<String, ClassDef>, chosen: String) {
@@ -512,8 +568,6 @@ class OneFootballSmokeTest {
     private fun Instruction.refString(): String? = ref()?.toString()
 
     private fun Method.referencesString(value: String) = instructions().any { it.refString() == value }
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     /** True when the instruction is `sget-object <reg>, Ljava/lang/Boolean;-><field>`. */
     private fun Instruction.isBooleanField(field: String) =
@@ -697,4 +751,97 @@ class OneFootballSmokeTest {
             "AbstractFeatureFlag.getValue lost its stock body",
         )
     }
+
+    private val startPages = "Lcom/onefootball/core/navigation/startpage/"
+
+    /** The addPage calls of a page adapter constructor: instruction index to page type. */
+    private fun addedPages(method: Method, type: String): List<Pair<Int, String>> {
+        var page = ""
+        return method.instructions().mapIndexedNotNull { index, insn ->
+            insn.enumConstantOf(type)?.let { page = it }
+            if (insn.methodRef()?.name == "createOfficialTab") page = "OFFICIAL"
+            if (insn.methodRef()?.name == "addPage") index to page else null
+        }
+    }
+
+    /**
+     * Hide / Default team and competition tabs: the adapter constructors lose exactly the addPage calls
+     * of the hidden tabs, the Shop tab is never added, and only the default tabs of the two pages and
+     * their links change.
+     */
+    @Test
+    fun `Team and competition tab patches change only the chosen tabs`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/onefootball/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val hide = "Hide team and competition tabs"
+        val default = "Default team and competition tabs"
+        // Official and Shop are hidden by the default options.
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "15.156.1",
+            patchNames = setOf(hide, default), allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf(
+                hide to mapOf(
+                    "hideTeamStats" to true, "hideTeamTransfers" to true,
+                    "hideCompetitionNews" to true, "hideCompetitionKnockout" to true,
+                ),
+                default to mapOf("teamTab" to "SQUAD", "competitionTab" to "STATS"),
+            ),
+        ).associateBy { it.type }
+        fun both(type: String, name: String, params: List<String>? = null) =
+            stock.getValue(type).method(name, params) to patched.getValue(type).method(name, params)
+
+        val team = "${startPages}TeamPageType;"
+        val competition = "${startPages}CompetitionPageType;"
+        val teamAdapter = "Lcom/onefootball/team/BaseTeamActivity\$TeamPagerAdapter;"
+        for ((adapter, type, hidden, all) in listOf(
+            PageCase(teamAdapter, team, setOf("STATS", "OFFICIAL", "TRANSFERS"),
+                listOf("HOME", "MATCHES", "SEASON", "STATS", "OFFICIAL", "OFFICIAL", "SQUAD", "TRANSFERS")),
+            PageCase("Lcom/onefootball/competition/CompetitionActivity\$CompetitionPagerAdapter;", competition,
+                setOf("NEWS", "OFFICIAL", "KNOCKOUT"),
+                listOf("OVERVIEW", "MATCHDAY", "TABLE", "OFFICIAL", "OFFICIAL", "KNOCKOUT", "KNOCKOUT", "TRANSFER_NEWS", "NEWS", "STATS", "TEAMS")),
+        )) {
+            val (before, after) = both(adapter, "<init>")
+            val stockPages = addedPages(before, type)
+            assertEquals(all, stockPages.map { it.second }, "$adapter stock tabs")
+            assertEquals(all.filter { it !in hidden }, addedPages(after, type).map { it.second }, "$adapter tabs left")
+            val removed = stockPages.filter { it.second in hidden }.map { it.first }.toSet()
+            assertEquals(before.code().filterIndexed { i, _ -> i !in removed }, after.code(), "$adapter: other code changed")
+        }
+        assertReturnsEarlyVoid(patched.getValue(teamAdapter).method("addStorePage", emptyList()), label = "addStorePage")
+
+        fun assertSwapped(methods: Pair<Method, Method>, from: List<String>, to: String, label: String) {
+            val before = methods.first.code()
+            assertEquals(from.size, before.count { line -> from.any { line.endsWith(it) } }, "$label: stock loads")
+            assertEquals(
+                before.map { line -> from.firstOrNull { line.endsWith(it) }?.let { line.removeSuffix(it) + to } ?: line },
+                methods.second.code(), "$label: more than the default tab changed",
+            )
+        }
+        val activity = "Lcom/onefootball/team/BaseTeamActivity;"
+        assertSwapped(both(activity, "getStartPageType"), listOf("$activity->DEFAULT_PAGE_TYPE:$team"), "$team->SQUAD:$team", "team page")
+        val resolvers = "Lcom/onefootball/core/navigation/deeplink/resolver/"
+        assertSwapped(both("${resolvers}TeamDeepLinkResolver;", "<init>"), listOf("$team->HOME:$team"), "$team->SQUAD:$team", "team links")
+        assertSwapped(
+            both("Lcom/onefootball/competition/CompetitionActivity;", "getDefaultPageType"),
+            listOf("$competition->OVERVIEW:$competition", "$competition->MATCHDAY:$competition"),
+            "$competition->STATS:$competition", "competition page",
+        )
+
+        // Competition links: the chosen tab overwrites the register the matcher's constructor reads, right
+        // before the matcher is created, on both paths that lead there.
+        val (linksBefore, linksAfter) = both("${resolvers}CompetitionsDeepLinkResolver;", "<init>")
+        val create = linksBefore.instructions().indexOfFirst { it.opcode == Opcode.NEW_INSTANCE }
+        val fallback = linksBefore.instructions()[create + 1] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+        val code = linksAfter.code()
+        assertEquals("sget-object v${fallback.registerD} $competition->STATS:$competition", code[create], "competition link default")
+        assertEquals(linksBefore.code(), code.filterIndexed { i, _ -> i != create }, "competition links: other code changed")
+        assertEquals(
+            branchesTo(linksBefore.instructions(), create), branchesTo(linksAfter.instructions(), create),
+            "a path to the matcher skips the chosen tab",
+        )
+    }
+
+    private data class PageCase(val adapter: String, val type: String, val hidden: Set<String>, val all: List<String>)
 }

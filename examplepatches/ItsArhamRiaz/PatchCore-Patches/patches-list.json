@@ -1,7 +1,41 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
+    {
+      "name": "Disable analytics",
+      "description": "Stops analytics and telemetry collection from Firebase Analytics, Crashlytics, ContentSquare/Heap, Facebook AppEvents and Adjust while keeping the app and Facebook Login working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moh.nusukapp",
+          "name": "Nusuk",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A6B4A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.8.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Disable calendar permission sheet",
       "description": "Hides the in-app calendar permission bottom sheet prompt.",
@@ -141,6 +175,40 @@
     {
       "name": "Disable root detection",
       "description": "Forces Nusuk's root/device check to report an unrooted device and neutralizes the AppProtectionGuard block actions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.moh.nusukapp",
+          "name": "Nusuk",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1A6B4A",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.8.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google login via MicroG",
+      "description": "Routes Nusuk's Google sign-in through Morphe MicroG RE 8.0+ (app.morphe.android.gms) instead of Google Play Services.",
       "default": true,
       "category": null,
       "compatiblePackages": [

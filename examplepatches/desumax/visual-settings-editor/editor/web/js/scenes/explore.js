@@ -2,7 +2,7 @@
 // The Explore menu.
 import "./channel.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, C } from "../core.js";
+import { C, I } from "../core.js";
 import { SCENES } from "./shared.js";
 
 const EXPLORE = [["hide_music_menu", "music", "Music"], ["hide_movies_menu", "tv", "Movies & TV"], ["hide_live_menu", "speed", "Live"], ["hide_gaming_menu", "vr", "Gaming"], ["hide_news_menu", "list", "News"], ["hide_sports_menu", "fire", "Sports"], ["hide_learning_menu", "help", "Learning"], ["hide_courses_menu", "layers", "Courses"], ["hide_fashion_menu", "spark", "Fashion & Beauty"], ["hide_podcasts_menu", "mic", "Podcasts"], ["hide_posts_menu", "chat", "Posts"], ["hide_playables_menu", "play", "Playables"], ["hide_shopping_menu", "shop", "Shopping"], ["hide_hype_menu", "fire", "Hype"], ["hide_memberships_menu", "you", "Memberships"]];

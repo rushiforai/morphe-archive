@@ -10,11 +10,13 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.Typeface;
 import android.media.ExifInterface;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
@@ -36,7 +38,9 @@ import java.lang.ref.WeakReference;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
+import app.southstar21.extension.youtubemusic.player.AudioQuality;
 import app.southstar21.extension.youtubemusic.settings.Settings;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Notification tweaks: the album art on the lock screen.
@@ -69,10 +73,14 @@ final class LockScreenArt {
 
     /** The darkening over the blurred backdrop, so the clock stays readable. */
     private static final int BACKDROP_SHADE = 0x4D000000;
-    /** The sharp art's width on the blurred backdrop, as a share of the screen's. */
-    private static final float ART_WIDTH = 0.78f;
-    /** The sharp art's center, as a share of the screen's height (the clock is above it). */
-    private static final float ART_CENTER_Y = 0.45f;
+    /**
+     * The sharp art's width on the blurred backdrop, in percent of the screen's, and its middle, in
+     * percent of the screen's height (the clock is above it): the settings' own defaults.
+     */
+    static final int ART_WIDTH = 78, ART_CENTER_Y = 45;
+    /** The audio quality's letters, as a share of the screen's width. */
+    private static final float QUALITY_TEXT = 0.032f;
+    private static final int QUALITY_UNDER = 0xA6000000;
 
     interface Listener {
         /** Something to show changed. Called on the main thread. */
@@ -85,12 +93,23 @@ final class LockScreenArt {
         final Bitmap art;
         final int style;
         final boolean picture;
+        /** The sharp art's width and middle, in percent of the screen's width and height. */
+        final int size, place;
+        /** The song's audio quality, or null for none. */
+        final String quality;
 
-        private Target(String key, Bitmap art, int style, boolean picture) {
+        private Target(String key, Bitmap art, int style, boolean picture, int size, int place, String quality) {
             this.key = key;
             this.art = art;
             this.style = style;
             this.picture = picture;
+            this.size = size;
+            this.place = place;
+            this.quality = quality;
+        }
+
+        private Target(String key, boolean picture) {
+            this(key, null, 0, picture, ART_WIDTH, ART_CENTER_Y, null);
         }
     }
 
@@ -111,7 +130,7 @@ final class LockScreenArt {
     private static volatile boolean ended = true;
     private static volatile int pictureRevision;
 
-    // The main thread's own.
+    // The main thread's own (target() runs there too).
     private static MediaController controller;
     private static MediaSession watched;
 
@@ -162,6 +181,16 @@ final class LockScreenArt {
         });
     }
 
+    static {
+        AudioQuality.onChange(() -> {
+            if (Settings.lockArtQuality()) notifyChanged();
+        });
+    }
+
+    /** The player can turn to a song a moment after its metadata came: its quality is looked at again then. */
+    private static final long QUALITY_DELAY_MS = 1_000;
+    private static final Runnable QUALITY = LockScreenArt::notifyChanged;
+
     // region Hooks
 
     /** The session whose metadata comes next. */
@@ -187,6 +216,8 @@ final class LockScreenArt {
         main.post(() -> {
             watch();
             notifyChanged();
+            main.removeCallbacks(QUALITY);
+            if (Settings.lockArtQuality()) main.postDelayed(QUALITY, QUALITY_DELAY_MS);
         });
     }
 
@@ -244,10 +275,21 @@ final class LockScreenArt {
         Bitmap latest = latestArt;
         if (art && !ended && latest != null && !latest.isRecycled()) {
             int style = Settings.lockScreenArtStyle();
-            return new Target("art\n" + latestSong + "\n" + style, latest, style, false);
+            int size = Settings.lockArtSize(), place = Settings.lockArtPlace();
+            String quality = Settings.lockArtQuality() ? quality() : null;
+            return new Target("art\n" + latestSong + "\n" + style + "\n" + size + "\n" + place + "\n" + quality,
+                    latest, style, false, size, place, quality);
         }
-        if (hasPicture(context)) return new Target("picture\n" + pictureRevision, null, 0, true);
-        return new Target("black", null, 0, false);
+        if (hasPicture(context)) return new Target("picture\n" + pictureRevision, true);
+        return new Target("black", false);
+    }
+
+    /** The playing song's audio quality, or null when it isn't known: not on this phone's player (casting), say. */
+    private static String quality() {
+        MediaController c = controller;
+        MediaController.PlaybackInfo info = c == null ? null : c.getPlaybackInfo();
+        if (info != null && info.getPlaybackType() == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE) return null;
+        return AudioQuality.now();
     }
 
     // region The wallpaper
@@ -278,9 +320,9 @@ final class LockScreenArt {
         } catch (Throwable t) {
             try {
                 activity.startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
-                Toast.makeText(activity, "Pick YouTube Music album art from the list.", Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, Tr.t("Pick YouTube Music album art from the list."), Toast.LENGTH_LONG).show();
             } catch (Throwable t2) {
-                Toast.makeText(activity, "Your phone has no way to pick a live wallpaper.", Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, Tr.t("Your phone has no way to pick a live wallpaper."), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -343,10 +385,16 @@ final class LockScreenArt {
                     File target = pictureFile(app);
                     File temporary = new File(target.getParentFile(), PICTURE_FILE + ".tmp");
                     try (FileOutputStream out = new FileOutputStream(temporary)) {
-                        bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out);
+                        saved = bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out);
+                    } catch (java.io.IOException e) {
+                        saved = false;
+                        Log.e(YouTubeMusicHooks.TAG, "Lock screen picture not written", e);
                     }
                     bitmap.recycle();
-                    saved = temporary.renameTo(target);
+                    // Only a whole picture takes the last one's place (the storage may be full).
+                    saved = saved && temporary.renameTo(target);
+                    //noinspection ResultOfMethodCallIgnored
+                    if (!saved) temporary.delete();
                 }
             } catch (Throwable t) {
                 Log.e(YouTubeMusicHooks.TAG, "Lock screen picture", t);
@@ -355,7 +403,7 @@ final class LockScreenArt {
                 pictureRevision++;
                 notifyChanged();
             } else {
-                main.post(() -> Toast.makeText(app, "Couldn't open that picture.", Toast.LENGTH_LONG).show());
+                main.post(() -> Toast.makeText(app, Tr.t("Couldn't open that picture."), Toast.LENGTH_LONG).show());
             }
             main.post(done);
         });
@@ -382,6 +430,35 @@ final class LockScreenArt {
         notifyChanged();
     }
 
+    /** The picked picture's file, kept in memory while its removal can be undone; null without one. */
+    static byte[] pictureBytes(Context context) {
+        if (!hasPicture(context)) return null;
+        try {
+            return java.nio.file.Files.readAllBytes(pictureFile(context).toPath());
+        } catch (Throwable t) {
+            Log.e(YouTubeMusicHooks.TAG, "Lock screen picture not kept", t);
+            return null;
+        }
+    }
+
+    /** Puts a removed picture back, unless another one was picked since. */
+    static void restorePicture(Context context, byte[] picture) {
+        if (context == null || picture == null || hasPicture(context)) return;
+        File target = pictureFile(context);
+        File temporary = new File(target.getParentFile(), PICTURE_FILE + ".undo");
+        try {
+            java.nio.file.Files.write(temporary.toPath(), picture);
+            if (!temporary.renameTo(target)) throw new java.io.IOException("Not renamed");
+        } catch (Throwable t) {
+            Log.e(YouTubeMusicHooks.TAG, "Lock screen picture not put back", t);
+            //noinspection ResultOfMethodCallIgnored
+            temporary.delete();
+            return;
+        }
+        pictureRevision++;
+        notifyChanged();
+    }
+
     // endregion
 
     // region Drawing
@@ -401,7 +478,7 @@ final class LockScreenArt {
         if (target.art == null || target.art.isRecycled()) return null;
         Bitmap art = target.art;
         if (art.getConfig() == Bitmap.Config.HARDWARE) art = art.copy(Bitmap.Config.ARGB_8888, false);
-        return art == null ? null : compose(art, width, height, target.style);
+        return art == null ? null : compose(art, width, height, target);
     }
 
     private static Bitmap decodePicture(Context context, int width, int height) {
@@ -418,13 +495,27 @@ final class LockScreenArt {
         return BitmapFactory.decodeFile(file.getPath(), options);
     }
 
-    static Bitmap compose(Bitmap art, int width, int height, int style) {
+    /** Where the sharp art goes, as {left, top, side}: whole on the screen, wherever it's put. */
+    static float[] place(int width, int height, int size, int place) {
+        float side = width * (size / 100f), centerY = height * (place / 100f);
+        // As it has always been: the one place that isn't kept off the edges.
+        if (size != ART_WIDTH || place != ART_CENTER_Y) {
+            side = Math.min(side, height);
+            centerY = Math.max(side / 2f, Math.min(height - side / 2f, centerY));
+        }
+        return new float[]{(width - side) / 2f, centerY - side / 2f, side};
+    }
+
+    private static Bitmap compose(Bitmap art, int width, int height, Target target) {
         Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
         Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         Rect square = centerSquare(art);
-        if (style == STYLE_FILL) {
+        if (target.style == STYLE_FILL) {
             drawCovering(canvas, art, square, width, height, paint);
+            // Under the middle, where the sharp art would end.
+            float[] at = place(width, height, ART_WIDTH, ART_CENTER_Y);
+            if (target.quality != null) drawQuality(canvas, target.quality, width, at[1] + at[2]);
             return out;
         }
         Bitmap blurred = blurred(art, square);
@@ -432,8 +523,9 @@ final class LockScreenArt {
         blurred.recycle();
         canvas.drawColor(BACKDROP_SHADE);
         // The art itself, sharp, with rounded corners like YouTube Music's player.
-        float side = width * ART_WIDTH, centerY = height * ART_CENTER_Y;
-        RectF place = new RectF((width - side) / 2f, centerY - side / 2f, (width + side) / 2f, centerY + side / 2f);
+        float[] at = place(width, height, target.size, target.place);
+        float side = at[2];
+        RectF place = new RectF(at[0], at[1], at[0] + side, at[1] + side);
         Matrix matrix = new Matrix();
         matrix.setRectToRect(new RectF(square), place, Matrix.ScaleToFit.FILL);
         BitmapShader shader = new BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -442,7 +534,24 @@ final class LockScreenArt {
         float radius = side * 0.045f;
         canvas.drawRoundRect(place, radius, radius, paint);
         paint.setShader(null);
+        if (target.quality != null) drawQuality(canvas, target.quality, width, place.bottom);
         return out;
+    }
+
+    /** The audio quality, white on a dark pill of its own (readable on any cover), just above {@code bottom}. */
+    private static void drawQuality(Canvas canvas, String quality, int width, float bottom) {
+        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setTextSize(width * QUALITY_TEXT);
+        text.setColor(Color.WHITE);
+        float high = text.getTextSize() * 1.9f, wide = text.measureText(quality) + text.getTextSize() * 1.6f;
+        float gap = text.getTextSize() * 0.9f, middle = width / 2f;
+        RectF pill = new RectF(middle - wide / 2f, bottom - gap - high, middle + wide / 2f, bottom - gap);
+        Paint under = new Paint(Paint.ANTI_ALIAS_FLAG);
+        under.setColor(QUALITY_UNDER);
+        canvas.drawRoundRect(pill, high / 2f, high / 2f, under);
+        canvas.drawText(quality, middle, pill.centerY() - (text.ascent() + text.descent()) / 2f, text);
     }
 
     /** The art's middle square (video thumbnails are wider than tall). */

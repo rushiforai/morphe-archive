@@ -7,6 +7,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.widget.Toast;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Opens the system's photo picker for the picture the album art wallpaper shows when nothing
@@ -31,7 +32,7 @@ public final class LockScreenPicturePicker extends Activity {
         try {
             startActivityForResult(intent, PICK);
         } catch (Throwable t) {
-            Toast.makeText(this, "Your phone has no photo picker.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, Tr.t("Your phone has no photo picker."), Toast.LENGTH_LONG).show();
             finish();
         }
     }

@@ -17,6 +17,10 @@ import android.widget.TextView;
 final class GlassPlayerMetadata extends Drawable {
     private final ViewGroup player;
     private final ViewGroup host;
+    private final View controls;
+    private final RectF controlBounds = new RectF();
+    private int controlAlpha;
+    private float originalControlAlpha;
     private final Label title;
     private final Label artist;
     private final int songId;
@@ -37,6 +41,7 @@ final class GlassPlayerMetadata extends Drawable {
     GlassPlayerMetadata(ViewGroup player, View mini) {
         this.player = player;
         host = LiquidGlass.find(player, "player_fragments_host") instanceof ViewGroup group ? group : null;
+        controls = mini.getBackground() instanceof GlassDrawable ? null : LiquidGlass.find(mini, "buttons_container");
         title = new Label(text(LiquidGlass.find(mini, "mini_player_title")));
         artist = new Label(text(LiquidGlass.find(mini, "mini_player_artist")));
         songId = id("player_container");
@@ -70,9 +75,24 @@ final class GlassPlayerMetadata extends Drawable {
         title.position(progress, originX, originY, location, layers);
         artist.position(progress, originX, originY, location, layers);
         positionAroundArtwork(expanded, progress, originX, originY);
+        if (controls != null) {
+            // The stock mini panel fades almost completely in the first 1% of
+            // travel. Keep its controls with the labels during short reversals.
+            controlAlpha = Math.round(255f * (1f - GlassPlayerMorph.smoothStep(progress / 0.06f)));
+            if (controlAlpha > 0) {
+                controls.getLocationOnScreen(location);
+                int left = location[0] - originX;
+                int top = Math.round(layers.centerY() + aroundY - controls.getHeight() * 0.5f);
+                controlBounds.set(left, top, left + controls.getWidth(), top + controls.getHeight());
+            }
+        }
         expandedAlpha = alpha;
         setBounds(0, 0, player.getWidth(), player.getHeight());
         if (!attached) {
+            if (controls != null) {
+                originalControlAlpha = controls.getTransitionAlpha();
+                controls.setTransitionAlpha(0f);
+            }
             player.getOverlay().add(this);
             attached = true;
         }
@@ -83,12 +103,19 @@ final class GlassPlayerMetadata extends Drawable {
         title.release();
         artist.release();
         if (attached) {
+            if (controls != null) controls.setTransitionAlpha(originalControlAlpha);
             player.getOverlay().remove(this);
             attached = false;
         }
     }
 
     @Override public void draw(Canvas canvas) {
+        if (controls != null && controlAlpha > 0 && controls.isShown()) {
+            int save = canvas.saveLayerAlpha(controlBounds, controlAlpha);
+            canvas.translate(controlBounds.left, controlBounds.top);
+            controls.draw(canvas);
+            canvas.restoreToCount(save);
+        }
         // Blend the two weighted glyph images in a transparent layer. Source-over
         // would dim even identical overlapping glyphs halfway through the handoff.
         int save = canvas.save();

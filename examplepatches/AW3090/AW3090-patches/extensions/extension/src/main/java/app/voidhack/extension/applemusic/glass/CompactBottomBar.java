@@ -1,9 +1,13 @@
 package app.voidhack.extension.applemusic.glass;
 
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
+import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
@@ -18,6 +22,7 @@ public final class CompactBottomBar {
     private final View coordinator;
     private final View sheet;
     private final View navBlur;
+    private View nativeBlurTarget;
     private View miniBlur;
     private final ImageButton leftButton;
     private final ImageButton searchButton;
@@ -106,13 +111,56 @@ public final class CompactBottomBar {
             circle.setAlpha(255);
         } else {
             int drawable = root.getResources().getIdentifier("bg_apple_material", "drawable", root.getContext().getPackageName());
-            if (drawable != 0) button.setBackgroundResource(drawable);
+            if (drawable != 0 && !(button.getBackground() instanceof NativeButtonMaterial)) {
+                button.setBackground(new NativeButtonMaterial(button, root.getContext().getDrawable(drawable)));
+            }
             button.setElevation(navigation.getElevation());
         }
-        if (iconTint != null) updateButtonColor(button, iconTint);
+        updateButtonColor(button, iconTint);
         int padding = dp(9);
         button.setPadding(padding, padding, padding, padding);
         return true;
+    }
+
+    private final class NativeButtonMaterial extends DrawableWrapper {
+        private final ImageButton button;
+        private final Path circle = new Path();
+        private Drawable material;
+
+        NativeButtonMaterial(ImageButton button, Drawable fallback) {
+            super(fallback);
+            this.button = button;
+            float radius = size * 0.5f;
+            circle.addCircle(radius, radius, radius, Path.Direction.CW);
+        }
+
+        void updateMaterial() {
+            material = NativePlayerBlur.copyMaterial(navigation);
+            if (material != null) material.setBounds(0, 0, size, size);
+            invalidateSelf();
+        }
+
+        @Override public void draw(Canvas canvas) {
+            // The original BlurView spans both shortcuts, even when its parent stops drawing it.
+            // Draw its local content directly so the button owns the fade and the circular crop.
+            if (!fadeBlur || material == null || navBlur == null || navBlur.getParent() != root
+                    || !canvas.isHardwareAccelerated()) {
+                super.draw(canvas);
+                return;
+            }
+            float x = button.getX() - navBlur.getX();
+            float y = button.getY() - navBlur.getY();
+            if (x < 0 || y < 0 || x + size > navBlur.getWidth() || y + size > navBlur.getHeight()) {
+                super.draw(canvas);
+                return;
+            }
+            int save = canvas.save();
+            canvas.clipPath(circle);
+            canvas.translate(-x, -y);
+            navBlur.draw(canvas);
+            canvas.restoreToCount(save);
+            material.draw(canvas);
+        }
     }
 
     private ColorStateList iconTint() {
@@ -137,6 +185,8 @@ public final class CompactBottomBar {
     }
 
     private static void updateButtonColor(ImageButton button, ColorStateList tint) {
+        if (button.getBackground() instanceof NativeButtonMaterial nativeButton) nativeButton.updateMaterial();
+        if (tint == null) return;
         button.setImageTintList(tint);
         if (button.getBackground() == null) return;
         boolean dark = Color.luminance(tint.getDefaultColor()) > 0.5f;
@@ -195,6 +245,10 @@ public final class CompactBottomBar {
         if (restoreOverlappingRendering) navigation.forceHasOverlappingRendering(false);
         fadeBlur = !liveNavigation && navBlur != null && navBlur.getVisibility() == View.VISIBLE;
         if (fadeBlur) blurAlpha = navBlur.getAlpha();
+        // Older BlurViews update a bitmap instead of referencing the live target RenderNode.
+        if (fadeBlur && Build.VERSION.SDK_INT < 31 && leftButton.getBackground() instanceof NativeButtonMaterial) {
+            nativeBlurTarget = LiquidGlass.find(root, "blur_target");
+        }
         playerOffset = appliedOffset = coordinator.getTranslationY();
         slide = 0f;
         return true;
@@ -261,6 +315,16 @@ public final class CompactBottomBar {
     }
 
     public void refreshGlass() {
+        // The host slides the hidden navigation offscreen with Now Playing.
+        // Keep its blur source under the stationary shortcuts until they fade.
+        if (fadeBlur && navBlur.getVisibility() == View.INVISIBLE && leftButton.isShown()
+                && leftButton.getBackground() instanceof NativeButtonMaterial) {
+            navBlur.setTranslationY(0f);
+        }
+        if (nativeBlurTarget != null && nativeBlurTarget.isDirty() && leftButton.isShown()) {
+            leftButton.invalidate();
+            if (frame.search) searchButton.invalidate();
+        }
         refreshGlass(leftButton);
         if (frame != null && frame.search) refreshGlass(searchButton);
     }
@@ -287,7 +351,10 @@ public final class CompactBottomBar {
     }
 
     public void updateTransition(View content) {
-        if (!transitionPending) return;
+        if (!transitionPending) {
+            if (nativeTransition != null) nativeTransition.refreshNativeBlur();
+            return;
+        }
         transitionPending = false;
         // GlassMiniPlayer owns the same transition when its material is installed.
         if (content == null || content.getBackground() instanceof GlassDrawable) return;
@@ -302,7 +369,8 @@ public final class CompactBottomBar {
     private void movePlayer() {
         appliedOffset = playerOffset + frame.sheetShift(slide);
         coordinator.setTranslationY(appliedOffset);
-        if (miniBlur != null && miniBlur.getVisibility() == View.VISIBLE) {
+        // During a slide the blur follows the sheet outline, not the resting row.
+        if (slide == 0f && miniBlur != null && miniBlur.getVisibility() == View.VISIBLE) {
             place(miniBlur, parentBounds.left + miniBounds.left + frame.left,
                     parentBounds.top + miniBounds.top + Math.round(frame.sheetShift(slide)),
                     frame.miniWidth, miniBounds.height());
@@ -354,11 +422,15 @@ public final class CompactBottomBar {
         }
         if (navigation.getVisibility() == View.INVISIBLE) navigation.setVisibility(View.VISIBLE);
         if (fadeBlur) {
+            if (leftButton.getBackground() instanceof NativeButtonMaterial) {
+                navBlur.setTranslationY(navigation.getTranslationY());
+            }
             navBlur.setAlpha(blurAlpha);
             if (navBlur.getVisibility() == View.INVISIBLE) navBlur.setVisibility(View.VISIBLE);
         }
         leftButton.setVisibility(View.INVISIBLE);
         searchButton.setVisibility(View.INVISIBLE);
+        nativeBlurTarget = null;
         mini = miniBlur = previous = next = play = null;
         tabLabel = null;
         tabColors = null;

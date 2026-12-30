@@ -93,15 +93,19 @@ internal object MatchShareTextFingerprint : Fingerprint(
 )
 
 /**
- * The match event share text (245: abd.d(Match, MatchFactEvent)String, the Facts tab event menu's
- * "Share"): "Home 1 - 0 Away. 23' Player scores for Home! #FotMob". The event parameter and the goal
- * wording keep out the match share text above.
+ * The match event share text (246: wfd.d(Resources, Match, MatchFactEvent)String, the Facts tab event menu's
+ * "Share"): "Home 1 - 0 Away. 23' Player scores for Home! #FotMob". 246 moved the wording (" scores for ") into
+ * translated resources; the event parameter keeps out the match share text above.
  */
 internal object EventShareTextFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Ljava/lang/String;",
-    parameters = listOf("Lcom/fotmob/models/Match;", "Lcom/fotmob/models/MatchFactEvent;"),
-    strings = listOf(" scores for ", " #FotMob"),
+    parameters = listOf(
+        "Landroid/content/res/Resources;",
+        "Lcom/fotmob/models/Match;",
+        "Lcom/fotmob/models/MatchFactEvent;",
+    ),
+    strings = listOf(" #FotMob"),
 )
 
 /**

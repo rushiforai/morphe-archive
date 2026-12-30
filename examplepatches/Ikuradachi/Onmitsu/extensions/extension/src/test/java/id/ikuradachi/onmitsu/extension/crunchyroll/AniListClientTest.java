@@ -1,6 +1,7 @@
 package id.ikuradachi.onmitsu.extension.crunchyroll;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -391,5 +392,36 @@ public class AniListClientTest {
         } catch (AniListClient.RateLimitException e) {
             assertEquals(TimeUnit.SECONDS.toMillis(60), e.waitMs);
         }
+    }
+
+    @Test
+    public void episodeDataMissingOnlyWhileAniZipIsUnavailable() throws Exception {
+        apiHandler.set((path, body) -> new Response(200, "{\"data\":{\"Page\":{\"media\":[{\"id\":10,"
+                + "\"episodes\":null,\"format\":\"TV\",\"title\":{\"userPreferred\":\"Ten\"},"
+                + "\"startDate\":{\"year\":2025,\"month\":1,\"day\":1}}]}}}"));
+        AniListClient client = newClient("tok");
+        List<AniListMatcher.Episode> eps = Collections.singletonList(
+                new AniListMatcher.Episode("Ep 1", LocalDate.of(2020, 1, 1)));
+
+        // Unknown to ani.zip is an answer, so a chosen entry is counted in order.
+        aniZipHandler.set((path, body) -> new Response(404, "not found"));
+        assertEquals(1, client.matchChosen(eps, "10").get(0).number);
+        assertFalse(client.episodeDataMissing());
+
+        // An outage is not: the order would be a guess.
+        aniZipHandler.set((path, body) -> new Response(500, "boom"));
+        assertTrue(client.matchChosen(eps, "10").isEmpty());
+        assertTrue(client.episodeDataMissing());
+        client.matchEpisodes(eps, "Ten", "");
+        assertTrue(client.episodeDataMissing());
+
+        // Still missing while ani.zip is paused, even if it is back.
+        aniZipHandler.set((path, body) -> new Response(200, "{\"episodes\":{}}"));
+        client.matchEpisodes(eps, "Ten", "");
+        assertTrue(client.episodeDataMissing());
+
+        clock.addAndGet(AniListClient.ANIZIP_COOLDOWN_MS);
+        client.matchEpisodes(eps, "Ten", "");
+        assertFalse(client.episodeDataMissing());
     }
 }

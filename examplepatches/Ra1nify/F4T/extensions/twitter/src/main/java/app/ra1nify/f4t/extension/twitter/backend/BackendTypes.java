@@ -285,6 +285,49 @@ public final class BackendTypes {
         public String placeType = "";
     }
 
+    public static final class ArticleInlineStyleRange {
+        public final int offset;
+        public final int length;
+        /** Wire values: "Bold", "Italic", "Strikethrough". */
+        public final String style;
+
+        public ArticleInlineStyleRange(int offset, int length, String style) {
+            this.offset = Math.max(0, offset);
+            this.length = Math.max(0, length);
+            this.style = style != null ? style : "";
+        }
+    }
+
+    public static final class ArticleLinkRange {
+        public final int offset;
+        public final int length;
+        public final String url;
+
+        public ArticleLinkRange(int offset, int length, String url) {
+            this.offset = Math.max(0, offset);
+            this.length = Math.max(0, length);
+            this.url = url != null ? url : "";
+        }
+    }
+
+    public static final class ArticleBlock {
+        public String key = "";
+        public String type = "unstyled";
+        public String text = "";
+        public final java.util.List<ArticleInlineStyleRange> inlineStyles =
+                new java.util.ArrayList<ArticleInlineStyleRange>();
+        public final java.util.List<ArticleLinkRange> links =
+                new java.util.ArrayList<ArticleLinkRange>();
+
+        public ArticleBlock() {
+        }
+
+        public ArticleBlock(String type, String text) {
+            this.type = type != null && !type.isEmpty() ? type : "unstyled";
+            this.text = text != null ? text : "";
+        }
+    }
+
     public static final class ArticleEntityItem {
         public String restId = "";
         public String title = "";
@@ -297,6 +340,35 @@ public final class BackendTypes {
         public long updatedAtMs;
         public java.util.List<String> blockTypes = new java.util.ArrayList<String>();
         public java.util.List<String> blockTexts = new java.util.ArrayList<String>();
+        public final java.util.List<ArticleBlock> blocks =
+                new java.util.ArrayList<ArticleBlock>();
+    }
+
+    public static final class BookmarkCollection {
+        public String id = "";
+        public String name = "";
+        public boolean containsTweet;
+        public String coverUrl = "";
+    }
+
+    public static final class AnalyticsMetric {
+        public String metricType = "";
+        public long value;
+
+        public AnalyticsMetric() {
+        }
+
+        public AnalyticsMetric(String metricType, long value) {
+            this.metricType = metricType != null ? metricType : "";
+            this.value = value;
+        }
+    }
+
+    public static final class ProfileAnalyticsResult {
+        public String userId = "";
+        public int windowDays = 7;
+        public final java.util.List<AnalyticsMetric> metrics =
+                new java.util.ArrayList<AnalyticsMetric>();
     }
 
     /** Group read receipt entry returned by GetMessageReadTimestampsQuery. */

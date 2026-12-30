@@ -66,12 +66,13 @@ final class RecordingSaver {
             try {
                 if (file != null) return file.delete() || !file.exists();
                 if (uri == null) return false;
-                if (DocumentsContract.isDocumentUri(context, uri)) {
-                    return DocumentsContract.deleteDocument(context.getContentResolver(), uri);
-                }
-                return context.getContentResolver().delete(uri, null, null) > 0;
+                boolean deleted = DocumentsContract.isDocumentUri(context, uri)
+                    ? DocumentsContract.deleteDocument(context.getContentResolver(), uri)
+                    : context.getContentResolver().delete(uri, null, null) > 0;
+                if (deleted) RecordingIndex.remove(context, uri);
+                return deleted;
             } catch (Exception failure) {
-                NezumiLog.e(Patch.CALL_RECORDING, TAG, "deleting the sent recording failed", failure);
+                NezumiLog.e(Patch.CALL_RECORDING, TAG, "deleting the recording failed", failure);
                 return false;
             }
         }
@@ -87,9 +88,13 @@ final class RecordingSaver {
         String peerName;       // the 1-1 peer's name, or the group's name for a group call
         boolean group;         // a group call recording (named as such, never auto-sent for now)
         boolean outgoing;
-        long when;
+        long startedAt;
+        long when;             // the end of the recording
         long minDurationMs;
         long peerUid;          // the call peer's Zalo uid, or 0 when unknown
+        String chatUid;        // the conversation: the peer's uid or group_<id>, null when unknown
+        int callId;            // Zalo's id of the call, 0 when unknown
+        final String account = ZaloEnv.currentAccount(Patch.CALL_RECORDING);
         RecordingProgress.Job progress; // what the progress popup shows for this recording
     }
 
@@ -121,12 +126,14 @@ final class RecordingSaver {
             }
         }
         long[] segments = null;
+        long lengthMs = job.recordedMs;
         if (info != null) {
             long bytesPerSecond = (long) info.sampleRate * info.channels * 2;
             segments = keptSegments(info.dataLength, info.channels * 2, bytesPerSecond, job.cuts);
             long kept = 0;
             for (int index = 1; index < segments.length; index += 2) kept += segments[index];
             long durationMs = kept * 1000L / bytesPerSecond;
+            lengthMs = durationMs;
             if (durationMs < job.minDurationMs) {
                 NezumiLog.i(Patch.CALL_RECORDING, TAG, "too short (" + durationMs + " ms), dropped");
                 deleteAll(wav, job.video);
@@ -246,6 +253,7 @@ final class RecordingSaver {
             }
         }
         progress.saved(name, folder, saved, savedNote != null);
+        RecordingIndex.add(context, job, saved, "mp4".equals(extension), lengthMs);
         if (videoLost && !"mp4".equals(extension)) {
             RecordingProgressUi.toastIfHidden("Không ghi được hình, đã lưu âm thanh");
         } else {
@@ -265,6 +273,10 @@ final class RecordingSaver {
         if ("m4a".equals(extension)) return "audio/mp4";
         if ("ogg".equals(extension)) return "audio/ogg";
         return "audio/x-wav";
+    }
+
+    static String mimeOfName(String name) {
+        return mimeOf(name.substring(name.lastIndexOf('.') + 1));
     }
 
     private static String relativePath(String mime) {

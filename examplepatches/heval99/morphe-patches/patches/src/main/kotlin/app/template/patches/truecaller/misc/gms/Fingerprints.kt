@@ -15,7 +15,7 @@ internal object TruecallerInitOnCreateFingerprint : Fingerprint(
 // The contact editor's "Save to" account list (#187) reads the device's real Google accounts with
 // AccountManager.getAccountsByType("com.google") and maps the saved default account's type string to
 // Google / Phone / SIM. The GmsCore string rewrite would turn that account type into
-// "app.revanced", so no Google account is found and saving a contact can fail. R8 renames the
+// "app.morphe", so no Google account is found and saving a contact can fail. R8 renames the
 // classes (uc.B / uc.D in 26.45.5), so both are found by shape. Truecaller's sign-in and backup sites
 // (getAccountsByType in other methods) keep the rewrite.
 //
@@ -42,4 +42,11 @@ internal object ContactEditorDefaultAccountFingerprint : Fingerprint(
 internal object ContactAccountTypeReaderFingerprint : Fingerprint(
     returnType = "Ljava/lang/Object;",
     strings = listOf("account_type", "account_name", "com.google"),
+)
+
+// Maps every exception of a Drive backup request (listing, upload, restore, last backup time) to an
+// error kind, and switches backup off for a sign-in error (u2h.h in 26.49.9).
+internal object DriveBackupErrorFingerprint : Fingerprint(
+    parameters = listOf("Ljava/lang/Exception;"),
+    strings = listOf("storageQuotaExceeded", "usageLimits", "backupSignInRequired", "backup_enabled"),
 )

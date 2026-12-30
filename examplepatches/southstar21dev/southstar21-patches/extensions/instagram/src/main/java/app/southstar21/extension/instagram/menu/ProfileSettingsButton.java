@@ -14,6 +14,7 @@ import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.instagram.menu.ProfileSettingsButton;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.menu.WhatsNew;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Button in the profile page's top bar, next to the Threads and menu buttons, that opens
@@ -33,7 +34,7 @@ public final class ProfileSettingsButton extends View {
         line.setStrokeWidth(1.8f * density);
         knob.setStyle(Paint.Style.STROKE);
         knob.setStrokeWidth(1.8f * density);
-        setContentDescription("southstar21 Patches");
+        setContentDescription(Tr.t("southstar21 Patches"));
         setClickable(true);
         setOnClickListener(v -> SettingsMenu.show(activity, this));
     }
@@ -64,8 +65,10 @@ public final class ProfileSettingsButton extends View {
         buttons.addView(button, 0, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
-    /** The profile username's color, which Instagram also uses for the bar's icons. */
+    /** Look's color for the bar's icons, or the profile username's, which Instagram uses for them too. */
     private static int iconColor(Activity activity) {
+        int look = app.southstar21.extension.instagram.look.TopBarIcons.color(activity);
+        if (look != 0) return look;
         int titleId = activity.getResources().getIdentifier("action_bar_title", "id", "com.instagram.android");
         View title = titleId == 0 ? null : activity.findViewById(titleId);
         if (title instanceof TextView) return ((TextView) title).getCurrentTextColor();

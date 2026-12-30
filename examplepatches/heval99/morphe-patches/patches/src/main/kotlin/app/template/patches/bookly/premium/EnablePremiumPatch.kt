@@ -15,14 +15,16 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
  * The RevenueCat listener in the billing client sets Active when the CustomerInfo carries the
  * lifetime entitlement, and Free otherwise; every Pro gate reads the flow.
  *
- * The patch (1) makes the entitlement check answer true, so the listener sets Active, and (2) seeds
- * the manager with Active so the first frames before the first callback are already Pro. RevenueCat,
- * the paywall (Superwall) and the purchase screen are untouched.
+ * The patch (1) makes the entitlement check answer true, so the listener sets Active, (2) seeds
+ * the manager with Active so the first frames before the first callback are already Pro, and (3)
+ * makes the manager's resolver answer Active. 2.4.7 calls that resolver with the server's promotion
+ * end date whenever RevenueCat fails (e.g. offline), and without a stored entitlement it answers
+ * Free. RevenueCat, the paywall (Superwall) and the purchase screen are untouched.
  *
  * Active declares no constructor since 2.4.5 (R8), so the seed calls Object.<init> on it exactly like
- * the app's own SubscriptionManager.b does.
+ * the app's own SubscriptionManager does.
  *
- * Verified 2026-11-21 against 2.4.5 (versionCode 509): see COMPATIBILITY_BOOKLY.
+ * Verified versions: see COMPATIBILITY_BOOKLY.
  */
 @Suppress("unused")
 val enablePremiumPatch = bytecodePatch(
@@ -52,9 +54,23 @@ val enablePremiumPatch = bytecodePatch(
             """,
         )
         init.removeInstructions(seed + 2, 1)
+
+        val resolver = manager.methods.singleOrNull {
+            it.returnType == SUBSCRIPTION_STATE && it.implementation != null &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Long;")
+        } ?: throw PatchException("$SUBSCRIPTION_MANAGER has no single (Long)$SUBSCRIPTION_STATE")
+        resolver.addInstructionsChecked(
+            0,
+            """
+                new-instance v0, $ACTIVE_STATE
+                invoke-direct {v0}, Ljava/lang/Object;-><init>()V
+                return-object v0
+            """,
+        )
     }
 }
 
-private const val SUBSCRIPTION_MANAGER = "Lcom/twodoorgames/bookly/subscription/SubscriptionManager;"
-private const val UNKNOWN_STATE = "Lcom/twodoorgames/bookly/subscription/SubscriptionState\$Unknown;"
-private const val ACTIVE_STATE = "Lcom/twodoorgames/bookly/subscription/SubscriptionState\$Active;"
+private const val SUBSCRIPTION_MANAGER = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionManager;"
+private const val SUBSCRIPTION_STATE = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionState;"
+private const val UNKNOWN_STATE = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionState\$Unknown;"
+private const val ACTIVE_STATE = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionState\$Active;"

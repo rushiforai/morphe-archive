@@ -56,6 +56,13 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
   for(const [mode,prefix] of [[101,''],[historyMode,'history:'],[102,'threads:']]){
    prefs.edit().putString(prefix+key,'audit').commit();if(U.filter(list,mode).size()!==0)throw Error('not hidden in '+mode);
    prefs.edit().remove(prefix+key).commit();if(U.filter(list,mode).size()!==1)throw Error('not restored in '+mode);
+   if(version!=='226')for(const alias of ['egg.5ch.net%2Fandroid\n1790000000','greta.5ch.io/android\n1790000000']){
+    const stored=prefix+alias;
+    if(!backup.some(entry=>entry[0]===stored))backup.push([stored,prefs.contains(stored),String(prefs.getString(stored,''))]);
+    prefs.edit().putString(stored,'old 5ch board identity').commit();
+    if(U.filter(list,mode).size()!==0)throw Error('legacy 5ch identity not hidden: '+mode+' '+alias);
+    prefs.edit().remove(stored).commit();if(U.filter(list,mode).size()!==1)throw Error('legacy 5ch identity not restored: '+mode);
+   }
    checks.push(mode);
   }
   // Search takes a different ordering path. Check the complete projection
@@ -99,6 +106,16 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
    const postedList=Java.use('java.util.ArrayList').$new();postedList.add(postedRow);
    prefs.edit().putString(pk,'audit').commit();if(U.filter(postedList,104).size()!==0)throw Error('posted history not hidden '+url);
    prefs.edit().remove(pk).commit();if(U.filter(postedList,104).size()!==1)throw Error('posted history not restored '+url);
+  }
+  if(version!=='226'){
+   field(post,urlField).set(post,str.$new('https://egg.5ch.io/test/read.cgi/android/1790000000/'));
+   const postedList=Java.use('java.util.ArrayList').$new();postedList.add(postedRow);
+   for(const saved of ['posted:null/test/read.cgi/android/1790000000','posted:greta.5ch.net/test/read.cgi/android/1790000000']){
+    if(!backup.some(entry=>entry[0]===saved))backup.push([saved,prefs.contains(saved),String(prefs.getString(saved,''))]);
+    prefs.edit().putString(saved,'old posted URL').commit();
+    if(U.filter(postedList,104).size()!==0)throw Error('legacy posted identity not hidden '+saved);
+    prefs.edit().remove(saved).commit();if(U.filter(postedList,104).size()!==1)throw Error('legacy posted identity not restored '+saved);
+   }
   }
   for(const [pk,has,value] of postedKeys){if(has)prefs.edit().putString(pk,value).commit();else prefs.edit().remove(pk).commit();}
   resolve({version,localBoard:true,scopes:checks,postedScopes:postedKeys.length,searchProjectionChecks:checks.length*2,disabledRestores:true});

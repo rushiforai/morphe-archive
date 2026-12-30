@@ -1,7 +1,7 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
-import android.util.Log;
 
 import java.util.Collections;
 import java.util.Map;
@@ -42,7 +42,7 @@ public final class OfficialLyricsPronunciation {
             }
             LyricsLineEditor.remember(original, sheet.withDisplay(ttml));
         } catch (Exception e) {
-            Log.w(TAG, "Could not prepare the official lyrics", e);
+            PatchLog.w(TAG, "Could not prepare the official lyrics", e);
         }
         return original;
     }

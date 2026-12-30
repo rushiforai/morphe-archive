@@ -51,6 +51,8 @@ public final class Icons {
         MASCOT,
         /** A bug, for reporting one. */
         BUG,
+        /** A light bulb, for suggesting a feature. */
+        IDEA,
         /** A paint palette with three dabs, for Look. */
         PALETTE,
         /** YouTube Music's Ask Music sparkle with a red line through it, for hiding it. */
@@ -67,6 +69,8 @@ public final class Icons {
         LIBRARY,
         /** Two list rows, each a cover and its title, for the covers in lists. */
         LIST_COVERS,
+        /** A round play mark and a name next to it, for the logo. */
+        LOGO,
     }
 
     /** A white glyph on a rounded square filled with a soft gradient of {@code color}. */
@@ -392,6 +396,12 @@ public final class Icons {
                     canvas.drawLine(s * 0.76f, s * 0.66f, s * 0.64f, s * 0.64f, stroke);
                     canvas.drawLine(s * 0.42f, s * 0.22f, s * 0.46f, s * 0.32f, stroke);
                     canvas.drawLine(s * 0.58f, s * 0.22f, s * 0.54f, s * 0.32f, stroke);
+                    break;
+                }
+                case IDEA: {
+                    canvas.drawCircle(s * 0.5f, s * 0.42f, s * 0.19f, stroke);
+                    canvas.drawLine(s * 0.42f, s * 0.7f, s * 0.58f, s * 0.7f, stroke);
+                    canvas.drawLine(s * 0.45f, s * 0.8f, s * 0.55f, s * 0.8f, stroke);
                     break;
                 }
                 case NEWS: {

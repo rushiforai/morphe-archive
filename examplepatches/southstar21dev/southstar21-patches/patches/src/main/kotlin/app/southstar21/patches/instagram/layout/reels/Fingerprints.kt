@@ -47,3 +47,20 @@ internal object ViewPager2SetUserInputEnabledFingerprint : Fingerprint(
 )
 
 // endregion
+
+// region Notifications
+
+/** Handles each push that may become a notification, and checks Instagram's rules for holding one back. */
+internal object ShowPushFingerprint : Fingerprint(
+    returnType = "V",
+    strings = listOf("suppression_checked"),
+)
+
+/** toString of a push, which still names its obfuscated fields. */
+internal object PushToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    strings = listOf("IgNotification{", "mPushCategory"),
+)
+
+// endregion

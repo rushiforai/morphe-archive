@@ -37,6 +37,7 @@ data class HevalFeature(
     /**
      * Key of the row's icon on the Patch settings screen (`ads`, `shield`, `eye_off`, `bell`, ...,
      * see `ui/Icons.java`). Empty uses the icon of the category. Purely visual.
+     * `app:<drawable name>` is one of the app's own icons ([appIcon]), shown in the lists of a [choice] or [checklist].
      */
     val icon: String = "",
     /**
@@ -58,12 +59,20 @@ data class HevalFeature(
     val page: String = "",
     val group: String = "",
     val keywords: String = "",
+    /**
+     * Title of a checklist (2026-12-23, for example "Hide team page tabs"). Switches of one category that share a
+     * title are shown as one row that opens a list of their [label]s to tick, any number of them; the switches, their
+     * ids and their hooks stay unchanged. Empty is a plain switch. Use it for three or more switches of one kind.
+     */
+    val checklist: String = "",
+    /** The option's short name in its [checklist] ("Media"). [name] and [description] are still used by the search. */
+    val label: String = "",
 ) {
     init {
         require(ID_REGEX.matches(id)) { "Invalid Patch settings feature id: $id" }
         require(name.isNotBlank()) { "Feature $id has no name" }
         require(category.isNotBlank()) { "Feature $id has no category" }
-        if (kind == HevalFeatureKind.LIST) {
+        if (kind.isList) {
             // An empty list is stock, so a list cannot start "on" or be fixed at patch time.
             require(!default) { "List feature $id cannot be on by default (an empty list is the default)" }
             require(!buildTimeOnly) { "List feature $id cannot be build-time-only" }
@@ -92,6 +101,13 @@ data class HevalFeature(
         require(keywords.length <= 120 && keywords.none { it == '\t' || it == '\n' || it == '\r' }) {
             "Feature $id has invalid search keywords"
         }
+        require(checklist.isEmpty() == label.isEmpty()) { "Feature $id needs both a checklist title and a label, or neither" }
+        if (checklist.isNotEmpty()) {
+            require(kind == HevalFeatureKind.SWITCH && !buildTimeOnly && choice.isEmpty()) { "Feature $id cannot be a checklist option" }
+            // The row says "Nothing hidden" and names what is hidden.
+            require(checklist.startsWith("Hide ") && checklist.length <= 40) { "Feature $id has an invalid checklist title" }
+            require(label.isNotBlank() && label.length <= 60) { "Feature $id has an invalid checklist label" }
+        }
         if (choice.isNotEmpty()) {
             require(kind == HevalFeatureKind.SWITCH) { "List feature $id cannot be a choice option" }
             require(!buildTimeOnly) { "Build-time-only feature $id cannot be a choice option" }
@@ -101,7 +117,7 @@ data class HevalFeature(
 
     companion object {
         val ID_REGEX = Regex("^[a-z][a-z0-9_.]{0,63}$")
-        val ICON_REGEX = Regex("^[a-z][a-z0-9_]{0,31}$")
+        val ICON_REGEX = Regex("^(app:)?[a-z][a-z0-9_]{0,59}$")
 
         /** Matches `Feature.isValidPageClass` in the extension (dotted ASCII Java identifiers, with a package). */
         val PAGE_CLASS_REGEX = Regex("^(?=.{1,200}$)[A-Za-z_$][A-Za-z0-9_$]*(\\.[A-Za-z_$][A-Za-z0-9_$]*)+$")
@@ -109,7 +125,7 @@ data class HevalFeature(
 }
 
 /** What a Patch settings row is: an on/off switch or a "pick items to hide" list. */
-enum class HevalFeatureKind {
+enum class HevalFeatureKind(val isList: Boolean = false) {
     /** On/off; hooks call `HevalSettings.isEnabled(id)`. */
     SWITCH,
 
@@ -118,7 +134,13 @@ enum class HevalFeatureKind {
      * `isHidden(id, key)` and feed the picker with `registerOptions` / `reportOptionsSeen`. An empty
      * list (the default) is stock.
      */
-    LIST,
+    LIST(isList = true),
+
+    /** A list that holds two times (2026-12-24); hooks call `QuietHours.active(id)`. */
+    HOURS(isList = true),
+
+    /** A list of words the user types (2026-12-24); extensions call `NameRules.matches(id, name)`. */
+    WORDS(isList = true),
 
     /**
      * A row that opens a settings page built by the app's own extension ([HevalFeature.page]). Not a
@@ -167,6 +189,8 @@ fun HevalPageFeature(
  * @param restartRequired The app reads the list once per process, so a change applies after a
  *        restart.
  * @param dependencies Ids of switches that must be on for this list to take effect.
+ * @param kind [HevalFeatureKind.LIST], or [HevalFeatureKind.HOURS] / [HevalFeatureKind.WORDS] for a row that asks for two
+ *        times or for words instead of opening a picker.
  */
 @Suppress("FunctionName")
 fun HevalListFeature(
@@ -179,6 +203,7 @@ fun HevalListFeature(
     icon: String = "",
     group: String = "",
     keywords: String = "",
+    kind: HevalFeatureKind = HevalFeatureKind.LIST,
 ) = HevalFeature(
     id = id,
     name = name,
@@ -187,7 +212,7 @@ fun HevalListFeature(
     default = false,
     restartRequired = restartRequired,
     dependencies = dependencies,
-    kind = HevalFeatureKind.LIST,
+    kind = kind.also { require(it.isList) { "Feature $id is not a list" } },
     icon = icon,
     group = group,
     keywords = keywords,
@@ -213,6 +238,7 @@ fun HevalListFeature(
  * as usual, and the page class as a thirteenth field. Registries without pages encode as before.
  *
  * 2026-12-19: field fourteen is the home group ([HevalFeature.group]) and fifteen the search keywords.
+ * 2026-12-23: fields sixteen and seventeen are the checklist title and label ([HevalFeature.checklist]).
  * Trailing empty fields are never written, so older records encode byte-for-byte as before.
  */
 object HevalRegistryCodec {
@@ -221,6 +247,10 @@ object HevalRegistryCodec {
 
     /** The ninth field of a list record. */
     const val KIND_LIST = "list"
+
+    /** The ninth field of an hours and of a words record (2026-12-24). */
+    const val KIND_HOURS = "hours"
+    const val KIND_WORDS = "words"
 
     /** The ninth field of a page record. */
     const val KIND_PAGE = "page"
@@ -244,10 +274,12 @@ object HevalRegistryCodec {
                 ).let { fields ->
                     val kind = when (feature.kind) {
                         HevalFeatureKind.LIST -> KIND_LIST
+                        HevalFeatureKind.HOURS -> KIND_HOURS
+                        HevalFeatureKind.WORDS -> KIND_WORDS
                         HevalFeatureKind.PAGE -> KIND_PAGE
                         HevalFeatureKind.SWITCH -> ""
                     }
-                    // Fields 9-15: kind, icon, choice title, calm flag, page class, group, keywords. Trailing
+                    // Fields 9-17: kind, icon, choice title, calm flag, page class, group, keywords, checklist, label. Trailing
                     // empty fields are dropped, so a record that sets none of the later ones encodes exactly
                     // as before each was added (pinned by registry-v1*.txt).
                     val optional = listOf(
@@ -258,6 +290,8 @@ object HevalRegistryCodec {
                         escape(feature.page),
                         feature.group,
                         escape(feature.keywords),
+                        escape(feature.checklist),
+                        escape(feature.label),
                     )
                     fields + optional.dropLastWhile { it.isEmpty() }
                 }.joinTo(this, "\t")
@@ -299,6 +333,13 @@ object HevalGroup {
     const val PRIVACY = "privacy"
     const val PERFORMANCE = "performance"
 
+    /**
+     * The section with what a sports app leaves out of its match lists, the same in each of them. "Show hidden matches for
+     * now" turns everything in it off, so a switch here that hides nothing itself goes into the extension's
+     * `HevalSettings.HIDE_MENUS`.
+     */
+    const val MATCH_FILTERS = "Match filters"
+
     /** Keys the extension's `Groups` knows; keep both lists equal. */
     val ALL = setOf(
         SPOILERS, CONTENT, NAVIGATION, APPEARANCE, CALLS, MESSAGES, TYPING, NOTIFICATIONS, PROMOTIONS, PRIVACY, PERFORMANCE,
@@ -307,17 +348,21 @@ object HevalGroup {
     /**
      * The home group of every section title the bundle uses (2026-12-19). The Patch settings patch writes it into the
      * registry for each feature that names no [HevalFeature.group], and refuses a feature whose section is missing here,
-     * so a new section is filed on purpose instead of by the extension's word guess. Titles are matched exactly.
+     * so a new section is filed on purpose instead of by the extension's word guess. Titles are matched exactly. The
+     * sections of a page come in this order (2026-12-26), whichever patches are in.
      */
     val BY_CATEGORY: Map<String, String> = mapOf(
         "Scores and spoilers" to SPOILERS,
         "Spoiler-free" to SPOILERS,
 
+        MATCH_FILTERS to CONTENT,
         "Match page" to CONTENT,
         "Match facts" to CONTENT,
+        "Competition, team and player pages" to CONTENT,
+        "Never Miss" to CONTENT,
         "Competition and team pages" to CONTENT,
-        "Leagues and countries" to CONTENT,
-        "Leagues" to CONTENT,
+        "Competition pages" to CONTENT,
+        "League, team and player pages" to CONTENT,
         "Sports" to CONTENT,
         "News" to CONTENT,
         "Lists" to CONTENT,
@@ -363,5 +408,36 @@ object HevalGroup {
 
     /** [features] with every resolvable home group written into [HevalFeature.group]; what the registry stores. */
     fun filed(features: List<HevalFeature>): List<HevalFeature> =
-        features.map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
+        inOrder(listsFirst(features)).map { feature -> of(feature).let { if (it == feature.group) feature else feature.copy(group = it) } }
+
+    /**
+     * The order of the sections and of the filter rows. Patches register as they run, by name and after what they need, so
+     * without this a page looked different with every selection of patches. Everything else keeps its place.
+     */
+    private fun inOrder(features: List<HevalFeature>): List<HevalFeature> {
+        val sections = BY_CATEGORY.keys.withIndex().associate { (i, title) -> title to i }
+        // What the rows of a list belong to, they follow.
+        fun row(feature: HevalFeature): Int = if (feature.category != MATCH_FILTERS) 0
+            else FILTER_ROWS.indexOfFirst { names -> names.any { feature.id.substringAfter('.').startsWith(it) } }.let { if (it < 0) FILTER_ROWS.size else it }
+        return features.sortedWith(compareBy({ sections[it.category] ?: sections.size }, ::row))
+    }
+
+    /** Which competitions, which countries, which matches; the rows of one kind in the order they are registered. */
+    private val FILTER_ROWS = listOf(
+        listOf("hide_competitions"), listOf("hidden_competitions"),
+        listOf("hide_women", "hide_youth", "hide_reserves", "hide_friendlies", "hide_lower"), listOf("hide_names"),
+        listOf("hidden_countries"), listOf("hide_finished"), listOf("kickoff_hours", "start_times"), listOf("quick_hide"),
+    )
+
+    /** The rows that change a list ("<id>_only", "<id>_sport") right after that list, which a patch registers last. */
+    private fun listsFirst(features: List<HevalFeature>): List<HevalFeature> {
+        val ids = features.map { it.id }.toSet()
+        fun parent(feature: HevalFeature) = LIST_ROWS.firstOrNull { feature.id.endsWith(it) }
+            ?.let { feature.id.removeSuffix(it) }?.takeIf { it in ids }
+        val rows = features.filter { parent(it) != null }.groupBy { parent(it) }
+        fun withRows(feature: HevalFeature): List<HevalFeature> = listOf(feature) + rows[feature.id].orEmpty().flatMap(::withRows)
+        return features.filter { parent(it) == null }.flatMap(::withRows)
+    }
+
+    private val LIST_ROWS = listOf("_only", "_sport")
 }

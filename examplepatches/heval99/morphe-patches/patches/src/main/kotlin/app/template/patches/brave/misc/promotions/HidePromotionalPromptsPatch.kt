@@ -56,7 +56,7 @@ private fun forcePrefRead(
 val hidePromotionalPromptsPatch = bytecodePatch(
     name = "Hide promotional prompts",
     description = "Hides the recurring default browser, rating and promo prompts.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
 

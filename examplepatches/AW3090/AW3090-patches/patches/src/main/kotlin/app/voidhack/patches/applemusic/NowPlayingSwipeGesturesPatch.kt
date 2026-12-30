@@ -6,8 +6,9 @@ import app.morphe.patcher.patch.bytecodePatch
 val nowPlayingSwipeGesturesPatch = bytecodePatch(
     name = "Now Playing swipe gestures",
     description = "Swipe sideways to change songs, swipe up for lyrics (left half) or the queue (right half), and hold an artwork edge to seek.",
-    default = false,
+    default = true,
 ) {
+    dependsOn(recordApplied("Now Playing swipe gestures"))
     category("Now Playing")
 
     compatibleWith(appleMusicCompatibility)

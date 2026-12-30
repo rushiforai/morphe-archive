@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.animation.Animation;
 import android.widget.EdgeEffect;
 
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -46,6 +47,7 @@ final class ChangeWatch {
     private final Matrix inverse = new Matrix();
     private final Rect clip = new Rect();
     private long changedAt;
+    private int surfaces = -1;
 
     ChangeWatch() {
         for (int i = 0; i < regions.length; i++) regions[i] = new RectF();
@@ -64,6 +66,10 @@ final class ChangeWatch {
     boolean changed(ViewGroup group, int from, int to, RectF region, View skip) {
         boolean dirty = false;
         boolean changed = groupMoved(group, from, to);
+        // A video that starts or stops anywhere on the page (see Siblings).
+        int videos = Siblings.surfaceChanges(group);
+        if (videos != surfaces) changed = true;
+        surfaces = videos;
         for (int i = from; i < to && !changed; i++) {
             View child = group.getChildAt(i);
             if (child == skip || child instanceof EdgeBlurView || !child.isDirty()) continue;

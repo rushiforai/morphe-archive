@@ -1,43 +1,67 @@
 package app.southstar21.patches.youtubemusic.layout.player
 
 import app.morphe.patcher.Fingerprint
+import app.southstar21.patches.youtubemusic.misc.notification.CustomActionsFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-private const val WATCH_WHILE_LAYOUT = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;"
+internal const val WATCH_WHILE_LAYOUT = "Lcom/google/android/apps/youtube/music/watchpage/ui/WatchWhileLayout;"
 internal const val TIME_BAR = "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControlsTimeBar;"
 
-/** The time bar's setup of one of its time text paints: (paint, color, alignRight). */
+/** The time bar's setup of one of its time text paints: (paint, color, alignRight). Private in 9.35.54. */
 internal object TimeBarTextPaintFingerprint : Fingerprint(
     definingClass = TIME_BAR,
-    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Landroid/graphics/Paint;", "I", "Z"),
 )
 
+/** The time bar's height animator's constructor: (time bar, resting height, dragging height). */
+internal fun isTimeBarHeightsInit(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" &&
+        reference.parameterTypes.map { it.toString() } == listOf(TIME_BAR, "I", "I")
+}
+
 /**
- * The time bar's setup of the seek bar's height animator: the one method that builds an object
- * from (time bar, resting height, dragging height, duration).
+ * The player controls' setup of the time bar once they're inflated: the one place that builds the
+ * seek bar's height animator in 9.51.51.
  */
 internal object TimeBarHeightsFingerprint : Fingerprint(
-    definingClass = TIME_BAR,
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    definingClass = "Lcom/google/android/apps/youtube/music/watchpage/MusicPlaybackControls;",
+    name = "onFinishInflate",
     returnType = "V",
     parameters = listOf(),
-    custom = { method, _ ->
-        method.implementation?.instructions?.any { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            instruction.opcode == com.android.tools.smali.dexlib2.Opcode.INVOKE_DIRECT && reference != null &&
-                reference.name == "<init>" &&
-                reference.parameterTypes.map { it.toString() } == listOf(TIME_BAR, "I", "I", "I")
-        } == true
-    },
+    custom = { method, _ -> method.implementation?.instructions?.any(::isTimeBarHeightsInit) == true },
 )
 
-/** The time bar's onMeasure, which lays out the plain seek bar 2 dp high. */
+/**
+ * The same constructor in 9.35.54, with how long the bar takes to grow last: (time bar, resting
+ * height, dragging height, duration).
+ */
+internal fun isStyledTimeBarHeightsInit(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" &&
+        reference.parameterTypes.map { it.toString() } == listOf(TIME_BAR, "I", "I", "I")
+}
+
+/**
+ * The time bar's own setup of its height animator in 9.35.54, which draws the seek bar in one of
+ * two styles: growing while dragged, as in 9.51.51, or plain, 2 dp high with a round handle (the
+ * heights are the handle's then).
+ */
+internal object StyledTimeBarHeightsFingerprint : Fingerprint(
+    definingClass = TIME_BAR,
+    returnType = "V",
+    parameters = listOf(),
+    custom = { method, _ -> method.implementation?.instructions?.any(::isStyledTimeBarHeightsInit) == true },
+)
+
+/** The time bar's onMeasure, which lays out 9.35.54's plain seek bar 2 dp high. */
 internal object TimeBarMeasureFingerprint : Fingerprint(
     definingClass = TIME_BAR,
     name = "onMeasure",
@@ -60,6 +84,7 @@ internal object PlayerStateFingerprint : Fingerprint(
     },
 )
 
+/** WatchWhileLayout's own dispatchTouchEvent, which 9.35.54 doesn't have. */
 internal object WatchWhileLayoutTouchFingerprint : Fingerprint(
     definingClass = WATCH_WHILE_LAYOUT,
     name = "dispatchTouchEvent",
@@ -78,14 +103,15 @@ internal object TextComponentFingerprint : Fingerprint(
 
 /**
  * The Elements converter that applies a component's layout style from YouTube Music's server
- * data (sizes, minimum sizes, margins, padding, flex), given the conversion context.
+ * data (sizes, minimum sizes, margins, padding, flex): (component context, conversion context,
+ * String, ?, style, node holder, ?), without the fourth in 9.35.54. The style is the only Object.
  */
 internal object LayoutStyleFingerprint : Fingerprint(
     returnType = "V",
     custom = { method, classDef ->
         val parameters = method.parameterTypes.map { it.toString() }
-        parameters.size == 6 && parameters[2] == "Ljava/lang/String;" &&
-            parameters[3] == "Ljava/lang/Object;" &&
+        parameters.size in 6..7 && parameters[2] == "Ljava/lang/String;" &&
+            parameters.indexOf("Ljava/lang/Object;") == parameters.size - 3 &&
             classDef.methods.any { it.parameterTypes.size == 2 && it.parameterTypes[0] == "F" && it.parameterTypes[1] == "Landroid/util/DisplayMetrics;" }
     },
 )
@@ -141,3 +167,79 @@ internal object ChildrenConverterFingerprint : Fingerprint(
             calls.any { it.definingClass == "Ljava/util/Collections;" && it.name == "nCopies" }
     },
 )
+
+/** A paint's setColor. */
+internal fun isSetColor(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_VIRTUAL && reference.name == "setColor" &&
+        reference.definingClass == "Landroid/graphics/Paint;" && reference.parameterTypes.map { it.toString() } == listOf("I")
+}
+
+/** A paint's setShader. */
+internal fun isSetShader(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return reference.name == "setShader" && reference.definingClass == "Landroid/graphics/Paint;"
+}
+
+/** PlaybackStateCompat.Builder's setState: (state, position, speed). */
+internal fun isSetPlaybackState(instruction: Instruction): Boolean {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return instruction.opcode == Opcode.INVOKE_VIRTUAL && reference.returnType == "V" &&
+        reference.parameterTypes.map { it.toString() } == listOf("I", "J", "F")
+}
+
+/**
+ * The media session controller's method that makes up the session's playback state when something
+ * changed (which, as bits, is its one parameter). It's run right away; the session gets the state
+ * up to a second later.
+ */
+internal object PlaybackStateFingerprint : Fingerprint(
+    classFingerprint = CustomActionsFingerprint,
+    returnType = "V",
+    parameters = listOf("I"),
+    custom = { method, _ -> method.implementation?.instructions?.any(::isSetPlaybackState) == true },
+)
+
+/** The server flag of the album art across the whole top of the full player. */
+internal const val FULL_SCREEN_ART_FLAG = 45762151L
+
+/** The method a flag's value is read through, called by [instruction]: one of an object's, (..., id, default) -> value. */
+internal fun flagGetter(instruction: Instruction): MethodReference? {
+    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    val parameters = reference.parameterTypes.map { it.toString() }
+    val instance = instruction.opcode == Opcode.INVOKE_VIRTUAL || instruction.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+    return reference.takeIf { instance && it.returnType == "Z" && parameters.takeLast(2) == listOf("J", "Z") }
+}
+
+/**
+ * What a tap on the full player's title opens, if anything: the first link in the title of the song
+ * that's on. The player page's only method without parameters that gives an Optional, and asked too
+ * for whether the title can be tapped.
+ */
+internal object TitleCommandFingerprint : Fingerprint(
+    returnType = "Lj\$/util/Optional;",
+    parameters = listOf(),
+    custom = { method, classDef ->
+        classDef.methods.any { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == WATCH_WHILE_LAYOUT } &&
+            method.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "findFirst"
+            } == true
+    },
+)
+
+/** The number of a menu item that opens something, in YouTube's messages. */
+private const val MENU_NAVIGATION_ITEM = 66441108L
+
+/** Gives the command of a menu's item, its one parameter, null for an item without one. */
+internal fun isMenuItemCommand(method: Method, command: String): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.size != 1) return false
+    return method.returnType == command &&
+        method.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral == MENU_NAVIGATION_ITEM } == true
+}
+
+/** Gives the text of a menu's item, its one parameter. In the same class as [isMenuItemCommand]'s. */
+internal fun isMenuItemText(method: Method, menuItem: String): Boolean {
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "Ljava/lang/CharSequence;") return false
+    return method.parameterTypes.map { it.toString() } == listOf(menuItem) &&
+        method.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral == MENU_NAVIGATION_ITEM } == true
+}

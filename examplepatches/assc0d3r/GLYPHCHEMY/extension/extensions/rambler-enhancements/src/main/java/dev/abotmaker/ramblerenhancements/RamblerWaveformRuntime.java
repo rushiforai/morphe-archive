@@ -164,9 +164,11 @@ public final class RamblerWaveformRuntime {
                 if (view != null) {
                     session.hostView = new WeakReference<View>(view);
                 }
-                session.speechLevel = Math.max(0, Math.min(100, level));
+                int clamped = Math.max(0, Math.min(100, level));
+                session.speechLevel = clamped;
                 session.lastSpeechMs = nowMs;
             }
+            RamblerLivePreviewOverlay.onSpeechLevel(level);
         } catch (Throwable throwable) {
             logWarningSafely("Failed in Rambler waveform onSpeechLevel", throwable);
         }

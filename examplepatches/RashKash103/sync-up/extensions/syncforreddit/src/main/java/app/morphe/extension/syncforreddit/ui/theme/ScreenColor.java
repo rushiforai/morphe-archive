@@ -22,6 +22,7 @@ import java.lang.reflect.Field;
 import java.util.Locale;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.haptics.Haptics;
 
 /**
@@ -106,8 +107,7 @@ public final class ScreenColor {
     private static boolean button(EditText hex, String iconName, String words, int endDp,
                                   Runnable tapped) {
         Context context = hex.getContext();
-        int id = context.getResources().getIdentifier(iconName, "drawable",
-                context.getPackageName());
+        int id = Ids.drawable(iconName);
         Drawable icon = id == 0 ? null : context.getDrawable(id);
         if (icon == null) return false;
         ImageView button = new ImageView(context);

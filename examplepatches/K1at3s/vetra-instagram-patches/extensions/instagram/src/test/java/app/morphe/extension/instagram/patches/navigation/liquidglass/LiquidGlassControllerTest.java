@@ -69,6 +69,28 @@ public class LiquidGlassControllerTest {
     }
 
     @Test
+    public void homeTitleSharesTheLineOfTheHeaderButtons() {
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        // Instagram 459: a 182 high header, its title box from 24 to 157, the text at the box's top.
+        FrameLayout header = new FrameLayout(activity);
+        FrameLayout box = new FrameLayout(activity);
+        LinearLayout row = new LinearLayout(activity);
+        View title = new View(activity);
+        header.addView(box);
+        box.addView(row);
+        row.addView(title);
+        header.layout(0, 0, 1200, 182);
+        box.layout(156, 24, 1044, 157);
+        row.layout(247, 0, 641, 86);
+
+        HeaderBlurController.centerTitle(header, title);
+        assertEquals(24f, row.getTranslationY(), 0.01f);
+        // Runs on every frame: it must not drift.
+        HeaderBlurController.centerTitle(header, title);
+        assertEquals(24f, row.getTranslationY(), 0.01f);
+    }
+
+    @Test
     public void pillClearsBottomSystemNavigationInsetsWhenParentSpansEdgeToEdge() {
         ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
         Activity activity = controller.get();

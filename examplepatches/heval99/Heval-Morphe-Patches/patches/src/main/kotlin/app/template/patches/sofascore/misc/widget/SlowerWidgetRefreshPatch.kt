@@ -65,7 +65,7 @@ val slowerWidgetRefreshPatch = sofascoreControls.featurePatch(
     // The Manager patch keeps its name and description; only the Patch settings row was reworded (2026-11-11).
     name = "Slower widget refresh",
     description = "Refreshes home screen widgets every hour instead of every 30 minutes.",
-    default = false,
+    default = true,
 ) {
     val method = WidgetPeriodicRefreshFingerprint.method
     val instructions = method.implementation!!.instructions

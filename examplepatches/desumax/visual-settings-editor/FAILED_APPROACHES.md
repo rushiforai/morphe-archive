@@ -6,6 +6,15 @@ touch before retrying something similar. Newest first.
 Entries up to 2026-11-28 were backfilled from earlier project notes; their commit hashes may refer to the earlier
 repository (before this one started on 2026-11-29) and may not exist here.
 
+## 2026-12-29 · asking keyboard.js whether the keyboard is up, for the page's art (`artKb`, layout.js)
+- **Tried:** `kbUp` instead of layout.js's own guess (a lower page and a focused field).
+- **What happened:** `dec24-the-coloured-background...` failed: `kbUp` leaves the search field out on purpose, the art must not.
+- **Rule:** the two questions differ; layout.js keeps its own.
+
+## 2026-12-29 · two groups fixing the same card in two places
+- **What happened:** one fix folded a found locked card at the tap, another when the list was drawn again; each passed alone. Together the fold started and was cut 20 ms later.
+- **Rule:** after bringing parallel work together, run every group's new checks again on the whole, before the full run.
+
 ## 2026-12-28 · two colour fades on one word (the toggles' flash on a quick tap)
 - **What happened:** the glass mixed a word from its picked to its plain colour while CSS eased the same two colours the other way after the pick. On a quick tap both ran at once, so in light mode both words of a toggle passed through the ground's shade and came back. Held first, the glass's fade was over before the pick: no flash.
 - **Missed because:** quick taps were filmed in dark mode only, where both colours are light.

@@ -18,15 +18,7 @@ private const val VERSION_NOTE =
 @Suppress("unused")
 val ramblerWaveformAnimationPatch = bytecodePatch(
     name = "Rambler Waveform Animation",
-    description = "Replaces Gboard Rambler's light bar with Hex by Anomaly's animations. " +
-        "Listening (while you speak): Hex Dot Scope (braided dot oscilloscope), Hex Android Wave (7-row scrolling sine wave), or Gboard Default. " +
-        "Processing (after you stop speaking while transcribing): Flow, Pulse, or Sweep. " +
-        "Includes independent Listening/Processing colors and minimal Hex tuning (Strip trace vs iOS halo, dot spacing, glow, voice response). " +
-        "Works alongside upstream GboardWu (requires Advanced Voice Typing in GboardWu). " +
-        "Also draws the bar on Android 10-12, where Gboard itself has no Rambler light bar. " +
-        "Takes precedence over Gboard Default (Gradient) Listening Bar: when both are selected the " +
-        "Hex animation paints the bar, and the GLIF gradient draws whenever the animation is not " +
-        "drawing. $VERSION_NOTE",
+    description = "Replaces Rambler's light bar with animations you can pick and color. $VERSION_NOTE",
     default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
@@ -113,7 +105,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerContactNamesPatch = bytecodePatch(
     name = "Rambler Contact Names",
-    description = "Seeds up to 1,000 phone contact names into Rambler's MUSE_STATS voice dictionary (credited to nl-morphe-patches) when Contacts permission is granted, plus manual sync and reset controls. $VERSION_NOTE",
+    description = "Helps Rambler spell your contacts' names, if you allow access to contacts. Needs Rambler Personal Dictionary. $VERSION_NOTE",
     default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
@@ -132,7 +124,7 @@ val ramblerContactNamesPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerProductivityToolsPatch = bytecodePatch(
     name = "Rambler Productivity Tools",
-    description = "Adds Smart Search Bars (auto-strip trailing period + opt-in per-app Auto-Search on commit for Search & browser address bars), Long-press Spacebar for Rambler (Smart Hybrid / Hold-to-Talk / Toggle modes), a draggable Rambler toolbar quick-access button, 1-Tap Fix & Learn from Dictation History, private On-Device Dictation Stats (words, sessions, avg WPM, cloud latency, time saved vs typing), opt-in hands-free Voice Send & Search suffixes, deterministic Voice Snippets, post-dictation Find & Replace (plain or regex, global or per-app), Strip Trailing Period, private Local Dictation History (last 50 entries), Auto Parallel Retry on flaky networks, configurable Longer Dictation Sessions, and one-tap JSON Settings Backup & Restore. $VERSION_NOTE",
+    description = "More ways to dictate: hold or swipe the space bar, a toolbar button, pause, translation, shortcuts, sounds, history, find and replace, backup and more. $VERSION_NOTE",
     default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)
@@ -150,7 +142,7 @@ val ramblerProductivityToolsPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerWritingToolsPatch = bytecodePatch(
     name = "Rambler AI Write & Saved Prompts",
-    description = "Fixes Describe your edit, adds one-tap saved prompts to both AI Write panels, and lets you show or hide built-in styles on the AI Rewrite bar. $VERSION_NOTE",
+    description = "Save your own AI prompts and use them with one tap. Choose which built-in styles to show, or use your own AI service. $VERSION_NOTE",
     default = true,
 ) {
     compatibleWith(FORK_COMPATIBILITY_GBOARD)

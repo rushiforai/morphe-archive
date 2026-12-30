@@ -2,70 +2,65 @@ package app.template.patches.waze
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/waze/PatchSettings;"
 
 private const val NEEDS_PATCH_SETTINGS =
     "Needs \"Patch settings\", which is added automatically if it is not selected.\n\n"
 
-private val COMPATIBILITY_WAZE = Compatibility(
-    name = "Waze",
-    packageName = "com.waze",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x34CCFF,
-    // The class names used here are minified, so other versions need to be checked first.
-    targets = listOf(AppTarget(version = "5.29.5.0"))
-)
-
 /** Whether the marketplace is on. Waze's server sets this. */
-private const val MARKETPLACE_CONFIG = "Lcom/waze/config/ConfigValues;->" +
-    "CONFIG_VALUE_COPILOT_MARKETPLACE_GALLERY_ENABLED:Lcom/waze/config/b;"
+private const val MARKETPLACE_CONFIG = "CONFIG_VALUE_COPILOT_MARKETPLACE_GALLERY_ENABLED"
 
-private const val MENU_CONFIGS_CLASS = "Lcom/waze/main_screen/f;"
+private fun readsMarketplaceConfig() =
+    listOf(fieldAccess(definingClass = CONFIG_VALUES, name = MARKETPLACE_CONFIG))
+
+/** The class that reads the configuration for the main menu. */
+private object MenuConfigsFingerprint : Fingerprint(
+    returnType = STRING,
+    parameters = listOf(),
+    filters = listOf(
+        fieldAccess(definingClass = CONFIG_VALUES, name = "CONFIG_VALUE_HELP_REWIRE_MAIN_MENU_URL")
+    ),
+)
 
 /**
  * Tells the main menu if it has the marketplace when it is created.
  */
 internal object MarketplaceValueFingerprint : Fingerprint(
-    definingClass = MENU_CONFIGS_CLASS,
-    name = "i",
+    definingClass = { MenuConfigsFingerprint.originalClassDef.type },
     returnType = "Z",
     parameters = listOf(),
+    filters = readsMarketplaceConfig(),
 )
 
 /**
  * Tells the main menu about later changes of that.
  */
 internal object MarketplaceFlowFingerprint : Fingerprint(
-    definingClass = MENU_CONFIGS_CLASS,
-    name = "d",
-    returnType = "Lkotlinx/coroutines/b/j;",
+    definingClass = { MenuConfigsFingerprint.originalClassDef.type },
+    returnType = "L",
     parameters = listOf(),
+    filters = readsMarketplaceConfig(),
 )
 
 /**
  * Checks for news in the marketplace, for the dot in the main menu.
  */
 internal object MarketplaceNewsFingerprint : Fingerprint(
-    definingClass = "Lcom/waze/copilot/a/bo;",
     name = "emit",
-    returnType = "Ljava/lang/Object;",
+    returnType = OBJECT,
+    filters = readsMarketplaceConfig(),
 )
 
 /** Where a method reads if the marketplace is on. */
 private fun Method.marketplaceIndex(): Int {
-    val index = implementation!!.instructions.indexOfFirst {
-        (it as? ReferenceInstruction)?.reference?.toString() == MARKETPLACE_CONFIG
-    }
+    val index = instructions.indexOfFirst { it.fieldReference?.name == MARKETPLACE_CONFIG }
     if (index < 0) throw PatchException("Could not find where Waze checks if the marketplace is on")
     return index
 }
@@ -132,16 +127,13 @@ val marketplacePatch = patch(
 
         MarketplaceFlowFingerprint.method.apply {
             marketplaceIndex()
-            // A StateFlow that is always true.
             addInstructions(
                 0,
                 """
-                    invoke-static { }, $EXTENSION_CLASS->isMarketplaceEnabled()Z
-                    move-result v0
-                    if-eqz v0, :original
-                    sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                    invoke-static { v0 }, Lkotlinx/coroutines/b/cg;->b(Ljava/lang/Object;)Lkotlinx/coroutines/b/bk;
+                    invoke-static { }, $EXTENSION_CLASS->marketplaceFlow()Ljava/lang/Object;
                     move-result-object v0
+                    if-eqz v0, :original
+                    check-cast v0, $returnType
                     return-object v0
                     :original
                     nop

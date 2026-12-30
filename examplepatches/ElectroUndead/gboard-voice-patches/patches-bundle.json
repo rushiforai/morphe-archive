@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T17:35:00Z",
-  "description": "## v1.5.0 (2026-12-26)\n\n- **Voice-only standalone patch bundle (applies directly on top of stock Gboard or GboardSamsung):** synced all latest GigaAM-Dev & Cloud ASR improvements from Gboard-ASR.\n- **Cloud ASR & Streaming:** ElevenLabs Scribe, Deepgram Nova, and Groq Whisper (with fixed model selection & multipart handling), live streaming transcript buffer, dynamic dictation modal title showing the active engine, and built-in connection/ping test in settings.\n- **Morphe Dark UI:** redesigned VoiceSettingsActivity and all dialogs (including dictation history) in the dark rounded Morphe Patches theme.",
-  "download_url": "https://github.com/ElectroUndead/gboard-voice-patches/releases/download/v1.5.0/gboard-voice-patches-1.5.0.mpp",
+  "created_at": "2026-12-29T10:50:24",
+  "description": "## v2.0.0 (2026-12-29)\n\n- **Full 9-Patch Modular Standalone Bundle (No GboardSamsung Fork):** GigaAM-Dev & Cloud Voice (with selectable GigaAM GGUF / TinyASR / Cloud-only engine option), Voice Spacebar Trigger, External YDIC Dictionary, Per-app keyboard language, iOS Emoji, iOS Keyboard Sounds, Disable telemetry & federated learning, Remove promotional banners, and optional Standalone Package Rename.\n- **Works Everywhere:** applies directly on stock Gboard, in 1-pass Expert Mode alongside unmodified upstream vortexnode/GboardSamsung (in any source order), or in 2-pass over an already-patched GboardSamsung APK.\n- **One-Link Morphe Support:** add https://github.com/ElectroUndead/Gboard-ASR-Standalone once and toggle Pre-release patches inside Morphe Manager to try beta builds from dev.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR-Standalone/releases/download/v2.0.0/gboard-asr-standalone-2.0.0.mpp",
   "signature_download_url": "",
-  "version": "1.5.0"
+  "version": "2.0.0"
 }

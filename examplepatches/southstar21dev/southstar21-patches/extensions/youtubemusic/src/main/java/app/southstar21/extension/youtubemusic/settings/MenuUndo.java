@@ -16,6 +16,7 @@ import app.southstar21.extension.shared.settings.Motion;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's undo bar, after a reset. */
 @SuppressWarnings("deprecation")
@@ -97,7 +98,7 @@ final class MenuUndo {
     /** Shows {@code message} with an Undo button for {@link #undoTimeoutMs()}. */
     void showUndo(String message, Runnable undo) {
         undoAction = undo;
-        undoText.setText(message);
+        undoText.setText(Tr.t(message));
         menu.root.removeCallbacks(hideUndoLater);
         positionUndoBar();
         menu.undoBar.animate().cancel();
@@ -138,8 +139,8 @@ final class MenuUndo {
         if (!anyChanged) {
             // What isn't a setting (the Library's noted filter) still goes, as the reset note says.
             patch.resetExtras();
-            Toast.makeText(activity, patch.hasExtras() ? "Everything here is already at its default. What it "
-                    + "remembered is forgotten." : "Everything here is already at its default.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, Tr.t(patch.hasExtras() ? "Everything here is already at its default. What it "
+                    + "remembered is forgotten." : "Everything here is already at its default."), Toast.LENGTH_SHORT).show();
             return;
         }
         Map<Setting, Object> snapshot = patch.snapshot();
@@ -149,7 +150,7 @@ final class MenuUndo {
         // Counted like any other change: a reset that lands back where a setting started leaves the bar.
         for (Map.Entry<Setting, Object> e : before.entrySet()) menu.restart.trackChange(e.getKey(), e.getValue(), e.getKey().value());
         menu.replaceTop();
-        showUndo(patch.title + " reset to defaults", () -> {
+        showUndo(Tr.f("%s reset to defaults", Tr.t(patch.title)), () -> {
             Map<Setting, Object> reset = MenuRestart.restartValues(settings);
             patch.restore(snapshot, activity);
             for (Map.Entry<Setting, Object> e : reset.entrySet()) menu.restart.trackChange(e.getKey(), e.getValue(), e.getKey().value());

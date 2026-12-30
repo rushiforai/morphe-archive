@@ -137,12 +137,18 @@ combinations while the settings *screen* was only ever opened with `tablet_mode`
 `adb shell "run-as <pkg> ..."` to write `tablet_mode` into the per-account file, force-stop, and
 launch: the whole switch costs a few seconds, and it belongs in every run that touches a screen.
 
-**Sync's own settings search mis-lands in tablet mode, and that one is not ours.** Searching a
-row and tapping the result scrolls to the wrong place entirely — measured on Sync's own
-`Autohide FAB`, which landed in the `General` category, with a control build carrying neither
-`Choose what the bottom bar shows` nor `More actions on the floating button`. It behaves in
-portrait. Do not go looking for a patch to blame when a search result lands somewhere odd on a
-tablet; check portrait first, and check a stock row.
+**A searched setting landed on the wrong row wherever rows above it were hidden, and that was
+Sync's counting.** `pa.d.b4` works out where the row is by counting every row and category in
+front of it, hidden ones included, and only one category deep; `o2` then scrolls the list to that
+count, and the list leaves hidden rows out. General in tablet mode hides two whole categories, so
+a search for `Autohide FAB` landed among the gestures, on a control build as on ours, while
+portrait was right. `searchedRowPatch` (`SearchedRow`) stands in for that scroll, counting only
+the rows shown, to any depth, a frame later, and puts the row a quarter of the way down. The
+same path serves `sync-settings://` links. `o2` skipped the scroll wherever `b4` found nothing,
+which is any row more than one category deep, so that test is taken out (no row in Sync's XML is
+nested that deep today; anything built at run time is). **The highlight is Sync's too**: a plain
+`ColorDrawable` set as the row's foreground on every bind, so on Glass's and Expressive's rounded
+rows its square corners stood out; `RoundedHighlight` gives it the row's shape.
 
 ### A patch that touches the settings must be tested against Backup
 
@@ -339,6 +345,26 @@ typed reference, both of which have happened here.
   and the screen. Shutting it down is not enough, since the service lets go when it chooses, so
   `releaseSpeechPatch` makes it with the application's context and a listener that forgets
   Sync's once used, and shuts it down as the screen is destroyed.
+- **A pre-draw listener that writes to a view on every frame never lets the screen rest.** Any
+  write that invalidates asks for the next frame, which runs the listener again.
+  `setClipToOutline(false)` does so even where it is already false, and so do `invalidateSelf`,
+  `setColorFilter`, and a tint. The picture viewer looped at the display's full rate this way for
+  as long as a picture was open, in every style, from one unguarded line in `GlassMedia` and one
+  in `MorphIcon`. Ask first, then write. **`gfxinfo` can say 0 frames while it loops**, where nothing drawn is
+  damaged, so read the main thread's wakeups (`voluntary_ctxt_switches`) and CPU too.
+  Two more looped the same way: every open Glass sheet, from asking for its outline again each
+  frame, and a settings page after a style was changed without a restart, from the style that was
+  off taking back the highlight the other had just shaped. **A style gives back only what it put
+  there itself** (`RoundedHighlight` notes whose it is). `uiautomator dump` answering *could not
+  get idle state* on a still screen is the cheapest sign of a loop. Measure idle with a sheet
+  open, and after switching styles both ways, not only on a screen freshly opened.
+- **What a frame costs is the lookups, not the drawing.** `Resources.getIdentifier` searches every
+  name in the table, `getSimpleName` works the name out afresh, and a walk of the window per id
+  is dozens of walks. Use `Ids.id`, `Ids.drawable`, `Ids.className`, and the styles' `all`, which
+  answers from one walk a frame (`ViewIndex`). `Tones` and `SyncUpSettings.store` are cached.
+  To see it, patch without *Enable Android debugging*, `cmd package compile -m speed -f <pkg>`,
+  `adb root`, and `simpleperf record -p <pid> -g`; `report-sample --show-callchain` names our
+  classes.
 - **Measure a leak with a heap dump, not with memory figures.** `dumpsys meminfo <pkg>` counts
   `Activities:`; open and close a screen a few times, then `am dumpheap -g <pkg> <file>` (the
   `-g` collects first) and count again. A build carrying `Enable Android debugging` can be dumped.
@@ -1815,6 +1841,14 @@ not.** The og image is cropped square and the crop is close enough to the panel'
 thumbnail makes the two look like different boxes. Read the colour bands at full size — the
 picture and the panel both run `667-897` — rather than believing a shrunk capture.
 
+**ML Kit's language identification is a module Play services downloads on first use**, and the
+emulator here (a `google_apis` image, no Play Store) never gets it: `ZappDownloader: No successful
+Zapp module downloads`, with or without a proxy. A phone without Play services is the same. So
+`OnDeviceTranslator.languageOf` answers `und` where the identifier is not there rather than
+throwing, and through DeepL or Google Cloud the text is sent with no language and `Detected`
+keeps what the service says it found (`detected_source_language`, `detectedSourceLanguage`) for
+the line under the author. On-device translation still stops at a language it cannot tell.
+
 ### The search panel, and opening what is typed into it
 
 **Sync already opened a link from search, half way.** `Leb/g;->n(Lh7/f0;)V` rebuilds the panel's
@@ -1857,6 +1891,84 @@ for ever. Push the tar to `/data/local/tmp` with `chmod 644` and extract it from
 `INSTALL_FAILED_INSUFFICIENT_STORAGE` with 400 MB still available; `pm trim-caches` and clearing
 Chrome freed almost nothing, while saving the test copy's data, uninstalling it, installing, and
 putting the data back worked.
+
+### Sync opens its settings at a row from a link, and the documentation site uses it
+
+**`sync-settings://<screen>-<key>` is Sync's own**, and `PreferencesActivity` is exported for it
+as `BROWSABLE`, so a tap in a phone's browser opens Sync on that screen, scrolled to the row and
+highlighted. `onCreate` strips the scheme, splits on `-`, and hands the number and the key to
+`PreferenceWrapperFragment.F3(I, String)`, which keeps the key in its one `String` field. Each of
+Sync's screens is then built by a static factory taking that key (`pa.o0.f4(String)` and the
+rest), which puts it under `pa.d.B0` with `setArguments`, and the base class's loader `t3` reads
+it back and scrolls. The screen numbers are the `@integer/` resources the rows leading to each
+screen name: `GENERAL` 5, `IMAGES` 10, `COMMENTS` 3 (Comment options), `COMMENT_VIEW_OPTIONS` 26
+(Comments), `POST_VIEW_OPTIONS` 14, and ours from 8000 (`SYNC_UP_GLASS` 8600, and so on).
+
+**A screen of ours was built with no key, so it opened at the top.** `answerTheScreenLookupWith`
+now reads the wrapper's key and hands it to `LinkedRow.given`, which puts it under `pa.d.B0` as
+Sync's factories do; `t3` does the rest. The lookup method has one register of its own, so the
+key is read into the screen's number, which nothing needs once the screen is had. Measured on a
+device: Glass, Expressive, and Rimgo (two pages deep) each open scrolled to the row, highlighted.
+
+**The documentation site** (`docs/site/`) is generated: `generate.py` writes a page per patch
+from `docs/patches/<slug>.md`, and each page's settings are drawn from `docs/settings-list.json`,
+which `settings_from_apk.py` reads out of a patched APK beside stock Sync (Sync's own rows are
+kept only where a patch makes them reachable). Each row carries its `sync-settings://` link,
+shown on a phone as an *Open in Sync* button. `test/check_docs.py` keeps the pages, the paths,
+and the list in step.
+
+### The documentation's screenshots are taken in a made-up Reddit, through a proxy
+
+**Android ignores a certificate a user installs for an app targeting API 24 or later, so the
+certificate goes inside the app.** `docs/sample-data/` is a second, tiny bundle that is never
+released, with one patch, *Trust the sample data proxy*: it writes mitmproxy's certificate as a
+raw resource and a network security config naming it beside the system's, with cleartext still
+allowed (Sync declares no config, only `usesCleartextTraffic`, which a config replaces). Sync then
+talks to `docs/sample-data/proxy/sample_reddit.py`, which answers every request from
+`world/world.yml` and refuses everything else, with `connection_strategy=lazy` and
+`upstream_cert=false` so nothing ever reaches a real server. Measured: Sync's own requests,
+Firebase's included, were all answered; other apps' traffic was refused, as it should be.
+
+That beats hooking okhttp because it catches everything: Volley, Glide, ExoPlayer, the WebView,
+and every `HttpURLConnection` of ours. The screenshot copy is a clone,
+`com.laurencedawson.reddit_sync.docs`, so the test copy's account is never touched.
+`docs/sample-data/capture.py` writes each shot's settings (from the page's `capture:` or
+`compare:` front matter) over a slate with every shot's keys taken out, opens the screen, and
+keeps the crop. Three things that cost a round: a bare `https://www.reddit.com/` is not an
+address Sync claims, so Android hands it to Chrome (use `open: feed`); the first answers from a
+proxy just started are slow (a warm-up opening comes first); and a shot inherited the last
+shot's settings until every key any shot sets was cleared before each.
+
+**A shot is taken when the screen has finished loading, not on a timer.** CI's emulator renders in
+software and is several times slower, and timed shots came out with spinners, blank pictures, and
+taps landing on whatever was there for the moment. The sample proxy touches
+`docs/sample-data/build/last-request` on every request; the extension's `LoadingState`, the
+outermost interceptor, logs `loading: idle` and `loading: busy` in debug mode only (nothing waiting
+on an answer and no refresh or viewer spinner for a second), and `capture.py` turns debug logging
+on and waits for both after opening a screen, before every tap, swipe, or gesture, and again
+before the picture if anything was asked for while it settled. **Never wait between the moves of
+a held gesture**: a gap after `DOWN` is read as a long press and opens the post's menu. Prefer
+`tap: <words>` or `tap-id:` to coordinates, which shift as pictures arrive. Tablet shots wait until
+`dumpsys window displays` reports the new size, since Sync decides on two panes as its screen is
+built. **The unfolded size is all but square**, and Sync (targeting API 33) is handed the height
+left after the system bars, so one emulator reads it as landscape and CI's as portrait, where
+Sync draws one pane; tablet shots turn on *Dual pane (portrait)* so they have two either way.
+`SAMPLE_PROXY_DELAY=<seconds>` slows every answer, to try a shot against a world as slow as
+CI's.
+
+**The screenshot copy is signed in as `sample_reader`, without signing in.** Sync counts an
+account as signed in where the app-wide settings hold a `refresh_token`
+(`AccountSingleton.j(Context)`), and `PlainSubredditChipGroup` hides its *Join* and *Flairs*
+chips otherwise, which is why the flair list could not be shot at first. `capture.py` writes
+`username` and `refresh_token` into the app-wide file for every shot, and the proxy answers
+`/api/v1/me` and the rest. Nothing sets up a settings file of the account's own (`t7.z.i()`
+stays false), so the settings each shot writes into the app-wide file are still the ones read.
+
+**Its pictures and videos are real, public domain or CC0, from Wikimedia Commons**, kept in
+`docs/sample-data/media/` with a row each in `CREDITS.md`; nothing AI-made and nothing under a
+license that asks more. Wikimedia refuses an automated download without a contact in the
+User-Agent (`SyncUpDocs/1.0 (<the repository's address>)` is what worked), and Blender's server
+refuses scripted downloads of its films outright, which is why the clips are from Commons.
 
 ### The settings search reaches twenty-five screens, and rows on any other cannot be found
 
@@ -3353,6 +3465,21 @@ override and none did with it — the one grey frame left was the film's own tit
 - `67.205.181.214` — a house ad loaded into a WebView when AdMob fails. Dead, and unreachable
   anyway once `Disable ads` is applied.
 
+**A wiki page can exist on the website and be missing from the API.** Since May 2025 a
+subreddit has a new wiki beside the old one, and the two no longer share pages; the API every
+app reads, `/r/<name>/wiki/<page>`, serves only the old. A page written on the new one answers
+`{"reason":"PAGE_NOT_FOUND"}` there and is not in `/wiki/pages`, while `www.reddit.com` shows
+it — measured on r/ClashOfClans `resourcesandtools`, linked from the subreddit's own pinned post
+(issue #93). Sync's `WikiBottomSheetFragment.onErrorResponse` only said *Error loading wiki*;
+`wikiPagesPatch` opens a 404 or 403 in a browser instead. Its `X3()` (the base sheet's string)
+holds the tapped link, and Volley keeps `networkResponse` and `statusCode` by name. A wiki link on
+`sh.reddit.com` goes to the browser from index 0 of `Ly7/b;->b` before Sync is asked: the
+subreddit's old index links its new one that way, and Sync opened the old index again. Every
+page the sheet draws gets an *Open the new wiki* `ContentChip` above it, added to `mContent`
+(ButterKnife-named, an `HtmlTableView` that is a `LinearLayout`) from the end of `onResponse`.
+Sync fills a chip in its sheets' own color, so the chip is given an outline (`Chip.S`/`T`) or it
+has no edge; checked in all three styles, light and dark, and in tablet mode.
+
 **Searching subreddits empties out under a burst, and that is Reddit's.** `/subreddits/search.json`
 answers 200 with a 122 character listing holding no children once it has been asked a few times
 in quick succession, which Sync draws as the search's own title over *This sub has no posts*. It
@@ -4211,6 +4338,61 @@ that hold one. Which kind was handed over is read back by decoding the same draw
 way and comparing with `Bitmap.sameAs`, so none of Sync's tests is repeated and no minified field
 name is written down (issue #90).
 
+### Labeling AI pictures: a port of an open-source detector, checked against it
+
+**`ui/aipatterns/PatternMatch` is a plain Java port of the quick check of Rinne414's
+SynthID-detector** (MIT, 2.2.0, commit 196307b): the whole picture in eight orientations, then
+unscaled crops of the generators' native sizes. Its slow search for screenshots is left out. The
+patterns are upstream's `docs/patterns.bin`, bundled in `patches/src/main/resources/
+sync_up_ai_patterns/` with its license and the datasets they were averaged from, and written into
+the app's assets. Nothing in it touches Android, so it is checked on a desktop: a harness reading
+each file with ImageIO and calling `check` agreed with the Python program on every one of 318
+Reddit pictures, with no strength apart by more than 0.15. Repeat that whenever the patterns or
+the arithmetic change. Google's official API (Verify AI) is allowlisted, and OpenAI has no
+general detection endpoint, which is why it is done this way.
+
+**Measured on Reddit's own files**: r/aiArt's top 100 of a month, 53 labeled; 100 photography
+posts, 1 labeled (a 1254 x 1254 news picture, GPT Image's native size); every hit came from the
+whole-picture stage, none from the crops. The 640-wide feed previews lose a third of the hits,
+which is why only the viewer's full file is checked.
+
+**Three things about speed, each worth a round.** A debuggable build (*Enable Android
+debugging*) is never compiled ahead of time, so the check ran interpreted at 23s and seemed to
+ignore every optimization; `dumpsys package` saying `status=verify` after `pm compile -m speed`
+is the tell, and timing has to be done on a build without it (3.5s on the loaded emulator). A
+PNG cannot be read from the middle, so `BitmapRegionDecoder` strips decoded it from the top once
+per strip: pictures up to 8MP are decoded whole. And the eight orientations are worked out from
+one transform, since a flip only negates a frequency and adds a phase.
+
+**Only the picture on the screen is checked, and only one at a time.** A gallery's pager loads
+the pages beside the one in view, each calling `setImage`, so a check is parked until its view is
+more than half on screen (a pre-draw listener), and a newer request stops the running check,
+which `PatternMatch.Stop` asks between steps. Measured: swiping three pages of a gallery fast
+gave up on the two passed over and checked the third. **A preference screen writes its list's
+default the first time it is opened**, so whether the reader chose *every* cannot be told from
+the key being there; the one-off speed test (`sync_up_ai_device`, a file of ours that no backup
+reads) therefore moves *every* to *asked* where the phone is slow.
+
+**The deeper look is upstream's wide stage**, about 4,300 original sizes for a picture of a
+megapixel or two, two patterns each, stopping at the first match. On the desktop it agreed with
+the Python program on a hit (a Nano Banana grid, 8.63 against 8.34 needed) and a miss; on the
+emulator it ran 8 minutes, so it is only ever asked for, with progress in the pill and the row.
+
+**The online services, as their references say (December 2026).** OpenAI: `POST
+https://api.openai.com/v1/content_provenance_checks`, `Authorization: Bearer <key>`, multipart
+with one field, `file`; the answer's `results[]` each have `type` (`c2pa` or `synthid`) and
+`outcome` (`detected` or `not_detected`), and know only OpenAI's own pictures. Google: `POST
+https://aiplatform.googleapis.com/v1/projects/<project>/locations/global/publishers/google/models/ai-content-detection:detectContent`
+with `{"content":{"parts":[{"inlineData":{"mimeType","data"}}]}}` (JPEG, PNG, or WebP only),
+answering `aiGeneratedLikelihood` (`VERY_LOW` to `VERY_HIGH`) and `c2pa[]`. **Verify AI takes an
+OAuth token, not an API key**, and is allowlisted per project, so `OnlineCheck` signs a JWT with
+a pasted service account's key and swaps it at `token_uri` for a token. A wrong OpenAI key
+answers 401, measured; the Google path has not been run against an allowed project.
+
+**The viewer's own theme draws a dialog's title and buttons white**, and a style may dress a
+dialog after it is shown, so `AiPatterns.explain` colors both from the message's own color,
+then again a frame later.
+
 ### The glass look: what drawing over Sync's own views taught
 
 `glassLookPatch` restyles Sync without replacing anything: a pre-draw listener on each screen
@@ -4609,8 +4791,9 @@ as an ordinary page there:
   its steps. It stays visible as text on GitHub, which is the point.
 
 Links to another `docs/help/*.md` open that page in the app; anything on the web opens in the
-browser. The footer links the page on GitHub **at the bundle's own tag**, `blob/v<version>/`,
-which 404s for a local build that has not been released.
+browser. The footer links the page on the documentation site (`help/<page>/`), as does a help
+row whose page cannot be read; the site is published from the same file. The Sync Up screen
+opens with a row leading to the site, and *Everything else* has one beside the credits.
 
 **Two theme readings that were wrong first.** `android:colorAccent` is not set in Sync's theme and
 its Material `colorPrimary` is grey in the light theme, so the window drew every accent grey.

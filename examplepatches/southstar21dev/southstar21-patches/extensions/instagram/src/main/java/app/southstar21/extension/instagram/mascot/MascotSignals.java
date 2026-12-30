@@ -155,6 +155,8 @@ public final class MascotSignals {
     final int touchSlop, doubleTapSlop, minFling, maxFling;
     private final float hardFling;
     final int tabBarId, fragmentTagId, feedTabId, clipsTabId;
+    /** Instagram's bottom sheets, and what they are put in when the first one opens. */
+    final int sheetId, sheetParentId;
 
     final Rect rect = new Rect();
     final RectF work = new RectF();
@@ -183,6 +185,8 @@ public final class MascotSignals {
         this.maxFling = config.getScaledMaximumFlingVelocity();
         this.hardFling = Math.max(3f * minFling, HARD_FLING_DP * density);
         this.tabBarId = IgIds.find(activity, "tab_bar");
+        this.sheetId = IgIds.find(activity, "bottom_sheet_container");
+        this.sheetParentId = IgIds.find(activity, "activity_and_camera_shared_views_main_container");
         this.fragmentTagId = IgIds.find(activity, "fragment_container_view_tag");
         this.feedTabId = IgIds.find(activity, "feed_tab");
         this.clipsTabId = IgIds.find(activity, "clips_tab");
@@ -699,6 +703,14 @@ public final class MascotSignals {
     /** Every frame: only the bar's own state, then the slow check if it's due. */
     private void onFrame() {
         ViewGroup bar = tabBar.barRef.get();
+        // A sheet slides in without a layout, after the last walk that could have seen it.
+        boolean sheet = tabBar.sheetShows();
+        if (sheet != tabBar.sheetOpen) {
+            tabBar.sheetOpen = sheet;
+            layoutDirty = true;
+            tabBar.updateBar();
+            updateCovered();
+        }
         if (bar != null) {
             long signature = tabBar.barSignature(bar);
             if (signature != tabBar.lastBarSignature || barDirty) {
@@ -727,6 +739,7 @@ public final class MascotSignals {
         windowTouches.checkHook();
         tabBar.glass = LiquidGlassNavBarPatch.barActive();
         tabBar.findBar(activity, now);
+        tabBar.findSheets(decor, now);
         boolean walkDue = (layoutDirty && now - lastWalk >= WALK_AFTER_LAYOUT_MS)
                 || (scrollDirty && now - lastWalk >= WALK_AFTER_SCROLL_MS);
         if (walkDue) {
@@ -929,7 +942,7 @@ public final class MascotSignals {
 
     /**
      * The keyboard is up, another window has focus (a dialog, the shade, another activity),
-     * stories or the camera are on top, or the bar is gone with the status bar hidden (a full
+     * stories, the camera or a sheet are on top, or the bar is gone with the status bar hidden (a full
      * screen video or viewer). A page without the bar but with the status bar (a chat) isn't.
      */
     @SuppressWarnings("deprecation")
@@ -937,7 +950,7 @@ public final class MascotSignals {
         View decor = decorRef.get();
         if (decor == null) return false;
         if (!focused && !ownWindow) return true;
-        if (viewerOnTop) return true;
+        if (viewerOnTop || tabBar.sheetOpen) return true;
         boolean ime;
         boolean statusHidden;
         WindowInsets insets = decor.getRootWindowInsets();

@@ -19,12 +19,13 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.fab.ExtraFabActions;
 
 /**
  * The feed's floating button joined to the floating side bar, at its top below the avatar, the
  * way Material puts a rail's button, wherever there is a side bar (tablet mode) and <i>Floating
- * button in the side bar</i> is on. <i>How the button sits</i> is about the bottom bar alone.
+ * button in the side bar</i> is on. <i>Where the floating button sits</i> is about the bottom bar alone.
  *
  * <p>Sync's button is not moved: it lives in the feed's own layout, which is clipped well short
  * of the side bar, and Sync's behaviors place and hide it there. It is left where it is, drawn
@@ -73,12 +74,11 @@ public final class RailButton {
                 || !SyncUpSettings.flag(IN_THE_RAIL, true)) {
             return false;
         }
-        if (!"PostsFab".equals(fab.getClass().getSimpleName())) return false;
+        if (!"PostsFab".equals(Ids.className(fab))) return false;
         // The inbox stands in the feed's place under the same button, which Sync hides there,
         // so the side bar leaves it out while the inbox is showing, as a phone does.
         if (messages == 0) {
-            messages = fab.getResources().getIdentifier(
-                    "fragment_messages_str", "id", fab.getContext().getPackageName());
+            messages = Ids.id("fragment_messages_str");
         }
         View inbox = messages == 0 ? null : fab.getRootView().findViewById(messages);
         if (inbox != null && inbox.isShown()) return false;
@@ -178,8 +178,7 @@ public final class RailButton {
     }
 
     private static int readPillColor(ViewGroup menu) {
-        int id = menu.getResources().getIdentifier("navigation_bar_item_active_indicator_view",
-                "id", menu.getContext().getPackageName());
+        int id = Ids.id("navigation_bar_item_active_indicator_view");
         View indicator = id == 0 ? null : visiblePill(menu, id, 3);
         if (indicator == null || indicator.getBackground() == null) return 0;
         android.graphics.drawable.Drawable drawn = indicator.getBackground();

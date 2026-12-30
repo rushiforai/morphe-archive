@@ -5,7 +5,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_BOLD
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -51,7 +51,7 @@ val keepScreenOnPatch = bytecodePatch(
         val view = (insns[superCall] as FiveRegisterInstruction).registerD
         val at = superCall + 1
         created.requireNoBranchTargetAt(at, "Keep screen on")
-        val flag = created.findFreeRegisterChecked(at, view)
+        val flag = created.findFreeRegister(at, view)
         created.addInstructionsChecked(
             at,
             """

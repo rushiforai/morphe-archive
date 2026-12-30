@@ -56,6 +56,7 @@ public final class UserscriptManagerActivity extends Activity {
     private String pendingExport;
 
     @Override protected void onCreate(Bundle state) {
+        ScreenHost.prepare(this);
         super.onCreate(state);
         if (state != null) pendingExport = state.getString(STATE_PENDING_EXPORT);
         render();
@@ -125,7 +126,7 @@ public final class UserscriptManagerActivity extends Activity {
         scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        setContentView(root);
+        MonkeyUi.content(this, root);
         refresh();
     }
 
@@ -414,7 +415,7 @@ public final class UserscriptManagerActivity extends Activity {
     }
 
     private void openEditor(String id) {
-        startActivity(new Intent(this, UserscriptEditorActivity.class)
+        startActivity(ScreenHost.intent(this, UserscriptEditorActivity.class)
                 .putExtra(UserscriptEditorActivity.EXTRA_ID, id));
     }
 

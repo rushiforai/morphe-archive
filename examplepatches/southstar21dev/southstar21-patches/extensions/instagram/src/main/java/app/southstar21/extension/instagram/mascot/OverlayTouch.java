@@ -1,5 +1,6 @@
 package app.southstar21.extension.instagram.mascot;
 
+import app.southstar21.extension.shared.settings.Tr;
 import static app.southstar21.extension.instagram.mascot.MascotOverlay.DOCK_AFTER_MS;
 import static app.southstar21.extension.instagram.mascot.MascotOverlay.TAG;
 import static app.southstar21.extension.instagram.mascot.MascotOverlay.SECRET_TAPS;
@@ -148,9 +149,9 @@ final class OverlayTouch {
             if (overlay.destroyed || !overlay.shown()) return;
             info.setClickable(true);
             info.setLongClickable(true);
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, "Pet"));
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, Tr.t("Pet")));
             info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_LONG_CLICK,
-                    "Open its menu"));
+                    Tr.t("Open its menu")));
         }
 
         @Override

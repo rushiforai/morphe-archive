@@ -23,7 +23,7 @@ public final class LineIcons {
     static {
         String[][] keys = {
                 // Liquid Glass
-                {"liquid_glass_lightweight", "glass"},
+                {"liquid_glass_lightweight", "glass"}, {"liquid_glass_jelly", "blur"},
                 // Hide Ask Music
                 {"hide_ask_music", "sparkle"},
                 // Neutral player color
@@ -33,6 +33,7 @@ public final class LineIcons {
                 // Player tweaks
                 {"player_icon_only_buttons", "buttonrow"}, {"player_hide_dislike", "dislike"},
                 {"player_hide_cover_player", "image"}, {"player_cover_size", "artsize"},
+                {"player_square_art", "image"},
                 {"player_keep_open_on_mix", "mix"}, {"player_button_order", "order"},
                 {"player_hide_cover_mini", "image"}, {"player_mini_cover_size", "artsize"},
                 {"player_mini_seek_seconds", "seek"}, {"player_mini_drag_seek", "hand"},
@@ -42,7 +43,8 @@ public final class LineIcons {
                 {"notification_repeat", "repeat"}, {"notification_hide_art", "image"},
                 {"notification_art_color", "palette"}, {"notification_lock_wallpaper", "lock"},
                 {"notification_lock_wallpaper_style", "blur"}, {"notification_lock_wallpaper_picture", "image"},
-                {"notification_lock_wallpaper_effect", "snow"},
+                {"notification_lock_wallpaper_effect", "snow"}, {"notification_lock_wallpaper_size", "artsize"},
+                {"notification_lock_wallpaper_place", "expand"}, {"notification_lock_wallpaper_quality", "volume"},
                 // Hide Home background
                 {"hide_home_background", "home"},
                 // Hide Home shelves
@@ -51,6 +53,14 @@ public final class LineIcons {
                 {"library_search_downloads", "search"}, {"library_remember_filter", "filter"},
                 // List cover size
                 {"list_cover_size", "list"},
+                {"player_hold_to_seek", "touch"}, {"player_full_seek", "play"}, {"player_hide_seek_notice", "eye"},
+                {"player_bar_color", "palette"}, {"player_bar_hue", "hue"}, {"player_button_size", "buttons"},
+                {"player_queue_cover_size", "queue"}, {"player_cover_double_tap", "video"}, {"player_mini_save", "save"}, {"player_mini_spin", "repeat"},
+                {"player_speed_button", "timer"}, {"player_speed_memory", "repeat"}, {"player_auto_play_bluetooth", "volume"},
+                {"player_auto_play_wired", "volume"}, {"player_auto_play_open", "play"}, {"player_fade_output", "volume"},
+                {"library_hide_search_start", "search"}, {"library_hide_liked_songs", "like"},
+                {"home_hide_your_downloads", "download"}, {"logo_show", "eye"}, {"logo_name", "type"}, {"logo_color", "palette"}, {"logo_hue", "hue"},
+                {"logo_name_colored", "text"}, {"logo_size", "size"},
                 // The menu's own
                 {"menu_button_shown", "tune"},
         };

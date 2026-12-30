@@ -2,16 +2,19 @@ name: Editor checks
 
 # Runs the editor's regression checks (one per bug that was reported, editor/tools/regress) and the
 # animation check (every animated setting and option, editor/tools/animcheck) on every push that
-# touches the editor, so a fixed bug that comes back is caught here before it reaches a release.
+# touches the editor, so a fixed bug that comes back is caught here before it reaches a release
+# (release.yml waits for them).
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "editor/**"
+      - "extensions/**" # several checks read the native code
       - "CHANGELOG.md"
       - "patches-bundle.json"
       - ".github/workflows/editor-checks.yml"
+      - ".github/scripts/wait_for_editor_checks.sh"
 
 permissions:
   contents: read
@@ -55,7 +58,7 @@ jobs:
       # (and Roboto, the phone's font, which the checks draw in on every machine: tools/fonts.js)
       - name: Install Playwright and Chromium
         run: |
-          npm install --prefix "$RUNNER_TEMP/pw" --no-package-lock playwright@1.63.0 @fontsource/roboto@5.1.0 espree@11.2.0 eslint-scope@9.1.2
+          npm install --prefix "$RUNNER_TEMP/pw" --no-package-lock playwright@1.63.0 @fontsource/roboto@5.1.0 espree@11.2.0 eslint-scope@9.1.2 acorn@8.19.2 css-tree@3.2.1
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
           echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
 
@@ -95,6 +98,18 @@ jobs:
       # the watcher's report of what a new catalogue lost flags a misread and lets a real removal through
       - name: Catalogue loss report (self-test)
         run: python editor/tools/catalogue_losses.py --self-test
+
+      # and the extractor still reads what it once misread, and never leaves half a catalogue behind
+      - name: Catalogue extractor (self-test)
+        run: python editor/tools/catalogue_test.py
+
+      # and its report of the names in the previews that a new catalogue no longer has
+      - name: Catalogue drift report (self-test)
+        run: python editor/tools/check_drift.py --self-test
+
+      # a release waits for these checks: which run counts, and when it is stopped
+      - name: Release gate (self-test)
+        run: .github/scripts/wait_for_editor_checks.sh --self-test
 
       # which glass level real phones start at (web/js/glassclass.js against a table of phones)
       - name: Glass device check

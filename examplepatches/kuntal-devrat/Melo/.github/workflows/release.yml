@@ -162,10 +162,10 @@ jobs:
               notes = notes_from_commits()
 
           channel_label = "Pre-release" if is_prerelease else "Release"
-          summary = f"Melo v{version} ({channel_label}) for Instagram 458.0.0.58.163 (Morphe Patcher 2.8.2)"
+          summary = f"Meloneko v{version} ({channel_label}) for Instagram 459.1.0.56.68 (Morphe Patcher 2.8.2)"
           bundle_desc = f"{summary}\n\n{notes}" if notes else summary
           with open(".release-notes.md", "w", encoding="utf-8") as nf:
-              nf.write(f"Melo v{version} ({channel_label}) for Instagram `458.0.0.58.163` (Morphe Patcher `2.8.2`).\n\n")
+              nf.write(f"Meloneko v{version} ({channel_label}) for Instagram `459.1.0.56.68` (Morphe Patcher `2.8.2`).\n\n")
               if notes:
                   nf.write("### What's New\n" + notes + "\n\n")
               nf.write(
@@ -224,11 +224,11 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$MPP" patches-bundle.json patches-list.json --clobber
-            gh release edit "$TAG" --title "Melo $TAG" --notes-file .release-notes.md $PRERELEASE_FLAG
+            gh release edit "$TAG" --title "Meloneko $TAG" --notes-file .release-notes.md $PRERELEASE_FLAG
           else
             gh release create "$TAG" "$MPP" patches-bundle.json patches-list.json \
               --target "$(git rev-parse HEAD)" \
-              --title "Melo $TAG" \
+              --title "Meloneko $TAG" \
               --notes-file .release-notes.md \
               $PRERELEASE_FLAG
           fi

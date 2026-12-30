@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -322,10 +323,18 @@ enum GlassPreset {
         };
     }
 
+    /**
+     * The presets the Preset dialog lists. Where the bar is drawn solid (GlassUnits.drawsSolid) iOS and Clear
+     * are left out, as they need the blur, and so is Solid, which is the default look there.
+     */
+    static List<GlassPreset> offered() {
+        return GlassUnits.drawsSolid() ? Arrays.asList(DEFAULT, MATERIAL) : Arrays.asList(values());
+    }
+
     /** The preset titles in the order the Preset dialog lists them. */
     static List<String> titles() {
         final List<String> titles = new ArrayList<>();
-        for (GlassPreset preset : values()) {
+        for (GlassPreset preset : offered()) {
             titles.add(preset.title);
         }
         return titles;

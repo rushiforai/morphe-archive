@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -81,8 +80,6 @@ class AllenteSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_sessions_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

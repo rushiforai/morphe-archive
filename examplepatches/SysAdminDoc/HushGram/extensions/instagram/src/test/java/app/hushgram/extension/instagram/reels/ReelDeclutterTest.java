@@ -18,6 +18,12 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+import app.hushgram.extension.instagram.settings.FamilyNames;
 import app.hushgram.extension.instagram.settings.Settings;
 import app.hushgram.extension.shared.SettingsContextRule;
 import app.hushgram.extension.shared.diagnostics.HookStatus;
@@ -119,6 +125,45 @@ public class ReelDeclutterTest {
         assertFalse(ReelDeclutter.hideAttribution(null));
         Settings.HIDE_REEL_CHIPS.save(false);
         assertFalse(ReelDeclutter.hideAttribution(AttributionType.RAY_BAN_STORIES));
+    }
+
+    /**
+     * The list of attribution types the line under a reel's author picks its label from loses the
+     * glasses and Cutouts types with the promotion pills hidden (#1046), and keeps everything with
+     * the switch off. The comment bar's Try it button goes the same way, and a reel without one
+     * stays without one.
+     */
+    @Test
+    public void theGlassesLabelUnderTheAuthorAndTheTryItButtonGoWithThePromotionPills() {
+        List<Object> types = new ArrayList<>(Arrays.asList(AttributionType.values()));
+        ReelDeclutter.leaveOutPromotedAttributions(types);
+        assertEquals(Arrays.asList(AttributionType.LOCATION, AttributionType.EFFECT), types);
+        ReelDeclutter.leaveOutPromotedAttributions(null);
+        ReelDeclutter.leaveOutPromotedAttributions(Collections.unmodifiableList(new ArrayList<>(Arrays.asList(AttributionType.values()))));
+        assertFalse(ReelDeclutter.showCommentBarCta(1));
+        assertFalse(ReelDeclutter.showCommentBarCta(0));
+
+        Settings.HIDE_REEL_CHIPS.save(false);
+        List<Object> kept = new ArrayList<>(Arrays.asList(AttributionType.values()));
+        ReelDeclutter.leaveOutPromotedAttributions(kept);
+        assertEquals(Arrays.asList(AttributionType.values()), kept);
+        assertTrue(ReelDeclutter.showCommentBarCta(1));
+        assertFalse(ReelDeclutter.showCommentBarCta(0));
+    }
+
+    /**
+     * The glasses line 460 builds on its own under a reel's author (#1046) goes with the promotion
+     * pills, counted each time, and stays with the switch off.
+     */
+    @Test
+    public void theGlassesLineUnderTheAuthorGoesWithThePromotionPills() {
+        HookStatus.clear();
+        assertTrue(ReelDeclutter.hideGlassesSubtitle());
+        assertTrue(ReelDeclutter.hideGlassesSubtitle());
+        assertEquals(2, HookStatus.count(FamilyNames.REEL_DECLUTTER, ReelDeclutter.COUNT_GLASSES_LINE_HIDDEN));
+
+        Settings.HIDE_REEL_CHIPS.save(false);
+        assertFalse(ReelDeclutter.hideGlassesSubtitle());
     }
 
     /** Lines about people you know go; a follower count, a rating or what strangers did stays. */

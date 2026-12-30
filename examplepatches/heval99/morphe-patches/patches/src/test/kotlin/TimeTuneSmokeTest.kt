@@ -37,8 +37,6 @@ class TimeTuneSmokeTest {
         }.map { cls to it }
     }
 
-    private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
     private fun Instruction.calls(owner: String, name: String) =
         ((this as? ReferenceInstruction)?.reference as? MethodReference)?.let { it.definingClass == owner && it.name == name } == true
 
@@ -46,14 +44,14 @@ class TimeTuneSmokeTest {
     private fun Method.flagCallIndex(owner: String, name: String): Int {
         val insns = instructions()
         insns.forEachIndexed { i, insn ->
-            if (insn.string() == SUPPORT_FLAG) {
+            if (insn.stringRef() == SUPPORT_FLAG) {
                 (i + 1..minOf(i + 3, insns.lastIndex)).firstOrNull { insns[it].calls(owner, name) }?.let { return it }
             }
         }
         return -1
     }
 
-    private fun Method.strings() = instructions().mapNotNull { it.string() }.toSet()
+    private fun Method.strings() = instructions().mapNotNull { it.stringRef() }.toSet()
 
     // Same shapes as the patch's fingerprints.
     private fun supportMethods(classes: List<ClassDef>) = classes.flatMap { it.methods }.filter { it.implementation != null }.let { all ->

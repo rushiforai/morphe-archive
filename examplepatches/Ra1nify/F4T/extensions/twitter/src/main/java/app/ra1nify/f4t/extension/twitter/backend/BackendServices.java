@@ -123,8 +123,97 @@ public final class BackendServices {
             }
         }
 
+        /** Checks whether a post is currently highlighted via IsPostHighlighted. */
+        default void isHighlighted(long tweetId, BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
         /** Removes every bookmark server-side via BookmarkAllDeleteMutation. */
         default void clearAllBookmarks(BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        /** Submits a poll vote via caps.twitter.com/v2/capi/passthrough/1 (0-based index). */
+        default void votePoll(long tweetId, String cardUri, String cardName,
+                              int choiceIndexZeroBased,
+                              BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        /** Submits negative timeline feedback via SendUrtFeedback or legacy feedback.json. */
+        default void submitNegativeFeedback(String encodedFeedbackRequest,
+                                            String feedbackUrl,
+                                            String feedbackMetadata,
+                                            BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        default void fetchBookmarkCollections(
+                String cursor, String tweetId,
+                BackendTypes.Callback<BackendTypes.PageResult<BackendTypes.BookmarkCollection>> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        default void createBookmarkCollection(
+                String name,
+                BackendTypes.Callback<BackendTypes.BookmarkCollection> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        default void renameBookmarkCollection(
+                String collectionId, String name,
+                BackendTypes.Callback<BackendTypes.BookmarkCollection> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        default void deleteBookmarkCollection(String collectionId,
+                                              BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        default void addTweetToBookmarkCollection(String collectionId, long tweetId,
+                                                  BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        default void removeTweetFromBookmarkCollection(String collectionId, long tweetId,
+                                                       BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        default void fetchBookmarkCollectionTimeline(
+                String collectionId, String cursor,
+                BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback) {
             if (callback != null) {
                 callback.onError(BackendTypes.Error.of(
                         BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
@@ -195,6 +284,16 @@ public final class BackendServices {
         void updateProfileBanner(java.io.File bannerFile, BackendTypes.Callback<Boolean> callback);
 
         void removeProfileBanner(BackendTypes.Callback<Boolean> callback);
+
+        /** Fetches self profile analytics rollup for the given trailing day window. */
+        default void fetchProfileAnalytics(
+                int windowDays,
+                BackendTypes.Callback<BackendTypes.ProfileAnalyticsResult> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
     }
 
     public interface SearchService {
@@ -387,6 +486,26 @@ public final class BackendServices {
         void unpublish(String articleId, BackendTypes.Callback<Boolean> callback);
 
         void deleteArticle(String articleId, BackendTypes.Callback<Boolean> callback);
+
+        /** Creates a draft with full DraftJS inline styles and link entities. */
+        default void createDraftRich(
+                String title, List<BackendTypes.ArticleBlock> blocks, String coverMediaId,
+                BackendTypes.Callback<BackendTypes.ArticleEntityItem> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
+
+        /** Updates article content state with full DraftJS inline styles and link entities. */
+        default void updateContentRich(String articleId,
+                                       List<BackendTypes.ArticleBlock> blocks,
+                                       BackendTypes.Callback<Boolean> callback) {
+            if (callback != null) {
+                callback.onError(BackendTypes.Error.of(
+                        BackendTypes.ErrorKind.UNKNOWN, "unimplemented"));
+            }
+        }
     }
 
     public interface MediaService {

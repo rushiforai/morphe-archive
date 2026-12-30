@@ -4,9 +4,20 @@ Jigar Morphe NOTICE
 Copyright (C) 2026 Arvind Ji (official-Arvind)
 https://github.com/official-Arvind/Jigar-Morphe
 
+Jigar Morphe is a modified work based on Loki Patches by Lokesh Sparrow
+(https://github.com/lokesh-sparrow/loki-patches), modified and extended for
+Jigar Morphe starting 2026-12-18 (most recent attribution update: 2026-12-29).
+Additions by Jigar Morphe include Chess.com, Gemini, TizenTube Cobalt, and
+Voidcaller patches and supporting files, plus branding and feature updates.
+Upstream files retain their original copyright headers and GPL-3.0-or-later
+notices; files exempted from Spotless header replacement are listed in
+spotless/header-exempt.txt.
+
 This project is licensed under the GNU General Public License v3.0 (GPL-3.0),
 together with the following Additional Terms permitted under Section 7 of the
-GNU General Public License v3.0.
+GNU General Public License v3.0. For Jigar Morphe's original additions and
+modifications, the terms below apply; upstream portions remain governed by
+their respective notices reproduced below.
 
 All forks, derivative works, ports, redistributed source files, and compiled
 patch bundles (.mpp) MUST comply with these terms:
@@ -31,8 +42,8 @@ form (including compiled Morphe patch bundles and patched applications):
 ---------------------------------------------------------------
 
 You are strictly prohibited from misrepresenting the origin of this Program or
-claiming any patch, extension, UI, or script from this repository as your own
-original work.
+claiming any patch, extension, UI, or script originally created for Jigar
+Morphe as your own original work.
 
 Any modified version, fork, or redistribution MUST be clearly and prominently
 marked as modified and distinct from the official Jigar Morphe release, with
@@ -50,6 +61,78 @@ of any fork, redistribution, or derivative work.
 Factual descriptive references (such as "based on Jigar Morphe" or "contains
 patches from official-Arvind/Jigar-Morphe") are permitted solely in a
 secondary attribution context and must not imply endorsement by Arvind Ji.
+
+
+Loki Patches NOTICE
+===================
+
+Copyright (C) 2026 Lokesh Sparrow
+
+Loki Patches is licensed under the GNU General Public License, version 3 or
+later (GPL-3.0-or-later). The full licence text is in LICENSE. This NOTICE
+adds terms under section 7 of that licence and records where the project
+came from.
+
+1. Where this project came from
+-------------------------------
+
+Loki Patches is maintained by Lokesh Sparrow. It is a patch bundle for the
+LinkedIn, Splitwise, Truecaller and Doc Scanner Android apps, and is used
+together with Morphe.
+
+The code in this repository is written by Lokesh Sparrow.
+
+History: releases v1.0.0 through v1.2.5 were built on Michii Patches by
+heyymichii (https://github.com/heyymichii/michii-patches) and the Morphe
+patches template (https://github.com/MorpheApp/morphe-patches-template), both
+GPLv3. From 2.0 the code is a complete rewrite; those releases keep their own
+notices.
+
+2. Additional terms (GPLv3, section 7)
+--------------------------------------
+
+The following additional terms apply to Loki Patches, as section 7 of the
+GPLv3 allows. They are written here in plain English; they are meant to be
+read together with the licence text, not instead of it.
+
+a. Keep the author credit. Any redistribution of this project, or of a
+   modified version of it, must keep the line "Loki Patches by Lokesh
+   Sparrow" and must keep this NOTICE file with it, unmodified in substance.
+   Where the redistribution has a settings screen, an about screen or a
+   similar place, the credit belongs there as well.
+
+b. Do not misrepresent where this came from. You may not state or imply that
+   Loki Patches was written by someone other than Lokesh Sparrow, or present a
+   copy of it as your own work. You may not remove or hide the
+   history note in section 1.
+
+c. Mark modified versions as changed. If you distribute a modified version,
+   it must carry a clear notice that it has been changed, and it must not
+   present itself as the unchanged Loki Patches. Keep the date of the change
+   with that notice.
+
+d. Do not use the name as your own product name. A modified version must not
+   be distributed under the name "Loki Patches", or a name confusingly
+   similar to it, as its own product name. Choose a different name and its
+   own branding, and credit this project as the source of the code.
+
+e. Descriptive references are fine. Saying that your work "is based on Loki
+   Patches", "is a fork of Loki Patches" or "works with Loki Patches" is
+   allowed and encouraged, as long as it is accurate and is not presented as
+   the product name.
+
+If a term above cannot be met for a particular redistribution, that
+redistribution may not use this project's code under this licence. Ask
+first; the answer is usually yes with a different arrangement.
+
+3. What this licence does not cover
+-----------------------------------
+
+The patches modify apps on the user's own device. Each app, its name and its
+trademarks belong to its owner (LinkedIn, Splitwise, Truecaller, and the
+developer of Doc Scanner) and are not covered by this licence or by this
+NOTICE. Nothing here grants permission to distribute a modified copy of any
+of these apps.
 
 
 Morphe NOTICE
@@ -100,6 +183,13 @@ service marks, or logos.
 Third-Party Credits
 ===================
 
+- Loki Patches by Lokesh Sparrow (GPL-3.0-or-later)
+  https://github.com/lokesh-sparrow/loki-patches
+  Upstream patch bundle base (framework, shared extension UI, and patches for
+  1DM, ADM, ChatGPT, Cricbuzz, Doc Scanner, Gboard, Google Photos, IMO HD,
+  LinkedIn, MX Player Pro, Splitwise, Tasker, TrackChecker, and Truecaller).
+  Modified for Jigar Morphe starting 2026-12-18 (updated 2026-12-29).
+
 - MorpheApp / morphe-patches (GPL-3.0)
   https://github.com/MorpheApp/morphe-patches
   Morphe Patcher API, GmsCore support architecture, and build tooling.
@@ -108,7 +198,8 @@ Third-Party Credits
   https://github.com/Akash-Sriram/morphe-google-photos
   Google Photos dedup-breaker container logic adapted in
   extensions/extension/src/main/java/app/jigar/extension/PhotosDedupBreaker.java
-  (original upstream attribution header preserved; listed in spotless/header-exempt.txt).
+  (via Loki Patches; original upstream attribution header preserved; listed in
+  spotless/header-exempt.txt).
 
 - Stockfish (GPL-3.0)
   https://github.com/official-stockfish/Stockfish

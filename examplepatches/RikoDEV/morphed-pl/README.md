@@ -1,4 +1,4 @@
-<div align="center">
+<div align="center"> 
 
 # 🧩 Morphe Patches for Polish Apps
 
@@ -29,7 +29,7 @@
 ## 💊 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.10.0](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;85 patches total
+> **[v1.10.1](https://github.com/RikoDEV/morphed-pl/releases/tag/v1.10.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;86 patches total
 <details open>
 <summary>📦 Moja Biedronka&nbsp;&nbsp;•&nbsp;&nbsp;11 patches</summary>
 <br>
@@ -56,7 +56,7 @@
 </details>
 
 <details open>
-<summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;17 patches</summary>
+<summary>📦 Lidl Plus&nbsp;&nbsp;•&nbsp;&nbsp;18 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -70,6 +70,7 @@
 | [Block telemetry](#block-telemetry) | Blocks Firebase Analytics, Crashlytics and Performance, AppsFlyer, Adjust, Marketing Cloud analytics, the app's own event tracker (including the one used by the React Native screens) and the digital leaflet activity reports. |  |
 | [Custom Google Maps key](#custom-google-maps-key) | Replaces the app's Google Maps API key. The original key is locked to the developer's signing certificate, so maps stay grey in a re-signed app. Use a key you own that allows the app's package name and the SHA-1 of the key the patched app is signed with. | • Google Maps API key |
 | [Dark mode](#dark-mode) | Makes Lidl Plus follow the system dark theme. Android's Force Dark darkens the window, native and React Native screens, and the Compose screens are recoloured through their paints. The loyalty card and code screens stay light so their QR codes keep scanning, and the launch screen turns dark. |  |
+| [Enable deposits screen](#enable-deposits-screen) | Forces the deposits feature flag on, so the "My deposits" button opens the bottle deposit screen even when Firebase Remote Config is unavailable in a re-signed build. |  |
 | [Hide home shortcuts](#hide-home-shortcuts) | Removes the round shortcut bubbles at the top of the home screen (WorldOfNeeds), the product catalog categories (productCatalog) and the small blue business model chips under the store header (businessModels). |  |
 | [Hide info cards](#hide-info-cards) | Removes the dismissible info cards (tipcards) from the home screen, such as the verify data, notifications and location prompts. |  |
 | [Hide leaflets](#hide-leaflets) | Removes the leaflet (brochures and digital leaflet) carousels from the home screen. |  |

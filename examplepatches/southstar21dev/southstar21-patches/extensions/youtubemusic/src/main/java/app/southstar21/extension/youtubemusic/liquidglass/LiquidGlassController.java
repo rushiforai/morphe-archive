@@ -52,8 +52,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private int basePadLeft, basePadTop, basePadRight, basePadBottom;
     private int appliedForWidth = -1;
     private int appliedForTabsHeight = -1;
-    /** The NavbarStyle version the geometry and shadow were last applied for. */
-    private int appliedStyleVersion = -1;
+    /** Whether the shadow was set. */
+    private boolean styleApplied;
+    /** The look the geometry was last worked out from. */
+    private NavbarStyle appliedStyle;
+    /** In a preview, how far the bar stops short on the right for the docked player, in dp. */
+    int previewDockDp;
     /** Driving a preview in the settings rather than YouTube Music's bar. */
     private boolean preview;
 
@@ -70,6 +74,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         this.glass = new LiquidGlassDrawable(bar, density, styleSource);
         this.tabs = new StripTabs(bar);
         this.lens = new LiquidGlassLens(bar.getContext(), bar, tabs, glass, density, styleSource);
+        this.dockJelly = new DockJelly(density);
     }
 
     LiquidGlassLens lens() {
@@ -87,6 +92,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      */
     void install(boolean preview) {
         this.preview = preview;
+        if (!preview) {
+            Dock.jelly = dockJelly;
+            glass.setJelly(dockJelly);
+        }
         basePadLeft = bar.getPaddingLeft();
         basePadTop = bar.getPaddingTop();
         basePadRight = bar.getPaddingRight();
@@ -186,6 +195,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private boolean stripPadded;
     @Override
     public boolean onPreDraw() {
+        // The garage's hidden copy of the bar: nothing to keep up until it shows.
+        if (preview && !bar.isShown()) return true;
         try {
             boolean wasRequested = bar.isLayoutRequested();
             ViewGroup stripBefore = tabs.strip();
@@ -237,6 +248,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         return true;
     }
 
+    /** What's behind a preview changed: its glass looks again on the next frame. */
+    void look() {
+        lastRefresh = 0;
+    }
+
     private void enforce(boolean refresh) {
         if (bar.getBackground() != glass) {
             captureForeignBackground();
@@ -260,7 +276,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      */
     private void updateSystemBarInsets() {
         ViewGroup parent = (ViewGroup) bar.getParent();
-        android.view.WindowInsets insets = bar.getRootWindowInsets();
+        android.view.WindowInsets insets = preview ? null : bar.getRootWindowInsets();
         if (insets == null || parent.getHeight() == 0) return;
         int navBottom = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R
                 ? insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
@@ -289,7 +305,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (bottomBlur == null) return;
         boolean barShown = bar.getVisibility() == View.VISIBLE && bar.getHeight() > 0;
         boolean dark = isDark();
-        int height = bar.getHeight() + bottomInset + bottomBlur.extraTop;
+        NavbarStyle style = styleSource.get();
+        bottomBlur.setEdgeOnly(style.edgeOnly);
+        int height = bottomBlur.heightFor(bar.getHeight() + bottomInset);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) bottomBlur.getLayoutParams();
         if (lp.height != height || lp.bottomMargin != -bottomInset) {
             lp.height = height;
@@ -300,11 +318,18 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         // YouTube Music slides the bar down (then hides it) as the full player opens: fade the
         // blur out along with it rather than dropping it the moment the bar goes.
         float slid = bar.getHeight() > 0 ? bar.getTranslationY() / bar.getHeight() : 0f;
-        float alpha = Math.max(0f, Math.min(1f, 1f - slid));
+        // The band lies over the player's page too, so it's gone by the time that covers the app's.
+        float alpha = Math.max(0f, Math.min(1f, 1f - slid)) * (preview ? 1f : Dock.underPlayer());
         if (bottomBlur.getAlpha() != alpha) bottomBlur.setAlpha(alpha);
         // Lightweight glass has no blurred band along the bottom: a whole screen wide blur.
-        int visibility = barShown && alpha > 0f && !styleSource.get().lightweight() ? View.VISIBLE : View.GONE;
-        if (bottomBlur.getVisibility() != visibility) bottomBlur.setVisibility(visibility);
+        boolean wanted = style.bottomBlur && !style.lightweight();
+        int visibility = barShown && alpha > 0f && wanted ? View.VISIBLE : View.GONE;
+        if (bottomBlur.getVisibility() != visibility) {
+            bottomBlur.setVisibility(visibility);
+            // Turned off, nothing of it stays; shown again, it starts from what's behind it now.
+            if (wanted) refresh = true;
+            else bottomBlur.drop();
+        }
         // Like the glass: re-recording what's behind it every frame kept the app drawing.
         if (visibility == View.VISIBLE && refresh) bottomBlur.refreshBackdrop();
     }
@@ -345,8 +370,21 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      */
     private void enforceDock() {
         dockMoved = false;
-        float target = Dock.resting && Dock.playerShown && Dock.rightInset >= 0 ? 1f : 0f;
-        if (dockProgress != target && (bar.getVisibility() != View.VISIBLE || bar.getTranslationY() != 0f)) {
+        // A preview has its own player, and leaves the real dock's numbers alone.
+        if (preview) {
+            setRightMargin(bar, dp(previewDockDp));
+            setRightMargin(lens, dp(previewDockDp));
+            return;
+        }
+        // Out of sight, or sliding as the player opens: nobody sees the rest of it.
+        boolean away = Dock.away(bar);
+        if (away && !dockJelly.tied()) endDockJelly();
+        float target = Dock.resting && Dock.playerShown && Dock.rightInset >= 0 && !Dock.leaving ? 1f : 0f;
+        if (jellySongBar(target)) {
+            // The docked player stays, only its song bar moves.
+        } else if (!away && jellyDock(target)) {
+            // Moved in jellyDock.
+        } else if (dockProgress != target && (bar.getVisibility() != View.VISIBLE || bar.getTranslationY() != 0f)) {
             // Nobody sees the bar move while it's hidden or sliding: change it in one step
             // rather than a relayout every frame.
             dockProgress = target;
@@ -365,6 +403,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         }
         int margin = Math.round(dockProgress * dp(Dock.widthDp() + Dock.gapDp()));
+        if (dockJelly.active() && !dockJelly.tied()) margin = Math.max(0, Math.round(dockJelly.room() * dp(Dock.widthDp() + Dock.gapDp())));
         if (setRightMargin(bar, margin)) dockMoved = true;
         setRightMargin(lens, margin);
         // The edge blur sits above the player: keep it off the docked capsule.
@@ -372,12 +411,61 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             if (Dock.capsuleShown && bottomBlur.getHeight() > 0) {
                 // The capsule wherever it is now: it rises out of the blur as the player opens.
                 bottomBlur.getLocationOnScreen(location);
-                bottomBlur.setHole(Dock.capsule.left - location[0], Dock.capsule.top - location[1],
-                        Dock.capsule.right - location[0], Dock.capsule.bottom - location[1]);
+                bottomBlur.setHole(Dock.cover.left - location[0], Dock.cover.top - location[1],
+                        Dock.cover.right - location[0], Dock.cover.bottom - location[1]);
             } else {
                 bottomBlur.setHole(0, 0, 0, 0);
             }
         }
+    }
+
+    private final DockJelly dockJelly;
+
+    /** Jelly mode: the docked player melts out of the bar or back into it. False when that's not on. */
+    private boolean jellyDock(float target) {
+        boolean starts = dockProgress != target;
+        if (!starts && !dockJelly.active()) return false;
+        if (starts && (preview || !dockJelly.go(target == 1f, bar.getContext()))) return false;
+        // Where the ordinary motion would be once this is over.
+        dockProgress = target;
+        long now = android.os.SystemClock.uptimeMillis();
+        float dt = lastDockStep == 0 ? 1f / 120f : Math.min(1f / 30f, (now - lastDockStep) / 1000f);
+        lastDockStep = now;
+        if (dockJelly.step(dt)) {
+            bar.postInvalidateOnAnimation();
+        } else {
+            lastDockStep = 0;
+        }
+        // The last time too: the bar's and the song bar's own glass again.
+        glass.invalidateSelf();
+        return true;
+    }
+
+    private float lastSlide = 1f;
+
+    /** Jelly mode: the song bar comes out of the tab bar as the open player closes. */
+    private boolean jellySongBar(float target) {
+        boolean stays = target == 1f && dockProgress == 1f && !preview;
+        // Still coming out of the bar: that goes on, unless the player opens.
+        if (stays && dockJelly.active() && !dockJelly.tied() && Dock.slide >= 0.98f) return false;
+        if (!stays || bar.getVisibility() != View.VISIBLE) {
+            if (dockJelly.tied()) endDockJelly();
+            return false;
+        }
+        long now = android.os.SystemClock.uptimeMillis();
+        float dt = lastDockStep == 0 ? 1f / 120f : Math.min(1f / 30f, (now - lastDockStep) / 1000f);
+        boolean moved = dockJelly.follow(Dock.slide, bar.getTranslationY() == 0f, dt, bar.getContext());
+        lastDockStep = moved ? now : 0;
+        if (moved) bar.postInvalidateOnAnimation();
+        if (moved || dockJelly.active() && Dock.slide != lastSlide) glass.invalidateSelf();
+        lastSlide = Dock.slide;
+        return dockJelly.active();
+    }
+
+    private void endDockJelly() {
+        if (!dockJelly.active()) return;
+        dockJelly.stop();
+        glass.invalidateSelf();
     }
 
     private static boolean setRightMargin(View view, int margin) {
@@ -395,8 +483,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         int width = ((View) bar.getParent()).getWidth();
         if (width <= 0) return;
         NavbarStyle style = styleSource.get();
-        if (style.version != appliedStyleVersion) {
-            appliedStyleVersion = style.version;
+        if (style != appliedStyle) {
+            appliedStyle = style;
+            styleApplied = false;
+            lens.fit(style);
+        }
+        if (!styleApplied) {
+            styleApplied = true;
             appliedForWidth = -1;
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 // 3dp at the default 50%; the lens stays just above the bar.
@@ -419,7 +512,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             basePadBottom = bar.getPaddingBottom();
             appliedForWidth = -1;
         }
-        Dock.barPadTop = basePadTop;
+        if (!preview) Dock.barPadTop = basePadTop;
 
         // Keep the lens as tall as the bar plus its overhang.
         ViewGroup.LayoutParams lensLp = lens.getLayoutParams();
@@ -448,8 +541,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         if (usable - 2 * side > maxPill) side = (usable - maxPill) / 2;
         int inner = dp(style.tabInsetDp);
         // The docked player ends where the full width pill would.
-        Dock.rightInset = basePadRight + side;
-        Dock.leftInset = basePadLeft + side;
+        if (!preview) {
+            Dock.rightInset = basePadRight + side;
+            Dock.leftInset = basePadLeft + side;
+        }
 
         stripLeft = stripRight = side + inner;
         // Centred on the pill by what the tabs show (icon and label), not by their boxes.

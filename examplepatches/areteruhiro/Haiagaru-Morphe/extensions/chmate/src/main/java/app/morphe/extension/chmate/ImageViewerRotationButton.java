@@ -50,15 +50,20 @@ public final class ImageViewerRotationButton {
             button.setTextSize(28);
             button.setTextColor(Color.WHITE);
             button.setGravity(Gravity.CENTER);
-            boolean inMenu = VideoViewerSettings.prefs(activity).getBoolean(MENU_KEY, true);
+            boolean jump=MediaViewerNavigation.hasOrigin(activity);
+            boolean rotationEnabled=Haiagaru.imageRotationButtonEnabled(activity);
+            boolean rotationInMenu=VideoViewerSettings.prefs(activity).getBoolean(MENU_KEY, true);
+            boolean separateJump=jump&&!rotationInMenu&&rotationEnabled;
+            boolean inMenu=rotationInMenu||jump&&!rotationEnabled;
             button.setText(inMenu ? "⋮" : "⟳");
             button.setContentDescription(inMenu ? "画像の操作" : "画像を右に回転");
             button.setOnClickListener(view -> {
                 if (!inMenu) { action.run(); return; }
                 android.widget.PopupMenu menu = new android.widget.PopupMenu(activity, view);
-                menu.getMenu().add("画像を右に回転").setOnMenuItemClickListener(item -> {
+                if(Haiagaru.imageRotationButtonEnabled(activity))menu.getMenu().add("画像を右に回転").setOnMenuItemClickListener(item -> {
                     action.run(); return true;
                 });
+                MediaViewerNavigation.addJumpMenu(activity,menu.getMenu());
                 menu.show();
             });
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
@@ -66,13 +71,28 @@ public final class ImageViewerRotationButton {
             params.setMarginEnd(dp(activity, 16));
             params.topMargin = dp(activity, 32);
             params.bottomMargin = dp(activity, 32);
-            button.setVisibility(Haiagaru.imageRotationButtonEnabled(activity) ? View.VISIBLE : View.GONE);
+            button.setVisibility(rotationEnabled||jump ? View.VISIBLE : View.GONE);
             root.addView(button, params);
             button.bringToFront();
+            TextView jumpButton=null;
+            if(separateJump){
+                jumpButton=new TextView(activity);
+                jumpButton.setText("⋮");jumpButton.setTextSize(28);jumpButton.setTextColor(Color.WHITE);
+                jumpButton.setGravity(Gravity.CENTER);jumpButton.setContentDescription("画像の操作");
+                jumpButton.setOnClickListener(view->{
+                    android.widget.PopupMenu menu=new android.widget.PopupMenu(activity,view);
+                    MediaViewerNavigation.addJumpMenu(activity,menu.getMenu());menu.show();
+                });
+                FrameLayout.LayoutParams top=new FrameLayout.LayoutParams(dp(activity,48),dp(activity,48),Gravity.END|Gravity.TOP);
+                top.setMarginEnd(dp(activity,16));top.topMargin=dp(activity,32);
+                root.addView(jumpButton,top);
+            }
+            TextView extraMenu=jumpButton;
             fragmentView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View view) {}
                 @Override public void onViewDetachedFromWindow(View view) {
                     root.removeView(button);
+                    if(extraMenu!=null)root.removeView(extraMenu);
                 }
             });
         } catch (ReflectiveOperationException error) {
@@ -133,6 +153,7 @@ public final class ImageViewerRotationButton {
     /** Add to the native overflow without replacing its other commands. */
     public static void prepareMenu(Activity activity, android.view.Menu menu) {
         if (activity == null || menu == null) return;
+        MediaViewerNavigation.addJumpMenu(activity,menu);
         android.view.MenuItem item = menu.findItem(MENU_ID);
         if (item == null) {
             item = menu.add(android.view.Menu.NONE, MENU_ID, android.view.Menu.NONE, "画像を右に回転");
@@ -147,6 +168,7 @@ public final class ImageViewerRotationButton {
     }
 
     public static boolean handleMenu(Activity activity, android.view.MenuItem item) {
+        if(MediaViewerNavigation.handleJumpMenu(activity,item))return true;
         if(item == null || item.getItemId() != MENU_ID) return false;
         rotate(activity); return true;
     }

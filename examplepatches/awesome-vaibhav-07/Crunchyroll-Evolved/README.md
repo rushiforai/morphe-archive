@@ -9,9 +9,10 @@
 </p>
 
 <p align="center">
-  <img alt="Target App" src="https://img.shields.io/badge/Crunchyroll-3.132.1-F47521?style=flat-square&logo=crunchyroll&logoColor=white" />
+  <img alt="Release" src="https://img.shields.io/badge/Release-v3.0.0-F47521?style=flat-square" />
+  <img alt="Target App" src="https://img.shields.io/badge/Crunchyroll-3.132.2-F47521?style=flat-square&logo=crunchyroll&logoColor=white" />
   <img alt="Morphe Patcher" src="https://img.shields.io/badge/Morphe%20Patcher-2.9.0-6E56CF?style=flat-square" />
-  <img alt="Patches" src="https://img.shields.io/badge/Patches-38-00B894?style=flat-square" />
+  <img alt="Patches" src="https://img.shields.io/badge/Patches-41-00B894?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" />
 </p>
 
@@ -127,8 +128,8 @@ https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved
 ```
 
 1. Open **Morphe Manager** and enable **Expert Mode** in Settings.
-2. Add the repository URL above under **Patch Sources** (or import `crunchyroll-morphe-patches-1.0.0.mpp` locally).
-3. Select a standalone **Crunchyroll `3.132.1`** APK (`com.crunchyroll.crunchyroid`).
+2. Add the repository URL above under **Patch Sources** (or import `patches-3.0.0.mpp` locally).
+3. Select a standalone **Crunchyroll `3.132.2`** APK (`com.crunchyroll.crunchyroid`).
 4. Tap **Patch**, then install.
 
 > [!NOTE]
@@ -140,11 +141,11 @@ https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved
 
 | App | Package Name | Target Version | File Type | Form Factor |
 | --- | --- | --- | --- | --- |
-| **Crunchyroll** | `com.crunchyroll.crunchyroid` | **`3.132.1`** (verified) | `APK` | Mobile |
+| **Crunchyroll** | `com.crunchyroll.crunchyroid` | **`3.132.2`** (verified) | `APK` | Mobile |
 
 ---
 
-## Included Patches (38 — All Enabled by Default)
+## Included Patches (41 — All Enabled by Default)
 
 Every individual feature is now exposed as its own separate toggleable Morphe patch (backed by patch-time feature flags in `LiquidGlassFeatures` plus hidden internal hook dependencies). Full auto-generated manifest details are in [PATCHES.md](PATCHES.md).
 
@@ -189,16 +190,19 @@ Every individual feature is now exposed as its own separate toggleable Morphe pa
 ### Navigation (5)
 | Patch | Highlights |
 | --- | --- |
-| **Floating Liquid Glass Bottom NavBar** | Floating translucent bottom navigation bar (View + Compose `MobileBottomNavigation`) with GPU `RenderEffect`/AGSL refraction (API 29+) and StackBlur fallback. |
+| **Floating Liquid Glass Bottom NavBar** | Floating bottom navigation bar (View + Compose `MobileBottomNavigation`) with **12 customizable glass styles**, optical zero-blur lensing (`AGSL`), tilt-reactive virtual specular lights, adaptive shadow & light↔dark flip, under-finger touch illumination, formation reveal, **Clear ↔ Tinted** slider, and dual-edge spring horizontal stadium capsule animation. |
 | **3-Button Navigation Bar Fix** | Applies proper bottom insets to `android.R.id.content` on Compose `MobileMainActivity` and View screens when 3-button or 2-button navigation is active. |
 | **Search Toolbar & Recent Searches Glass** | Translucent Liquid Glass pill styling for the Search toolbar and Recent Search items. |
 | **Account Avatar Nav Tab Styling** | Preserves full-color profile photo tinting with a glowing circular selection ring on the Account tab. |
 | **Bottom Bar Downloads Tab** | Adds the **Downloads** tab between `Simulcasts` and `Account` with full route wiring and the `isOffline` fragment argument crash fix. |
 
-### Account & Settings (3)
+### Account & Settings (6)
 | Patch | Highlights |
 | --- | --- |
-| **MOD Settings: Liquid Glass Live Toggle** | Injects the live `Liquid Glass Style` switch inside Account → MOD Settings. |
+| **MOD Settings: Liquid Glass Live Toggle** | Injects the live `Liquid Glass Style` switch and **12-style Bottom Navigation Bar** customizer (`Clear ↔ Tinted`, live 6-tab preview, opacity, blur, tint hex, border, reflection, highlight, radius, shadow, noise, depth, animation) inside Account → MOD Settings. |
+| **MOD Settings: Poster Border Glow Customizer** | Adds the `Poster Border Glow` customization menu in Compose Account and Fragment Settings (`70%` default glow, live sample poster preview, intensity slider, custom hex color picker, and preset swatches). |
+| **MOD Settings: Show Page Border Glow Customizer** | Separate customization menu inside Account → MOD Settings to edit glow intensity (`0%`–`100%`) and hex border color on Show Page buttons (`X`, `Cast`, `⋮`), Season Picker, sort circle, `Download All`, and bookmark circle FAB. |
+| **MOD Settings: Search Border Glow Customizer** | Separate customization menu inside Account → MOD Settings to edit glow intensity (`0%`–`100%`) and hex border color on the Search bar pill, `Clear` button, Recent Search cards, clock icon, and `X` remove circle. |
 | **MOD Settings: Download Location Chooser** | Enables the Download Location chooser dialog (`Internal` / `SD Card` / `OTG`) inside Account → MOD Settings. |
 | **Account & Settings Glass Redesign** | Atmospheric glass backgrounds, translucent pill rows, and Crunchyroll-orange switches across Account and Settings. |
 
@@ -212,7 +216,36 @@ Every individual feature is now exposed as its own separate toggleable Morphe pa
 
 ---
 
-## Recent Fixes & Improvements (v1.7.0)
+## Recent Fixes & Improvements (v3.0.0)
+
+- **True Optical Liquid Glass Redesign & 12-Style Bottom NavBar Engine**:
+  - Replaced legacy blurry/dark bar rendering with true zero-smear **optical lensing** (`blur = 0`, `opacity = 8`, `depth = 84`, `reflection = 86`, `highlight = 84` via `KEY_SCHEMA_V3`), interior convex magnification + curved superellipse bezel refraction + pixel-derived RGB chromatic dispersion (`LIQUID_GLASS_AGSL`), and a **Clear ↔ Tinted** appearance slider.
+  - Added lifecycle-safe **gravity/accelerometer tilt-reactive virtual specular lights**, **adaptive luminance & busyness probing** (deepens shadow over busy text, softens over white pages, flips light↔dark tint & tab contrast with hysteresis), **under-finger internal illumination**, and a **420 ms optical formation reveal** on attach/style switch.
+  - Added **12 customizable glass styles** (`Liquid Glass`, `Blur`, `Frosted`, `Glassmorphism`, `Dark Smoked`, `Waterdrop`, `Iridescent`, `Jelly 3D`, `Acrylic`, `Mica`, `Tinted`, `Ribbed/Fluted`) with real-time 6-tab Light/Dark backdrop preview and live preference row updates.
+- **Sleek Horizontal Stadium Capsule Spring Animation**:
+  - Redesigned the swipe/tap transition capsule from a spherical bubble to a sleek **horizontal stadium pill** hugging the dock edges (`~1.67:1 → 3.0:1`), driven by **asymmetric dual-edge liquid-mercury spring physics** (`springLeft`/`springRight` sub-stepped twice per frame for 60/90/120 Hz).
+  - Removed the fake neon rainbow stroke in favor of a crisp **`1.05dp` hairline white/silver rim**, subtle dark thick-glass inner bevel, quiet recessed dark resting pill, and **zero-delay cycle-free `PixelCopy` pre-capture** (`ACTION_DOWN`) with real curved-rim refraction.
+- **Separate Show Page & Search Border Glow Customizer Patches (41 Total Patches)**:
+  - Added `MOD Settings: Show Page Border Glow Customizer` and `MOD Settings: Search Border Glow Customizer` as separate toggleable patches in **Account & Settings**, each with live preview, intensity slider (`0%`–`100%`), hex color picker, preset swatches, and Reset/Cancel/Apply.
+- **Stability & Full Crunchyroll `3.132.2` Fixes**:
+  - Eliminated native HWUI `RenderThread` `SIGSEGV` stack overflow (`computeTransformImpl`) by enforcing strict non-ancestor `RenderNode` invariants and using a cycle-free `PixelCopy` + `BitmapShader` + `RuntimeShader.setInputShader` lens pipeline.
+  - Fixed opaque-black `FragmentContainerView` backdrop bleed with a throttled `16×4` black-backing probe and cycle-free above-bar `PixelCopy` luminance sampling.
+  - Fixed `y51.n` crash in `MainTopAppBar.kt:138`, edge-to-edge bottom padding across all 6 tabs, `lt0/d0` Compose node/register handling, and `lt0/s.$values()` `VerifyError`.
+
+### Previous (v2.0.0)
+
+- **Elastic Liquid Glass Navbar & Swipe-to-Change Gesture**:
+  - Added interactive horizontal swipe-to-change scrubbing across both Compose `MobileBottomNavigation` and View `BottomNavigationBarLayout` via a guarded Activity `Window.Callback` (`NavBarSwipeWindowCallback`), with `CLOCK_TICK` haptics, velocity stretch, `tanh` rubber-band edge overflow, fling bias, and clean press-cancel handling.
+  - Added unclipped GPU-friendly `FloatingLensOverlayView` pill lift animation (sleek horizontal capsule proportions, top/bottom screen-edge clamping, zero double-pill ghosting, and crisper `1.35dp` outer glass rim).
+- **Poster Border Glow Customization Menu (Account → MOD Settings → `Poster Border Glow`)**:
+  - Boosted default poster border glow intensity to **`70%`** with persistent intensity (`0%`–`100%`) and custom hex color (`#RGB`, `RRGGBB`, `#RRGGBB`, `#AARRGGBB`) settings.
+  - Added a dark Liquid Glass customization dialog with a live `18dp`-rounded **Sample Poster** preview, `SeekBar` intensity slider, hex color input with swatch & validation, 6 preset color chips, and live reflection updates to `Lbp0/PosterGlowDrawer;` (`COLORS_BLOOM` & `COLORS_RIM`).
+  - Wired into **both** Compose `ProfileContent` (`createAccountModCreditsView`) and Fragment `SettingsListFragment` (`injectModSettingsPreferences`).
+
+### Previous (v1.8.0)
+- **38 Modular Single-Feature Patches**: Split the bundle from `13` patches into `38` individual toggleable patches backed by patch-time feature flags in `LiquidGlassFeatures`.
+
+### Previous (v1.7.0)
 
 - **Floating Glowing Double-Tap Skip Overlay (Unlimited Multi-Tap)**:
   - Replaced the opaque gray half-screen semicircle with a compact 60fps `FloatingSkipOverlayView` (`~0.76x` scale: `22sp` tabular numeral label, sleek `3.2dp` chevrons with `#FFE2B0 → #FF9A3C → #FF6B00` gradient & `55ms` staggered wave, `38dp` elliptical perspective ripple rings pooled at max 5, and `10` pre-allocated fine drifting amber specks toggled by `ENABLE_SKIP_PARTICLES`).
@@ -288,7 +321,7 @@ Each patch removes its exact target classes in a pre-dependency step before Morp
 ```
 
 Generated outputs:
-- Patch bundle: `patches/build/libs/patches-1.0.0.mpp`
+- Patch bundle: `patches/build/libs/patches-3.0.0.mpp`
 - Patch manifest: `patches-list.json`
 
 ---
@@ -296,8 +329,8 @@ Generated outputs:
 ## Publishing on GitHub
 
 1. Create a new GitHub repository and push this project.
-2. Create a release (e.g. `v1.0.0`) and attach:
-   - `patches/build/libs/patches-1.0.0.mpp`
+2. Create a release (e.g. `v3.0.0`) and attach:
+   - `patches/build/libs/patches-3.0.0.mpp`
    - `patches-list.json`
 3. Update `patches-bundle.json` with the release `download_url`, `version`, and `created_at` timestamp.
 

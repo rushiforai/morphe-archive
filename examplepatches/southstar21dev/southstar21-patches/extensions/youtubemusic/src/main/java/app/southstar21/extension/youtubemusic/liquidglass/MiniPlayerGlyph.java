@@ -10,7 +10,7 @@ import android.graphics.drawable.Drawable;
 
 /** The buttons' white glyphs: previous, play, pause, next. */
 final class MiniPlayerGlyph extends Drawable {
-    private final MiniPlayerGlass host;
+    private final float density;
 
     static final int PREVIOUS = 0, PLAY = 1, PAUSE = 2, NEXT = 3;
     private int kind;
@@ -18,7 +18,11 @@ final class MiniPlayerGlyph extends Drawable {
     private final android.graphics.Path path = new android.graphics.Path();
 
     MiniPlayerGlyph(MiniPlayerGlass host, int kind) {
-        this.host = host;
+        this(host.density, kind);
+    }
+
+    MiniPlayerGlyph(float density, int kind) {
+        this.density = density;
         this.kind = kind;
         paint.setColor(Color.WHITE);
     }
@@ -31,12 +35,12 @@ final class MiniPlayerGlyph extends Drawable {
 
     @Override
     public int getIntrinsicWidth() {
-        return host.dp(24);
+        return app.southstar21.extension.shared.settings.Dims.dp(density, 24);
     }
 
     @Override
     public int getIntrinsicHeight() {
-        return host.dp(24);
+        return app.southstar21.extension.shared.settings.Dims.dp(density, 24);
     }
 
     @Override

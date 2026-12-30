@@ -22,7 +22,6 @@ import app.morphe.patches.instagram.stories.ring.GroupRing
 import app.morphe.patches.instagram.stories.ring.RING_BRUSH_COLORS
 import app.morphe.patches.instagram.stories.ring.RING_COLORS
 import app.morphe.patches.instagram.stories.ring.RING_DEFAULT_COLORS
-import app.morphe.patches.instagram.stories.ring.RING_GROUP_BOXED_COLORS
 import app.morphe.patches.instagram.stories.ring.RING_GROUP_COLORS
 import app.morphe.patches.instagram.stories.ring.RingGradient
 import app.morphe.patches.instagram.stories.ring.STOPS_PARAMETER
@@ -67,7 +66,6 @@ class AccentRingsHookTest {
             .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         val hooks = listOf(
             ACCENT_RING_COLORS, ACCENT_DEFAULT_RING, ACCENT_SEEN_RING, ACCENT_RING_BRUSH, ACCENT_COMPOSE_SEEN, ACCENT_GROUP_RING,
-            ACCENT_GROUP_BOXED_RING,
         )
         for (hook in hooks) {
             assertTrue("$hook is not in the extension: $declared", hook in declared)
@@ -148,7 +146,9 @@ class AccentRingsHookTest {
 
     @Test
     fun aBuildWithoutTheExtensionsRingsFailsThePatch() {
-        val context = PatchContexts.of(listOf(StoryRingFixtures.spinner(), StoryRingFixtures.defaultRing(), StoryRingFixtures.composeRing()))
+        val context = PatchContexts.of(
+            listOf(StoryRingFixtures.spinner(), StoryRingFixtures.defaultRing(), StoryRingFixtures.ringMaker(), StoryRingFixtures.composeRing()),
+        )
         val refusal = assertThrows(PatchException::class.java) { findAccentRings() }
         assertEquals("Accent color: the extension has no public static $ACCENT_RING_COLORS", refusal.message)
     }
@@ -157,7 +157,7 @@ class AccentRingsHookTest {
     @Test
     fun aRingTheFindersCantReadFailsAccentColor() {
         refuses("Accent color: expected one gradient builder", fixture(spinner = StoryRingFixtures.spinner(builders = 0)))
-        refuses("Accent color: expected one place a method loading", fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
+        refuses("Accent color: expected one place a method taking the default ring", fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
         val context = PatchContexts.of(fixture(compose = StoryRingFixtures.composeRing(calls = 0)))
         assertThrows(PatchException::class.java) { findAccentRings() }
         val builder = context.mutableClassDefBy(GRADIENT_SPINNER).methods.single { it.name == "build" }
@@ -171,9 +171,9 @@ class AccentRingsHookTest {
     @Test
     fun aSeenRingTheFinderCantReadFailsAccentColor() {
         refuses("Accent color: expected one setInactiveColour(I)V in $GRADIENT_SPINNER, found 0",
-            fixture(spinner = StoryRingFixtures.spinner(setters = 1, inactiveSetter = false)))
+            fixture(spinner = StoryRingFixtures.spinner(inactiveSetter = false)))
         refuses("Accent color: something jumps back to the first instruction of $GRADIENT_SPINNER->setInactiveColour",
-            fixture(spinner = StoryRingFixtures.spinner(setters = 1, inactiveLoops = true)))
+            fixture(spinner = StoryRingFixtures.spinner(inactiveLoops = true)))
     }
 
     /**
@@ -317,7 +317,7 @@ class AccentRingsHookTest {
         PatchContexts.on(context) { colorRingGradients(gradients) }
         PatchContexts.on(context) { colorComposeRing(ring, RING_DEFAULT_COLORS) }
         brush?.let { PatchContexts.on(context) { colorComposeRingBrush(it, RING_BRUSH_COLORS) } }
-        group?.let { PatchContexts.on(context) { colorGroupRing(it, RING_GROUP_COLORS, RING_GROUP_BOXED_COLORS) } }
+        group?.let { PatchContexts.on(context) { colorGroupRing(it, RING_GROUP_COLORS) } }
     }
 
     private fun accentColor(context: BytecodePatchContext) {
@@ -325,11 +325,12 @@ class AccentRingsHookTest {
     }
 
     private fun fixture(
-        spinner: ClassDef = StoryRingFixtures.spinner(setters = 1),
+        spinner: ClassDef = StoryRingFixtures.spinner(),
         compose: ClassDef = StoryRingFixtures.composeRing(),
         brush: ClassDef? = StoryRingFixtures.composeBrush(),
         group: ClassDef? = StoryRingFixtures.groupRing(),
-    ): List<ClassDef> = listOfNotNull(spinner, StoryRingFixtures.defaultRing(), compose, brush, group, ExtensionDex.classDef(ACCENT_RINGS))
+    ): List<ClassDef> =
+        listOfNotNull(spinner, StoryRingFixtures.defaultRing(), StoryRingFixtures.ringMaker(), compose, brush, group, ExtensionDex.classDef(ACCENT_RINGS))
 
     /** Each ring the patches change, as it was before either did, to check what they left. */
     private class Originals(
@@ -370,7 +371,7 @@ class AccentRingsHookTest {
             for (pairing in pairings) {
                 for ((step, hook) in hooks.withIndex()) {
                     val at = pairing.at - (hooks.size - step) * 2
-                    assertEquals("$what group ring: hook $step", if (pairing.boxed) BOXED_HOOKS[hook] else hook,
+                    assertEquals("$what group ring: hook $step", hook,
                         (code[at] as ReferenceInstruction).reference.toString())
                     assertEquals("$what group ring: the stop and the color", listOf(pairing.stop, pairing.color, pairing.color + 1), registers(code[at]))
                     assertEquals("$what group ring: the answer", Opcode.MOVE_RESULT_WIDE, code[at + 1].opcode)
@@ -499,10 +500,7 @@ class AccentRingsHookTest {
     private companion object {
         val ALL_HOOKS = setOf(RING_COLORS, ACCENT_RING_COLORS, RING_DEFAULT_COLORS, ACCENT_DEFAULT_RING)
         val BRUSH_HOOKS = ALL_HOOKS + ACCENT_RING_BRUSH + RING_BRUSH_COLORS
-        val GROUP_HOOKS = setOf(ACCENT_GROUP_RING, RING_GROUP_COLORS, ACCENT_GROUP_BOXED_RING, RING_GROUP_BOXED_COLORS)
-
-        /** Each group ring hook's own for a boxed stop. */
-        val BOXED_HOOKS = mapOf(ACCENT_GROUP_RING to ACCENT_GROUP_BOXED_RING, RING_GROUP_COLORS to RING_GROUP_BOXED_COLORS)
+        val GROUP_HOOKS = setOf(ACCENT_GROUP_RING, RING_GROUP_COLORS)
 
         /** What the chat list's rows name the ring they draw, which every row drawing one loads. */
         const val ROW_RING = "avatar_story_ring"

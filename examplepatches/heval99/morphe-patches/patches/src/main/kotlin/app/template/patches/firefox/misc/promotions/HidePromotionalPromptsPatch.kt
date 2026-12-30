@@ -201,5 +201,9 @@ val hidePromotionalPromptsPatch = bytecodePatch(
             it.name == "onState" && it.returnType == "Ljava/lang/Object;" && it.parameterTypes.size == 2
         } ?: throw PatchException("$SHOW_REVIEW_PROMPT_BINDING->onState(Flow, Continuation) not found")
         onState.returnUnit()
+
+        // -- 8. The "set as default browser" banner in the menu, and its dot on the menu button --
+        //  Both ask this getter; the banner's own close button stores the same false.
+        settingsGetter("getShouldShowMenuBanner").returnEarly(false)
     }
 }

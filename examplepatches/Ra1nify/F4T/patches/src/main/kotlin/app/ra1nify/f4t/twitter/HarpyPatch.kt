@@ -7,7 +7,6 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
-import app.morphe.patcher.util.addMethod
 import app.morphe.util.inputStreamFromBundledResource
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -23,8 +22,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 private const val HARPY_ENTRY = "Lapp/ra1nify/f4t/extension/twitter/HarpyEntry;"
 private const val HARPY_ACTIVITY = "app.ra1nify.f4t.extension.twitter.HarpyActivity"
 private const val MEDIA_VIEWER_ACTIVITY = "app.ra1nify.f4t.extension.twitter.MediaViewerActivity"
-private const val MAIN_ACTIVITY = "Lcom/x/android/main/MainActivity;"
 private const val MANIFEST = "AndroidManifest.xml"
+private const val SHORTCUTS_XML = "res/xml/shortcuts.xml"
+private const val HOST_SPEC_ASSET = "assets/harpy_host_spec.txt"
 private const val CONTINUATION = "Lkotlin/coroutines/Continuation;"
 private const val CONTINUATION_IMPL = "Lkotlin/coroutines/jvm/internal/ContinuationImpl;"
 
@@ -32,10 +32,12 @@ private fun isContinuationType(desc: CharSequence): Boolean {
     val value = desc.toString()
     return value == CONTINUATION || value == CONTINUATION_IMPL
 }
-private const val COMPOSE_REGISTER_METHOD = "f4tRegisterHarpyCompose"
 
 private const val STYLES_XML = "res/values/styles.xml"
 private const val MAIN_ACTIVITY_NAME = "com.x.android.main.MainActivity"
+private const val APPICON_ALIAS_PREFIX = "com.x.appicon."
+private const val HARPY_LAUNCH_THEME_NAME = "Theme.Harpy.Launch"
+private const val HARPY_LAUNCH_THEME_REF = "@style/Theme.Harpy.Launch"
 private const val ICON_RESOURCE = "@mipmap/harpy_icon"
 private const val SPLASH_BG_COLOR = "#ff00030f"
 private const val APP_LABEL = "Harpy"
@@ -69,12 +71,13 @@ val harpyPatch = patch(
         val apolloTypes = findApolloOperationTypes()
         val graphqlSpec = installGraphqlApiCapture(apolloTypes.adapterTypes)
         val xchatSpec = installXChatHooks()
-        installComposeCapture(graphqlSpec, xchatSpec, apolloTypes.operationInterfaces)
-        installMainLaunch()
-        addActivities()
+        val (createPostClassName, graphqlRepoClassName) =
+            resolveComposeClassNames(apolloTypes.operationInterfaces)
+        installHostSpecAsset(createPostClassName, graphqlRepoClassName, graphqlSpec, xchatSpec)
         installIconResources()
-        val splashThemeName = installManifestIdentity()
-        installSplashTheme(splashThemeName)
+        val stockSplashThemeName = installManifestIdentity()
+        installShortcuts()
+        installSplashTheme(stockSplashThemeName)
     }
 }
 
@@ -334,6 +337,8 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
     val deleteBookmarkCollectionDesc = findUniqueQueryClass("DeleteBookmarkCollectionMutation", adapterTypes)
     val addToBookmarkCollectionDesc = findUniqueQueryClass("TweetAddToBookmarkCollectionMutation", adapterTypes)
     val bookmarkCollectionTimelineDesc = findUniqueQueryClass("BookmarkCollectionTimelineQuery", adapterTypes)
+    val bookmarkCollectionTweetDeleteDesc = findUniqueQueryClass("BookmarkCollectionTweetDelete", adapterTypes)
+    val sendUrtFeedbackDesc = findUniqueQueryClass("SendUrtFeedback", adapterTypes)
     val articleEntitiesSliceDesc = findUniqueQueryClass("ArticleEntitiesSlice", adapterTypes)
     val articleCreateDraftDesc = findUniqueQueryClass("ArticleEntityCreateDraft", adapterTypes)
     val articleByIdDesc = findUniqueQueryClass("ArticleEntityResultByRestId", adapterTypes)
@@ -477,6 +482,8 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
         "deleteBookmarkCollection=${descriptorToClassName(deleteBookmarkCollectionDesc)}",
         "addToBookmarkCollection=${descriptorToClassName(addToBookmarkCollectionDesc)}",
         "bookmarkCollectionTimeline=${descriptorToClassName(bookmarkCollectionTimelineDesc)}",
+        "bookmarkCollectionTweetDelete=${descriptorToClassName(bookmarkCollectionTweetDeleteDesc)}",
+        "sendUrtFeedback=${descriptorToClassName(sendUrtFeedbackDesc)}",
     ).joinToString("|")
 
     val specKeys = packedSpec.split('|').map { it.substringBefore('=') }
@@ -521,6 +528,7 @@ private fun installGraphqlApiCapture(adapterTypes: Set<String>): String {
         "aiTrendById", "topicPage", "profileAnalytics",
         "bookmarkCollections", "createBookmarkCollection", "updateBookmarkCollection",
         "deleteBookmarkCollection", "addToBookmarkCollection", "bookmarkCollectionTimeline",
+        "bookmarkCollectionTweetDelete", "sendUrtFeedback",
     )
     if (specKeys.size != specKeys.toSet().size || specKeys.toSet() != expectedKeys.toSet()) {
         throw PatchException(
@@ -901,13 +909,10 @@ private fun installXChatHooks(): String {
 }
 
 /**
- * Wires direct tweet posting anchors:
- *  - the Apollo CreatePost operation class is registered into the extension (the activity
- *    helper method passes it as a Class object so the extension needs no obfuscated names);
- *  - the host GraphQL repository instance is captured at construction so the extension can
- *    invoke the repository's suspend execute bridge with a constructed CreatePost operation.
+ * Resolves the Apollo CreatePost operation class and GraphQL repository class structurally
+ * at patch time without injecting any bytecode into host Activities.
  */
-private fun installComposeCapture(graphqlSpec: String, xchatSpec: String, operationInterfaces: Set<String>) {
+private fun resolveComposeClassNames(operationInterfaces: Set<String>): Pair<String, String> {
     var createPostType: String? = null
     var createPostCount = 0
     classDefForEach { classDef ->
@@ -961,60 +966,41 @@ private fun installComposeCapture(graphqlSpec: String, xchatSpec: String, operat
                 "with an operation execute method, expected exactly 1"
         )
     }
-    val repoClass = mutableClassDefByOrNull(repoClassTypes.single())
-        ?: throw PatchException("GraphQL repository class ${repoClassTypes.single()} vanished")
-
-    val mainClass = mutableClassDefByOrNull(MAIN_ACTIVITY)
-        ?: throw PatchException("main activity $MAIN_ACTIVITY not found for compose registration")
-    if (mainClass.methods.any { it.name == COMPOSE_REGISTER_METHOD }) {
-        throw PatchException("$MAIN_ACTIVITY already declares $COMPOSE_REGISTER_METHOD")
-    }
-    mainClass.addMethod(
-        name = COMPOSE_REGISTER_METHOD,
-        accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-        parameters = emptyList(),
-        returnType = "V",
-        smali = """
-            const-class v0, $createPostClassType
-            invoke-static {v0}, $HARPY_ENTRY->registerCreatePostClass(Ljava/lang/Class;)V
-            const-class v0, ${repoClass.type}
-            invoke-static {v0}, $HARPY_ENTRY->registerGraphqlRepoClass(Ljava/lang/Class;)V
-            const-string v0, "$graphqlSpec"
-            invoke-static {v0}, $HARPY_ENTRY->registerGraphqlClasses(Ljava/lang/String;)V
-            const-string v0, "$xchatSpec"
-            invoke-static {v0}, $HARPY_ENTRY->registerXChatClasses(Ljava/lang/String;)V
-            return-void
-        """.trimIndent(),
-    )
-    println("[twitter] CreatePost + GraphQL class registration wired in $MAIN_ACTIVITY")
+    val repoClassDesc = repoClassTypes.single()
+    println("[twitter] CreatePost + GraphQL repository resolved: $createPostClassType, $repoClassDesc")
+    return descriptorToClassName(createPostClassType) to descriptorToClassName(repoClassDesc)
 }
 
-/** Opens the Harpy timeline over the stock main activity right after it is created. */
-private fun installMainLaunch() {
-    val mainClass = mutableClassDefByOrNull(MAIN_ACTIVITY)
-        ?: throw PatchException(
-            "main activity $MAIN_ACTIVITY not found; the Harpy timeline cannot be launched"
-        )
-    val onCreates = mainClass.methods.filterIsInstance<MutableMethod>().filter { method ->
-        method.name == "onCreate" &&
-            method.parameterTypes == listOf("Landroid/os/Bundle;") &&
-            method.returnType == "V"
-    }
-    if (onCreates.size != 1) {
-        throw PatchException(
-            "found ${onCreates.size} onCreate(Bundle) method(s) in $MAIN_ACTIVITY, expected exactly 1"
-        )
-    }
-    val onCreate = onCreates.single()
-    val superIndex = onCreate.instructions.indices.firstOrNull { index ->
-        onCreate.instructions[index].opcode == Opcode.INVOKE_SUPER
-    } ?: throw PatchException("$MAIN_ACTIVITY->onCreate() has no invoke-super call to hook after")
-    onCreate.addInstructions(
-        superIndex + 1,
-        "invoke-static {}, $MAIN_ACTIVITY->$COMPOSE_REGISTER_METHOD()V\n" +
-            "invoke-static {p0}, $HARPY_ENTRY->onMainCreate(Ljava/lang/Object;)V",
+/** Writes all patch-time resolved obfuscated class specs into assets/harpy_host_spec.txt. */
+private fun installHostSpecAsset(
+    createPostClassName: String,
+    graphqlRepoClassName: String,
+    graphqlSpec: String,
+    xchatSpec: String,
+) {
+    val entries = listOf(
+        "createPost" to createPostClassName,
+        "graphqlRepo" to graphqlRepoClassName,
+        "graphql" to graphqlSpec,
+        "xchat" to xchatSpec,
     )
-    println("[twitter] Harpy launch wired into $MAIN_ACTIVITY->onCreate()")
+    for ((key, value) in entries) {
+        if (value.isBlank() || value.contains('\n') || value.contains('\r')) {
+            throw PatchException("invalid host spec entry \"$key\": empty or multiline")
+        }
+    }
+    val content = entries.joinToString("\n") { (key, value) -> "$key=$value" } + "\n"
+    val bytes = content.toByteArray(Charsets.UTF_8)
+    val destination = resourceFile(HOST_SPEC_ASSET, false)
+    destination.parentFile?.mkdirs()
+    destination.writeBytes(bytes)
+    if (!destination.isFile || destination.length() != bytes.size.toLong()) {
+        throw PatchException(
+            "failed to stage host spec asset \"$HOST_SPEC_ASSET\" " +
+                "(staged ${destination.length()} of ${bytes.size} bytes)"
+        )
+    }
+    println("[twitter] Harpy host spec asset staged into $HOST_SPEC_ASSET (${bytes.size} bytes)")
 }
 
 /** Raises host minSdk to 31 (Android 12) so API 31+ platform paths (Monet) are always present. */
@@ -1030,37 +1016,6 @@ private fun installMinSdk31() {
         }
         usesSdks.single().setAttribute("android:minSdkVersion", "31")
         println("[twitter] manifest: minSdkVersion raised to 31 (targetSdk unchanged)")
-    }
-}
-
-/** Declares the extension activities in the host manifest. */
-private fun addActivities() {
-    resourceXml(MANIFEST).use { manifest ->
-        val root = manifest.root
-        if (root.tag != "manifest") {
-            throw PatchException("$MANIFEST has root element \"${root.tag}\", expected \"manifest\"")
-        }
-        val application = manifest.elements("application").firstOrNull()
-            ?: throw PatchException("$MANIFEST declares no <application> element")
-        for (activityName in listOf(HARPY_ACTIVITY, MEDIA_VIEWER_ACTIVITY)) {
-            if (application.elements("activity").none { it.attribute("android:name") == activityName }) {
-                application.appendChild("activity") {
-                    setAttribute("android:name", activityName)
-                    setAttribute("android:exported", "false")
-                    setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
-                    setAttribute(
-                        "android:configChanges",
-                        "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode",
-                    )
-                    if (activityName == HARPY_ACTIVITY) {
-                        // The shell intercepts back itself (transient pages, double-back
-                        // exit); predictive back would finish the activity on gesture.
-                        setAttribute("android:enableOnBackInvokedCallback", "false")
-                    }
-                }
-                println("[twitter] manifest: added activity $activityName")
-            }
-        }
     }
 }
 
@@ -1236,7 +1191,11 @@ private fun installIconResources() {
     println("[twitter] Harpy icon resources staged (${ICON_DENSITIES.size} densities + adaptive xml)")
 }
 
-/** Points the host manifest application icon/roundIcon/label at Harpy; returns the splash style name. */
+/**
+ * Migrates LAUNCHER, shortcuts metadata, web/scheme ACTION_VIEW filters, and Harpy
+ * branding directly onto HarpyActivity; keeps MainActivity solely as an internal
+ * explicit fallback (retaining call.x.com) and strips com.x.appicon.* aliases.
+ */
 private fun installManifestIdentity(): String {
     var splashThemeName: String? = null
     resourceXml(MANIFEST).use { manifest ->
@@ -1262,7 +1221,8 @@ private fun installManifestIdentity(): String {
                     "$MANIFEST, expected exactly 1"
             )
         }
-        val themeAttr = mainActivities.single().attribute("android:theme")
+        val mainActivity = mainActivities.single()
+        val themeAttr = mainActivity.attribute("android:theme")
             ?: throw PatchException("$MAIN_ACTIVITY_NAME declares no android:theme attribute")
         if (!themeAttr.startsWith("@style/")) {
             throw PatchException(
@@ -1270,13 +1230,175 @@ private fun installManifestIdentity(): String {
             )
         }
         splashThemeName = themeAttr.removePrefix("@style/")
+
+        val filtersSnapshot = mainActivity.elements("intent-filter").toList()
+        var removedLauncherCount = 0
+        var removedViewCount = 0
+        for (filter in filtersSnapshot) {
+            val actions = filter.elements("action").mapNotNull { it.attribute("android:name") }
+            val categories = filter.elements("category").mapNotNull { it.attribute("android:name") }
+            val isLauncher = "android.intent.action.MAIN" in actions &&
+                "android.intent.category.LAUNCHER" in categories
+            if (isLauncher) {
+                filter.remove()
+                removedLauncherCount++
+                continue
+            }
+            if ("android.intent.action.VIEW" in actions) {
+                val hosts = filter.elements("data").mapNotNull { it.attribute("android:host") }
+                val schemes = filter.elements("data").mapNotNull { it.attribute("android:scheme") }
+                val isWebTwitterFilter = hosts.any { h ->
+                    h == "twitter.com" || h == "www.twitter.com" || h == "mobile.twitter.com" ||
+                        h == "m.twitter.com" || h == "x.com" || h == "www.x.com" ||
+                        h == "mobile.x.com" || h == "m.x.com" || h == "t.co"
+                }
+                val isCustomSchemeFilter = schemes.any { s -> s == "x" || s == "twitter" }
+                if (isWebTwitterFilter || isCustomSchemeFilter) {
+                    filter.remove()
+                    removedViewCount++
+                }
+            }
+        }
+        if (removedLauncherCount != 1) {
+            throw PatchException(
+                "removed $removedLauncherCount LAUNCHER filter(s) from $MAIN_ACTIVITY_NAME, expected exactly 1"
+            )
+        }
+        if (removedViewCount < 2) {
+            throw PatchException(
+                "removed $removedViewCount VIEW filter(s) from $MAIN_ACTIVITY_NAME, expected at least 2"
+            )
+        }
+        println(
+            "[twitter] manifest: stripped $removedLauncherCount LAUNCHER and $removedViewCount " +
+                "VIEW filter(s) from $MAIN_ACTIVITY_NAME"
+        )
+
+        val shortcutMetas = mainActivity.elements("meta-data").filter {
+            it.attribute("android:name") == "android.app.shortcuts"
+        }.toList()
+        if (shortcutMetas.size != 1) {
+            throw PatchException(
+                "found ${shortcutMetas.size} android.app.shortcuts meta-data on " +
+                    "$MAIN_ACTIVITY_NAME, expected exactly 1"
+            )
+        }
+        val shortcutsResource = shortcutMetas.single().attribute("android:resource")
+            ?: throw PatchException("android.app.shortcuts meta-data missing android:resource")
+        shortcutMetas.single().remove()
+
+        val iconAliases = application.elements("activity-alias").filter { alias ->
+            alias.attribute("android:targetActivity") == MAIN_ACTIVITY_NAME &&
+                alias.attribute("android:name")?.startsWith(APPICON_ALIAS_PREFIX) == true
+        }.toList()
+        for (alias in iconAliases) {
+            alias.remove()
+        }
+        println("[twitter] manifest: removed ${iconAliases.size} $APPICON_ALIAS_PREFIX* alias(es)")
+
+        if (application.elements("activity").any { it.attribute("android:name") == HARPY_ACTIVITY }) {
+            throw PatchException("$MANIFEST already declares $HARPY_ACTIVITY")
+        }
+        application.appendChild("activity") {
+            setAttribute("android:name", HARPY_ACTIVITY)
+            setAttribute("android:exported", "true")
+            setAttribute("android:theme", HARPY_LAUNCH_THEME_REF)
+            setAttribute("android:launchMode", "singleTask")
+            setAttribute("android:windowSoftInputMode", "adjustResize")
+            // The shell intercepts back itself (transient pages, double-back
+            // exit); predictive back would finish the activity on gesture.
+            setAttribute("android:enableOnBackInvokedCallback", "false")
+            setAttribute(
+                "android:configChanges",
+                "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode",
+            )
+            appendChild("intent-filter") {
+                appendChild("action") { setAttribute("android:name", "android.intent.action.MAIN") }
+                appendChild("category") { setAttribute("android:name", "android.intent.category.LAUNCHER") }
+            }
+            appendChild("meta-data") {
+                setAttribute("android:name", "android.app.shortcuts")
+                setAttribute("android:resource", shortcutsResource)
+            }
+            appendChild("intent-filter") {
+                setAttribute("android:autoVerify", "true")
+                appendChild("action") { setAttribute("android:name", "android.intent.action.VIEW") }
+                appendChild("category") { setAttribute("android:name", "android.intent.category.DEFAULT") }
+                appendChild("category") { setAttribute("android:name", "android.intent.category.BROWSABLE") }
+                appendChild("data") { setAttribute("android:scheme", "http") }
+                appendChild("data") { setAttribute("android:scheme", "https") }
+                for (host in listOf(
+                    "twitter.com",
+                    "www.twitter.com",
+                    "mobile.twitter.com",
+                    "m.twitter.com",
+                    "x.com",
+                    "www.x.com",
+                    "mobile.x.com",
+                    "m.x.com",
+                    "t.co",
+                )) {
+                    appendChild("data") { setAttribute("android:host", host) }
+                }
+            }
+            appendChild("intent-filter") {
+                appendChild("action") { setAttribute("android:name", "android.intent.action.VIEW") }
+                appendChild("category") { setAttribute("android:name", "android.intent.category.DEFAULT") }
+                appendChild("category") { setAttribute("android:name", "android.intent.category.BROWSABLE") }
+                appendChild("data") { setAttribute("android:scheme", "x") }
+                appendChild("data") { setAttribute("android:scheme", "twitter") }
+            }
+        }
+        println("[twitter] manifest: added first-class launcher activity $HARPY_ACTIVITY")
+
+        if (application.elements("activity").none {
+                it.attribute("android:name") == MEDIA_VIEWER_ACTIVITY
+            }
+        ) {
+            application.appendChild("activity") {
+                setAttribute("android:name", MEDIA_VIEWER_ACTIVITY)
+                setAttribute("android:exported", "false")
+                setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
+                setAttribute(
+                    "android:configChanges",
+                    "orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode",
+                )
+            }
+            println("[twitter] manifest: added activity $MEDIA_VIEWER_ACTIVITY")
+        }
     }
     return splashThemeName!!
 }
 
+/** Repoints non-Grok launcher shortcuts directly at HarpyActivity. */
+private fun installShortcuts() {
+    var repointedCount = 0
+    resourceXml(SHORTCUTS_XML).use { doc ->
+        val root = doc.root
+        if (root.tag != "shortcuts") {
+            throw PatchException(
+                "$SHORTCUTS_XML has root element \"${root.tag}\", expected \"shortcuts\""
+            )
+        }
+        for (shortcut in doc.elements("shortcut")) {
+            if (shortcut.attribute("android:shortcutId") == "grok") continue
+            for (intent in shortcut.elements("intent")) {
+                if (intent.attribute("android:targetClass") == MAIN_ACTIVITY_NAME) {
+                    intent.setAttribute("android:targetClass", HARPY_ACTIVITY)
+                    repointedCount++
+                }
+            }
+        }
+    }
+    if (repointedCount < 1) {
+        throw PatchException("no shortcuts repointed to $HARPY_ACTIVITY in $SHORTCUTS_XML")
+    }
+    println("[twitter] shortcuts: repointed $repointedCount shortcut(s) to $HARPY_ACTIVITY")
+}
+
 /**
- * Replaces the stock MainActivity splash theme attributes with Harpy's deep crow background
- * (#00030F) and adaptive Harpy icon, plus a dark windowBackground fallback for API 28-30.
+ * Updates the stock fallback splash theme with Harpy's deep crow background (#00030F)
+ * and adaptive icon, and adds the dedicated Theme.Harpy.Launch theme for HarpyActivity.
  */
 private fun installSplashTheme(styleName: String) {
     resourceXml(STYLES_XML).use { styles ->
@@ -1308,6 +1430,28 @@ private fun installSplashTheme(styleName: String) {
                 }
             }
         }
-        println("[twitter] styles: updated $styleName splash bg=$SPLASH_BG_COLOR icon=$ICON_RESOURCE")
+        if (styles.elements("style").any { it.attribute("name") == HARPY_LAUNCH_THEME_NAME }) {
+            throw PatchException("$STYLES_XML already declares <style name=\"$HARPY_LAUNCH_THEME_NAME\">")
+        }
+        styles.root.appendChild("style") {
+            setAttribute("name", HARPY_LAUNCH_THEME_NAME)
+            setAttribute("parent", "@android:style/Theme.Material.NoActionBar")
+            appendChild("item") {
+                setAttribute("name", "android:windowBackground")
+                text = SPLASH_BG_COLOR
+            }
+            appendChild("item") {
+                setAttribute("name", "android:windowSplashScreenBackground")
+                text = SPLASH_BG_COLOR
+            }
+            appendChild("item") {
+                setAttribute("name", "android:windowSplashScreenAnimatedIcon")
+                text = ICON_RESOURCE
+            }
+        }
+        println(
+            "[twitter] styles: updated $styleName and added $HARPY_LAUNCH_THEME_NAME " +
+                "(bg=$SPLASH_BG_COLOR icon=$ICON_RESOURCE)"
+        )
     }
 }

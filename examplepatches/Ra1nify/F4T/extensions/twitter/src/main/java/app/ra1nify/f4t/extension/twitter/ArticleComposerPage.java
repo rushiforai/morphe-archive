@@ -9,8 +9,13 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.Spannable;
+import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.style.StrikethroughSpan;
+import android.text.style.StyleSpan;
+import android.text.style.URLSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -26,6 +31,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -51,6 +58,10 @@ final class ArticleComposerPage implements HarpyPage {
     private static final String TYPE_QUOTE = "blockquote";
     private static final String TYPE_BULLET = "unordered-list-item";
 
+    private static final String STYLE_BOLD = "Bold";
+    private static final String STYLE_ITALIC = "Italic";
+    private static final String STYLE_STRIKETHROUGH = "Strikethrough";
+
     private static final String[] BLOCK_TYPES = {
             TYPE_PARAGRAPH,
             TYPE_H1,
@@ -69,12 +80,66 @@ final class ArticleComposerPage implements HarpyPage {
     private static final ExecutorService IO_POOL = Executors.newSingleThreadExecutor();
 
     private static final class EditorBlock {
+        String key;
         String type;
         String text;
+        final List<BackendTypes.ArticleInlineStyleRange> inlineStyles =
+                new ArrayList<BackendTypes.ArticleInlineStyleRange>();
+        final List<BackendTypes.ArticleLinkRange> links =
+                new ArrayList<BackendTypes.ArticleLinkRange>();
 
         EditorBlock(String type, String text) {
+            this("", type, text, null, null);
+        }
+
+        EditorBlock(String key, String type, String text,
+                    List<BackendTypes.ArticleInlineStyleRange> styles,
+                    List<BackendTypes.ArticleLinkRange> linkRanges) {
+            this.key = key != null ? key : "";
             this.type = normalizeBlockType(type);
             this.text = text != null ? text : "";
+            if (styles != null) {
+                for (int i = 0; i < styles.size(); i++) {
+                    BackendTypes.ArticleInlineStyleRange r = styles.get(i);
+                    if (r != null && r.length > 0 && !safe(r.style).isEmpty()) {
+                        this.inlineStyles.add(new BackendTypes.ArticleInlineStyleRange(
+                                r.offset, r.length, r.style));
+                    }
+                }
+            }
+            if (linkRanges != null) {
+                for (int i = 0; i < linkRanges.size(); i++) {
+                    BackendTypes.ArticleLinkRange l = linkRanges.get(i);
+                    if (l != null && l.length > 0 && !safe(l.url).isEmpty()) {
+                        this.links.add(new BackendTypes.ArticleLinkRange(
+                                l.offset, l.length, l.url));
+                    }
+                }
+            }
+        }
+    }
+
+    private interface SelectionChangeListener {
+        void onSelectionChanged(int selStart, int selEnd);
+    }
+
+    private static final class FormattingEditText extends EditText {
+        private SelectionChangeListener selectionListener;
+
+        FormattingEditText(Context context) {
+            super(context);
+        }
+
+        void setSelectionChangeListener(SelectionChangeListener listener) {
+            this.selectionListener = listener;
+        }
+
+        @Override
+        protected void onSelectionChanged(int selStart, int selEnd) {
+            super.onSelectionChanged(selStart, selEnd);
+            if (selectionListener != null) {
+                selectionListener.onSelectionChanged(selStart, selEnd);
+            }
         }
     }
 
@@ -134,25 +199,37 @@ final class ArticleComposerPage implements HarpyPage {
             titleText = seed.title != null ? seed.title : "";
             coverMediaId = safe(seed.coverMediaId);
             coverMediaUrl = safe(seed.coverMediaUrl);
-            if (seed.blockTexts != null && !seed.blockTexts.isEmpty()) {
-                for (int i = 0; i < seed.blockTexts.size(); i++) {
-                    String type = (seed.blockTypes != null && i < seed.blockTypes.size())
-                            ? seed.blockTypes.get(i) : TYPE_PARAGRAPH;
-                    String text = seed.blockTexts.get(i);
-                    blocks.add(new EditorBlock(type, text));
-                }
-            } else if (seed.bodyText != null && !seed.bodyText.trim().isEmpty()) {
-                String[] parts = seed.bodyText.split("\\n\\s*\\n");
-                for (int i = 0; i < parts.length; i++) {
-                    String part = parts[i];
-                    if (part != null && !part.trim().isEmpty()) {
-                        blocks.add(new EditorBlock(TYPE_PARAGRAPH, part));
-                    }
-                }
-            }
+            populateBlocksFromEntity(seed);
         }
         if (blocks.isEmpty()) {
             blocks.add(new EditorBlock(TYPE_PARAGRAPH, ""));
+        }
+    }
+
+    private void populateBlocksFromEntity(BackendTypes.ArticleEntityItem item) {
+        blocks.clear();
+        if (item == null) return;
+        if (item.blocks != null && !item.blocks.isEmpty()) {
+            for (int i = 0; i < item.blocks.size(); i++) {
+                BackendTypes.ArticleBlock b = item.blocks.get(i);
+                if (b == null) continue;
+                blocks.add(new EditorBlock(b.key, b.type, b.text, b.inlineStyles, b.links));
+            }
+        } else if (item.blockTexts != null && !item.blockTexts.isEmpty()) {
+            for (int i = 0; i < item.blockTexts.size(); i++) {
+                String type = (item.blockTypes != null && i < item.blockTypes.size())
+                        ? item.blockTypes.get(i) : TYPE_PARAGRAPH;
+                String text = item.blockTexts.get(i);
+                blocks.add(new EditorBlock(type, text));
+            }
+        } else if (item.bodyText != null && !item.bodyText.trim().isEmpty()) {
+            String[] parts = item.bodyText.split("\\n\\s*\\n");
+            for (int i = 0; i < parts.length; i++) {
+                String part = parts[i];
+                if (part != null && !part.trim().isEmpty()) {
+                    blocks.add(new EditorBlock(TYPE_PARAGRAPH, part));
+                }
+            }
         }
     }
 
@@ -291,9 +368,10 @@ final class ArticleComposerPage implements HarpyPage {
 
     private boolean shouldHydrateFromServer() {
         if (seed == null || articleId.isEmpty()) return false;
+        boolean noRichBlocks = seed.blocks == null || seed.blocks.isEmpty();
         boolean noBlocks = seed.blockTexts == null || seed.blockTexts.isEmpty();
         boolean noBody = safe(seed.bodyText).isEmpty();
-        return noBlocks && noBody;
+        return noRichBlocks && noBlocks && noBody;
     }
 
     private void hydrateArticleById(final String id) {
@@ -322,13 +400,13 @@ final class ArticleComposerPage implements HarpyPage {
                                     coverMediaUrl = safe(item.coverMediaUrl);
                                     renderCoverCard();
                                 }
-                                if (item.blockTexts != null && !item.blockTexts.isEmpty()) {
-                                    blocks.clear();
-                                    for (int i = 0; i < item.blockTexts.size(); i++) {
-                                        String t = (item.blockTypes != null
-                                                && i < item.blockTypes.size())
-                                                ? item.blockTypes.get(i) : TYPE_PARAGRAPH;
-                                        blocks.add(new EditorBlock(t, item.blockTexts.get(i)));
+                                boolean hasRich = item.blocks != null && !item.blocks.isEmpty();
+                                boolean hasPlain = item.blockTexts != null
+                                        && !item.blockTexts.isEmpty();
+                                if (hasRich || hasPlain) {
+                                    populateBlocksFromEntity(item);
+                                    if (blocks.isEmpty()) {
+                                        blocks.add(new EditorBlock(TYPE_PARAGRAPH, ""));
                                     }
                                     renderBlocks(-1);
                                 }
@@ -1018,11 +1096,89 @@ final class ArticleComposerPage implements HarpyPage {
         card.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
 
         // Block body editor styled according to type.
+        final FormattingEditText edit = new FormattingEditText(activity);
+        final List<Object> appliedSpans = new ArrayList<Object>();
+
+        // Inline formatting toolbar chips: B, I, S, Link.
+        LinearLayout formatRow = new LinearLayout(activity);
+        formatRow.setOrientation(LinearLayout.HORIZONTAL);
+        formatRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams frLp = new LinearLayout.LayoutParams(-1, -2);
+        frLp.topMargin = dp(6);
+
+        final TextView boldChip = buildFormatChip("B", Typeface.BOLD, false);
+        final TextView italicChip = buildFormatChip("I", Typeface.ITALIC, false);
+        final TextView strikeChip = buildFormatChip("S", Typeface.NORMAL, true);
+        final TextView linkChip = buildFormatChip(
+                HarpyI18n.t("articles.format_link", "Link"), Typeface.NORMAL, false);
+
+        final Runnable refreshChips = new Runnable() {
+            @Override
+            public void run() {
+                int s = Math.max(0, edit.getSelectionStart());
+                int e = Math.max(0, edit.getSelectionEnd());
+                int start = Math.min(s, e);
+                int end = Math.max(s, e);
+                boolean hasSel = end > start;
+                styleFormatChip(boldChip,
+                        hasSel && isStyleCovered(block.inlineStyles, start, end, STYLE_BOLD));
+                styleFormatChip(italicChip,
+                        hasSel && isStyleCovered(block.inlineStyles, start, end, STYLE_ITALIC));
+                styleFormatChip(strikeChip,
+                        hasSel && isStyleCovered(
+                                block.inlineStyles, start, end, STYLE_STRIKETHROUGH));
+                styleFormatChip(linkChip,
+                        hasSel && findOverlappingLink(block.links, start, end) != null);
+            }
+        };
+
+        boldChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onToggleInlineStyle(edit, block, appliedSpans, STYLE_BOLD, refreshChips);
+            }
+        });
+        italicChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onToggleInlineStyle(edit, block, appliedSpans, STYLE_ITALIC, refreshChips);
+            }
+        });
+        strikeChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onToggleInlineStyle(edit, block, appliedSpans, STYLE_STRIKETHROUGH, refreshChips);
+            }
+        });
+        linkChip.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                onPromptLink(edit, block, appliedSpans, refreshChips);
+            }
+        });
+
+        HarpyA11y.button(boldChip, HarpyI18n.t("articles.format_bold", "bold"));
+        HarpyA11y.button(italicChip, HarpyI18n.t("articles.format_italic", "italic"));
+        HarpyA11y.button(strikeChip, HarpyI18n.t("articles.format_strike", "strikethrough"));
+        HarpyA11y.button(linkChip, HarpyI18n.t("articles.format_link", "Link"));
+
+        formatRow.addView(boldChip, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams fLp = new LinearLayout.LayoutParams(-2, -2);
+        fLp.leftMargin = dp(5);
+        formatRow.addView(italicChip, fLp);
+        LinearLayout.LayoutParams fLp2 = new LinearLayout.LayoutParams(-2, -2);
+        fLp2.leftMargin = dp(5);
+        formatRow.addView(strikeChip, fLp2);
+        LinearLayout.LayoutParams fLp3 = new LinearLayout.LayoutParams(-2, -2);
+        fLp3.leftMargin = dp(5);
+        formatRow.addView(linkChip, fLp3);
+        card.addView(formatRow, frLp);
+
         LinearLayout editorRow = new LinearLayout(activity);
         editorRow.setOrientation(LinearLayout.HORIZONTAL);
         editorRow.setGravity(Gravity.TOP);
         LinearLayout.LayoutParams erLp = new LinearLayout.LayoutParams(-1, -2);
-        erLp.topMargin = dp(8);
+        erLp.topMargin = dp(6);
 
         if (TYPE_QUOTE.equals(block.type)) {
             View bar = new View(activity);
@@ -1049,10 +1205,10 @@ final class ArticleComposerPage implements HarpyPage {
             editorRow.addView(bullet, bLp);
         }
 
-        EditText edit = new EditText(activity);
         edit.setBackground(null);
         edit.setPadding(dp(2), dp(4), dp(4), dp(4));
         edit.setTextColor(theme.text);
+        edit.setLinkTextColor(theme.primary);
         edit.setHintTextColor(HarpyTheme.withAlpha(theme.subtext, 0x99));
         edit.setHighlightColor(HarpyTheme.withAlpha(theme.primary, 0x44));
         edit.setInputType(InputType.TYPE_CLASS_TEXT
@@ -1086,7 +1242,19 @@ final class ArticleComposerPage implements HarpyPage {
             edit.setHint(HarpyI18n.t("articles.hint_paragraph", "write paragraph..."));
         }
 
-        edit.setText(block.text);
+        SpannableStringBuilder initial = new SpannableStringBuilder(block.text);
+        applyBlockSpans(initial, block, appliedSpans);
+        edit.setText(initial);
+        styleFormatChip(boldChip, false);
+        styleFormatChip(italicChip, false);
+        styleFormatChip(strikeChip, false);
+        styleFormatChip(linkChip, false);
+        edit.setSelectionChangeListener(new SelectionChangeListener() {
+            @Override
+            public void onSelectionChanged(int selStart, int selEnd) {
+                refreshChips.run();
+            }
+        });
         edit.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -1096,6 +1264,7 @@ final class ArticleComposerPage implements HarpyPage {
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 if (suppressTextWatch) return;
                 block.text = s != null ? s.toString() : "";
+                adjustBlockFormattingForEdit(block, start, before, count, block.text.length());
                 dirty = true;
             }
 
@@ -1107,6 +1276,391 @@ final class ArticleComposerPage implements HarpyPage {
         editorRow.addView(edit, new LinearLayout.LayoutParams(0, -2, 1f));
         card.addView(editorRow, erLp);
         return card;
+    }
+
+    private TextView buildFormatChip(String label, int typefaceStyle, boolean strikethrough) {
+        TextView chip = new TextView(activity);
+        chip.setText(label);
+        chip.setTextSize(11 + theme.fontDelta);
+        Typeface base = Fonts.openSans(activity, (typefaceStyle & Typeface.BOLD) != 0);
+        chip.setTypeface(typefaceStyle != Typeface.NORMAL
+                ? Typeface.create(base, typefaceStyle) : base);
+        if (strikethrough) {
+            chip.setPaintFlags(chip.getPaintFlags() | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
+        }
+        chip.setGravity(Gravity.CENTER);
+        chip.setMinWidth(dp(28));
+        chip.setPadding(dp(8), dp(3), dp(8), dp(3));
+        styleFormatChip(chip, false);
+        return chip;
+    }
+
+    private void styleFormatChip(TextView chip, boolean active) {
+        if (chip == null) return;
+        chip.setTextColor(active ? theme.primary : theme.subtext);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(8));
+        if (active) {
+            bg.setColor(HarpyTheme.withAlpha(theme.primary, 0x24));
+            bg.setStroke(Math.max(1, dp(1)), HarpyTheme.withAlpha(theme.primary, 0x77));
+        } else {
+            bg.setColor(Color.TRANSPARENT);
+            bg.setStroke(Math.max(1, dp(1)), HarpyTheme.withAlpha(theme.divider, 0x3A));
+        }
+        chip.setBackground(bg);
+    }
+
+    private void onToggleInlineStyle(EditText edit, EditorBlock block, List<Object> appliedSpans,
+                                     String style, Runnable refreshChips) {
+        int rawStart = edit.getSelectionStart();
+        int rawEnd = edit.getSelectionEnd();
+        if (rawStart < 0 || rawEnd < 0 || rawStart == rawEnd) {
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("articles.format_select_text", "select text to format"), false);
+            return;
+        }
+        int len = edit.getText() != null ? edit.getText().length() : 0;
+        int start = Math.max(0, Math.min(Math.min(rawStart, rawEnd), len));
+        int end = Math.max(0, Math.min(Math.max(rawStart, rawEnd), len));
+        if (end <= start) return;
+
+        toggleInlineStyle(block, start, end, style);
+        if (edit.getText() instanceof Spannable) {
+            applyBlockSpans((Spannable) edit.getText(), block, appliedSpans);
+        }
+        edit.setSelection(start, end);
+        dirty = true;
+        refreshChips.run();
+    }
+
+    private void onPromptLink(final EditText edit, final EditorBlock block,
+                              final List<Object> appliedSpans, final Runnable refreshChips) {
+        int rawStart = edit.getSelectionStart();
+        int rawEnd = edit.getSelectionEnd();
+        if (rawStart < 0 || rawEnd < 0 || rawStart == rawEnd) {
+            HarpyToast.show(activity, theme,
+                    HarpyI18n.t("articles.format_select_text", "select text to format"), false);
+            return;
+        }
+        int len = edit.getText() != null ? edit.getText().length() : 0;
+        final int start = Math.max(0, Math.min(Math.min(rawStart, rawEnd), len));
+        final int end = Math.max(0, Math.min(Math.max(rawStart, rawEnd), len));
+        if (end <= start) return;
+
+        final BackendTypes.ArticleLinkRange existing =
+                findOverlappingLink(block.links, start, end);
+
+        LinearLayout form = new LinearLayout(activity);
+        form.setOrientation(LinearLayout.VERTICAL);
+
+        final EditText urlInput = new EditText(activity);
+        urlInput.setSingleLine(true);
+        urlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        urlInput.setHint(HarpyI18n.t("articles.link_hint", "https://example.com"));
+        urlInput.setTextSize(14 + theme.fontDelta);
+        urlInput.setTypeface(Fonts.openSans(activity, false));
+        HarpyInputs.styleField(activity, urlInput, theme, 12, false);
+        if (existing != null && !safe(existing.url).isEmpty()) {
+            urlInput.setText(existing.url);
+            urlInput.setSelection(existing.url.length());
+        }
+        form.addView(urlInput, new LinearLayout.LayoutParams(-1, -2));
+
+        final HarpyDialog[] dialogHolder = new HarpyDialog[1];
+        if (existing != null) {
+            TextView removeBtn = HarpyButtons.outlined(activity, theme,
+                    HarpyI18n.t("articles.link_remove", "remove link"),
+                    theme.error, new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            removeLinkRange(block.links, start, end);
+                            if (edit.getText() instanceof Spannable) {
+                                applyBlockSpans((Spannable) edit.getText(), block, appliedSpans);
+                            }
+                            dirty = true;
+                            refreshChips.run();
+                            if (dialogHolder[0] != null) dialogHolder[0].dismiss();
+                        }
+                    });
+            removeBtn.setTextSize(13 + theme.fontDelta);
+            removeBtn.setPadding(dp(12), dp(6), dp(12), dp(6));
+            LinearLayout.LayoutParams rmLp = new LinearLayout.LayoutParams(-2, -2);
+            rmLp.topMargin = dp(10);
+            form.addView(removeBtn, rmLp);
+        }
+
+        dialogHolder[0] = new HarpyDialog.Builder(activity, theme)
+                .title(existing != null
+                        ? HarpyI18n.t("articles.link_edit_title", "edit link")
+                        : HarpyI18n.t("articles.link_dialog_title", "add link"))
+                .view(form)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .positiveButton(HarpyI18n.t("common.save", "save"), false,
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                String rawUrl = urlInput.getText() != null
+                                        ? urlInput.getText().toString().trim() : "";
+                                if (rawUrl.isEmpty()) {
+                                    removeLinkRange(block.links, start, end);
+                                } else {
+                                    String finalUrl = rawUrl;
+                                    if (!finalUrl.startsWith("http://")
+                                            && !finalUrl.startsWith("https://")) {
+                                        finalUrl = "https://" + finalUrl;
+                                    }
+                                    removeLinkRange(block.links, start, end);
+                                    block.links.add(new BackendTypes.ArticleLinkRange(
+                                            start, end - start, finalUrl));
+                                    sortLinkRanges(block.links);
+                                }
+                                if (edit.getText() instanceof Spannable) {
+                                    applyBlockSpans(
+                                            (Spannable) edit.getText(), block, appliedSpans);
+                                }
+                                dirty = true;
+                                refreshChips.run();
+                            }
+                        })
+                .tag("f4t_article_link_dialog")
+                .show();
+    }
+
+    private void applyBlockSpans(Spannable spannable, EditorBlock block,
+                                 List<Object> appliedSpans) {
+        if (spannable == null || block == null) return;
+        for (int i = 0; i < appliedSpans.size(); i++) {
+            spannable.removeSpan(appliedSpans.get(i));
+        }
+        appliedSpans.clear();
+        int textLen = spannable.length();
+        for (int i = 0; i < block.inlineStyles.size(); i++) {
+            BackendTypes.ArticleInlineStyleRange r = block.inlineStyles.get(i);
+            if (r == null || r.length <= 0 || r.offset >= textLen) continue;
+            int start = Math.max(0, r.offset);
+            int end = Math.min(textLen, r.offset + r.length);
+            if (end <= start) continue;
+            Object span = null;
+            if (STYLE_BOLD.equals(r.style)) {
+                span = new StyleSpan(Typeface.BOLD);
+            } else if (STYLE_ITALIC.equals(r.style)) {
+                span = new StyleSpan(Typeface.ITALIC);
+            } else if (STYLE_STRIKETHROUGH.equals(r.style)) {
+                span = new StrikethroughSpan();
+            }
+            if (span != null) {
+                spannable.setSpan(span, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                appliedSpans.add(span);
+            }
+        }
+        for (int i = 0; i < block.links.size(); i++) {
+            BackendTypes.ArticleLinkRange l = block.links.get(i);
+            if (l == null || l.length <= 0 || l.offset >= textLen || safe(l.url).isEmpty()) {
+                continue;
+            }
+            int start = Math.max(0, l.offset);
+            int end = Math.min(textLen, l.offset + l.length);
+            if (end <= start) continue;
+            URLSpan urlSpan = new URLSpan(l.url);
+            spannable.setSpan(urlSpan, start, end, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+            appliedSpans.add(urlSpan);
+        }
+    }
+
+    private static boolean isStyleCovered(List<BackendTypes.ArticleInlineStyleRange> ranges,
+                                          int start, int end, String style) {
+        if (end <= start) return false;
+        List<int[]> matching = new ArrayList<int[]>();
+        for (int i = 0; i < ranges.size(); i++) {
+            BackendTypes.ArticleInlineStyleRange r = ranges.get(i);
+            if (r != null && style.equals(r.style) && r.length > 0) {
+                matching.add(new int[]{r.offset, r.offset + r.length});
+            }
+        }
+        Collections.sort(matching, new Comparator<int[]>() {
+            @Override
+            public int compare(int[] a, int[] b) {
+                return a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]);
+            }
+        });
+        int cursor = start;
+        for (int i = 0; i < matching.size(); i++) {
+            int[] seg = matching.get(i);
+            if (seg[1] <= cursor) continue;
+            if (seg[0] > cursor) return false;
+            cursor = seg[1];
+            if (cursor >= end) return true;
+        }
+        return false;
+    }
+
+    private static void toggleInlineStyle(EditorBlock block, int start, int end, String style) {
+        boolean remove = isStyleCovered(block.inlineStyles, start, end, style);
+        List<BackendTypes.ArticleInlineStyleRange> next =
+                new ArrayList<BackendTypes.ArticleInlineStyleRange>();
+        List<int[]> sameStyle = new ArrayList<int[]>();
+        for (int i = 0; i < block.inlineStyles.size(); i++) {
+            BackendTypes.ArticleInlineStyleRange r = block.inlineStyles.get(i);
+            if (r == null || r.length <= 0 || r.style.isEmpty()) continue;
+            if (!style.equals(r.style)) {
+                next.add(r);
+                continue;
+            }
+            int rStart = r.offset;
+            int rEnd = r.offset + r.length;
+            if (remove) {
+                if (rEnd <= start || rStart >= end) {
+                    sameStyle.add(new int[]{rStart, rEnd});
+                } else {
+                    if (rStart < start) sameStyle.add(new int[]{rStart, start});
+                    if (rEnd > end) sameStyle.add(new int[]{end, rEnd});
+                }
+            } else {
+                sameStyle.add(new int[]{rStart, rEnd});
+            }
+        }
+        if (!remove) {
+            sameStyle.add(new int[]{start, end});
+        }
+        Collections.sort(sameStyle, new Comparator<int[]>() {
+            @Override
+            public int compare(int[] a, int[] b) {
+                return a[0] != b[0] ? Integer.compare(a[0], b[0]) : Integer.compare(a[1], b[1]);
+            }
+        });
+        List<int[]> merged = new ArrayList<int[]>();
+        for (int i = 0; i < sameStyle.size(); i++) {
+            int[] seg = sameStyle.get(i);
+            if (seg[1] <= seg[0]) continue;
+            if (merged.isEmpty()) {
+                merged.add(new int[]{seg[0], seg[1]});
+            } else {
+                int[] last = merged.get(merged.size() - 1);
+                if (seg[0] <= last[1]) {
+                    last[1] = Math.max(last[1], seg[1]);
+                } else {
+                    merged.add(new int[]{seg[0], seg[1]});
+                }
+            }
+        }
+        for (int i = 0; i < merged.size(); i++) {
+            int[] seg = merged.get(i);
+            next.add(new BackendTypes.ArticleInlineStyleRange(seg[0], seg[1] - seg[0], style));
+        }
+        block.inlineStyles.clear();
+        block.inlineStyles.addAll(next);
+    }
+
+    private static BackendTypes.ArticleLinkRange findOverlappingLink(
+            List<BackendTypes.ArticleLinkRange> links, int start, int end) {
+        for (int i = 0; i < links.size(); i++) {
+            BackendTypes.ArticleLinkRange l = links.get(i);
+            if (l == null || l.length <= 0) continue;
+            int lStart = l.offset;
+            int lEnd = l.offset + l.length;
+            if (lStart < end && lEnd > start) {
+                return l;
+            }
+        }
+        return null;
+    }
+
+    private static void removeLinkRange(List<BackendTypes.ArticleLinkRange> links,
+                                        int start, int end) {
+        List<BackendTypes.ArticleLinkRange> next = new ArrayList<BackendTypes.ArticleLinkRange>();
+        for (int i = 0; i < links.size(); i++) {
+            BackendTypes.ArticleLinkRange l = links.get(i);
+            if (l == null || l.length <= 0) continue;
+            int lStart = l.offset;
+            int lEnd = l.offset + l.length;
+            if (lEnd <= start || lStart >= end) {
+                next.add(l);
+            } else {
+                if (lStart < start) {
+                    next.add(new BackendTypes.ArticleLinkRange(lStart, start - lStart, l.url));
+                }
+                if (lEnd > end) {
+                    next.add(new BackendTypes.ArticleLinkRange(end, lEnd - end, l.url));
+                }
+            }
+        }
+        links.clear();
+        links.addAll(next);
+        sortLinkRanges(links);
+    }
+
+    private static void sortLinkRanges(List<BackendTypes.ArticleLinkRange> links) {
+        Collections.sort(links, new Comparator<BackendTypes.ArticleLinkRange>() {
+            @Override
+            public int compare(BackendTypes.ArticleLinkRange a, BackendTypes.ArticleLinkRange b) {
+                return Integer.compare(a.offset, b.offset);
+            }
+        });
+    }
+
+    private static int[] adjustRange(int rStart, int rEnd, int editStart,
+                                     int before, int count, int maxLen) {
+        int editEnd = editStart + before;
+        int delta = count - before;
+        int newStart;
+        int newLen;
+        if (rEnd <= editStart) {
+            newStart = rStart;
+            newLen = rEnd - rStart;
+        } else if (rStart >= editEnd) {
+            newStart = rStart + delta;
+            newLen = rEnd - rStart;
+        } else if (editStart <= rStart && editEnd >= rEnd) {
+            return null;
+        } else if (rStart < editStart && rEnd > editEnd) {
+            newStart = rStart;
+            newLen = (rEnd - rStart) + delta;
+        } else if (rStart < editStart) {
+            newStart = rStart;
+            newLen = editStart - rStart;
+        } else {
+            newStart = editStart + count;
+            newLen = rEnd - editEnd;
+        }
+        newStart = Math.max(0, Math.min(newStart, maxLen));
+        newLen = Math.min(newLen, maxLen - newStart);
+        if (newLen <= 0) return null;
+        return new int[]{newStart, newLen};
+    }
+
+    private static void adjustBlockFormattingForEdit(EditorBlock block, int editStart,
+                                                     int before, int count, int maxLen) {
+        if (!block.inlineStyles.isEmpty()) {
+            List<BackendTypes.ArticleInlineStyleRange> nextStyles =
+                    new ArrayList<BackendTypes.ArticleInlineStyleRange>(block.inlineStyles.size());
+            for (int i = 0; i < block.inlineStyles.size(); i++) {
+                BackendTypes.ArticleInlineStyleRange r = block.inlineStyles.get(i);
+                if (r == null || r.length <= 0) continue;
+                int[] adj = adjustRange(r.offset, r.offset + r.length,
+                        editStart, before, count, maxLen);
+                if (adj != null) {
+                    nextStyles.add(new BackendTypes.ArticleInlineStyleRange(
+                            adj[0], adj[1], r.style));
+                }
+            }
+            block.inlineStyles.clear();
+            block.inlineStyles.addAll(nextStyles);
+        }
+        if (!block.links.isEmpty()) {
+            List<BackendTypes.ArticleLinkRange> nextLinks =
+                    new ArrayList<BackendTypes.ArticleLinkRange>(block.links.size());
+            for (int i = 0; i < block.links.size(); i++) {
+                BackendTypes.ArticleLinkRange l = block.links.get(i);
+                if (l == null || l.length <= 0) continue;
+                int[] adj = adjustRange(l.offset, l.offset + l.length,
+                        editStart, before, count, maxLen);
+                if (adj != null) {
+                    nextLinks.add(new BackendTypes.ArticleLinkRange(adj[0], adj[1], l.url));
+                }
+            }
+            block.links.clear();
+            block.links.addAll(nextLinks);
+        }
     }
 
     private void addBlock(String type) {
@@ -1136,8 +1690,12 @@ final class ArticleComposerPage implements HarpyPage {
     private void deleteBlock(int index) {
         if (index < 0 || index >= blocks.size()) return;
         if (blocks.size() == 1) {
-            blocks.get(0).text = "";
-            blocks.get(0).type = TYPE_PARAGRAPH;
+            EditorBlock first = blocks.get(0);
+            first.key = "";
+            first.text = "";
+            first.type = TYPE_PARAGRAPH;
+            first.inlineStyles.clear();
+            first.links.clear();
         } else {
             blocks.remove(index);
         }
@@ -1168,6 +1726,50 @@ final class ArticleComposerPage implements HarpyPage {
         return out;
     }
 
+    private boolean hasAnyRichFormatting() {
+        for (int i = 0; i < blocks.size(); i++) {
+            EditorBlock b = blocks.get(i);
+            if (!b.inlineStyles.isEmpty() || !b.links.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<BackendTypes.ArticleBlock> collectRichBlocks() {
+        List<BackendTypes.ArticleBlock> out =
+                new ArrayList<BackendTypes.ArticleBlock>(blocks.size());
+        for (int i = 0; i < blocks.size(); i++) {
+            EditorBlock src = blocks.get(i);
+            BackendTypes.ArticleBlock dst = new BackendTypes.ArticleBlock(
+                    normalizeBlockType(src.type), src.text != null ? src.text : "");
+            dst.key = src.key != null ? src.key : "";
+            int textLen = dst.text.length();
+            for (int j = 0; j < src.inlineStyles.size(); j++) {
+                BackendTypes.ArticleInlineStyleRange r = src.inlineStyles.get(j);
+                if (r == null || r.length <= 0 || r.offset >= textLen) continue;
+                int len = Math.min(r.length, textLen - r.offset);
+                if (len > 0) {
+                    dst.inlineStyles.add(new BackendTypes.ArticleInlineStyleRange(
+                            r.offset, len, r.style));
+                }
+            }
+            for (int j = 0; j < src.links.size(); j++) {
+                BackendTypes.ArticleLinkRange l = src.links.get(j);
+                if (l == null || l.length <= 0 || l.offset >= textLen
+                        || safe(l.url).isEmpty()) {
+                    continue;
+                }
+                int len = Math.min(l.length, textLen - l.offset);
+                if (len > 0) {
+                    dst.links.add(new BackendTypes.ArticleLinkRange(l.offset, len, l.url));
+                }
+            }
+            out.add(dst);
+        }
+        return out;
+    }
+
     private void saveDraft(final Runnable onSaved) {
         if (destroyed || busy || uploadingCover) return;
         hideKeyboard();
@@ -1184,15 +1786,17 @@ final class ArticleComposerPage implements HarpyPage {
             return;
         }
 
+        final boolean useRich = hasAnyRichFormatting();
         final List<String> blockTypes = collectBlockTypes();
         final List<String> blockTexts = collectBlockTexts();
+        final List<BackendTypes.ArticleBlock> richBlocks = useRich ? collectRichBlocks() : null;
         busy = true;
         updateActionButtons();
         setStatus(HarpyI18n.t("articles.saving", "saving draft..."), true);
 
         if (articleId.isEmpty()) {
-            HarpyBackend.get().articles().createDraft(trimmedTitle, blockTypes, blockTexts,
-                    coverMediaId, new BackendTypes.Callback<BackendTypes.ArticleEntityItem>() {
+            BackendTypes.Callback<BackendTypes.ArticleEntityItem> createCb =
+                    new BackendTypes.Callback<BackendTypes.ArticleEntityItem>() {
                         @Override
                         public void onSuccess(final BackendTypes.ArticleEntityItem item) {
                             runOnUi(new Runnable() {
@@ -1236,15 +1840,22 @@ final class ArticleComposerPage implements HarpyPage {
                                 }
                             });
                         }
-                    });
+                    };
+            if (useRich) {
+                HarpyBackend.get().articles().createDraftRich(
+                        trimmedTitle, richBlocks, coverMediaId, createCb);
+            } else {
+                HarpyBackend.get().articles().createDraft(
+                        trimmedTitle, blockTypes, blockTexts, coverMediaId, createCb);
+            }
         } else {
             HarpyBackend.get().articles().updateTitle(articleId, trimmedTitle,
                     new BackendTypes.Callback<Boolean>() {
                         @Override
                         public void onSuccess(Boolean result) {
                             if (destroyed) return;
-                            HarpyBackend.get().articles().updateContent(articleId,
-                                    blockTypes, blockTexts, new BackendTypes.Callback<Boolean>() {
+                            BackendTypes.Callback<Boolean> contentCb =
+                                    new BackendTypes.Callback<Boolean>() {
                                         @Override
                                         public void onSuccess(Boolean ok) {
                                             runOnUi(new Runnable() {
@@ -1285,7 +1896,14 @@ final class ArticleComposerPage implements HarpyPage {
                                                 }
                                             });
                                         }
-                                    });
+                                    };
+                            if (useRich) {
+                                HarpyBackend.get().articles().updateContentRich(
+                                        articleId, richBlocks, contentCb);
+                            } else {
+                                HarpyBackend.get().articles().updateContent(
+                                        articleId, blockTypes, blockTexts, contentCb);
+                            }
                         }
 
                         @Override

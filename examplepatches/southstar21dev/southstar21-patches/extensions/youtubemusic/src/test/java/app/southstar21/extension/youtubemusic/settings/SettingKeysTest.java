@@ -59,16 +59,54 @@ public class SettingKeysTest {
             "boolean lighter_menu false",
             "boolean home_hide_speed_dial false",
             "boolean home_hide_smart_downloads true",
+            "boolean home_hide_your_downloads false",
+            "int player_fade_output 0",
+            "boolean player_hold_to_seek false",
+            "boolean player_hide_seek_notice false",
+            "boolean player_full_seek false",
+            "int player_bar_color 0",
+            "int player_bar_hue 200",
+            "int player_button_size 1",
+            "int player_queue_cover_size 0",
+            "boolean player_square_art false",
+            "boolean player_cover_double_tap false",
+            "boolean player_title_album false",
+            "boolean player_mini_save false",
+            "boolean player_speed_button false",
+            "int player_speed_memory 0",
+            "int player_speed 100",
+            "boolean player_auto_play_bluetooth false",
+            "boolean player_auto_play_wired false",
+            "boolean player_auto_play_open false",
+            "boolean library_hide_search_start false",
+            "boolean library_hide_liked_songs false",
+            "int logo_show 0",
+            "int logo_color 0",
+            "int logo_hue 200",
+            "boolean logo_name_colored false",
+            "int logo_size 1",
+            "string logo_name ",
             "int notification_lock_wallpaper_style 0",
             "int notification_lock_wallpaper_effect 0",
+            "int notification_lock_wallpaper_size 78",
+            "int notification_lock_wallpaper_place 45",
+            "boolean notification_lock_wallpaper_quality false",
+            "boolean player_mini_spin false",
+            "boolean liquid_glass_jelly true",
             "string home_hidden_shelves ",
-            "string home_seen_shelves ");
+            "string home_seen_shelves ",
+            // Read as the settings load, to show the menu in its language.
+            "string menu_language system");
 
     /** The menu's settings, key and default (for a choice, the stored value). */
     private static final Map<String, Object> MENU = new LinkedHashMap<>();
 
     static {
+        MENU.put("glass_look", "");
         MENU.put("liquid_glass_lightweight", 0);
+        MENU.put("glass_look_bottom_blur", true);
+        MENU.put("glass_look_edge_only", false);
+        MENU.put("liquid_glass_jelly", true);
         MENU.put("hide_ask_music", true);
         MENU.put("player_color_enabled", false);
         MENU.put("player_color_queue", false);
@@ -80,18 +118,36 @@ public class SettingKeysTest {
         MENU.put("player_hide_dislike", false);
         MENU.put("player_hide_cover_player", false);
         MENU.put("player_cover_size", 0);
+        MENU.put("player_square_art", false);
+        MENU.put("player_cover_double_tap", false);
+        MENU.put("player_title_album", false);
+        MENU.put("player_button_size", 1);
+        MENU.put("player_queue_cover_size", 0);
         MENU.put("player_keep_open_on_mix", true);
         MENU.put("player_button_order", Collections.emptyList());
         MENU.put("player_hide_cover_mini", false);
         MENU.put("player_mini_cover_size", 1);
-        MENU.put("player_mini_seek_seconds", 2);
+        MENU.put("player_mini_spin", false);
+        MENU.put("player_mini_save", false);
         MENU.put("player_mini_drag_seek", true);
+        MENU.put("player_mini_seek_seconds", 2);
+        MENU.put("player_hold_to_seek", false);
+        MENU.put("player_full_seek", false);
+        MENU.put("player_hide_seek_notice", false);
         MENU.put("player_progress_bar", 0);
+        MENU.put("player_bar_color", 0);
+        MENU.put("player_bar_hue", 200);
         MENU.put("player_time_size", 0);
         MENU.put("player_time_bold", false);
+        MENU.put("player_speed_button", false);
+        MENU.put("player_speed_memory", 0);
+        MENU.put("player_auto_play_bluetooth", false);
+        MENU.put("player_auto_play_wired", false);
+        MENU.put("player_auto_play_open", false);
         MENU.put("player_fade_in", 0);
         MENU.put("player_fade_out", 0);
         MENU.put("player_fade_depth", 2);
+        MENU.put("player_fade_output", 0);
         MENU.put("notification_repeat", true);
         MENU.put("notification_hide_art", false);
         MENU.put("notification_art_color", 1);
@@ -99,13 +155,25 @@ public class SettingKeysTest {
         MENU.put("notification_lock_wallpaper_picture", false);
         MENU.put("notification_lock_wallpaper", false);
         MENU.put("notification_lock_wallpaper_style", 0);
+        MENU.put("notification_lock_wallpaper_size", 78);
+        MENU.put("notification_lock_wallpaper_place", 45);
+        MENU.put("notification_lock_wallpaper_quality", false);
         MENU.put("notification_lock_wallpaper_effect", 0);
         MENU.put("hide_home_background", true);
         MENU.put("home_hide_speed_dial", false);
+        MENU.put("home_hide_your_downloads", false);
         MENU.put("home_hide_smart_downloads", true);
         MENU.put("library_search_downloads", true);
         MENU.put("library_remember_filter", true);
+        MENU.put("library_hide_search_start", false);
+        MENU.put("library_hide_liked_songs", false);
         MENU.put("list_cover_size", 1);
+        MENU.put("logo_show", 0);
+        MENU.put("logo_name", "");
+        MENU.put("logo_color", 0);
+        MENU.put("logo_hue", 200);
+        MENU.put("logo_name_colored", false);
+        MENU.put("logo_size", 1);
         MENU.put("menu_button_shown", true);
     }
 
@@ -164,7 +232,8 @@ public class SettingKeysTest {
     @Test
     public void eachSettingStoresUnderItsKey() {
         for (Setting setting : menuSettings()) {
-            if (NOT_STORED.contains(setting.key)) continue;
+            // The look is kept value by value (see GlassLookTest).
+            if (NOT_STORED.contains(setting.key) || setting.key.startsWith("glass_look")) continue;
             TestPreferences prefs = TestPreferences.load(new HashMap<>());
             Object other;
             Object stored;
@@ -182,6 +251,9 @@ public class SettingKeysTest {
                         : (value + 1) % s.labels.length;
                 // The glass style stores whether it's Lightweight.
                 stored = setting.key.equals("liquid_glass_lightweight") ? (Integer) other == 0 : other;
+            } else if (setting.key.equals("logo_name")) {
+                other = "Tunes";
+                stored = other;
             } else {
                 other = Arrays.asList("share", "save");
                 stored = "share\nsave";

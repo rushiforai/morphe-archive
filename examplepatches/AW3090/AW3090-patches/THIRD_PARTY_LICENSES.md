@@ -1,6 +1,6 @@
 # Third-party licenses and credits
 
-AW3090 Patches is based on AW3090 Patches and the [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
+AW3090 Patches is based on [Nich87 Patches](https://github.com/Nich87/nich87-patches) and the [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
 The [patch list generator](patches/src/main/kotlin/util/PatchListGenerator.kt)
 is copyright 2025 Morphe. The project uses [GPLv3](LICENSE) with the naming
 restrictions in [NOTICE](NOTICE).
@@ -19,7 +19,25 @@ be opened as ZIP files.
 | --- | --- | --- |
 | On-device pronunciation guides | `applemusic/lyrics/kuromoji/META-INF/` | `assets/voidhack/lyrics/kuromoji/` |
 | USB DAC bit-perfect output | `applemusic/quality/notices/` | `assets/voidhack/quality/` |
+| Spotify Canvas | `applemusic/canvas/notices/` | `assets/voidhack/canvas/` |
 | On-device vocal separation | `applemusic/sing-runtime/notices/` | `assets/voidhack/sing/` |
+
+## Spotify Canvas data sources
+
+The Spotify Canvas patch bundles no Canvas videos and no Spotify code or SDK.
+It requests them from Spotify while you use the app:
+
+| Data | Source |
+| --- | --- |
+| Sign-in and access token | Spotify web pages (`accounts.spotify.com`, `open.spotify.com`) in an in-app WebView |
+| Track matching by title, artist and duration | `api-partner.spotify.com/pathfinder` |
+| Canvas video address | `spclient.wg.spotify.com/canvaz-cache` |
+| Synced lyric line under the artist name | Apple Music lyrics, or [LRCLIB](https://lrclib.net) |
+
+These Spotify endpoints are internal and undocumented. Using them is not
+authorized by Spotify, and they may change or stop working at any time.
+Canvas videos belong to their respective rights holders. AW3090 Patches is not
+affiliated with or endorsed by Spotify.
 
 ## Kuromoji and IPADIC
 

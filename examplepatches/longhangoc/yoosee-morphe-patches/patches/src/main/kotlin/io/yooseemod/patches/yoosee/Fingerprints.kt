@@ -304,3 +304,97 @@ object LegacyGoogleLoginStrategyFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("Landroid/app/Activity;", "Lfk/a;")
 )
+
+// Clipboard auto-scan & error 10901050 toast suppression
+
+object ClipboardContentProcessorFingerprint : Fingerprint(
+    definingClass = "Lkh/b;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Landroid/app/Activity;")
+)
+
+object ErrorCodeToastShowFingerprint : Fingerprint(
+    definingClass = "Lim/b;",
+    name = "c",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;")
+)
+
+object GwToastShowDurationFingerprint : Fingerprint(
+    definingClass = "Lrm/a;",
+    name = "b",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/CharSequence;", "I")
+)
+
+object GwToastShowShortDFingerprint : Fingerprint(
+    definingClass = "Lrm/a;",
+    name = "d",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/CharSequence;")
+)
+
+object GwToastShowShortFFingerprint : Fingerprint(
+    definingClass = "Lrm/a;",
+    name = "f",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Ljava/lang/CharSequence;")
+)
+
+// Startup smoothness optimizations (splash hold & eager WebView pre-init)
+
+object LogoSplashKeepConditionFingerprint : Fingerprint(
+    definingClass = "Lcom/jwkj/vm/LogoActivityVM;",
+    name = "mKeepOnScreenCondition\$lambda\$0",
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf("Lcom/jwkj/vm/LogoActivityVM;")
+)
+
+object WebViewInitiatorInitFingerprint : Fingerprint(
+    definingClass = "Lcom/jwkj/impl_webview/kits/n;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = emptyList()
+)
+
+// Compose Material Text (used by ComposeDebugActivity / DebugToolsFeatureImpl) for VI/EN localization
+
+object ComposeMaterialTextFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material/TextKt;",
+    name = "Text--4IGK_g",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Landroidx/compose/ui/Modifier;",
+        "J",
+        "J",
+        "Landroidx/compose/ui/text/font/FontStyle;",
+        "Landroidx/compose/ui/text/font/FontWeight;",
+        "Landroidx/compose/ui/text/font/FontFamily;",
+        "J",
+        "Landroidx/compose/ui/text/style/TextDecoration;",
+        "Landroidx/compose/ui/text/style/TextAlign;",
+        "J",
+        "I",
+        "Z",
+        "I",
+        "I",
+        "Lyx/l;",
+        "Landroidx/compose/ui/text/TextStyle;",
+        "Landroidx/compose/runtime/Composer;",
+        "I",
+        "I",
+        "I"
+    )
+)
+
+

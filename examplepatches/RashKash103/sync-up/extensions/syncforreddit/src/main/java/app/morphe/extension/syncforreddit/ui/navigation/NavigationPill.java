@@ -364,6 +364,12 @@ public final class NavigationPill {
                         return;
                     }
                     update(activity);
+                    // Turned off, there is nothing to keep in step. It is turned on in the
+                    // settings, and coming back from there starts this again.
+                    if (!SyncUpSettings.flag(ON, false)) {
+                        TICKS.remove(activity);
+                        return;
+                    }
                     decor.postDelayed(this, EVERY_MS);
                 }
             };

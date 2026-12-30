@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 240" width="1760" height="240">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070A10"/><stop offset="1" stop-color="#0A0F18"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#94A3B8" stroke-opacity="0.055" stroke-width="1"/></pattern>
+  </defs>
+  <rect width="1760" height="240" rx="20" fill="url(#ink)"/>
+  <rect width="1760" height="240" rx="20" fill="url(#grid)"/>
+  <rect x="0" y="0" width="1760" height="3.5" fill="url(#edge)"/>
+  <rect x="1" y="1" width="1758" height="238" rx="19" fill="none" stroke="#1E2A3A" stroke-width="1.5"/>
+  <g transform="translate(44 58)">
+    <rect width="58" height="58" rx="15" fill="#0D131C" stroke="#22D3EE" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="29" y="39" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" fill="#22D3EE">X</text>
+    <text x="76" y="18" font-family="DejaVu Sans, sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.2" fill="#7C8A9E">RELEASE CHANNELS · ALWAYS ON</text>
+    <text x="76" y="50" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" fill="#F8FAFC">X Enhanced</text>
+    <text x="0" y="88" font-family="DejaVu Sans, sans-serif" font-size="13.5" fill="#93A2B6">Stock-first Morphe patch bundle for X · 79 patches · 12.48–12.51</text>
+    <text x="0" y="112" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#64748B">Automatic fan-out · Awesome Morphe · morphe-patches.software</text>
+  </g>
+    <g transform="translate(528 54)">
+    <rect width="292" height="132" rx="14" fill="#0D131C" stroke="#223042" stroke-width="1.5"/>
+    <rect x="16" y="18" width="36" height="36" rx="9" fill="#22D3EE" fill-opacity="0.14" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="34" y="42" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#22D3EE">M</text>
+    <text x="62" y="36" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#F1F5F9">Morphe Manager</text>
+    <text x="62" y="60" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#A9B6C8">Signed .mpp source</text>
+    <text x="16" y="112" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#7C8A9E">One-tap add · auto-update</text>
+  </g>  <g transform="translate(833 54)">
+    <rect width="292" height="132" rx="14" fill="#0D131C" stroke="#223042" stroke-width="1.5"/>
+    <rect x="16" y="18" width="36" height="36" rx="9" fill="#22D3EE" fill-opacity="0.14" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="34" y="42" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#22D3EE">G</text>
+    <text x="62" y="36" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#F1F5F9">GitHub Releases</text>
+    <text x="62" y="60" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#A9B6C8">.mpp + SHA256SUMS</text>
+    <text x="16" y="112" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#7C8A9E">Source of truth · attested</text>
+  </g>  <g transform="translate(1138 54)">
+    <rect width="292" height="132" rx="14" fill="#0D131C" stroke="#223042" stroke-width="1.5"/>
+    <rect x="16" y="18" width="36" height="36" rx="9" fill="#22D3EE" fill-opacity="0.14" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="34" y="42" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#22D3EE">O</text>
+    <text x="62" y="36" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#F1F5F9">Obtainium</text>
+    <text x="62" y="60" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#A9B6C8">APK release tracking</text>
+    <text x="16" y="112" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#7C8A9E">Auto-updates every APK</text>
+  </g>  <g transform="translate(1443 54)">
+    <rect width="292" height="132" rx="14" fill="#0D131C" stroke="#223042" stroke-width="1.5"/>
+    <rect x="16" y="18" width="36" height="36" rx="9" fill="#22D3EE" fill-opacity="0.14" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.2"/>
+    <text x="34" y="42" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="700" fill="#22D3EE">K</text>
+    <text x="62" y="36" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#F1F5F9">Komi Store</text>
+    <text x="62" y="60" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#A9B6C8">GitHub release discovery</text>
+    <text x="16" y="112" font-family="DejaVu Sans, sans-serif" font-size="12.5" fill="#7C8A9E">Auto-indexed on release</text>
+  </g>
+  <text x="1716" y="224" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="11.5" fill="#5C6B80">github.com/mjyoke1111/x-enhanced</text>
+</svg>

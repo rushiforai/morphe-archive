@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.instagram.liquidglass.InstagramStyle;
 
 /**
  * Profile pictures as rounded squares. The patch points Instagram's round avatar view (its
@@ -375,12 +376,71 @@ public final class AvatarShapes {
         canvas.restoreToCount(save);
     }
 
+    private static boolean wavy;
+    private static long wavyReadAt;
+
+    /** Whether story rings are Material 3 Expressive's wave: with that style, and the header in it. */
+    private static boolean wavy() {
+        // The style can change while Instagram runs, and a tray draws many rings at once.
+        long now = android.os.SystemClock.uptimeMillis();
+        if (wavyReadAt == 0 || now - wavyReadAt > 1000) {
+            wavyReadAt = now;
+            wavy = InstagramStyle.expressive(InstagramStyle.HEADER);
+        }
+        return wavy;
+    }
+
+    private static final Path WAVE = new Path();
+    /** What {@link #WAVE} was made for. */
+    private static float waveW, waveH, waveStart, waveSweep;
+
+    /**
+     * The arc as a wave around the picture. Its crests are on the circle Instagram would draw, so
+     * it takes no more room, and it dips only a little towards the picture.
+     */
+    private static void drawWave(Canvas canvas, RectF rect, float start, float sweep, Paint paint) {
+        float w = rect.width(), h = rect.height();
+        if (w != waveW || h != waveH || start != waveStart || sweep != waveSweep) {
+            waveW = w;
+            waveH = h;
+            waveStart = start;
+            waveSweep = sweep;
+            float dp = Resources.getSystem().getDisplayMetrics().density, r = Math.min(w, h) / 2f;
+            int waves = waves(r / dp);
+            float dip = Math.min(2.4f * dp, r * 0.07f) / 2f;
+            boolean whole = Math.abs(sweep) >= 359.9f;
+            int steps = Math.max(2, Math.round(Math.abs(sweep) / 360f * waves * 12));
+            WAVE.rewind();
+            for (int i = 0; i <= steps; i++) {
+                double a = Math.toRadians(start + sweep * i / steps);
+                double in = dip * (1 - Math.cos(waves * a));
+                float x = w / 2f + (float) ((w / 2f - in) * Math.cos(a)), y = h / 2f + (float) ((h / 2f - in) * Math.sin(a));
+                if (i == 0) WAVE.moveTo(x, y);
+                else if (i < steps || !whole) WAVE.lineTo(x, y);
+            }
+            if (whole) WAVE.close();
+        }
+        int save = canvas.save();
+        canvas.translate(rect.left, rect.top);
+        canvas.drawPath(WAVE, paint);
+        canvas.restoreToCount(save);
+    }
+
+    /** How many waves go around a ring of this radius in dp: each about 15 dp long, as Material's are. */
+    static int waves(float radiusDp) {
+        return Math.max(8, Math.round((float) (2 * Math.PI * radiusDp / 15)));
+    }
+
     /**
      * Canvas.drawArc in the story ring: a full turn becomes the rounded square, and part of a
      * turn (the upload progress) the same part of it.
      */
     public static void drawArc(Canvas canvas, RectF rect, float start, float sweep, boolean center, Paint paint) {
         try {
+            if (!rounded() && wavy() && !center && sweep != 0f && rect.width() > 0f) {
+                drawWave(canvas, rect, start, sweep, paint);
+                return;
+            }
             if (rounded()) {
                 if (Math.abs(sweep) >= 359.9f) {
                     float r = corner(rect.width(), rect.height());

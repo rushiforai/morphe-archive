@@ -59,7 +59,11 @@ public final class LiquidGlassNavBar {
     }
 
     static boolean solid() {
-        return SharedPref.getBooleanPref(Settings.GLASS_SOLID);
+        try {
+            return app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch.solidChosen();
+        } catch (Throwable ignored) {
+            return SharedPref.getBooleanPref(Settings.GLASS_SOLID);
+        }
     }
 
     static boolean solidReels() {
@@ -138,18 +142,18 @@ public final class LiquidGlassNavBar {
     public static void onMainActivityReady(Activity activity) {
         if (activity == null) return;
         try {
-            // Always watch for comments sheets so AMOLED / Material You users get the mount fix
-            // even when Liquid Glass is disabled.
+            // Core bar, lens, headers, and Reels are owned by unmodified southstar21
+            // LiquidGlassNavBarPatch. Melo's ShareSheetGlass owns Share, Comments (with
+            // ambient light & deep blur), 3-line/Story/generic menus, and modal/CDS sheets,
+            // and OverlayGlassController owns DM threads, Story bar, secondary headers & feed pills.
             ShareSheetGlass.watch(activity);
             if (effectsActive()) {
                 OverlayGlassController.watch(activity);
                 OverlayGlassController.rescanSoon(activity);
             }
         } catch (Throwable t) {
-            Log.e(TAG, "Failed to watch for share/comments sheets", t);
+            Log.e(TAG, "Failed to watch Melo extra glass overlays", t);
         }
-        if (!barActive()) return;
-        installTabBar(activity);
     }
 
     public static void onSecondaryActivityReady(Activity activity) {
@@ -160,7 +164,7 @@ public final class LiquidGlassNavBar {
             OverlayGlassController.watch(activity);
             OverlayGlassController.rescanSoon(activity);
         } catch (Throwable t) {
-            Log.e(TAG, "Failed to watch modal activity sheets", t);
+            Log.e(TAG, "Failed to watch Melo extra overlays on modal activity", t);
         }
     }
 

@@ -2177,6 +2177,7 @@ private val haiagaruBytecodePatch = bytecodePatch {
             patchReadThreadsFirst(packageMetadata.versionName)
             patchNgThreadGroupVisibility(packageMetadata.versionName)
             patchThreadTitleSpacing(packageMetadata.versionName)
+            patchThreadHeaderSize(packageMetadata.versionName)
             patchPostEditorTextSize(packageMetadata.versionName)
             patchNgBoardScopes()
         }
@@ -2610,6 +2611,8 @@ private val haiagaruBytecodePatch = bytecodePatch {
         patchBeAutoLogout(packageMetadata.versionName)
         patchExternalBoardEditor(packageMetadata.versionName)
         patchPosterHighlight(packageMetadata.versionName)
+        patchVideoViewerGestures()
+        patchGifViewerRouting()
     }
 }
 
@@ -3921,6 +3924,26 @@ private fun BytecodePatchContext.patchResponseArchive(version: String) {
 }
 
 /** Thread rows use TextView on all four supported versions, including RecyclerView rows. */
+private fun BytecodePatchContext.patchThreadHeaderSize(version: String) {
+    val fragment = when (version) {
+        "0.8.10.191 dev" -> "Lo/pa;"
+        "0.8.10.242 dev" -> "Ljp/syoboi/a2chMate/ui/reslist/ResListFragment;"
+        else -> return
+    }
+    val owner = mutableClassDefBy(fragment)
+    val method = owner.methods.single { candidate ->
+        candidate.implementation?.instructions?.any {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setOnTitleClickListener"
+        } == true
+    }
+    val (index, instruction) = method.implementation!!.instructions.withIndex().single {
+        ((it.value as? ReferenceInstruction)?.reference as? MethodReference)?.name == "setOnTitleClickListener"
+    }
+    val bar = (instruction as FiveRegisterInstruction).registerC
+    method.addInstructions(index + 1, "invoke-static/range {v$bar .. v$bar}, Lapp/morphe/extension/chmate/ThreadHeaderSize;->apply(Ljava/lang/Object;)V")
+    println("Thread header size: $version ($fragment)")
+}
+
 private fun BytecodePatchContext.patchThreadTitleSpacing(version: String) {
     val adapterType = when (version) {
         "0.8.10.191 dev" -> "Lo/m8a;"
@@ -5883,7 +5906,7 @@ private fun Document.addOpenUrlFilter(
 @Suppress("unused")
 val haiagaruPatch = resourcePatch(
     name = "Haiagaru",
-    description = "Haiagaruの機能と設定を追加します。対応:191／226／242 dev。基本機能は追加ダウンロード不要です。Stormバックアップ復元・絵文字フォント・191画像判定修正・VPNは必要なものだけ追加ライブラリを選択してください。初めての方向け手順・配布元: $OPTIONAL_ASSET_GUIDE",
+    description = "Haiagaruの機能と設定を追加します。対応:191／226／242 dev。画像・GIF・動画ビューアも標準で組み込まれます。基本機能は追加ダウンロード不要です。Stormバックアップ復元・絵文字フォント・191画像判定修正・VPNは必要なものだけ追加ライブラリを選択してください。初めての方向け手順・配布元: $OPTIONAL_ASSET_GUIDE",
 ) {
     compatibleWith(chMateCompatibility)
     dependsOn(haiagaruBytecodePatch)
@@ -6389,6 +6412,10 @@ val haiagaruPatch = resourcePatch(
             }
         }
 
+        get("assets").resolve("haiagaru/video-viewer/installed").apply {
+            parentFile.mkdirs()
+            writeText("1")
+        }
         val customUrls = parseAdditionalOpenUrls(additionalOpenUrls.value.orEmpty())
         document("AndroidManifest.xml").use { document ->
             val additions = buildList {
@@ -6469,6 +6496,32 @@ val haiagaruPatch = resourcePatch(
             }
 
             val application = document.getElementsByTagName("application").item(0) as Element
+            if (packageMetadata.versionName in listOf("0.8.10.191 dev", "0.8.10.242 dev")) {
+                val queries = document.getElementsByTagName("queries").item(0) as? Element
+                    ?: document.createElement("queries").also { document.documentElement.insertBefore(it, application) }
+                for (scheme in listOf("http", "https", "content")) {
+                    queries.appendChild(document.createElement("intent").apply {
+                        appendChild(document.createElement("action").apply { setAndroidAttribute("name", "android.intent.action.VIEW") })
+                        appendChild(document.createElement("data").apply {
+                            setAndroidAttribute("scheme", scheme)
+                            setAndroidAttribute("mimeType", "video/*")
+                        })
+                    })
+                }
+                queries.appendChild(document.createElement("intent").apply {
+                    appendChild(document.createElement("action").apply { setAndroidAttribute("name", "android.intent.action.VIEW") })
+                    appendChild(document.createElement("data").apply { setAndroidAttribute("scheme", "https") })
+                })
+            }
+            for (activity in listOf("VideoViewerActivity", "YouTubeViewerActivity", "GifViewerActivity")) {
+                application.appendChild(document.createElement("activity").apply {
+                    setAttributeNS(ANDROID_XML_NAMESPACE, "android:name", "app.morphe.extension.chmate.$activity")
+                    setAttributeNS(ANDROID_XML_NAMESPACE, "android:exported", "false")
+                    setAttributeNS(ANDROID_XML_NAMESPACE, "android:enableOnBackInvokedCallback", "true")
+                    setAttributeNS(ANDROID_XML_NAMESPACE, "android:configChanges", "orientation|screenSize")
+                    setAttributeNS(ANDROID_XML_NAMESPACE, "android:theme", "@android:style/Theme.Material.NoActionBar")
+                })
+            }
             val openUrlActivity = document.createElement("activity").apply {
                 setAttributeNS(ANDROID_XML_NAMESPACE, "android:name", OPEN_URL_ACTIVITY)
                 setAttributeNS(ANDROID_XML_NAMESPACE, "android:exported", "true")

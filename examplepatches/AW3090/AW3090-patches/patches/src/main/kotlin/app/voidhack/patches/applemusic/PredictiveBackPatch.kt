@@ -91,6 +91,7 @@ val predictiveBackPatch = bytecodePatch(
     description = "Enables Android's predictive back and makes album and playlist pages follow your finger when swiping back (Android 14+).",
     default = runningOnAndroid14,
 ) {
+    dependsOn(recordApplied("Predictive back gesture"))
     category("Navigation")
 
     compatibleWith(appleMusicCompatibility)

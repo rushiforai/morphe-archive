@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.25.0",
+  "version": "1.49.0",
   "patches": [
     {
       "name": "Clone app",
@@ -186,7 +186,7 @@
     },
     {
       "name": "Randomize device identity",
-      "description": "Gives each clone a random device identity.each time the patch is applied. Useful so every clone has a different identity.",
+      "description": "Gives each clone a random device identity each time the patch is applied, so every clone has a different identity.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
@@ -201,8 +201,47 @@
       "options": []
     },
     {
+      "name": "Unlock all categories",
+      "description": "Unlocks every category so all content is available without purchase.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tappyhappy.peekaboo",
+          "name": "Peekaboo Kids",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.25",
+              "versionCodes": {
+                "ARM64_V8A": 25,
+                "ARMEABI_V7A": 25,
+                "X86_64": 25,
+                "X86": 25
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock all levels",
-      "description": "Unlocks all levels.",
+      "description": "Unlocks every level and pack without an in-app purchase.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -241,7 +280,7 @@
     },
     {
       "name": "Unlock all levels",
-      "description": "Unlocks all levels.",
+      "description": "Unlocks every level and pack without an in-app purchase.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -267,8 +306,40 @@
       "options": []
     },
     {
+      "name": "Unlock all puzzles",
+      "description": "Unlocks every puzzle so the whole set is available without purchase.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.tappyhappy.appforchildren",
+          "name": "App For Children",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF9800",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.09",
+              "versionCodes": {
+                "ARM64_V8A": 9,
+                "ARMEABI_V7A": 9,
+                "X86_64": 9,
+                "X86": 9
+              },
+              "isExperimental": false,
+              "minSdk": 19,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium",
-      "description": "Desbloquea premium y desactiva analytics. Incluye bypass PairIP.",
+      "description": "Unlocks premium, turns off analytics, and bypasses PairIP so the app stays open.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -300,7 +371,39 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks all levels.",
+      "description": "Unlocks Lifetime Pro, shows the Pro plan in the UI, and turns off analytics and crash reporting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.dci.dev.oswidgets",
+          "name": "GlassOS Widgets",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.27",
+              "versionCodes": {
+                "ARM64_V8A": 10027,
+                "ARMEABI_V7A": 10027,
+                "X86_64": 10027,
+                "X86": 10027
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium",
+      "description": "Unlocks all levels, hides lock icons, and skips ad and premium prompts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -339,7 +442,7 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks premium features.",
+      "description": "Unlocks premium widgets and turns off PairIP license checks.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -397,6 +500,97 @@
       "options": []
     },
     {
+      "name": "Unlock premium and bypass PairIP",
+      "description": "Unlocks Pro entitlements, bypasses PairIP license checks, and disables analytics tracking. Local Pro only; server-gated features may stay limited.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.alexisraimbault.widgetly.app",
+          "name": "Widgetly",
+          "description": null,
+          "apkFileType": "APKS_REQUIRED",
+          "appIconColor": "#5C6BC0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 7,
+                "ARMEABI_V7A": 7,
+                "X86_64": 7,
+                "X86": 7
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium and disable PairIP",
+      "description": "Unlocks Pro in Settings and widgets (prefs, StateFlow, blocks RevenueCat overwrite), disables PairIP, spoofs install source and signature.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mazzestudios.widgetwand",
+          "name": "WidgetWand",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#7C4DFF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 21,
+                "ARMEABI_V7A": 21,
+                "X86_64": 21,
+                "X86": 21
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium and hide ads",
+      "description": "Unlocks premium, removes ads, and bypasses PairIP license checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.n0white.n0widgets",
+          "name": "N0 Widgets",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.4.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock premium and hide ads",
       "description": "Unlocks all activities, removes ads and in-house promos.",
       "default": true,
@@ -420,6 +614,65 @@
             },
             {
               "version": "500024",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium and remove ads",
+      "description": "Unlocks Foldy Pro (pro.json + settings.json + synthetic foldy_pro IAP), kills PairIP, and blocks MobileAds init.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.foldy.widgets",
+          "name": "Foldy",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#5C6BC0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.11",
+              "versionCodes": {
+                "ARM64_V8A": 12,
+                "ARMEABI_V7A": 12,
+                "X86_64": 12,
+                "X86": 12
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium, hide ads and tracking",
+      "description": "Unlocks premium, removes ads and paywall screens, and disables analytics tracking.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.eco.iconchanger.themes",
+          "name": "Icon Changer Themes",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4CAF50",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.1.52",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -459,7 +712,7 @@
     },
     {
       "name": "Unlock pro",
-      "description": "Unlocks pro features.",
+      "description": "Unlocks pro features and stops PairIP from closing the app.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -486,7 +739,7 @@
     },
     {
       "name": "Unlock subscription",
-      "description": "Unlocks the full subscription.",
+      "description": "Unlocks the full subscription and related cross-app trust checks.",
       "default": true,
       "category": null,
       "compatiblePackages": [

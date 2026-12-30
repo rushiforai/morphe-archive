@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="piko_title_settings">Melo 設定</string>
-    <string name="piko_title_piko_patches">Melo 修補程式</string>
+    <string name="piko_title_settings">Meloneko 設定</string>
+    <string name="piko_title_piko_patches">Meloneko 修補程式</string>
 </resources>

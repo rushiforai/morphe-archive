@@ -16,10 +16,12 @@ val xpHeroFreeSTicketRolls = rawResourcePatch(
 ) {
     compatibleWith(XP_HERO)
     execute {
+        val v291 = get(XP134TicketEditor.REMOTE_29_1)
         val v29 = get(XP134TicketEditor.REMOTE_29)
         val v272 = get(XP134TicketEditor.REMOTE_27_2)
         val v27 = get(XP134TicketEditor.REMOTE_27)
         val file = when {
+            v291.isFile -> v291
             v29.isFile -> v29
             v272.isFile -> v272
             v27.isFile -> v27

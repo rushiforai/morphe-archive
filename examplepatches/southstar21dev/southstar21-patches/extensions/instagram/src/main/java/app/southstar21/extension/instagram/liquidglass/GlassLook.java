@@ -2,6 +2,7 @@ package app.southstar21.extension.instagram.liquidglass;
 
 import app.southstar21.extension.instagram.settings.BooleanSetting;
 import app.southstar21.extension.instagram.settings.IntSetting;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * How the glass beyond the tab bar looks: one Frost, Milk and Rim light for every part (the header,
@@ -29,9 +30,9 @@ public final class GlassLook {
             "Same glass everywhere", "Frost, Milk and Rim light are the same on every part.", false, true);
 
     /** Each part uses its own Frost, Milk and Rim light, not the ones every part shares. */
-    public static final BooleanSetting[] PART_OWN = {own("glass_look_header_own", "Header"),
-            own("glass_look_reels_own", "Reels"), own("glass_look_share_own", "Share menu"),
-            own("glass_look_comments_own", "Comments")};
+    public static final BooleanSetting[] PART_OWN = {own("glass_look_header_own", "Own feel for Header"),
+            own("glass_look_reels_own", "Own feel for Reels"), own("glass_look_share_own", "Own feel for Share menu"),
+            own("glass_look_comments_own", "Own feel for Comments")};
 
     public static final IntSetting FROST = frost("glass_look_frost");
     public static final IntSetting MILK = milk("glass_look_milk");
@@ -63,8 +64,8 @@ public final class GlassLook {
     }
 
     /** Off unless the old shared switch was off, when every part kept its own look. */
-    private static BooleanSetting own(String key, String part) {
-        return new BooleanSetting(key, "Own feel for " + part,
+    private static BooleanSetting own(String key, String title) {
+        return new BooleanSetting(key, title,
                 "Its own Frost, Milk and Rim light, not the ones every part shares.", false,
                 () -> !SAME_EVERYWHERE.get());
     }

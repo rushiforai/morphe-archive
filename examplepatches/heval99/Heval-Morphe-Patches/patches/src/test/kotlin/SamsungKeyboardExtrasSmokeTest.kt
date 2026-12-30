@@ -10,8 +10,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -32,11 +30,8 @@ class SamsungKeyboardExtrasSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.str() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun Instruction.fieldKey() = ((this as? ReferenceInstruction)?.reference as? FieldReference)?.let { "${it.definingClass}->${it.name}:${it.type}" }
     private fun Instruction.reg() = (this as OneRegisterInstruction).registerA
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
     private fun Method.key() = "$definingClass->$name(${params().joinToString("")})$returnType"
 
     /** Opcode, registers, reference and literal: equal for the same instruction in the stock and the patched method. */
@@ -59,7 +54,7 @@ class SamsungKeyboardExtrasSmokeTest {
         var calls = 0
         var i = 0
         while (i < code.size) {
-            val ref = code[i].ref()
+            val ref = code[i].methodRef()
             if (ref != null && ref.definingClass == owner && ref.name == LAB_HELPER) {
                 // The helper takes the flag the instruction before read, and hands the answer back in the same register.
                 assertEquals(Opcode.INVOKE_STATIC_RANGE, code[i].opcode, "$label: helper call shape")
@@ -84,8 +79,8 @@ class SamsungKeyboardExtrasSmokeTest {
     private fun assertTrueHelper(owner: ClassDef, label: String) {
         val helper = owner.methods.single { it.name == LAB_HELPER && it.returnType == "Z" && it.params() == listOf("Z") }
         val code = helper.instructions()
-        assertEquals(LAB_ID, code[0].str(), "$label helper: wrong gate id")
-        assertTrue(code[1].ref()?.let { it.definingClass == EXTRAS_HEVAL_SETTINGS && it.name == "isEnabled" } == true, "$label helper: no isEnabled call")
+        assertEquals(LAB_ID, code[0].stringRef(), "$label helper: wrong gate id")
+        assertTrue(code[1].methodRef()?.let { it.definingClass == EXTRAS_HEVAL_SETTINGS && it.name == "isEnabled" } == true, "$label helper: no isEnabled call")
         assertEquals(Opcode.MOVE_RESULT, code[2].opcode)
         assertEquals(Opcode.IF_EQZ, code[3].opcode)
         assertEquals(1, (code[4] as NarrowLiteralInstruction).narrowLiteral, "$label helper does not answer true")
@@ -118,12 +113,12 @@ class SamsungKeyboardExtrasSmokeTest {
         val lab = onCreate(byType.getValue(LAB_ACTIVITY))!!
         val stockLab = stockOf(lab).instructions()
         val gate = stockLab.indices.first { stockLab[it].opcode == Opcode.SGET_BOOLEAN && stockLab[it + 1].opcode == Opcode.IF_NEZ }
-        assertEquals("finish", stockLab[gate + 2].ref()?.name, "stock Lab does not finish after its flag")
+        assertEquals("finish", stockLab[gate + 2].methodRef()?.name, "stock Lab does not finish after its flag")
         val flag = stockLab[gate].fieldKey()!!
         assertEquals(1, assertOnlyHelperInserted(lab, stockOf(lab), LAB_ACTIVITY, "Lab onCreate"), "Lab onCreate: helper calls")
         lab.instructions().let { code ->
             assertEquals(flag, code[gate].fieldKey())
-            assertEquals(LAB_HELPER, code[gate + 1].ref()?.name, "Lab onCreate: no helper right after the flag")
+            assertEquals(LAB_HELPER, code[gate + 1].methodRef()?.name, "Lab onCreate: no helper right after the flag")
             assertEquals(Opcode.IF_NEZ, code[gate + 3].opcode, "Lab onCreate: the branch no longer follows the helper")
             assertEquals(code[gate].reg(), code[gate + 3].reg(), "Lab onCreate: the branch tests another register")
         }
@@ -150,17 +145,17 @@ class SamsungKeyboardExtrasSmokeTest {
             val read = code.indices.single { code[it].opcode == Opcode.SGET_BOOLEAN && code[it].fieldKey() == flag }
             assertEquals(Opcode.IF_EQZ, code[read + 3].opcode, "${view.key()}: the listener branch no longer follows the helper")
             assertEquals(code[read].reg(), code[read + 3].reg(), "${view.key()}: the branch tests another register")
-            assertTrue(code.drop(read + 4).take(5).any { it.ref()?.name == "setOnClickListener" }, "${view.key()}: the guarded code is not the tap listener")
+            assertTrue(code.drop(read + 4).take(5).any { it.methodRef()?.name == "setOnClickListener" }, "${view.key()}: the guarded code is not the tap listener")
             assertTrueHelper(byType.getValue(view.definingClass), view.definingClass)
         }
 
         // --- 4. The Galaxy Store QA server item adds nothing while the Lab switch is on ---
         val qa = classes.filter { it.type.startsWith(LAB_PACKAGE) }.flatMap { it.methods }
-            .filter { m -> m.returnType == "V" && m.parameterTypes.isEmpty() && m.instructions().any { it.str() == "galaxy_apps_qa_server_mode" } }
+            .filter { m -> m.returnType == "V" && m.parameterTypes.isEmpty() && m.instructions().any { it.stringRef() == "galaxy_apps_qa_server_mode" } }
         assertEquals(1, qa.size, "QA server builders: ${qa.map { it.key() }}")
         qa.single().instructions().let { code ->
-            assertEquals(LAB_ID, code[0].str(), "QA item: wrong gate id")
-            assertTrue(code[1].ref()?.let { it.definingClass == EXTRAS_HEVAL_SETTINGS && it.name == "isEnabled" } == true, "QA item: no isEnabled call")
+            assertEquals(LAB_ID, code[0].stringRef(), "QA item: wrong gate id")
+            assertTrue(code[1].methodRef()?.let { it.definingClass == EXTRAS_HEVAL_SETTINGS && it.name == "isEnabled" } == true, "QA item: no isEnabled call")
             assertEquals(Opcode.MOVE_RESULT, code[2].opcode)
             assertEquals(Opcode.IF_EQZ, code[3].opcode)
             assertEquals(Opcode.RETURN_VOID, code[4].opcode, "QA item: no early return")
@@ -170,17 +165,17 @@ class SamsungKeyboardExtrasSmokeTest {
         // --- 5. The About click listener's "already unlocked" read answers false, so the taps reopen the Lab ---
         val listeners = classes.filter { it.type.startsWith(ABOUT_BASE.removeSuffix(";") + "$") && "Landroid/view/View\$OnClickListener;" in it.interfaces }
             .flatMap { c -> c.methods.filter { it.name == "onClick" && it.implementation != null } }
-            .filter { m -> m.instructions().any { it.ref()?.name == "morpheHevalKeyboardLabAgain" } }
+            .filter { m -> m.instructions().any { it.methodRef()?.name == "morpheHevalKeyboardLabAgain" } }
         assertEquals(1, listeners.size, "About click listeners with the re-entry helper: ${listeners.map { it.key() }}")
         val click = listeners.single()
         val stockClick = stockOf(click).instructions()
         val code = click.instructions()
-        val get = stockClick.indices.single { stockClick[it].ref()?.name == "getBoolean" }
-        assertEquals("use_developer_options", stockClick.subList(0, get).last { it.str() != null }.str(), "stock listener reads another key")
+        val get = stockClick.indices.single { stockClick[it].methodRef()?.name == "getBoolean" }
+        assertEquals("use_developer_options", stockClick.subList(0, get).last { it.stringRef() != null }.stringRef(), "stock listener reads another key")
         assertEquals(Opcode.IF_EQZ, stockClick[get + 2].opcode)
         assertEquals(Opcode.RETURN_VOID, stockClick[get + 3].opcode, "stock listener does not stop when unlocked")
         val r = stockClick[get + 1].reg()
-        assertEquals("morpheHevalKeyboardLabAgain", code[get + 2].ref()?.name, "listener: helper not right after the read")
+        assertEquals("morpheHevalKeyboardLabAgain", code[get + 2].methodRef()?.name, "listener: helper not right after the read")
         assertEquals(Opcode.INVOKE_STATIC_RANGE, code[get + 2].opcode)
         assertEquals(r, (code[get + 2] as RegisterRangeInstruction).startRegister, "listener: helper gets another register")
         assertEquals(1, (code[get + 2] as RegisterRangeInstruction).registerCount)
@@ -190,8 +185,8 @@ class SamsungKeyboardExtrasSmokeTest {
         click.definingClass.let { owner ->
             val helper = byType.getValue(owner).methods.single { it.name == "morpheHevalKeyboardLabAgain" && it.returnType == "Z" && it.params() == listOf("Z") }
             val h = helper.instructions()
-            assertEquals(LAB_ID, h[0].str(), "re-entry helper: wrong gate id")
-            assertTrue(h[1].ref()?.let { it.definingClass == EXTRAS_HEVAL_SETTINGS && it.name == "isEnabled" } == true, "re-entry helper: no isEnabled call")
+            assertEquals(LAB_ID, h[0].stringRef(), "re-entry helper: wrong gate id")
+            assertTrue(h[1].methodRef()?.let { it.definingClass == EXTRAS_HEVAL_SETTINGS && it.name == "isEnabled" } == true, "re-entry helper: no isEnabled call")
             assertEquals(Opcode.IF_EQZ, h[3].opcode)
             assertEquals(0, (h[4] as NarrowLiteralInstruction).narrowLiteral, "re-entry helper does not answer false")
             assertEquals(Opcode.RETURN, h[5].opcode)
@@ -199,7 +194,7 @@ class SamsungKeyboardExtrasSmokeTest {
         }
 
         // --- Patch settings lists the switch ---
-        val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].str()!!
+        val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].stringRef()!!
         assertTrue(LAB_ID in registry, "$LAB_ID is not registered in Patch settings")
     }
 }

@@ -987,6 +987,9 @@
     <string name="language_models_detection_scope_help">Native load observation is available for HMM, Delight, NWP and key correction. Key-correction resource versions are identified by reviewed file SHA-256 values. Mozc main/spellchecker, Grammar, Lang-id and SAFT currently provide configuration selection without native version detection.</string>
     <string name="gboard_patches_group_more_title">More settings</string>
     <string name="gboard_patches_group_more_summary">FTP Server, settings style, backup and restore, diagnostics, and developer options.</string>
+
+    <string name="gboard_patches_hermetic_flags_title">Hidden Flags (18.8.3+)</string>
+    <string name="gboard_patches_hermetic_flags_summary">Typed FlagManager HERMETRIC_OVERRIDE ports for Gboard 18.8.3+ (voice, layout, typing, privacy). Restart Gboard to apply.</string>
     <string name="gboard_patches_advisor_title">Patch Conflict &amp; Synergy Advisor</string>
     <string name="gboard_patches_advisor_summary">Find missing companion patches, conflicting settings, overlapping gestures, and recommended pairings.</string>
     <string name="gboard_patches_advisor_entry_clean">No conflicts detected. All checked patch combinations look compatible.</string>

@@ -12,12 +12,12 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_REMOTE_MOUSE)
 
     execute {
-        // 1. Paywall UI -> siempre FULL_ACCESS.
+        // derive() no tiene registros locales; reutiliza el primer parámetro antes de retornar.
         PaywallDeriveFingerprint.method.addInstructions(
             0,
             """
-                sget-object v0, Lcom/hungrybolo/remotemouseandroid/purchase/paywall/PaywallScreenState;->FULL_ACCESS:Lcom/hungrybolo/remotemouseandroid/purchase/paywall/PaywallScreenState;
-                return-object v0
+                sget-object p0, Lcom/hungrybolo/remotemouseandroid/purchase/paywall/PaywallScreenState;->FULL_ACCESS:Lcom/hungrybolo/remotemouseandroid/purchase/paywall/PaywallScreenState;
+                return-object p0
             """
         )
 

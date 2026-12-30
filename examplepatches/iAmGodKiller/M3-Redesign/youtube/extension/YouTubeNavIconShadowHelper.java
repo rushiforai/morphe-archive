@@ -90,8 +90,20 @@ final class YouTubeNavIconShadowHelper {
             new WeakHashMap<>();
     private static final Map<TextView, LabelShadowState> MODIFIED_LABELS =
             new WeakHashMap<>();
+    private static final int MAX_SEARCH_SHADOW_CACHE = 4;
+    private static final float SEARCH_ICON_CIRCLE_OFFSET_RATIO = 0.22f;
+    private static final float SEARCH_ICON_HANDLE_START_RATIO = 0.72f;
+    private static final float SEARCH_ICON_HANDLE_END_RATIO = 1.50f;
+    private static final float SEARCH_ICON_MAX_EXTENT_RATIO = 1.35f;
+    private static final int SEARCH_ICON_COLOR_DARK = Color.WHITE;
+    private static final int SEARCH_ICON_COLOR_LIGHT = 0xFF0F172A;
+
     private static final Set<View> TRACKED_CUSTOM_ICON_VIEWS =
             Collections.newSetFromMap(new WeakHashMap<>());
+    private static final List<SearchShadowCacheEntry> SEARCH_SHADOW_CACHE =
+            new ArrayList<>(MAX_SEARCH_SHADOW_CACHE);
+    private static final Paint SEARCH_SHADOW_BITMAP_PAINT =
+            new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
     private static final class ScanStats {
         int wrapped;
@@ -326,8 +338,192 @@ final class YouTubeNavIconShadowHelper {
         }
     }
 
+    static void drawSearchIconShadow(
+            @Nullable Canvas canvas,
+            @Nullable Paint paint,
+            float centerX,
+            float centerY,
+            float radius,
+            float strokeWidth,
+            boolean isDark
+    ) {
+        if (!isActive() || canvas == null
+                || !Float.isFinite(centerX) || !Float.isFinite(centerY)
+                || !Float.isFinite(radius) || !Float.isFinite(strokeWidth)
+                || radius <= 0f || strokeWidth <= 0f) {
+            return;
+        }
+        try {
+            final float density = resolveDensity(null);
+            final float radiusPx = Math.max(1f, getShadowRadiusDp() * density);
+            final String style = getShadowStyle();
+            final int shadowColor = resolveShadowColor(isDark, style);
+            final int rev = settingsRevision;
+            final int radiusKey = Math.round(radius * 10f);
+            final int strokeKey = Math.round(strokeWidth * 10f);
+            final int radiusPxKey = Math.round(radiusPx * 10f);
+            final int styleKey = style.hashCode();
+            final Paint.Cap cap = (paint != null && paint.getStrokeCap() != null)
+                    ? paint.getStrokeCap()
+                    : Paint.Cap.ROUND;
+            final Paint.Join join = (paint != null && paint.getStrokeJoin() != null)
+                    ? paint.getStrokeJoin()
+                    : Paint.Join.MITER;
+            final int capOrdinal = cap.ordinal();
+            final int joinOrdinal = join.ordinal();
+
+            synchronized (SEARCH_SHADOW_CACHE) {
+                SearchShadowCacheEntry entry = getOrBuildSearchShadowLocked(
+                        radius, strokeWidth, radiusPx, style, isDark, shadowColor,
+                        rev, radiusKey, strokeKey, radiusPxKey, styleKey, cap, join, capOrdinal, joinOrdinal
+                );
+                if (entry != null && entry.bitmap != null && !entry.bitmap.isRecycled()) {
+                    canvas.drawBitmap(
+                            entry.bitmap,
+                            centerX - entry.halfSize,
+                            centerY - entry.halfSize,
+                            SEARCH_SHADOW_BITMAP_PAINT
+                    );
+                }
+            }
+        } catch (Throwable t) {
+            Logger.printException(() -> "drawSearchIconShadow failure", t);
+        }
+    }
+
+    @Nullable
+    private static SearchShadowCacheEntry getOrBuildSearchShadowLocked(
+            float radius,
+            float strokeWidth,
+            float radiusPx,
+            String style,
+            boolean isDark,
+            int shadowColor,
+            int rev,
+            int radiusKey,
+            int strokeKey,
+            int radiusPxKey,
+            int styleKey,
+            Paint.Cap cap,
+            Paint.Join join,
+            int capOrdinal,
+            int joinOrdinal
+    ) {
+        for (int i = SEARCH_SHADOW_CACHE.size() - 1; i >= 0; i--) {
+            SearchShadowCacheEntry existing = SEARCH_SHADOW_CACHE.get(i);
+            if (existing.rev == rev
+                    && existing.radiusKey == radiusKey
+                    && existing.strokeKey == strokeKey
+                    && existing.radiusPxKey == radiusPxKey
+                    && existing.styleKey == styleKey
+                    && existing.colorKey == shadowColor
+                    && existing.capOrdinal == capOrdinal
+                    && existing.joinOrdinal == joinOrdinal
+                    && existing.bitmap != null
+                    && !existing.bitmap.isRecycled()) {
+                if (i != SEARCH_SHADOW_CACHE.size() - 1) {
+                    SEARCH_SHADOW_CACHE.remove(i);
+                    SEARCH_SHADOW_CACHE.add(existing);
+                }
+                return existing;
+            }
+        }
+
+        final int halfIcon = (int) Math.ceil(radius * SEARCH_ICON_MAX_EXTENT_RATIO + strokeWidth * 0.5f) + 1;
+        final int pad = (int) Math.ceil(radiusPx * 1.4f) + EXTRA_PADDING_PX;
+        final int halfSize = halfIcon + pad;
+        final int totalSize = halfSize * 2;
+        if (totalSize <= 0 || totalSize > 768) {
+            logDebugOnce("skip_search_cache_bounds_" + totalSize,
+                    "Skipped search icon shadow cache size=" + totalSize + "x" + totalSize);
+            return null;
+        }
+
+        Bitmap iconBmp = null;
+        try {
+            iconBmp = Bitmap.createBitmap(totalSize, totalSize, Bitmap.Config.ARGB_8888);
+            Canvas iconCanvas = new Canvas(iconBmp);
+            Paint srcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            srcPaint.setStyle(Paint.Style.STROKE);
+            srcPaint.setStrokeCap(cap);
+            srcPaint.setStrokeJoin(join);
+            srcPaint.setStrokeWidth(strokeWidth);
+            srcPaint.setColor(isDark ? SEARCH_ICON_COLOR_DARK : SEARCH_ICON_COLOR_LIGHT);
+
+            final float circleX = halfSize - radius * SEARCH_ICON_CIRCLE_OFFSET_RATIO;
+            final float circleY = halfSize - radius * SEARCH_ICON_CIRCLE_OFFSET_RATIO;
+            iconCanvas.drawCircle(circleX, circleY, radius, srcPaint);
+            iconCanvas.drawLine(
+                    circleX + radius * SEARCH_ICON_HANDLE_START_RATIO,
+                    circleY + radius * SEARCH_ICON_HANDLE_START_RATIO,
+                    circleX + radius * SEARCH_ICON_HANDLE_END_RATIO,
+                    circleY + radius * SEARCH_ICON_HANDLE_END_RATIO,
+                    srcPaint
+            );
+
+            Bitmap shadowBmp = buildShadowBitmapFromIcon(iconBmp, pad, radiusPx, style, shadowColor);
+            if (shadowBmp == null) {
+                return null;
+            }
+            if (SEARCH_SHADOW_CACHE.size() >= MAX_SEARCH_SHADOW_CACHE) {
+                SearchShadowCacheEntry evicted = SEARCH_SHADOW_CACHE.remove(0);
+                evicted.recycle();
+            }
+            SearchShadowCacheEntry created = new SearchShadowCacheEntry(
+                    shadowBmp, halfSize, rev, radiusKey, strokeKey, radiusPxKey,
+                    styleKey, shadowColor, capOrdinal, joinOrdinal
+            );
+            SEARCH_SHADOW_CACHE.add(created);
+            return created;
+        } catch (OutOfMemoryError oom) {
+            Logger.printDebug(() -> "drawSearchIconShadow OOM skipped");
+            return null;
+        } catch (Exception ex) {
+            Logger.printDebug(() -> "drawSearchIconShadow rebuild failed: " + ex.getMessage());
+            return null;
+        } finally {
+            if (iconBmp != null && !iconBmp.isRecycled()) {
+                iconBmp.recycle();
+            }
+        }
+    }
+
+    private static void clearSearchIconShadowCache() {
+        synchronized (SEARCH_SHADOW_CACHE) {
+            for (int i = 0; i < SEARCH_SHADOW_CACHE.size(); i++) {
+                SEARCH_SHADOW_CACHE.get(i).recycle();
+            }
+            SEARCH_SHADOW_CACHE.clear();
+        }
+    }
+
+    private static void invalidateNavBarViews() {
+        if (!OBSERVED_NAV_VIEWS.isEmpty()) {
+            List<View> views = new ArrayList<>(OBSERVED_NAV_VIEWS);
+            for (int i = 0; i < views.size(); i++) {
+                View v = views.get(i);
+                if (v != null && v.isAttachedToWindow() && isNavBarContainer(v)) {
+                    v.invalidate();
+                }
+            }
+        }
+        Activity act = YouTubeFullscreenFilter.currentActivityRef.get();
+        if (act != null && !act.isFinishing() && !act.isDestroyed()) {
+            Window w = act.getWindow();
+            View decor = w != null ? w.getDecorView() : null;
+            YouTubeFullscreenFilter.ActivityState state = YouTubeFullscreenFilter.getState(act);
+            ViewGroup navBar = (decor != null && state != null)
+                    ? YouTubeScrollToolbarHelper.findNavBarFast(decor, state)
+                    : null;
+            if (navBar != null && navBar.isAttachedToWindow()) {
+                navBar.invalidate();
+            }
+        }
+    }
+
     private static void invalidateWrappedViews() {
         boolean applyLabels = YouTubeAddonSettings.NAV_ICON_SHADOW_LABELS.get();
+        clearSearchIconShadowCache();
         if (!WRAPPED_IMAGE_VIEWS.isEmpty()) {
             List<ImageView> views = new ArrayList<>(WRAPPED_IMAGE_VIEWS);
             for (int i = 0; i < views.size(); i++) {
@@ -351,12 +547,14 @@ final class YouTubeNavIconShadowHelper {
                 }
             }
         }
+        invalidateNavBarViews();
         if (!applyLabels && !MODIFIED_LABELS.isEmpty()) {
             restoreAllLabels();
         }
     }
 
     private static void restoreAll() {
+        clearSearchIconShadowCache();
         if (!WRAPPED_IMAGE_VIEWS.isEmpty()) {
             List<ImageView> views = new ArrayList<>(WRAPPED_IMAGE_VIEWS);
             WRAPPED_IMAGE_VIEWS.clear();
@@ -399,6 +597,7 @@ final class YouTubeNavIconShadowHelper {
                 }
             }
         }
+        invalidateNavBarViews();
     }
 
     private static void restoreAllLabels() {
@@ -1057,6 +1256,51 @@ final class YouTubeNavIconShadowHelper {
             this.dx = dx;
             this.dy = dy;
             this.color = color;
+        }
+    }
+
+    private static final class SearchShadowCacheEntry {
+        @Nullable
+        Bitmap bitmap;
+        final int halfSize;
+        final int rev;
+        final int radiusKey;
+        final int strokeKey;
+        final int radiusPxKey;
+        final int styleKey;
+        final int colorKey;
+        final int capOrdinal;
+        final int joinOrdinal;
+
+        SearchShadowCacheEntry(
+                Bitmap bitmap,
+                int halfSize,
+                int rev,
+                int radiusKey,
+                int strokeKey,
+                int radiusPxKey,
+                int styleKey,
+                int colorKey,
+                int capOrdinal,
+                int joinOrdinal
+        ) {
+            this.bitmap = bitmap;
+            this.halfSize = halfSize;
+            this.rev = rev;
+            this.radiusKey = radiusKey;
+            this.strokeKey = strokeKey;
+            this.radiusPxKey = radiusPxKey;
+            this.styleKey = styleKey;
+            this.colorKey = colorKey;
+            this.capOrdinal = capOrdinal;
+            this.joinOrdinal = joinOrdinal;
+        }
+
+        void recycle() {
+            if (bitmap != null && !bitmap.isRecycled()) {
+                bitmap.recycle();
+            }
+            bitmap = null;
         }
     }
 }

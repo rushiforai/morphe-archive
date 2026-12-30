@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 5 patches. Supported MEGA versions: 16.16(263310231)(c5321e722c).
+Version 1.19.1, 5 patches. Supported MEGA versions: 16.16(263310231)(c5321e722c).
 
 <details>
 <summary><b>Ads</b> (1)</summary>
@@ -36,7 +36,7 @@ Ads inside the app.
 
 | Patch | Default | What it does |
 | --- | --- | --- |
-| Hide ads | on | Stops Google's ads from loading, also the ones you watch for a reward. Paid features stay as they are. |
+| Hide ads | on | Stops Google's ads from loading, also the ones you watch for a reward, and opens files from shared links without asking you to watch an ad first. Paid features stay as they are. |
 
 </details>
 

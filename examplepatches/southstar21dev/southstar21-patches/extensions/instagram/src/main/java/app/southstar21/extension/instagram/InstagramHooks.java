@@ -1,5 +1,6 @@
 package app.southstar21.extension.instagram;
 
+import app.southstar21.extension.shared.Background;
 import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
@@ -14,18 +15,19 @@ import java.util.WeakHashMap;
 import app.southstar21.extension.instagram.community.HealthMessages;
 import app.southstar21.extension.instagram.compat.Compatibility;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch;
+import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.look.LookEngine;
 import app.southstar21.extension.instagram.look.LookPatch;
 import app.southstar21.extension.instagram.look.TabIcons;
 import app.southstar21.extension.instagram.mascot.MascotPatch;
-import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
-import app.southstar21.extension.instagram.menu.ProfileSettingsButton;
-import app.southstar21.extension.shared.settings.RestartSplash;
-import app.southstar21.extension.instagram.settings.Settings;
-import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.menu.CrashNote;
+import app.southstar21.extension.instagram.menu.ProfileSettingsButton;
+import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.menu.WhatsNew;
+import app.southstar21.extension.instagram.settings.Settings;
 import app.southstar21.extension.instagram.ui.Restart;
+import app.southstar21.extension.shared.community.ThemeLinks;
+import app.southstar21.extension.shared.settings.RestartSplash;
 
 /**
  * Shared entry point, called from InstagramMainActivity.onWindowFocusChanged by the
@@ -85,7 +87,7 @@ public final class InstagramHooks {
                 HealthMessages.onStart();
                 // Restarted from the splash: it carries on over the first frames, then fades.
                 RestartSplash.continueAfterRestart(activity, Restart.SPLASH);
-                if (LiquidGlassNavBarPatch.SETTINGS.isActive()) {
+                if (LiquidGlassNavBarPatch.barActive()) {
                     LiquidGlassNavBarPatch.installBeforeFirstDraw(activity);
                 }
             } catch (Throwable t) {
@@ -147,6 +149,7 @@ public final class InstagramHooks {
             CrashNote.onLaunch(activity);
             // Back where it was, if the screen was rebuilt with the menu open.
             SettingsMenu.resume(activity);
+            ThemeLinks.follow(activity, SettingsMenu::openTheme);
         } catch (Throwable t) {
             // Never take the app down over a patch.
             Log.e(TAG, "Main activity hook failed", t);

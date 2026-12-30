@@ -57,6 +57,7 @@ import app.southstar21.extension.instagram.settings.SettingsGroup;
 import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.instagram.settings.StringSetting;
 import app.southstar21.extension.shared.settings.ValueSlider;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The Mascot studio: a live stage on top (Feed, Reels and Dark backdrops, hold to pet), the
@@ -235,7 +236,7 @@ final class MascotStudio extends StudioBase {
         if (s == MascotPatch.CHARACTER || s == MascotPatch.HUE) {
             refreshWearTiles();
             refreshSwatches();
-            if (nameField != null) nameField.setHint(character().title);
+            if (nameField != null) nameField.setHint(Tr.t(character().title));
         }
         if (s == MascotPatch.CHARACTER) markCharacters();
         if (s == MascotPatch.WEAR) markWear();
@@ -652,12 +653,12 @@ final class MascotStudio extends StudioBase {
     /** The title's line, Apply and the stage's chip, from the draft. */
     private void updateStatus() {
         int count = changes();
-        subtitle.setText(count == 0 ? draftName() + ", " + MascotSheets.where(home()) + " now"
-                : draftName() + ", " + count + (count == 1 ? " change" : " changes") + " not applied yet");
+        subtitle.setText(count == 0 ? Tr.f("%1$s, %2$s now", draftName(), Tr.t(MascotSheets.where(home())))
+                : Tr.f("%1$s, %2$s", draftName(), Tr.n(count, "1 change not applied yet", "%s changes not applied yet")));
         // As designed: "Applied" once there's nothing left to apply.
-        apply.setText(count == 0 ? "Applied" : "Apply");
-        apply.setContentDescription(count == 0 ? "Applied, nothing to apply"
-                : "Apply " + count + (count == 1 ? " change" : " changes"));
+        apply.setText(Tr.t(count == 0 ? "Applied" : "Apply"));
+        apply.setContentDescription(count == 0 ? Tr.t("Applied, nothing to apply")
+                : Tr.n(count, "Apply 1 change", "Apply %s changes"));
         apply.setTextColor(count == 0 ? p.sub : Color.WHITE);
         apply.setBackground(Fluid.pill(count == 0 ? p.idle : p.accent));
         stage.setChip(count == 0 ? null : "Preview");
@@ -676,7 +677,7 @@ final class MascotStudio extends StudioBase {
         TextView label = Fluid.text(activity, "Pet", 13, p.text, Fluid.BOLD);
         label.setPaddingRelative(dp(6), 0, 0, 0);
         b.addView(label);
-        b.setContentDescription("Hold to pet it");
+        b.setContentDescription(Tr.t("Hold to pet it"));
         b.setClickable(true);
         b.setFocusable(true);
         noFocusBox(b);
@@ -759,8 +760,8 @@ final class MascotStudio extends StudioBase {
             Mascot.Character c = Mascot.Character.of(k);
             characterTiles.get(k).setChosen(on);
             characterNames.get(k).setTextColor(on ? p.accentInk : p.sub);
-            ((View) characterTiles.get(k).getParent()).setContentDescription(c.title + ". " + c.blurb
-                    + (on ? " Chosen." : ""));
+            ((View) characterTiles.get(k).getParent()).setContentDescription(Tr.t(c.title) + ". " + Tr.t(c.blurb)
+                    + (on ? " " + Tr.t("Chosen.") : ""));
         }
     }
 
@@ -804,7 +805,7 @@ final class MascotStudio extends StudioBase {
                 showMinutes(false);
                 break;
         }
-        note.setText(NOTES[tab]);
+        note.setText(Tr.t(NOTES[tab]));
         if (!animate) return;
         // The new settings rise in one after another, as in the glass garage.
         for (int k = 0; k < tuneCard.getChildCount(); k++) {
@@ -932,15 +933,15 @@ final class MascotStudio extends StudioBase {
             boolean on = k == now;
             wearTiles.get(k).setChosen(on);
             wearNames.get(k).setTextColor(on ? p.accentInk : p.sub);
-            ((View) wearTiles.get(k).getParent()).setContentDescription(Mascot.Wear.of(k).title
-                    + (on ? ", chosen" : ""));
+            ((View) wearTiles.get(k).getParent()).setContentDescription(Tr.t(Mascot.Wear.of(k).title)
+                    + (on ? Tr.t(", chosen") : ""));
         }
     }
 
     private void refreshSwatches() {
         int now = i(MascotPatch.HUE);
         for (Swatch s : swatches) {
-            s.setContentDescription(colorName(character(), s.index) + (s.index == now ? ", chosen" : ""));
+            s.setContentDescription(Tr.t(colorName(character(), s.index)) + (s.index == now ? Tr.t(", chosen") : ""));
             s.invalidate();
         }
     }
@@ -1006,7 +1007,7 @@ final class MascotStudio extends StudioBase {
 
         FitName(Context context, String text, float sp, float smallestSp, int lines) {
             super(context);
-            setText(text);
+            setText(Tr.t(text));
             setIncludeFontPadding(false);
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
             setMaxLines(lines);
@@ -1066,7 +1067,7 @@ final class MascotStudio extends StudioBase {
             views[1].setBackground(ring);
             views[2].setVisibility(on ? View.VISIBLE : View.INVISIBLE);
             Mascot.Home h = Mascot.Home.of(k);
-            views[0].setContentDescription(h.title + ". " + h.sub + (on ? ". Chosen." : ""));
+            views[0].setContentDescription(Tr.t(h.title) + ". " + Tr.t(h.sub) + (on ? ". " + Tr.t("Chosen.") : ""));
         }
     }
 
@@ -1098,7 +1099,7 @@ final class MascotStudio extends StudioBase {
             }
         });
         slider.show(i(s));
-        slider.setContentDescription(s.title);
+        slider.setContentDescription(Tr.t(s.title));
         box.addView(slider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         if (s.summary != null && !s.summary.isEmpty()) {
@@ -1150,7 +1151,7 @@ final class MascotStudio extends StudioBase {
         row.off = off;
         // TalkBack skips its slider while it's off, and says why.
         row.setImportantForAccessibility(off ? View.IMPORTANT_FOR_ACCESSIBILITY_YES : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        row.setContentDescription(off ? MascotPatch.REELS_MINUTES.title + ", off while it doesn't yawn" : null);
+        row.setContentDescription(off ? Tr.f("%s, off while it doesn't yawn", Tr.t(MascotPatch.REELS_MINUTES.title)) : null);
         for (int k = 0; k < row.getChildCount(); k++) {
             row.getChildAt(k).setImportantForAccessibility(off ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                     : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
@@ -1253,12 +1254,13 @@ final class MascotStudio extends StudioBase {
         mascotLp.topMargin = dp(10);
         sheet.addView(mascot, mascotLp);
         int n = list.size();
-        TextView title = BottomSheet.title(activity, p, n == 1 ? "Apply 1 change?" : "Apply " + n + " changes?");
+        TextView title = BottomSheet.title(activity, p, Tr.n(n, "Apply 1 change?", "Apply %s changes?"));
         title.setPaddingRelative(title.getPaddingStart(), dp(4), title.getPaddingEnd(), 0);
         sheet.addView(title);
-        sheet.addView(BottomSheet.note(activity, p, list.contains(MascotPatch.CHARACTER)
-                ? character().title + " " + movesIn(home()) + " right away. No restart needed."
-                : "They show right away. No restart needed."));
+        boolean moves = list.contains(MascotPatch.CHARACTER);
+        sheet.addView(BottomSheet.note(activity, p, (moves
+                ? Tr.f(movesIn(home()), Tr.t(character().title)) : Tr.t("They show right away."))
+                + " " + Tr.t("No restart needed.")));
         LinearLayout changes = new LinearLayout(activity);
         changes.setOrientation(LinearLayout.VERTICAL);
         for (int k = 0; k < list.size(); k++) {
@@ -1309,15 +1311,15 @@ final class MascotStudio extends StudioBase {
         dismiss[0] = BottomSheet.present(activity, sheet, 0.3f, p.dark, false, () -> sheets--);
     }
 
-    /** "moves onto your bar", for the apply sheet's line. */
+    /** The apply sheet's line for a new character, with room for its name. */
     private static String movesIn(Mascot.Home home) {
         switch (home) {
             case BUBBLE:
-                return "moves into its bubble";
+                return "%s moves into its bubble right away.";
             case EDGES:
-                return "moves to the edges";
+                return "%s moves to the edges right away.";
             default:
-                return "moves onto your bar";
+                return "%s moves onto your bar right away.";
         }
     }
 

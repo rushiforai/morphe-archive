@@ -98,6 +98,11 @@ public class SettingsChipsTest {
             LayerDrawable surface = (LayerDrawable) row.getBackground();
             assertEquals(ui.background, ((ColorDrawable) surface.getDrawable(0)).getColor());
             assertEquals(ui.divider, ((ColorDrawable) surface.getDrawable(1)).getColor());
+            // The tools are as tall as the row, so a filled one would cover the hairline under it (the emulator, 12-29).
+            for (String tag : new String[] {"page_up", "page_down", "restart_icon"}) {
+                android.graphics.drawable.Drawable resting = ((RippleDrawable) root.findViewWithTag(tag).getBackground()).getDrawable(0).getCurrent();
+                assertEquals(tag + " is clear at rest", 0, ((android.graphics.drawable.GradientDrawable) resting).getColor().getDefaultColor());
+            }
         }
     }
 

@@ -1,0 +1,7 @@
+{
+  "version": "0.3.1",
+  "file": "patches-0.3.1.mpp",
+  "sha256": "17c76e24ad7b4622fffdce69616b9cb13a1f32c29a0517dda9f13014f3a76aa9",
+  "source_sha256": "686f5762b480c021d2a24fe491d7afd659ad5f2d2d9c6af556732815dafd14d9",
+  "device_test": "Maintainer confirmed all functions working on Android, 2026-12-28"
+}

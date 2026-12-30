@@ -1,0 +1,52 @@
+# The documentation site's settings. docs/site/generate.py writes the pages, from
+# patches-list.json, docs/patches/, the README and docs/help/, and the navigation, into
+# docs/site/build/, beside a copy of this file with the navigation filled in.
+#
+#   uv run docs/site/generate.py
+#   uv run --with zensical zensical serve -f docs/site/build/mkdocs.yml
+
+site_name: Sync Up
+site_description: Morphe patches for Sync for Reddit
+repo_url: https://github.com/RashKash103/sync-up
+repo_name: RashKash103/sync-up
+edit_uri: ""
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.instant
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: deep purple
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: deep purple
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite

@@ -1,3 +1,8 @@
+// Based on dh6k/morphe-patches (GPL-3.0), https://github.com/dh6k/morphe-patches:
+// patches/src/main/kotlin/app/morphe/patches/brave/MockBraveOriginPremiumPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-08-19: the preference defaults, switch list and gate changes,
+// reworked since for newer versions with checked instruction helpers.
+
 package app.template.patches.brave
 
 import app.morphe.patcher.Fingerprint
@@ -13,7 +18,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.bytecodePatch
-import app.template.patches.shared.freeRegisterProviderChecked
+import app.morphe.patcher.util.getFreeRegisterProvider
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
@@ -347,6 +352,8 @@ val braveOriginPatch = bytecodePatch(
         // Web Discovery has no Java gatekeeper either, and its native pref is profile-scoped
         // (the Search engines screen's own "send_web_discovery" switch writes it too), so that
         // branch writes it through the profile's PrefService instead of LocalStatePrefs.
+        // The listener then reads the pref back and refuses the tap (returns false, so the switch does
+        // not move) when the pref did not take the value: "Disable telemetry" keeps the first two off.
         val localStateGetter = LocalStatePrefsGetterFingerprint.originalMethod
         val prefSetBoolean = PrefServiceSetBooleanFingerprint.originalMethod
 
@@ -374,6 +381,31 @@ val braveOriginPatch = bytecodePatch(
                     "\"$WEB_DISCOVERY_ENABLED_PREF\" and \"send_web_discovery\"",
             )
         }
+
+        // PrefService has two (String)Z readers of the same shape: the pref's value and "is it managed". The
+        // value is the one the Search engines screen shows: its result goes straight into a switch's (Z)V call.
+        val prefGetBoolean = webDiscoveryReads.flatMap { match ->
+            val code = match.method.implementation?.instructions?.toList().orEmpty()
+            fun call(index: Int) = (code.getOrNull(index) as? ReferenceInstruction)?.reference as? MethodReference
+            code.indices.mapNotNull { index ->
+                val read = call(index)?.takeIf {
+                    it.definingClass == PREF_SERVICE_CLASS && it.returnType == "Z" &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+                } ?: return@mapNotNull null
+                val result = code.getOrNull(index + 1)?.takeIf { it.opcode == Opcode.MOVE_RESULT } ?: return@mapNotNull null
+                val shown = code.getOrNull(index + 2) as? FiveRegisterInstruction ?: return@mapNotNull null
+                read.takeIf {
+                    shown.opcode == Opcode.INVOKE_VIRTUAL && call(index + 2)?.returnType == "V" &&
+                        call(index + 2)?.parameterTypes?.map(CharSequence::toString) == listOf("Z") &&
+                        shown.registerD == (result as OneRegisterInstruction).registerA
+                }
+            }
+        }.distinctBy { it.name }.let {
+            it.singleOrNull() ?: throw PatchException(
+                "Expected one $PREF_SERVICE_CLASS (String)Z whose result the Search engines screen shows, found $it",
+            )
+        }
+        val getBoolean = "${prefGetBoolean.definingClass}->${prefGetBoolean.name}(Ljava/lang/String;)Z"
 
         // The fragment's Profile field (ChromeBaseSettingsFragment.H0 here; renamed per
         // build): the only Profile-typed field read anywhere on the Origin preferences class.
@@ -453,6 +485,11 @@ val braveOriginPatch = bytecodePatch(
                     :write_native
                     xor-int/lit8 v1, v1, 0x1
                     invoke-virtual {v2, v3, v1}, ${prefSetBoolean.definingClass}->${prefSetBoolean.name}(Ljava/lang/String;Z)V
+                    invoke-virtual {v2, v3}, $getBoolean
+                    move-result v0
+                    if-eq v0, v1, :native_done
+                    const/4 v0, 0x0
+                    return v0
                     :native_done
                     nop
                     :no_key
@@ -472,7 +509,7 @@ val braveOriginPatch = bytecodePatch(
                 val registerCount = implementation!!.registerCount
                 val locals = registerCount - 3
                 val freeRegisters = try {
-                    freeRegisterProviderChecked(
+                    getFreeRegisterProvider(
                         callIndex,
                         restartPromptIds.size,
                         (locals until registerCount).toList(),
@@ -503,13 +540,16 @@ val braveOriginPatch = bytecodePatch(
             removeInstruction(nopIndex)
         }
 
-        // ── 8. Switch binder: retain listener assignment, show the stored state, skip the native read ──
+        // ── 8. Switch binder: retain listener assignment, show the real state, skip the policy read ──
         //
         //  The original method already assigns this listener with a valid in-DEX field
         //  reference. Right after that instruction the switch is set from the step-7 key
         //  (checked = feature not turned off) and the method returns, skipping the native
         //  policy read. Without the setChecked the page showed the XML default (on) again
         //  after leaving it, even though the feature stayed off (#263).
+        //  The three switches with a native pref (P3A, usage ping, Web Discovery) show that pref instead:
+        //  Brave's own Privacy and Search engines screens and "Disable telemetry" change it too. The stored
+        //  state is only their fallback while the pref service is not there.
         val b5Fingerprint = Fingerprint(
             definingClass = ORIGIN_PREFERENCES_CLASS,
             returnType = "V",
@@ -539,9 +579,17 @@ val braveOriginPatch = bytecodePatch(
                 ?.reference?.toString()
                 ?: throw PatchException("$ORIGIN_PREFERENCES_CLASS switch binder: no switch check-cast before the listener store"),
         )
-        // The method returns after the hook, so every other register is dead there.
-        val binderRegisters = b5Fingerprint.originalMethod.implementation!!.registerCount
-        val (prefsReg, prefKeyReg, valueReg) = (0 until minOf(16, binderRegisters))
+        // The Web Discovery pref hangs on the fragment's Profile: p0 must still be the fragment at the hook.
+        val binderLocals = b5Fingerprint.originalMethod.implementation!!.registerCount - 2
+        if (AccessFlags.STATIC.isSet(b5Fingerprint.originalMethod.accessFlags) ||
+            binderInstructions.take(listenerPutIndex + 1).any { instruction ->
+                instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == binderLocals
+            }
+        ) {
+            throw PatchException("$ORIGIN_PREFERENCES_CLASS switch binder: the fragment is not in p0 at the listener store")
+        }
+        // The method returns after the hook, so every local but the switch is dead there.
+        val (prefsReg, prefKeyReg, valueReg) = (0 until minOf(16, binderLocals))
             .filter { it != switchReg && it != keyReg }
             .take(3)
             .also { if (it.size < 3) throw PatchException("$ORIGIN_PREFERENCES_CLASS switch binder: no three free 4-bit registers") }
@@ -551,6 +599,38 @@ val braveOriginPatch = bytecodePatch(
                 invoke-static {v$keyReg}, ${policyKeyMethod.definingClass}->${policyKeyMethod.name}(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v$prefKeyReg
                 if-eqz v$prefKeyReg, :binder_done
+                const-string v$valueReg, "BraveP3AEnabled"
+                invoke-virtual {v$valueReg, v$prefKeyReg}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v$valueReg
+                if-eqz v$valueReg, :binder_stats
+                const-string v$valueReg, "$P3A_ENABLED_PREF"
+                goto :binder_local_state
+                :binder_stats
+                const-string v$valueReg, "BraveStatsPingEnabled"
+                invoke-virtual {v$valueReg, v$prefKeyReg}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v$valueReg
+                if-eqz v$valueReg, :binder_web_discovery
+                const-string v$valueReg, "$STATS_REPORTING_ENABLED_PREF"
+                :binder_local_state
+                invoke-static {}, ${localStateGetter.definingClass}->${localStateGetter.name}()${localStateGetter.returnType}
+                move-result-object v$prefsReg
+                goto :binder_native
+                :binder_web_discovery
+                const-string v$valueReg, "BraveWebDiscoveryEnabled"
+                invoke-virtual {v$valueReg, v$prefKeyReg}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v$valueReg
+                if-eqz v$valueReg, :binder_stored
+                iget-object v$prefsReg, p0, ${profileField.definingClass}->${profileField.name}:${profileField.type}
+                if-eqz v$prefsReg, :binder_stored
+                invoke-static {v$prefsReg}, ${profilePrefService.definingClass}->${profilePrefService.name}($BROWSER_CONTEXT_HANDLE)$PREF_SERVICE_CLASS
+                move-result-object v$prefsReg
+                const-string v$valueReg, "$WEB_DISCOVERY_ENABLED_PREF"
+                :binder_native
+                if-eqz v$prefsReg, :binder_stored
+                invoke-virtual {v$prefsReg, v$valueReg}, $getBoolean
+                move-result v$valueReg
+                goto :binder_show
+                :binder_stored
                 const-string v$valueReg, "$PREF_PREFIX"
                 invoke-virtual {v$valueReg, v$prefKeyReg}, Ljava/lang/String;->concat(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v$prefKeyReg
@@ -562,6 +642,7 @@ val braveOriginPatch = bytecodePatch(
                 invoke-interface {v$prefsReg, v$prefKeyReg, v$valueReg}, Landroid/content/SharedPreferences;->getBoolean(Ljava/lang/String;Z)Z
                 move-result v$valueReg
                 xor-int/lit8 v$valueReg, v$valueReg, 0x1
+                :binder_show
                 invoke-virtual {v$switchReg, v$valueReg}, ${setChecked.definingClass}->${setChecked.name}(Z)V
                 :binder_done
                 return-void

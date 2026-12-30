@@ -6,6 +6,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -23,7 +24,7 @@ class NordjyskeSmokeTest {
         firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
 
     @Test
-    fun `Disable ads empties the PugPig ad entry points`() {
+    fun `all patches of the app work together`() {
         val root = repoRoot()
         val apk = File(root, "apks/nordjyske/base.apk")
 
@@ -36,10 +37,26 @@ class NordjyskeSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = VERSION,
-            patchNames = setOf("Disable ads"),
+            patchNames = setOf(
+                "Disable ads",
+                "Disable telemetry",
+                "Unlock articles",
+                "Article line spacing",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkAds(classes) },
+            { checkTelemetry(classes) },
+            { checkArticles(classes) },
+            { checkLineSpacing(classes) },
+        )
+    }
+
+    /** Disable ads empties the PugPig ad entry points. */
+    private fun checkAds(classes: List<ClassDef>) {
         val module = classes.type(ADS)
 
         // Banner: build nothing, return null (the module already returns null before sdkReady).
@@ -61,22 +78,8 @@ class NordjyskeSmokeTest {
         }
     }
 
-    @Test
-    fun `Disable telemetry stops every analytics send and sets the Firebase switches`() {
-        val root = repoRoot()
-        val apk = File(root, "apks/nordjyske/base.apk")
-
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = VERSION,
-            patchNames = setOf("Disable telemetry"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-
+    /** Disable telemetry stops every analytics send and sets the Firebase switches. */
+    private fun checkTelemetry(classes: List<ClassDef>) {
         // 1. Every dispatcher send method returns at once.
         val dispatcher = classes.type(DISPATCHER)
         val sends = dispatcher.methods.filter {
@@ -94,26 +97,18 @@ class NordjyskeSmokeTest {
         assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = false)
     }
 
-    @Test
-    fun `Unlock articles forces Story isEntitled true`() {
-        val root = repoRoot()
-        val apk = File(root, "apks/nordjyske/base.apk")
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = VERSION,
-            patchNames = setOf("Unlock articles"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-
+    /** Unlock articles forces Story isEntitled true. */
+    private fun checkArticles(classes: List<ClassDef>) {
         val story = classes.singleOrNull { it.type == "Lcom/kaldorgroup/pugpigbolt/domain/Story;" }
             ?: error("Story not found in emitted dexes")
         val isEntitled = story.methods.single {
             it.name == "isEntitled" && it.returnType == "Z" && it.parameterTypes.isEmpty()
         }
         assertForcedBoolean(isEntitled, expected = true, label = "Story.isEntitled")
+    }
+
+    /** Article line spacing adds a paragraph style behind the app's font size. */
+    private fun checkLineSpacing(classes: List<ClassDef>) {
+        assertArticleLineSpacing(classes, "2.0")
     }
 }

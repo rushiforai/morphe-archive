@@ -47,6 +47,22 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
         rim.setStrokeWidth(stroke);
     }
 
+    /** The flat shape drawn in place of glass in Material 3 Expressive, or null. */
+    private Drawable flat;
+
+    /** {@code shape} in place of a capsule. */
+    static ShareCapsuleDrawable flat(float density, Drawable shape) {
+        ShareCapsuleDrawable d = new ShareCapsuleDrawable(density, false, new Rect(), null);
+        d.flat = shape;
+        shape.setCallback(d);
+        return d;
+    }
+
+    /** A flat capsule in {@code color}, with no glass behind it. */
+    static ShareCapsuleDrawable flat(float density, int color, Rect insets) {
+        return flat(density, new ExpressiveTile(color, 0f, 1000 * density, 14 * density, new Rect(insets)));
+    }
+
     /**
      * The background this capsule replaced, drawn instead whenever Instagram gives it a color
      * (it colors the discs of some apps' buttons after they are shown), or null.
@@ -60,6 +76,11 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
             original.setState(getState());
             original.setAlpha(alpha);
         }
+    }
+
+    /** Whether Instagram's own disc shows, in its app's color. */
+    boolean showsOriginal() {
+        return original != null && (colored || !ShareSheetGlass.isGrey(original));
     }
 
     Drawable original() {
@@ -87,6 +108,12 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
         invalidateSelf();
     }
 
+    /** Whether a finger is on it, whatever it looks like now. */
+    boolean held() {
+        for (int s : getState()) if (s == android.R.attr.state_pressed) return true;
+        return false;
+    }
+
     @Override
     public boolean isStateful() {
         return true;
@@ -96,6 +123,7 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
     protected boolean onStateChange(int[] state) {
         // Instagram's colored disc shows its own press while it's drawn instead.
         boolean changed = original != null && original.isStateful() && original.setState(state);
+        if (flat != null) return flat.setState(state) || changed;
         boolean now = false;
         for (int s : state) {
             if (s == android.R.attr.state_pressed) now = true;
@@ -113,9 +141,14 @@ final class ShareCapsuleDrawable extends Drawable implements Drawable.Callback {
     public void draw(Canvas canvas) {
         Rect b = getBounds();
         if (b.isEmpty()) return;
-        if (original != null && (colored || !ShareSheetGlass.isGrey(original))) {
+        if (showsOriginal()) {
             original.setBounds(b);
             original.draw(canvas);
+            return;
+        }
+        if (flat != null) {
+            flat.setBounds(b);
+            flat.draw(canvas);
             return;
         }
         look.syncLook();

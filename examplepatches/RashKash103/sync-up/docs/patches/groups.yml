@@ -1,0 +1,20 @@
+# Patches gathered under a page of their own within their category. The group's page lists its
+# patches; each patch keeps its own page, beneath the group's. A group takes the category of its
+# first patch, and a patch belongs to at most one group.
+
+Backups:
+  intro: >-
+    Ways to keep Sync's settings safe: a backup that carries every setting, one taken on a
+    schedule, and one sent to storage you choose.
+  patches:
+    - Back up every setting
+    - Back up settings automatically
+    - Back up settings to S3
+
+Instagram and X:
+  intro: >-
+    Read posts from Instagram and X inside Sync, through a Kittygram or Shitter instance you run,
+    drawn the way Sync draws a Reddit thread.
+  patches:
+    - Read Instagram posts in Sync
+    - Read X posts in Sync

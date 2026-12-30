@@ -1,5 +1,6 @@
 package app.template.patches.fotmob.countries
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
@@ -57,12 +58,13 @@ private fun MutableMethod.filterBefore(index: Int, register: Int, helper: String
 
 /**
  * Resolves every model field CountryFilter/CompetitionFilter read by reflection (R8 renames them in
- * 243), writes the names into FotMobModels and returns Suggestion's field-to-helper map. Any field
- * with no or several candidates fails the patch.
+ * 243), writes the names into FotMobModels and returns them with Suggestion's field-to-helper map.
+ * Any field with no or several candidates fails the patch.
  */
-private fun BytecodePatchContext.resolveFilterModels(): Map<String, String> {
+private fun BytecodePatchContext.resolveFilterModels(): Pair<Map<String, String>, Map<String, String>> {
     val source = modelSource()
-    writeModelNames(FILTER_NAMES_STUB, resolveFilterFields(source))
+    val names = resolveFilterFields(source)
+    writeModelNames(FILTER_NAMES_STUB, names)
     val suggestions = suggestionFilters(source)
     // CountryFilter rebuilds trimmed lists through these constructors (CountryFilter.constructor).
     REFLECTED_CONSTRUCTORS.forEach { (type, shape) ->
@@ -73,7 +75,19 @@ private fun BytecodePatchContext.resolveFilterModels(): Map<String, String> {
             throw PatchException("Hide countries/competitions: $type has no $shape constructor")
         }
     }
-    return suggestions
+    return names to suggestions
+}
+
+/**
+ * Where a favourites index stores its id set, as (constructor, index, register). [id] is the resolved
+ * name of the model's id field: the set must be filled from exactly that field.
+ */
+private fun BytecodePatchContext.followedStore(fingerprint: Fingerprint, id: String?): Triple<MutableMethod, Int, Int> {
+    val index = fingerprint.method
+    val (read, _, store) = fingerprint.instructionMatches.map { it.index }
+    val field = (index.instructions[read] as ReferenceInstruction).reference as FieldReference
+    if (field.name != id) throw PatchException("${index.definingClass}: the favourites index reads ${field.name}, expected the id field $id")
+    return Triple(index, store, (index.instructions[store] as TwoRegisterInstruction).registerA)
 }
 
 /**
@@ -91,7 +105,9 @@ internal val REFLECTED_CONSTRUCTORS = listOf(
 // The hook sites of "Hide countries" and "Hide competitions" (2026-11-03): both feature patches
 // depend on this unnamed patch, so each site is edited once whichever of them is selected, and each
 // CountryFilter hook runs the lists of the patches that are in (CountryFilter.patched(),
-// CompetitionFilter.patched(), rewritten to true by their patch). CountryFilter in extensions/fotmob
+// CompetitionFilter.patched(), rewritten to true by their patch). Since 2026-12-24 "Hide competition types",
+// "Hide competitions by name" and "Hide finished matches" use it too: CompetitionRules asks their registered
+// switches, so those patches only register them. CountryFilter in extensions/fotmob
 // does the filtering; the patch only routes three data paths through it:
 //  1. match lists: the LiveMatches stored by LiveMatchesAndLeagueRank.<init> (a new LiveMatches
 //     without hidden leagues; matches of favourite teams stay),
@@ -99,10 +115,12 @@ internal val REFLECTED_CONSTRUCTORS = listOf(
 //     onboarding's league picker); it also reports the countries and competitions seen to the pickers,
 //  3. search: Suggestion's leagueSuggestions/teamSuggestions/matchesSuggestions in every
 //     constructor that stores them (players and referees are not filtered).
+// Followed leagues and the matches of followed teams always stay. Which ones those are comes from
+// FotMob's own favourites indexes: each hands its id set to CountryFilter right before storing it.
 // The pickers are seeded from FotMobApp.onCreate through ActivityHooks.register (CountryFilter.init,
 // which also calls CompetitionFilter.init), from fotMobActivityHooksPatch.
 internal val fotMobListFiltersPatch = bytecodePatch(
-    description = "Routes FotMob's match, league and search lists through the hidden countries and competitions.",
+    description = "Routes FotMob's match, league and search lists through the filters picked in Patch settings.",
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 
@@ -111,7 +129,7 @@ internal val fotMobListFiltersPatch = bytecodePatch(
     execute {
         classDefBy(COUNTRY_FILTER)
         classDefBy(COMPETITION_FILTER)
-        val suggestionFilters = resolveFilterModels()
+        val (names, suggestionFilters) = resolveFilterModels()
 
         // Find every site before the first edit.
         val holder = LiveMatchesAndLeagueRankInitFingerprint.method
@@ -136,6 +154,11 @@ internal val fotMobListFiltersPatch = bytecodePatch(
             throw PatchException("Suggestion: no constructor stores ${suggestionFilters.keys - hooked}")
         }
 
+        val followed = listOf(
+            followedStore(FollowedLeaguesIndexFingerprint, names["League.id"]) to "followedLeagues",
+            followedStore(FollowedTeamsIndexFingerprint, names["Team.id"]) to "followedTeams",
+        )
+
         // 1. Match lists: filter the LiveMatches right before the constructor stores it.
         holder.filterBefore(store, liveMatches, "filterLiveMatches(Ljava/lang/Object;)Ljava/lang/Object;", LIVE_MATCHES)
 
@@ -150,6 +173,15 @@ internal val fotMobListFiltersPatch = bytecodePatch(
             for ((index, register, helper) in sites.reversed()) {
                 constructor.filterBefore(index, register, "$helper(Ljava/util/List;)Ljava/util/List;")
             }
+        }
+
+        // 4. Favourites: FotMob's two id sets, right before each index stores its own.
+        for ((site, helper) in followed) {
+            val (constructor, index, register) = site
+            constructor.addInstructionsAtControlFlowLabelChecked(
+                index,
+                "invoke-static/range {v$register .. v$register}, $COUNTRY_FILTER->$helper(Ljava/util/Set;)V",
+            )
         }
     }
 }

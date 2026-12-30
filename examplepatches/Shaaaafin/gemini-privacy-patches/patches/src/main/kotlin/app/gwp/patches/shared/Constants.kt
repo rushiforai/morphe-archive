@@ -14,13 +14,10 @@ object Constants {
     const val GOOGLE_CLONE_PACKAGE = GOOGLE_PACKAGE + CLONE_SUFFIX
     const val GEMINI_CLONE_PACKAGE = GEMINI_PACKAGE + CLONE_SUFFIX
 
-    /** microG-RE (MorpheApp / ReVanced GmsCore family) package and vendor prefix. */
-    const val MICROG_VENDOR = "app.revanced"
-    const val MICROG_PACKAGE = "$MICROG_VENDOR.android.gms"
-    const val MICROG_EXTENDED_ACCESS = "$MICROG_VENDOR.gms.EXTENDED_ACCESS"
-
     /** SHA-1 of Google's release certificate for the Google app (what microG presents to Google servers). */
     const val GOOGLE_APP_SIGNATURE_SHA1 = "38918a453d07199354f8b19af05ec6562ced5788"
+
+    const val GOOGLE_17_86_SA = "17.86.11.sa.arm64"
 
     val COMPATIBILITY_GOOGLE = Compatibility(
         name = "Google",
@@ -30,6 +27,8 @@ object Constants {
         targets = listOf(
             // Unknown versions require an explicit experimental patch run.
             AppTarget(version = null, isExperimental = true),
+            AppTarget(version = GOOGLE_17_86_SA, versionCodes = mapOf(SupportedAbi.ARM64_V8A to 301855509),
+                minSdk = 30),
             AppTarget(version = "17.85.20.ve.arm64", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 301853776),
                 minSdk = 30),
             AppTarget(version = "17.84.16.ve.arm64", versionCodes = mapOf(SupportedAbi.ARM64_V8A to 301851796),

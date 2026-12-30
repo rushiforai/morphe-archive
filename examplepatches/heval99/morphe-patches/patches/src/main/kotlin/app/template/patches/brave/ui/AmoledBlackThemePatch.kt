@@ -1,3 +1,8 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// patches/src/main/kotlin/dev/brave/patches/ui/AmoledBlackThemePatch.kt.
+// Modified for Heval's Morphe Patches on 2026-11-27: re-anchored on the real app, checked instruction helpers,
+// own extension.
+
 package app.template.patches.brave.ui
 
 import app.morphe.patcher.Fingerprint

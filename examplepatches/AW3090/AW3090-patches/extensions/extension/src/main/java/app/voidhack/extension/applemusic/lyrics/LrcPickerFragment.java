@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.app.Fragment;
 import android.content.ActivityNotFoundException;
@@ -8,7 +9,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
-import android.util.Log;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -197,7 +197,7 @@ public final class LrcPickerFragment extends Fragment {
             Toast.makeText(act, LrclibStrings.text(act, "export_saved", fileName), Toast.LENGTH_SHORT).show();
             if (cb != null) cb.onFileSaved(fileName);
         } catch (IOException | RuntimeException e) {
-            Log.w(LOG_TAG, "Failed exporting LRC file", e);
+            PatchLog.w(LOG_TAG, "Failed exporting LRC file", e);
             Toast.makeText(act, LrclibStrings.text(act, "export_save_failed"), Toast.LENGTH_LONG).show();
         }
     }
@@ -230,7 +230,7 @@ public final class LrcPickerFragment extends Fragment {
             LrclibUi.openLocalLrcPreview(act, playerFragment, fileTrack, fileName, decoded,
                     afterFileApplied, this::clearFileRequest);
         } catch (IOException | RuntimeException e) {
-            Log.w(LOG_TAG, "Failed reading picked local lyrics file", e);
+            PatchLog.w(LOG_TAG, "Failed reading picked local lyrics file", e);
             Toast.makeText(act, LrclibStrings.text(act, "local_read_error"), Toast.LENGTH_LONG).show();
         } finally {
             if (!previewOpen) clearFileRequest();
@@ -245,7 +245,7 @@ public final class LrcPickerFragment extends Fragment {
             if (takeFlags == 0) takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION;
             act.getContentResolver().takePersistableUriPermission(treeUri, takeFlags);
         } catch (SecurityException e) {
-            Log.w(LOG_TAG, "Could not persist URI permission for local LRC folder", e);
+            PatchLog.w(LOG_TAG, "Could not persist URI permission for local LRC folder", e);
         }
         LrclibPrefs.setLocalFolder(act, treeUri.toString(), LocalLrcFolder.describeTreeUri(treeUri));
         if (onPicked != null) onPicked.run();

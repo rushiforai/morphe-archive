@@ -1,7 +1,7 @@
 "use strict";
 // The channel page.
 import "./danmaku.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { I, ART, VIDEOS, thumb, av, C } from "../core.js";
+import { ART, C, I, VIDEOS, av, thumb } from "../core.js";
 import { SCENES } from "./shared.js";
 
 SCENES.channel = () => `<div class="inner-scroll" style="background:#0f0f0f;height:350px;overflow-y:auto;scrollbar-width:thin">

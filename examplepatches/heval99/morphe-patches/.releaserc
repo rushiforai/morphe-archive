@@ -33,8 +33,8 @@
       "@semantic-release/exec",
       {
         "generateNotesCmd": "python3 .github/scripts/generate_release_notes.py --build --repo \"$GITHUB_REPOSITORY\" --version \"${nextRelease.version}\" --previous-tag \"${lastRelease.gitTag}\"",
-        "prepareCmd": "./gradlew generatePatchesList && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md",
-        "publishCmd": "cd patches/build/libs && ls *.mpp | grep -v -e sources -e javadoc | xargs sha256sum > ../../../SHA256SUMS.txt"
+        "prepareCmd": "./gradlew generatePatchesList && python3 .github/scripts/check_release_bundle.py --tested \"$TESTED_BUNDLE\" --libs patches/build/libs --version \"${nextRelease.version}\" && jq '.version=\"${nextRelease.version}\"' patches-list.json > patches-list.json.tmp && mv patches-list.json.tmp patches-list.json && python3 .github/scripts/generate_patches_readme.py $GITHUB_REPOSITORY $GITHUB_REF_NAME patches-list.json README.md",
+        "publishCmd": "python3 .github/scripts/check_release_bundle.py --tested \"$TESTED_BUNDLE\" --libs patches/build/libs --version \"${nextRelease.version}\" >&2 && cd patches/build/libs && ls *.mpp | grep -v -e sources -e javadoc | xargs sha256sum > ../../../SHA256SUMS.txt"
       }
     ],
     [

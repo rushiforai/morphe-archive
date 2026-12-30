@@ -105,6 +105,7 @@ internal object VideoRecordedFingerprint : Fingerprint(
     name = "<init>",
     custom = { method, classDef ->
         classDef.type.startsWith(VIDEO_RECORDED_PREFIX) &&
+            classDef.type.count { it == '$' } == 2 &&
             method.parameterTypes.any { it.toString() == FILE_TYPE }
     },
 )

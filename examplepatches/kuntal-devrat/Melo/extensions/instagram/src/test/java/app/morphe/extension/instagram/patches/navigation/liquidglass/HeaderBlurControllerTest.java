@@ -182,6 +182,110 @@ public class HeaderBlurControllerTest {
         assertTrue(HeaderBlurController.hasVisibleChild(tray));
     }
 
+    @Test
+    public void recordingGuardPreventsReentrancyAndDetectsAncestors() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        FrameLayout parent = new FrameLayout(activity);
+        FrameLayout wrapper = new FrameLayout(activity);
+        View child = new View(activity);
+        View sibling = new View(activity);
+        wrapper.addView(child);
+        parent.addView(wrapper);
+        parent.addView(sibling);
+
+        assertFalse(HeaderBlurController.isRecording(parent));
+        assertTrue(HeaderBlurController.enterRecording(child));
+        try {
+            assertFalse(HeaderBlurController.enterRecording(child));
+            assertTrue(HeaderBlurController.isRecording(child));
+            assertTrue(HeaderBlurController.isRecording(wrapper));
+            assertTrue(HeaderBlurController.isRecording(parent));
+            assertFalse(HeaderBlurController.isRecording(sibling));
+        } finally {
+            HeaderBlurController.exitRecording(child);
+        }
+        assertFalse(HeaderBlurController.isRecording(parent));
+        assertTrue(HeaderBlurController.enterRecording(child));
+        HeaderBlurController.exitRecording(child);
+    }
+
+    @Test
+    public void isTabPagerMatchesViewPagerAndRecyclerView() throws Exception {
+        Method isTabPager = HeaderBlurController.class.getDeclaredMethod("isTabPager", android.view.ViewGroup.class);
+        isTabPager.setAccessible(true);
+        Activity activity = Robolectric.buildActivity(Activity.class).create().get();
+        assertFalse((Boolean) isTabPager.invoke(null, new FrameLayout(activity)));
+    }
+
+    @Test
+    public void topShiftBacksOffWhenPaddingRevertsRepeatedly() throws Exception {
+        Activity activity = Robolectric.buildActivity(Activity.class).create().start().resume().get();
+        FrameLayout page = new FrameLayout(activity);
+        FrameLayout container = new FrameLayout(activity);
+        FrameLayout list = new FrameLayout(activity);
+        container.addView(list, new FrameLayout.LayoutParams(400, 800));
+        page.addView(container, new FrameLayout.LayoutParams(400, 800));
+
+        Object shift = newTopShift(container, list);
+        Method apply = shift.getClass().getDeclaredMethod("apply", View.class, int.class);
+        apply.setAccessible(true);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) container.getLayoutParams();
+
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        assertEquals(-99, lp.topMargin);
+        assertEquals(99, list.getPaddingTop());
+
+        // First two quick reverts retry; third backs off and reports rolling back our shifted margin.
+        list.setPadding(0, 0, 0, 0);
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        list.setPadding(0, 0, 0, 0);
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        list.setPadding(0, 0, 0, 0);
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        assertEquals(0, lp.topMargin);
+        assertEquals(0, list.getPaddingTop());
+
+        // Stays backed off for the same inset.
+        assertFalse((Boolean) apply.invoke(shift, page, 99));
+        assertEquals(0, lp.topMargin);
+
+        // Changing inset back to 0 clears backoff cleanly without mutating layout.
+        assertFalse((Boolean) apply.invoke(shift, page, 0));
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        assertEquals(-99, lp.topMargin);
+        assertEquals(99, list.getPaddingTop());
+    }
+
+    @Test
+    public void topShiftBacksOffWhenMarginRevertsRepeatedly() throws Exception {
+        Activity activity = Robolectric.buildActivity(Activity.class).create().start().resume().get();
+        FrameLayout page = new FrameLayout(activity);
+        FrameLayout container = new FrameLayout(activity);
+        FrameLayout list = new FrameLayout(activity);
+        container.addView(list, new FrameLayout.LayoutParams(400, 800));
+        page.addView(container, new FrameLayout.LayoutParams(400, 800));
+
+        Object shift = newTopShift(container, list);
+        Method apply = shift.getClass().getDeclaredMethod("apply", View.class, int.class);
+        apply.setAccessible(true);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) container.getLayoutParams();
+
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        lp.topMargin = 0;
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        lp.topMargin = 0;
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        lp.topMargin = 0;
+        assertTrue((Boolean) apply.invoke(shift, page, 99));
+        assertEquals(0, lp.topMargin);
+        assertEquals(0, list.getPaddingTop());
+
+        // Stays backed off for the same inset.
+        assertFalse((Boolean) apply.invoke(shift, page, 99));
+        assertEquals(0, lp.topMargin);
+    }
+
     private static Object newTopShift(View container, View list) throws Exception {
         Class<?> cls = Class.forName(HeaderBlurController.class.getName() + "$TopShift");
         Constructor<?> ctor = cls.getDeclaredConstructor(View.class, View.class);

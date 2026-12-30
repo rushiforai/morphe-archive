@@ -8,20 +8,19 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import dev.jason.gboardpatches.patches.gboard.shared.mutableClass
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationPlan
 import dev.jason.gboardpatches.patches.gboard.shared.VerifiedTransformationState
 import dev.jason.gboardpatches.patches.gboard.shared.applyVerified
-import dev.jason.gboardpatches.patches.gboard.shared.isFieldReference
-import dev.jason.gboardpatches.patches.gboard.shared.isLiteralWrite
 import dev.jason.gboardpatches.patches.gboard.shared.isMethodReference
 import dev.jason.gboardpatches.patches.gboard.shared.isOpcode
+import dev.jason.gboardpatches.patches.gboard.shared.mutableClassOrNull
 import dev.jason.gboardpatches.patches.shared.Constants.COMPATIBILITY_GBOARD
 
-private const val SIGNATURE_UTILS_CLASS = "Lslk;"
+private const val LEGACY_SIGNATURE_UTILS_CLASS = "Lslk;"
+private const val LEGACY_SIGNATURE_CHECK_METHOD_NAME = "a"
+private val SIGNATURE_CHECK_PARAMETERS = listOf("Landroid/content/Context;", "Ljava/lang/String;")
+private const val ARRAYS_EQUALS_DESCRIPTOR = "Ljava/util/Arrays;->equals([B[B)Z"
+private const val MAX_CONST_4_REGISTER = 15
 
 internal val gboardSignatureBypassBytecodePatch = bytecodePatch(
     description = "Force Gboard's own signature whitelist checks to pass."
@@ -35,24 +34,39 @@ internal val gboardSignatureBypassBytecodePatch = bytecodePatch(
 
 context(context: BytecodePatchContext)
 private fun injectSignatureBypass() = with(context) {
-    mutableClass(SIGNATURE_UTILS_CLASS)
-        .methods
-        .findGboardSignatureBypassTargetOrThrow()
-        .applyGboardSignatureBypass()
+    val method = findGboardSignatureBypassTargetOrThrow()
+    method.applyGboardSignatureBypass()
 }
 
-internal fun Iterable<MutableMethod>.findGboardSignatureBypassTargetOrThrow(): MutableMethod {
-    val targets = filter(MutableMethod::isExactGboardSignatureBypassTarget)
-    check(targets.size == 1) {
-        "Expected exactly one $SIGNATURE_CHECK_DESCRIPTOR target"
-    }
-    return targets.single()
+context(context: BytecodePatchContext)
+private fun findGboardSignatureBypassTargetOrThrow(): MutableMethod = with(context) {
+    // Confirmed on 18.8.3.1022711984-release-arm64-v8a (Lslk;->a(Landroid/content/Context;Ljava/lang/String;)Z).
+    // The caller throwing "APK is signed by unrecognized certificates: " is Lmi; (18.8.3).
+    findLegacySignatureBypassTargetOrNull()
+        ?: error("Could not locate Gboard signature whitelist check method (expected $LEGACY_SIGNATURE_UTILS_CLASS->$LEGACY_SIGNATURE_CHECK_METHOD_NAME on 18.8.3)")
 }
+
+context(context: BytecodePatchContext)
+private fun findLegacySignatureBypassTargetOrNull(): MutableMethod? = with(context) {
+    val method = mutableClassOrNull(LEGACY_SIGNATURE_UTILS_CLASS)
+        ?.methods
+        ?.firstOrNull { it.isLegacyGboardSignatureBypassTarget() }
+        ?: return@with null
+    if (!method.isExactGboardSignatureBypassTarget()) return@with null
+    method
+}
+
+private fun MutableMethod.isLegacyGboardSignatureBypassTarget(): Boolean =
+    definingClass == LEGACY_SIGNATURE_UTILS_CLASS &&
+        name == LEGACY_SIGNATURE_CHECK_METHOD_NAME &&
+        returnType == "Z" &&
+        parameterTypes == SIGNATURE_CHECK_PARAMETERS &&
+        accessFlags == (AccessFlags.PUBLIC.value or AccessFlags.STATIC.value)
 
 internal fun MutableMethod.applyGboardSignatureBypass() {
     applyVerified(
         VerifiedTransformationPlan(
-            targetName = SIGNATURE_CHECK_DESCRIPTOR,
+            targetName = "$definingClass->$name(Landroid/content/Context;Ljava/lang/String;)Z",
             classify = MutableMethod::classifyGboardSignatureBypass,
             mutate = { method ->
                 method.forceSignatureBypassReturns()
@@ -67,41 +81,16 @@ private fun MutableMethod.classifyGboardSignatureBypass(): VerifiedTransformatio
         "Refusing non-target signature bypass method $definingClass->$name"
     }
     val instructions = implementation?.instructions
-        ?: error("No instructions available in $SIGNATURE_CHECK_DESCRIPTOR")
-    check(implementation!!.registerCount == TARGET_REGISTER_COUNT) {
-        "Unexpected register count in $SIGNATURE_CHECK_DESCRIPTOR"
-    }
+        ?: error("No instructions available in $definingClass->$name")
 
     val returnIndices = instructions.indices.filter { index ->
         instructions[index].isOpcode("RETURN")
     }
-    check(returnIndices.size == TARGET_RETURN_REGISTERS.size) {
-        "Expected ${TARGET_RETURN_REGISTERS.size} normal returns in $SIGNATURE_CHECK_DESCRIPTOR, " +
-            "found ${returnIndices.size}"
+    check(returnIndices.isNotEmpty()) {
+        "Expected at least one normal return in $definingClass->$name"
     }
-    val returnRegisters = returnIndices.map { returnIndex ->
-        (instructions[returnIndex] as? OneRegisterInstruction)?.registerA
-            ?: error("RETURN at $returnIndex has no register")
-    }
-    check(returnRegisters == TARGET_RETURN_REGISTERS) {
-        "Unexpected normal return registers in $SIGNATURE_CHECK_DESCRIPTOR"
-    }
-    check(instructions.count { it.isMethodReference(DIGEST_METHOD_DESCRIPTOR) } == 1) {
-        "Expected exact digest call in $SIGNATURE_CHECK_DESCRIPTOR"
-    }
-    check(instructions.count { it.isMethodReference(ARRAYS_EQUALS_DESCRIPTOR) } == 1) {
-        "Expected exact digest comparison in $SIGNATURE_CHECK_DESCRIPTOR"
-    }
-    TARGET_FIELD_DESCRIPTORS.forEach { descriptor ->
-        check(instructions.count { it.isFieldReference(descriptor) } == 1) {
-            "Expected exact field $descriptor in $SIGNATURE_CHECK_DESCRIPTOR"
-        }
-    }
-    TARGET_BASELINE_LITERALS.forEach { expected ->
-        check(instructions.any { instruction -> instruction.matchesLiteral(expected) }) {
-            "Expected exact literal shape $expected in $SIGNATURE_CHECK_DESCRIPTOR; " +
-                "actual=${instructions.mapNotNull { instruction -> instruction.literalShape() }}"
-        }
+    check(instructions.any { it.isMethodReference(ARRAYS_EQUALS_DESCRIPTOR) }) {
+        "Expected Arrays.equals signature-check shape in $definingClass->$name"
     }
 
     val completedReturns = returnIndices.count { returnIndex ->
@@ -109,23 +98,20 @@ private fun MutableMethod.classifyGboardSignatureBypass(): VerifiedTransformatio
         instructions.getOrNull(returnIndex - 1).isForcedTrueFor(returned.registerA)
     }
     val oneLiteralCount = instructions.count { instruction ->
-        instruction.normalizedOpcode().startsWith("CONST") &&
-            (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 1
+        val opcode = instruction.opcode.name.uppercase().replace('-', '_').replace('/', '_')
+        opcode.startsWith("CONST") && (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 1
     }
     return when {
-        completedReturns == returnIndices.size &&
-            oneLiteralCount == TARGET_COMPLETED_ONE_LITERAL_COUNT ->
+        completedReturns == returnIndices.size && oneLiteralCount >= returnIndices.size ->
             VerifiedTransformationState.PATCHED
-        completedReturns == 0 &&
-            oneLiteralCount == TARGET_STOCK_ONE_LITERAL_COUNT ->
-            VerifiedTransformationState.STOCK
+        completedReturns == 0 -> VerifiedTransformationState.STOCK
         else -> VerifiedTransformationState.MALFORMED
     }
 }
 
 private fun MutableMethod.forceSignatureBypassReturns() {
     val instructions = implementation?.instructions
-        ?: error("No instructions available in $SIGNATURE_CHECK_DESCRIPTOR")
+        ?: error("No instructions available in $definingClass->$name")
     val returnIndices = instructions.indices.filter { index ->
         instructions[index].isOpcode("RETURN")
     }
@@ -140,58 +126,14 @@ private fun MutableMethod.forceSignatureBypassReturns() {
 }
 
 private fun MutableMethod.isExactGboardSignatureBypassTarget(): Boolean =
-    definingClass == SIGNATURE_UTILS_CLASS &&
-        name == SIGNATURE_CHECK_METHOD_NAME &&
-        returnType == "Z" &&
+    returnType == "Z" &&
         parameterTypes == SIGNATURE_CHECK_PARAMETERS &&
-        accessFlags == TARGET_ACCESS_FLAGS
+        accessFlags == (AccessFlags.PUBLIC.value or AccessFlags.STATIC.value) &&
+        implementation?.instructions?.any { it.isMethodReference(ARRAYS_EQUALS_DESCRIPTOR) } == true &&
+        (implementation?.instructions?.any { it.isOpcode("RETURN") } == true)
 
 private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction?.isForcedTrueFor(
     register: Int,
-): Boolean = this?.isOpcode("CONST_4") == true && isLiteralWrite(register, 1)
-
-private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.matchesLiteral(
-    expected: LiteralShape,
-): Boolean = literalShape() == expected
-
-private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.literalShape(): LiteralShape? {
-    if (!isOpcode("CONST_4")) return null
-    val register = (this as? OneRegisterInstruction)?.registerA ?: return null
-    val literal = (this as? NarrowLiteralInstruction)?.narrowLiteral ?: return null
-    return LiteralShape(register, literal)
-}
-
-private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction
-    .normalizedOpcode(): String = opcode.name.uppercase().replace('-', '_').replace('/', '_')
-
-private data class LiteralShape(
-    val register: Int,
-    val literal: Int,
-)
-
-private const val SIGNATURE_CHECK_METHOD_NAME = "a"
-private const val SIGNATURE_CHECK_DESCRIPTOR =
-    "Lslk;->a(Landroid/content/Context;Ljava/lang/String;)Z"
-private val SIGNATURE_CHECK_PARAMETERS =
-    listOf("Landroid/content/Context;", "Ljava/lang/String;")
-private const val DIGEST_METHOD_DESCRIPTOR =
-    "Lslk;->c(Landroid/content/Context;Ljava/lang/String;)[B"
-private const val ARRAYS_EQUALS_DESCRIPTOR = "Ljava/util/Arrays;->equals([B[B)Z"
-private val TARGET_FIELD_DESCRIPTORS = listOf(
-    "Lslk;->e:[B",
-    "Lslk;->d:[B",
-    "Lslk;->c:[B",
-    "Lskm;->b:Z",
-)
-private val TARGET_BASELINE_LITERALS = listOf(
-    LiteralShape(0, 3),
-    LiteralShape(3, 0),
-    LiteralShape(4, 1),
-    LiteralShape(5, 2),
-)
-private val TARGET_RETURN_REGISTERS = listOf(3)
-private const val TARGET_REGISTER_COUNT = 8
-private const val TARGET_STOCK_ONE_LITERAL_COUNT = 1
-private const val TARGET_COMPLETED_ONE_LITERAL_COUNT = 2
-private const val MAX_CONST_4_REGISTER = 15
-private val TARGET_ACCESS_FLAGS = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value
+): Boolean = this?.isOpcode("CONST_4") == true &&
+    (this as? OneRegisterInstruction)?.registerA == register &&
+    (this as? NarrowLiteralInstruction)?.narrowLiteral == 1

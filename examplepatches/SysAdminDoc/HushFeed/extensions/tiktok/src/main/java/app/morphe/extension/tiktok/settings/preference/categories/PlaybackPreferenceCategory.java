@@ -49,7 +49,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                 || SettingsStatus.autoAdvanceEnabled || SettingsStatus.videoFitEnabled
                 || SettingsStatus.fullScreenHoldEnabled || SettingsStatus.fullScreenNextVideosEnabled
                 || SettingsStatus.storyControlsEnabled
-                || SettingsStatus.liveControlsEnabled
+                || SettingsStatus.liveControlsEnabled || SettingsStatus.liveSignedOutEnabled
                 || SettingsStatus.feedMuteEnabled || SettingsStatus.keepPulledSoundsEnabled
                 || SettingsStatus.originalAudioEnabled
                 || SettingsStatus.backgroundPlayEnabled || SettingsStatus.pictureInPictureEnabled
@@ -141,6 +141,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
         // picked up where you left it.
         if (SettingsStatus.commentToolsEnabled || SettingsStatus.fullScreenHoldEnabled
                 || SettingsStatus.storyControlsEnabled || SettingsStatus.liveControlsEnabled
+                || SettingsStatus.liveSignedOutEnabled
                 || SettingsStatus.stopVideoLoopingEnabled || SettingsStatus.resumeVideoAfterScrollEnabled
                 || SettingsStatus.keepForYouListEnabled) {
             addPreference(new SectionHeadingPreference(context, "Staying on a video"));
@@ -170,6 +171,12 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Show the like count under the like button on someone else's story, when "
                             + "TikTok sends it. Your own like adds to it.",
                     Settings.STORY_LIKE_COUNT));
+        }
+        if (SettingsStatus.liveSignedOutEnabled) {
+            addPreference(new TogglePreference(context, "Watch LIVEs signed out",
+                    "While you're signed out, a LIVE you tap plays on tiktok.com's page inside "
+                            + "TikTok instead of TikTok's sign-in screen. Signed in, LIVEs open as usual.",
+                    Settings.LIVE_SIGNED_OUT));
         }
         if (SettingsStatus.liveControlsEnabled) {
             addPreference(new TogglePreference(context, "Stop LIVE previews opening by themselves",
@@ -635,6 +642,11 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                             + "instead of waiting for you to press Play in the notification. A "
                             + "call or another app's sound still pauses it.",
                     Settings.BACKGROUND_REPLAY));
+            addPreference(new TogglePreference(context, "Play the next video in the background",
+                    "When a video ends while TikTok plays in the background, the feed moves on to "
+                            + "the next video instead of stopping. With Replay in the background "
+                            + "on too, the last video in the feed starts over.",
+                    Settings.BACKGROUND_NEXT));
             addPreference(new TogglePreference(context, "Background play in the long-press menu",
                     "Adds TikTok's own background play row to the long-press menu, so you pick it "
                             + "for one video and other videos stop as usual. Has no effect while "

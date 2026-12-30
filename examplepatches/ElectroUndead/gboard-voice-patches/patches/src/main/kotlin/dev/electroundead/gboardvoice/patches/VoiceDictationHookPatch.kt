@@ -3,10 +3,7 @@ package dev.electroundead.gboardvoice.patches
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -21,7 +18,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 internal val voiceDictationHookPatch = bytecodePatch(
-    description = "Route Gboard dictation through the standalone GigaAM offline recognizer.",
+    description = "Route Gboard dictation through the standalone GigaAM offline/cloud recognizer.",
 ) {
     compatibleWith(VoiceConstants.STOCK)
     compatibleWith(VoiceConstants.PATCHED)
@@ -30,13 +27,15 @@ internal val voiceDictationHookPatch = bytecodePatch(
     execute {
         val facilitator = findClassByLogTag(
             "com/google/android/apps/inputmethod/libs/voiceime/SpeechRecognitionFacilitator",
+            prefix = "GigaAM",
         )
         val startRecognition = facilitator.findMethodWithString(
             "Failed to get a valid recognizer. This is uncommon.",
             parameterCount = 3,
             returnType = "V",
+            prefix = "GigaAM",
         )
-        checkLocalRegisters(startRecognition)
+        checkLocalRegisters(startRecognition, "GigaAM")
         startRecognition.addInstructionsWithLabels(
             0,
             """
@@ -51,6 +50,7 @@ internal val voiceDictationHookPatch = bytecodePatch(
 
         val voiceInputManager = findClassByLogTag(
             "com/google/android/apps/inputmethod/libs/voiceime/VoiceInputManager",
+            prefix = "GigaAM",
         )
         val startVoiceInput = voiceInputManager.methods.firstOrNull { method ->
             method.returnType == "V" &&
@@ -59,7 +59,7 @@ internal val voiceDictationHookPatch = bytecodePatch(
                 } == true
         }
         if (startVoiceInput != null) {
-            checkLocalRegisters(startVoiceInput)
+            checkLocalRegisters(startVoiceInput, "GigaAM")
             startVoiceInput.addInstructionsWithLabels(
                 0,
                 """
@@ -76,11 +76,13 @@ internal val voiceDictationHookPatch = bytecodePatch(
             "Cannot stop when UI is closed or Mic is not listening",
             parameterCount = 1,
             returnType = "V",
+            prefix = "GigaAM",
         )
         val stopVoiceInput = voiceInputManager.findMethodWithString(
             "stopVoiceInput() : %s, with reason: %s",
             parameterCount = 1,
             returnType = "V",
+            prefix = "GigaAM",
         )
         val stopCall = "invoke-static {}, ${VoiceConstants.ON_STOP_RECOGNITION}"
         stopListening.addInstructions(0, stopCall)
@@ -249,12 +251,9 @@ internal val voiceDictationHookPatch = bytecodePatch(
                 "invoke-static {p0}, ${VoiceConstants.ON_SMART_DICTATION_STOP}",
             )
 
-            // The framework's Smart Dictation capture runs through
-            // MicrophoneInputStream (Labnj). When GigaAM intercepts, keep the
-            // stock lifecycle (UI, idle timeout, onSmartDictationStop) but make
-            // its capture stream inert so the stock S3 recognizer cannot insert
-            // a second transcript.
-            val micStreamClass = mutableClassDefByOrNull("Labnj;")
+            // Dynamically locate MicrophoneInputStream (extends InputStream, holds AudioRecord)
+            // so Smart Dictation keeps its UI lifecycle while its audio capture stays inert.
+            val micStreamClass = findMicrophoneInputStreamClass()
             if (micStreamClass != null) {
                 val micStreamCtor = micStreamClass.methods.firstOrNull { m ->
                     m.name == "<init>" && m.parameterTypes.isEmpty() && m.returnType == "V"
@@ -296,9 +295,10 @@ internal val voiceDictationHookPatch = bytecodePatch(
             }
         }
 
+        // Dynamic lookup for Smart Dictation launch handler (no hardcoded parameter descriptor).
         val voiceLaunchClass = mutableClassDefByOrNull { classDef ->
             classDef.methods.any { method ->
-                method.parameterTypes == listOf("Lojj;") &&
+                method.parameterTypes.size == 1 &&
                     method.returnType == "Z" &&
                     method.implementation?.instructions?.any {
                         it.isReference("handleLaunchVoice - Sending dictation start request. [SDG]")
@@ -306,7 +306,7 @@ internal val voiceDictationHookPatch = bytecodePatch(
             }
         }
         val voiceLaunchMethod = voiceLaunchClass?.methods?.firstOrNull { method ->
-            method.parameterTypes == listOf("Lojj;") &&
+            method.parameterTypes.size == 1 &&
                 method.returnType == "Z" &&
                 method.implementation?.instructions?.any {
                     it.isReference("handleLaunchVoice - Sending dictation start request. [SDG]")
@@ -317,16 +317,17 @@ internal val voiceDictationHookPatch = bytecodePatch(
             val launchLogIdx = launchInsns.indexOfFirst {
                 it.isReference("handleLaunchVoice - Sending dictation start request. [SDG]")
             }
-            if (launchLogIdx >= 0) {
+            if (launchLogIdx >= 0 && launchLogIdx + 2 < launchInsns.size) {
                 val insertIdx = launchLogIdx + 2
+                val scratchReg = (launchInsns[launchLogIdx] as? OneRegisterInstruction)?.registerA ?: 0
                 voiceLaunchMethod.addInstructionsWithLabels(
                     insertIdx,
                     """
                         invoke-static {}, ${VoiceConstants.ON_VOICE_BUTTON}
-                        move-result v5
-                        if-eqz v5, :gigaam_sd_stock_voice_launch
-                        const/4 v5, 1
-                        return v5
+                        move-result v$scratchReg
+                        if-eqz v$scratchReg, :gigaam_sd_stock_voice_launch
+                        const/16 v$scratchReg, 0x1
+                        return v$scratchReg
                     """.trimIndent(),
                     ExternalLabel(
                         "gigaam_sd_stock_voice_launch",
@@ -356,16 +357,17 @@ internal val voiceDictationHookPatch = bytecodePatch(
             val legacyLogIdx = legacyInsns.indexOfFirst {
                 it.isReference("consuming LAUNCH_VOICE_IME [RD]")
             }
-            if (legacyLogIdx >= 0) {
+            if (legacyLogIdx >= 0 && legacyLogIdx + 2 < legacyInsns.size) {
                 val insertIdx = legacyLogIdx + 2
+                val scratchReg = (legacyInsns[legacyLogIdx] as? OneRegisterInstruction)?.registerA ?: 0
                 legacyLaunchMethod.addInstructionsWithLabels(
                     insertIdx,
                     """
                         invoke-static {}, ${VoiceConstants.ON_VOICE_BUTTON}
-                        move-result v0
-                        if-eqz v0, :gigaam_rd_stock_voice_launch
-                        const/4 v0, 1
-                        return v0
+                        move-result v$scratchReg
+                        if-eqz v$scratchReg, :gigaam_rd_stock_voice_launch
+                        const/16 v$scratchReg, 0x1
+                        return v$scratchReg
                     """.trimIndent(),
                     ExternalLabel(
                         "gigaam_rd_stock_voice_launch",
@@ -404,7 +406,7 @@ internal val voiceDictationHookPatch = bytecodePatch(
                 it.returnType == "Z"
         }
         if (dispatchTouch != null) {
-            checkLocalRegisters(dispatchTouch)
+            checkLocalRegisters(dispatchTouch, "GigaAM")
             dispatchTouch.addInstructionsWithLabels(
                 0,
                 """
@@ -421,57 +423,6 @@ internal val voiceDictationHookPatch = bytecodePatch(
     }
 }
 
-private fun BytecodePatchContext.findClassByLogTag(tag: String): MutableClass =
-    findClassByLogTagOrNull(tag)
-        ?: error("GigaAM: class with log tag '$tag' not found")
-
-private fun BytecodePatchContext.findClassByLogTagOrNull(tag: String): MutableClass? =
-    mutableClassDefByOrNull { classDef ->
-        classDef.methods.any { method ->
-            method.name == "<clinit>" &&
-                method.implementation?.instructions?.any { it.isReference(tag) } == true
-        }
-    }
-
-private fun MutableClass.findMethodWithString(
-    needle: String,
-    parameterCount: Int,
-    returnType: String,
-): MutableMethod = findMethodWithStringOrNull(needle, parameterCount, returnType)
-    ?: error("GigaAM: method containing '$needle' not found in $type")
-
-private fun MutableClass.findMethodWithStringOrNull(
-    needle: String,
-    parameterCount: Int,
-    returnType: String,
-): MutableMethod? = methods.firstOrNull { method ->
-    method.parameterTypes.size == parameterCount &&
-        method.returnType == returnType &&
-        method.implementation?.instructions?.any { it.isReference(needle) } == true
-}
-
-private fun BytecodePatchContext.findGoogleInputMethodServiceClass(): MutableClass =
-    mutableClassDefByOrNull { classDef ->
-        classDef.superclass == "Landroid/inputmethodservice/InputMethodService;" &&
-            classDef.methods.any { it.name == "onStartInputView" } &&
-            classDef.methods.any { it.name == "onWindowHidden" }
-    } ?: error("GigaAM: GoogleInputMethodService class not found")
-
-private fun checkLocalRegisters(method: MutableMethod) {
-    val impl = checkNotNull(method.implementation) {
-        "GigaAM: missing implementation in ${method.definingClass}->${method.name}"
-    }
-    val paramWords = 1 + method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
-    check(impl.registerCount - paramWords >= 1) {
-        "GigaAM: need at least 1 local register in ${method.definingClass}->${method.name}"
-    }
-}
-
-/**
- * Locates the start of the AudioSessionResult(OPENED) builder right after MicrophoneInputStream
- * open, AudioFocus/logger setup, and AudioSession$start$1 coroutine launch. Falls back to the
- * first no-arg void interface call (AudioSession.d.G/H) if "audio/wav" is absent.
- */
 private fun findSdAudioOpenTarget(insns: List<Instruction>, newMicIdx: Int): Int {
     if (newMicIdx < 0) return -1
     val wavIdx = (newMicIdx + 1 until insns.size).firstOrNull { insns[it].isReference("audio/wav") }
@@ -486,11 +437,6 @@ private fun findSdAudioOpenTarget(insns: List<Instruction>, newMicIdx: Int): Int
     }?.let { it - 1 } ?: -1
 }
 
-/**
- * R8 sometimes hoists a `const/4` (e.g. `1` for proto oneof case) into the skipped coroutine setup
- * right before building AudioSessionResult(OPENED). Re-emitting any such constant on the skip path
- * keeps DEX register types valid on ART verification.
- */
 private fun collectHoistedLiteralConsts(
     insns: List<Instruction>,
     startIdx: Int,

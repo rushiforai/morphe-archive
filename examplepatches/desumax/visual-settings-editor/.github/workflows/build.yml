@@ -29,6 +29,16 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
+          cache: 'npm'
+
+      # the extension's build takes the comments out of the editor's files with acorn and css-tree (package.json)
+      - name: Install dependencies
+        run: npm install
+
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

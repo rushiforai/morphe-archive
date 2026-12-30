@@ -27,7 +27,6 @@ import app.morphe.patches.shared.misc.smali.replaceResourceIdStubs
 import app.morphe.patches.shared.misc.smali.replaceStub
 import app.morphe.patches.viber.shared.VIBER_SETTINGS_CLASS
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patches.shared.misc.extension.viberSettingsExtensionPatch
@@ -41,6 +40,10 @@ import app.morphe.patches.all.misc.resources.setAddResourceLocale
 import app.morphe.patches.shared.misc.glass.FLOATING_BAR_ICONS
 
 private const val PATCHES_MENU = "Lapp/hxreborn/extension/viber/settings/PatchesMenu;"
+
+private const val MORE_VIEW = "Lcom/viber/voip/user/more/MoreViewImpl;"
+
+private const val MORE_FRAGMENT = "Lcom/viber/voip/user/more/MoreFragment;"
 
 private const val PLUS_AD_ROW = "Lapp/hxreborn/extension/viber/settings/PlusAdRow;"
 
@@ -111,7 +114,9 @@ internal val patchesSettingsPatch = patch {
                 "remove_typing_privacy_banner" to "keyboard",
                 "disable_ai_features" to "auto_awesome",
                 "compact_chatgpt_replies" to "unfold_less",
+                "hide_polish_message" to "edit_off",
                 "hide_ads" to "ad_off", "hide_more_items" to "more_horiz",
+                "change_header" to "toolbar",
                 "hide_navigation_buttons" to "bottom_navigation", "disable_analytics" to "shield",
                 "floating_navigation_bar" to "floating_navigation",
                 "unlock_viber_plus" to "workspace_premium",
@@ -124,11 +129,11 @@ internal val patchesSettingsPatch = patch {
                 "mute_reaction_sound" to "volume_off",
                 "select_business_chats" to "business_messages",
                 "remove_online_status_limit" to "visibility",
-                "hide_promotions" to "campaign",
-                "link_as_secondary_device" to "devices",
+                "hide_promotions" to "campaign", "hide_viber_dating" to "heart_broken",
+                "link_as_secondary_device" to "devices", "remove_locked_plus_items" to "lock",
                 "raise_folder_limit" to "create_new_folder",
                 "start_folder" to "drive_file_move",
-                "save_disappearing_media" to "timer_off",
+                "save_disappearing_media" to "timer_off", "send_any_file_type" to "attach_file",
                 "disappearing_media_privacy" to "hourglass_disabled",
                 "patches" to "patches",
                 "back" to "arrow_back",
@@ -236,11 +241,13 @@ private fun addMoreEntry() {
         invoke-virtual {v${add.registerC}, v$creatorRegister}, ${descriptor(addCall.instruction.getReference<MethodReference>()!!)}
     """)
     val click = MoreClickFingerprint.match()
-    val (_, activityResult) = click.instructionMatches
-    val activity = (activityResult.instruction as OneRegisterInstruction).registerA
-    val index = activityResult.index + 1
+    val (adapterRead) = click.instructionMatches
+    val index = adapterRead.index
     click.method.addInstructions(index, """
-        invoke-static {v$activity, p1}, $PATCHES_MENU->openSettings(Landroid/app/Activity;I)Z
+        iget-object t0, p0, $MORE_VIEW->mFragment:$MORE_FRAGMENT
+        invoke-virtual {t0}, Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;
+        move-result-object t0
+        invoke-static {t0, p1}, $PATCHES_MENU->openSettings(Landroid/app/Activity;I)Z
         move-result t0
         if-eqz t0, :native_click
         return-void

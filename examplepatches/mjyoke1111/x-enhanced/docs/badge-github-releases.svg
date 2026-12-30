@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="28" viewBox="0 0 260 28" role="img" aria-label="GitHub Releases: .mpp + SHA256">
+  <title>GitHub Releases: .mpp + SHA256</title>
+  <rect width="260" height="28" rx="4" fill="#8B5CF6"/>
+  <rect width="138" height="28" rx="4" fill="#0B192E"/><path d="M138 0h6v28h-6z" fill="#8B5CF6"/>
+  <g text-anchor="middle" dominant-baseline="central" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6">
+    <text x="69.0" y="14" fill="#FFFFFF">GITHUB RELEASES</text>
+    <text x="199.0" y="14" fill="#FFFFFF">.MPP + SHA256</text>
+  </g>
+</svg>

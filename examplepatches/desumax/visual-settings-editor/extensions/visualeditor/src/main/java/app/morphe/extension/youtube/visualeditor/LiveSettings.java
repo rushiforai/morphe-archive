@@ -69,9 +69,10 @@ final class LiveSettings {
             settingKeys.add(s.key);
             try {
                 Row r = rows.get(s.key);
-                PreferenceTree.Node n = r == null ? tree.node(s.key) : null;
+                // (only without a live list: a row missing from it is one Morphe took out, such as App icon on a mounted install)
+                PreferenceTree.Node n = rows.isEmpty() ? tree.node(s.key) : null;
                 String[] popup = r == null && n == null ? IN_POPUP.get(s.key) : null;
-                if (popup != null && (rows.containsKey(popup[0]) || tree.node(popup[0]) != null)) {
+                if (popup != null && (rows.containsKey(popup[0]) || rows.isEmpty() && tree.node(popup[0]) != null)) {
                     out.put(s.key, inPopup(s, popup, rows.get(popup[0])));
                     continue;
                 }
@@ -93,6 +94,8 @@ final class LiveSettings {
                     if (p instanceof TwoStatePreference t) {
                         putText(m, "summaryOn", t.getSummaryOn());
                         putText(m, "summaryOff", t.getSummaryOff());
+                        // saves itself once Morphe's question was answered (Series Tracker's two progress switches)
+                        if (!p.isPersistent() && !ordinarySwitch(p)) ACTIONS.put(s.key, new WeakReference<>(p));
                     }
                     if (!(p instanceof ListPreference)) putText(m, "summary", p.getSummary() == null ? null : FolderNames.readable(p.getSummary().toString()));
                     if (p instanceof ListPreference l) putEntries(m, l.getEntries(), l.getEntryValues());
@@ -248,11 +251,27 @@ final class LiveSettings {
         }
     }
 
+    /** Morphe's ordinary switch: since 2.8 it turns persisting off too, to save through its setting. By name: older ones have no such class. */
+    private static boolean ordinarySwitch(Preference p) {
+        for (Class<?> c = p.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().equals("app.morphe.extension.shared.settings.preference.BooleanSettingPreference")) return true;
+        }
+        return false;
+    }
+
+    /** Whether a tap on this setting runs Morphe's own row ({@link #runAction}). */
+    static boolean runsItself(String key) {
+        return ACTIONS.containsKey(key);
+    }
+
     /** Runs an action row as if it was tapped in Morphe's own list. Main thread. */
     static boolean runAction(String key) {
         WeakReference<Preference> ref = ACTIONS.get(key);
         Preference p = ref == null ? null : ref.get();
-        if (p == null || !p.isEnabled()) return false;
+        return p != null && p.isEnabled() && click(p);
+    }
+
+    static boolean click(Preference p) {
         PreferenceScreen root = VisualEditorEntry.liveRoot();
         // Preference.performClick(PreferenceScreen): onClick(), the click listener, the fragment's
         // tree click (sub-screens), then the row's intent. Not public, so reached by reflection.
@@ -272,7 +291,7 @@ final class LiveSettings {
             if (p.getIntent() != null) p.getContext().startActivity(p.getIntent());
             return true;
         } catch (Throwable ex) {
-            Logger.printException(() -> "Visual editor: could not run " + key, ex);
+            Logger.printException(() -> "Visual editor: could not run " + p.getKey(), ex);
             return false;
         }
     }

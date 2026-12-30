@@ -1,3 +1,5 @@
+# Usage: convert_icon_styles.py <morphe-patches checkout>/patches/src/main/resources editor/web/js/iconstyles.js
+# then node tools/esm/convert.js, which writes the file's import and export lines back. The release watcher runs both.
 import sys, json, re, xml.etree.ElementTree as ET, os
 R = sys.argv[1]; OUT = sys.argv[2]
 A = "{http://schemas.android.com/apk/res/android}"
@@ -64,12 +66,12 @@ def build(mapping):
         if not res[st]: del res[st]
     return res
 out = build(MAP); shorts = build(SHORTS_MAP)
-js = ("// Generated from morphe-patches@ff240eb (patches/src/main/resources/*/drawable/*_<style>.xml) by\n"
+js = ("// Generated from morphe-patches (patches/src/main/resources/*/drawable/*_<style>.xml) by\n"
       "// editor/tools/convert_icon_styles.py: the real icons of each \"Player icon style\" (MIT and\n"
       "// Apache 2.0 icon sets: Fluent UI, Phosphor, Ionicons, Material Symbols Sharp; see the source files).\n"
       "// [viewBox, svg markup] per preview icon name.\n"
       "const ICON_STYLES = " + json.dumps(out, separators=(",", ":")) + ";\n"
       "// the same for \"Shorts icon style\" (the buttons on the right of a Short)\n"
       "const SHORTS_ICON_STYLES = " + json.dumps(shorts, separators=(",", ":")) + ";\n")
-open(OUT, "w").write(js)
+open(OUT, "w", encoding="utf-8").write(js)
 print({k: len(v) for k, v in out.items()}, {k: len(v) for k, v in shorts.items()}, len(js))

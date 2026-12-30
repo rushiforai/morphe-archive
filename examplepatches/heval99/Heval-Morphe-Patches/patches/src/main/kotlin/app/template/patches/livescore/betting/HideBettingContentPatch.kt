@@ -25,7 +25,7 @@ private val NON_BETTING_KEYS = listOf(
 @Suppress("unused")
 val hideBettingContentPatch = bytecodePatch(
     name = "Hide betting content",
-    description = "Hides odds and betting content.",
+    description = "Hides odds, betting content and surveys.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LIVESCORE)

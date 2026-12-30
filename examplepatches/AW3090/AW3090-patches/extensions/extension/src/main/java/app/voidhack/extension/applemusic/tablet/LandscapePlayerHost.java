@@ -7,6 +7,7 @@ import android.view.DisplayCutout;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 
@@ -59,6 +60,22 @@ public final class LandscapePlayerHost extends FrameLayout {
     @Override public WindowInsets onApplyWindowInsets(WindowInsets insets) {
         requestLayout();
         return super.onApplyWindowInsets(insets);
+    }
+
+    // Runs after every layout pass, so the buttons never keep a position from an earlier one.
+    private final ViewTreeObserver.OnPreDrawListener arrange = () -> {
+        LandscapeSpread.apply(this);
+        return true;
+    };
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        getViewTreeObserver().addOnPreDrawListener(arrange);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(arrange);
+        super.onDetachedFromWindow();
     }
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {

@@ -1,4 +1,3 @@
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -11,7 +10,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -54,15 +52,10 @@ class SamsungKeyboardHideSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.str() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun MethodReference.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Instruction.call() = ref()?.key()
+    private fun Instruction.call() = methodRef()?.key()
     private fun Instruction.reg() = (this as OneRegisterInstruction).registerA
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-    private fun Method.strings() = instructions().mapNotNull { it.str() }
     private fun Method.key() = "$definingClass->$name(${params().joinToString("")})$returnType"
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
     /** Opcode, registers, reference and literal: equal for the same instruction in the stock and the patched method. */
     private fun Instruction.signature(): String {
@@ -93,8 +86,8 @@ class SamsungKeyboardHideSmokeTest {
     }
 
     private fun assertGate(code: List<Instruction>, at: Int, id: String, label: String) {
-        assertEquals(id, code[at].str(), "$label: wrong gate id")
-        assertTrue(code[at + 1].ref()?.let { it.definingClass == HEVAL_SETTINGS && it.name == "isEnabled" } == true, "$label: no isEnabled call")
+        assertEquals(id, code[at].stringRef(), "$label: wrong gate id")
+        assertTrue(code[at + 1].methodRef()?.let { it.definingClass == HEVAL_SETTINGS && it.name == "isEnabled" } == true, "$label: no isEnabled call")
         assertEquals(Opcode.MOVE_RESULT, code[at + 2].opcode, "$label: gate answer not kept")
         assertEquals(Opcode.IF_EQZ, code[at + 3].opcode, "$label: gate branch")
     }
@@ -102,7 +95,7 @@ class SamsungKeyboardHideSmokeTest {
     /** `invoke-static/range {vR .. vR}, Hide.<name>` at [at], its move-result into vR. */
     private fun assertFilter(code: List<Instruction>, at: Int, owner: String, name: String, register: Int, objectResult: Boolean, label: String) {
         assertEquals(Opcode.INVOKE_STATIC_RANGE, code[at].opcode, "$label: no static range call at $at")
-        val ref = code[at].ref()!!
+        val ref = code[at].methodRef()!!
         assertEquals(owner to name, ref.definingClass to ref.name, "$label: wrong call ${ref.key()}")
         assertEquals(register, (code[at] as RegisterRangeInstruction).startRegister, "$label: the filter takes another register")
         assertEquals(1, (code[at] as RegisterRangeInstruction).registerCount, "$label: the filter takes more than one register")
@@ -140,7 +133,7 @@ class SamsungKeyboardHideSmokeTest {
         val stockClasses = patchedApkClasses(apk)
         val stockByType = stockClasses.associateBy { it.type }
         val app = classes.filter { it.type in stockByType }
-        fun methodsWhere(predicate: (Method) -> Boolean) = app.flatMap { c -> c.methods.filter { it.implementation != null && predicate(it) } }
+        fun methodsWhere(predicate: (Method) -> Boolean) = app.methodsWithCodeWhere(predicate)
         fun stockOf(m: Method) = stockByType.getValue(m.definingClass).methods.single { it.name == m.name && it.params() == m.params() && it.returnType == m.returnType }
 
         assertTrue(HIDE in byType, "the Hide extension class is not merged")
@@ -176,12 +169,12 @@ class SamsungKeyboardHideSmokeTest {
         run {
             val code = registration.instructions()
             val button = paramRegister(registration, registration.params()[0])
-            assertEquals("getBeeId", code[0].ref()?.name, "the registration does not read the button id first")
+            assertEquals("getBeeId", code[0].methodRef()?.name, "the registration does not read the button id first")
             assertEquals(button, (code[0] as RegisterRangeInstruction).startRegister, "getBeeId is not called on the button")
             assertEquals(Opcode.MOVE_RESULT_OBJECT, code[1].opcode)
             assertFilter(code, 2, HIDE, "toolbarButton", code[1].reg(), objectResult = false, label = "toolbar")
             assertEquals(Opcode.IF_EQZ, code[4].opcode)
-            assertEquals("onDestroy", code[5].ref()?.name, "a dropped button is not destroyed")
+            assertEquals("onDestroy", code[5].methodRef()?.name, "a dropped button is not destroyed")
             assertEquals(button, (code[5] as RegisterRangeInstruction).startRegister)
             assertEquals(Opcode.RETURN_VOID, code[6].opcode)
             assertTrue(code[1].reg() < registration.implementation!!.registerCount - 2, "toolbar: the scratch register is a parameter")
@@ -194,8 +187,8 @@ class SamsungKeyboardHideSmokeTest {
         for (reader in aiReaders) {
             val code = reader.instructions()
             val stock = stockOf(reader).instructions()
-            val read = code.indices.single { code[it].call() == FLOATING_GET_BOOLEAN && code[it - 1].str() == "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI" }
-            val stockRead = stock.indices.single { stock[it].call() == FLOATING_GET_BOOLEAN && stock[it - 1].str() == "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI" }
+            val read = code.indices.single { code[it].call() == FLOATING_GET_BOOLEAN && code[it - 1].stringRef() == "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI" }
+            val stockRead = stock.indices.single { stock[it].call() == FLOATING_GET_BOOLEAN && stock[it - 1].stringRef() == "SEC_FLOATING_FEATURE_COMMON_DISABLE_NATIVE_AI" }
             val register = code[read + 1].reg()
             assertFilter(code, read + 2, reader.definingClass, "morpheHevalHideGalaxyAi", register, objectResult = false, label = "AI switch in ${reader.key()}")
             assertEquals(stock[stockRead + 2].signature(), code[read + 4].signature(), "AI switch in ${reader.key()}: the stock use of the answer changed")
@@ -227,7 +220,7 @@ class SamsungKeyboardHideSmokeTest {
             assertFilter(code, show - 4, method.definingClass, "morpheHevalHideStoreButton", register, objectResult = false, label = "store button")
             assertEquals(Opcode.MOVE_RESULT, code[show - 5].opcode, "store button: the helper does not follow the test's result")
             assertEquals(register, code[show - 5].reg())
-            assertTrue(code[show - 6].ref()?.let { it.returnType == "Z" && it.parameterTypes.isEmpty() } == true, "store button: no ()Z test")
+            assertTrue(code[show - 6].methodRef()?.let { it.returnType == "Z" && it.parameterTypes.isEmpty() } == true, "store button: no ()Z test")
             assertTrueHelper(byType.getValue(method.definingClass), "morpheHevalHideStoreButton", "samsungkeyboard.hide_store_links", "store button")
         }
 
@@ -236,8 +229,8 @@ class SamsungKeyboardHideSmokeTest {
         var listReads = 0
         for (reader in listReaders) {
             val code = reader.instructions()
-            for (i in code.indices.filter { code[it].ref()?.let { r -> r.definingClass == "Lcom/samsung/android/feature/SemCscFeature;" && r.name == "getString" } == true }) {
-                if ((i - 3 until i).none { code.getOrNull(it)?.str() == "CscFeature_Sip_DisableToolbarAppList" }) continue
+            for (i in code.indices.filter { code[it].methodRef()?.let { r -> r.definingClass == "Lcom/samsung/android/feature/SemCscFeature;" && r.name == "getString" } == true }) {
+                if ((i - 3 until i).none { code.getOrNull(it)?.stringRef() == "CscFeature_Sip_DisableToolbarAppList" }) continue
                 assertEquals(Opcode.MOVE_RESULT_OBJECT, code[i + 1].opcode)
                 assertFilter(code, i + 2, HIDE, "toolbarAppList", code[i + 1].reg(), objectResult = true, label = "toolbar app list in ${reader.key()}")
                 listReads++
@@ -303,12 +296,18 @@ class SamsungKeyboardHideSmokeTest {
             assertStockTail(visible, 6, stockOf(visible), 0, label)
             // Stock: the base label's answer, with GONE (8) turned into INVISIBLE (4).
             val stock = stockOf(visible).instructions()
-            assertTrue(stock.any { it.opcode == Opcode.INVOKE_SUPER && it.ref()?.name == "getVisible" }, "$label: stock no longer asks the base label")
+            assertTrue(stock.any { it.opcode == Opcode.INVOKE_SUPER && it.methodRef()?.name == "getVisible" }, "$label: stock no longer asks the base label")
         }
 
         // --- Patch settings lists every hide switch ---
-        val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].str()!!
+        val registry = byType.getValue("Lapp/template/extension/hevalcontrols/Registry;").methods.single { it.name == "encoded" }.instructions()[0].stringRef()!!
         for (id in HIDE_IDS) assertTrue(id in registry, "$id is not registered in Patch settings")
+        // The section each of these is found under; the toolbar and sticker switches share one list.
+        val sections = registry.lines().filter { it.startsWith("samsungkeyboard.") }.map { it.split("\t") }.associate { it[0] to it[3] }
+        for ((id, section) in mapOf(
+            "hide_predictive_prompt" to "Pop-ups and banners", "hide_tips" to "Pop-ups and banners", "hide_space_label" to "Appearance",
+        )) assertEquals(section, sections["samsungkeyboard.$id"], id)
+        assertEquals(5, registry.lines().count { "\tHide buttons and links\t" in it }, "the list Hide buttons and links")
     }
 
     private fun assertFilterStart(code: List<Instruction>, label: String) {

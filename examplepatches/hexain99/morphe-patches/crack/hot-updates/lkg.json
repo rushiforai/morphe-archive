@@ -2,12 +2,12 @@
   "appVersion": "2.2.13",
   "channel": "crack-prod",
   "minBundleId": "01a2a1bd-3939-7000-8000-000000000000",
-  "bundleId": "01a2a6e4-170d-7b5e-8724-f95cf15692d8",
-  "message": "refactor(root): 크랙 DS uikit · overlay-kit 이관을 2.2.13 OTA 에 반영한다 (→ ota(crack)/2.2.13) [r:100] (#3274)",
+  "bundleId": "01a2c0f9-504a-78bb-a241-cd25833f3c0a",
+  "message": "fix(crack): 계약 완료(signed) 작품은 내 작품 더보기에서 수정만 남긴다 (KYAR-3384) [tc:qa,force] (#3332)",
   "shouldForceUpdate": true,
-  "fileUrl": "https://hot-updater.wrtn.ai/01a2a6e4-170d-7b5e-8724-f95cf15692d8/bundle.zip",
-  "fileHash": "98e67947df2f0a34781be946e5bc6d16868a6ab6f338315b35908ccb233aa7a9",
-  "manifestFileHash": "0535aa15c0c333e6d8f6feceff2ee35959916eb961079c7d2f487e17492a5a40",
+  "fileUrl": "https://hot-updater.wrtn.ai/01a2c0f9-504a-78bb-a241-cd25833f3c0a/bundle.zip",
+  "fileHash": "0abcefaae69ddf7b1f9cdfdc72be7a7ab4cf1d7ec968bec277fc1cd8070afd94",
+  "manifestFileHash": "fd23c7b36030157f57d90a8a603c754628b7074490a66dc95c1087c319d5634b",
   "hermesBytecodeVersion": 96,
-  "fetchedAt": "2026-12-24T07:43:52.554Z"
+  "fetchedAt": "2026-12-29T11:01:44.243Z"
 }

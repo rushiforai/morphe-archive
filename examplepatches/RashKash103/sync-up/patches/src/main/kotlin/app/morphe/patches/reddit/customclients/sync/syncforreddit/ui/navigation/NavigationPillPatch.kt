@@ -180,11 +180,11 @@ private val navigationPillSettingsPatch = resourcePatch(
                     "Which buttons the pill carries, and the order they stand in")
                 category.appendChild(row)
             }
-            list("${KEY}_style", "Style", "always")
-            list("${KEY}_size", "Size", "medium")
-            list("${KEY}_direction", "Direction", "vertical")
-            list("${KEY}_opacity", "Opacity", "100")
-            list("${KEY}_colors", "Colors", "auto")
+            list("${KEY}_style", "Pill style", "always")
+            list("${KEY}_size", "Pill size", "medium")
+            list("${KEY}_direction", "Pill direction", "vertical")
+            list("${KEY}_opacity", "Pill opacity", "100")
+            list("${KEY}_colors", "Pill colors", "auto")
             switches.drop(1).forEach { (key, words, default) ->
                 switch(key, words.first, words.second, default)
             }

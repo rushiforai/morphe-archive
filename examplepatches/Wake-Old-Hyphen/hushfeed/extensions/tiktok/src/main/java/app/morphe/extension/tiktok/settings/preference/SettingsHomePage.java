@@ -107,8 +107,7 @@ final class SettingsHomePage {
         screen.addPreference(pageHeader);
         riskNotice = null;
         if (!Settings.RISK_NOTICE_DISMISSED.savedValue()) {
-            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice, this::showTikTokSees,
-                    this::turnOffTikTokSees);
+            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice, this::showTikTokSees);
             screen.addPreference(riskNotice);
         }
         searchEntry = new SettingsSearchEntryPreference(context, preference -> {
@@ -133,7 +132,7 @@ final class SettingsHomePage {
                 });
         if (!settingsAsList()) screen.addPreference(gridToggle);
         groupLabels.clear();
-        categoryGrid = new CategoryGrid(context, this::gridTiles);
+        categoryGrid = new CategoryGrid(context, this::gridTiles, fragment::categoryListWidthDp);
         // Right before the groups, which it stands in for while the grid is picked.
         categoryGrid.setOrder(9_999);
         screen.addPreference(categoryGrid);
@@ -195,7 +194,7 @@ final class SettingsHomePage {
         if (activity != null && fragment.isAdded()) TikTokSeesList.show(activity, fragment.tiktokSees(RowMarks.TIKTOK_SEES));
     }
 
-    /** Turn them all off, on the account card and in its copy under About (#622). */
+    /** Turn them all off, in the notice's copy under About (#622); the card's list has its own. */
     private void turnOffTikTokSees() {
         Activity activity = fragment.getActivity();
         if (activity != null && fragment.isAdded()) TikTokSeesList.turnOff(activity, fragment.tiktokSees(RowMarks.TIKTOK_SEES));
@@ -208,7 +207,7 @@ final class SettingsHomePage {
                 || item == suspendedMenu || item == supportRow || item == resetRow);
     }
 
-    /** A chip per category, the open page's outlined, each opening its page in place. */
+    /** A tab per category, the open page's underlined, each opening its page in place. */
     List<CategoryStrip.Chip> chips(Context context, Section openPage) {
         List<CategoryStrip.Chip> chips = new ArrayList<>();
         if (context == null || openPage == null) return chips;
@@ -217,7 +216,7 @@ final class SettingsHomePage {
                 SettingsMenuPreference menu = sectionMenus.get(section);
                 if (menu == null) continue;
                 chips.add(new CategoryStrip.Chip(sectionKey(section), L10n.t(context, section.title),
-                        section.icon, section == openPage, () -> fragment.openPage(section)));
+                        section == openPage, () -> fragment.openPage(section)));
             }
         }
         return chips;
@@ -259,6 +258,39 @@ final class SettingsHomePage {
         if (gridToggle != null) gridToggle.refresh();
         if (categoryGrid != null) categoryGrid.refresh();
         fragment.refreshShownRows();
+    }
+
+    /**
+     * The category at the top of the list, in the groups' order, or null when none has a page: the
+     * one a wide screen opens beside the list when no page was open yet (#856).
+     */
+    Section firstSection() {
+        for (Group group : Group.values()) {
+            for (Section section : group.sections) {
+                if (sectionMenus.containsKey(section)) return section;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The list beside the open page on a wide screen (#856): the main page as it shows with no
+     * page open, less the open page's own rows, which the pane beside it shows.
+     */
+    boolean showsInList(Object item, Section page, SettingsListAdapter adapter) {
+        SettingsMenuPreference menu = page == null ? null : sectionMenus.get(page);
+        if (menu != null && adapter != null && adapter.menuOf(item) == menu) return false;
+        return showsRow(item, null, adapter);
+    }
+
+    /**
+     * The pane beside the list on a wide screen (#856): the open page's own rows and Reset to
+     * defaults, with no head and no chips, since the list beside it names and switches the page.
+     */
+    boolean showsInPagePane(Object item, Section page, SettingsListAdapter adapter) {
+        if (item instanceof RegionCheckPreference && !RegionCheckPreference.shows()) return false;
+        SettingsMenuPreference menu = page == null ? null : sectionMenus.get(page);
+        return menu != null && adapter != null && adapter.menuOf(item) == menu;
     }
 
     /** The categories the grid shows, in the groups' order: every one with a page. */

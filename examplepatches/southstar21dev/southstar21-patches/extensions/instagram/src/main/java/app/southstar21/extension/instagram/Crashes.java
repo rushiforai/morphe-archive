@@ -1,5 +1,6 @@
 package app.southstar21.extension.instagram;
 
+import app.southstar21.extension.shared.Background;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;

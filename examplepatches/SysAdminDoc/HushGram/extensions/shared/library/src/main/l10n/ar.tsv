@@ -4051,8 +4051,8 @@ Inset rounded media	وسائط مستديرة بهامش
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	يعرض كل منشور وReel وقصة بحواف دائرية أصغر قليلًا، مع فراغ بعرض الزاوية على يساره ويمينه، فيستقر الشكل المستدير في المنتصف. وتبقى النقرات والسحب حيث تراها.
 # context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
 Keyboard GIFs and stickers in chats	صور GIF والملصقات من لوحة المفاتيح في المحادثات
-# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
-Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	يتيح لك اختيار صورة GIF أو ملصق من لوحة المفاتيح أثناء الكتابة في محادثة. صورة GIF من بحث GIF في لوحة المفاتيح تصل إلى المحادثة مباشرة وتعمل هناك. أي شيء آخر يفتح شاشة الإرسال في Instagram ويصل عندما تضغط على إرسال.
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; anything else (a sticker, a GIF from a keyboard with no GIF search link) goes into the chat as a short video message
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video.	يتيح لك اختيار صورة GIF أو ملصق من لوحة المفاتيح أثناء الكتابة في محادثة. صورة GIF من بحث GIF في لوحة المفاتيح تصل إلى المحادثة مباشرة وتعمل هناك. أي شيء آخر يصل إلى المحادثة كفيديو قصير.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	تعذّرت إضافة صورة GIF أو الملصق هذا
 # context: the short red line under a settings switch Meta can see, after a red ! mark
@@ -4063,3 +4063,9 @@ Meta can see when these are on. Using them can get your account suspended.	يم�
 Meta can see the switches with a red !, so leave those off if you're worried.	يمكن لـ Meta رؤية المفاتيح التي تحمل علامة ! حمراء، لذا اتركها متوقفة إذا كنت قلقًا.
 # context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
 Turn on %s first.	شغّل %s أولًا.
+# context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
+Name size	حجم الاسم
+How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	مدى كبر الاسم على بطاقة المنشور المشارك. عند الإعداد القياسي يكون بالحجم الذي يرسمه به تطبيق iPhone. يظهر التغيير في المنشور التالي الذي تشاركه.
+# context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
+Glass top bars on Explore, profiles and Messages	أشرطة علوية زجاجية في استكشاف والملفات الشخصية والرسائل
+The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	تتحول الأشرطة العلوية في استكشاف والملفات الشخصية وصندوق الوارد في الرسائل إلى زجاج مصنفر مثل الشريط العلوي الشفاف في الرئيسية، ويظهر ما يمر تحتها عند التمرير ضبابيًا. يحتاج إلى Android 12 أو أحدث للتمويه.

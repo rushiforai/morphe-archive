@@ -20,7 +20,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_TIMETUNE
 @Suppress("unused")
 val enablePremiumPatch = bytecodePatch(
     name = "Enable Premium",
-    description = "Unlocks TimeTune Premium locally.",
+    description = "Unlocks the premium features.",
 ) {
     compatibleWith(COMPATIBILITY_TIMETUNE)
 

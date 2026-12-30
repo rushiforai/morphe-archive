@@ -116,7 +116,7 @@ private val useSystemFontResourcePatch = resourcePatch(
 internal val USE_SYSTEM_FONT = HevalFeature(
     id = "fotmob.use_system_font",
     name = "Use system font",
-    description = "Uses the system font instead of the app's own font.",
+    description = "Uses the system font instead of the app's own or your custom font.",
     category = FotMobControlsCategory.DISPLAY,
     restartRequired = true,
 )

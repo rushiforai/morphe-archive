@@ -5,12 +5,12 @@
 package app.morphe.patches.tiktok.interaction.resume
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.string
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.tiktok.misc.optimizer.isBranchTarget
 import app.morphe.patches.tiktok.shared.requireLocals
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructions
@@ -18,10 +18,10 @@ import app.morphe.util.addInstructionsWithLabels
 import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -46,17 +46,6 @@ internal object ColdStartListTakeFingerprint : Fingerprint(
     custom = { method, _ -> AccessFlags.STATIC.isSet(method.accessFlags) },
 )
 
-/** Sends a For You request, asking for the cached list first when it's the process's first one. */
-internal object FeedCacheRequestFingerprint : Fingerprint(
-    returnType = "V",
-    // Both end in a full-width colon.
-    filters = listOf(
-        string("!isFeedCacheLoaded", StringComparisonType.STARTS_WITH),
-        string(" ,useLocalCacheState", StringComparisonType.STARTS_WITH),
-    ),
-    custom = { method, _ -> method.parameterTypes.size == 1 && !AccessFlags.STATIC.isSet(method.accessFlags) },
-)
-
 /**
  * Where For You leaves the videos nobody saw as it closes. The holder is told apart by what its
  * own hand-over reports, and the write by its shape. On 48.4.2 it is LX/06kS;->LJ.
@@ -71,6 +60,23 @@ internal object UnwatchedFeedStashFingerprint : Fingerprint(
                     it.getReference<StringReference>()?.string == "feed_response_from_nuj_preload"
                 } == true
         }
+    },
+)
+
+/**
+ * Whether For You may ask the server for more: not while it's loading, and only once its feed
+ * model marks a page from the server since the last refresh. A list read from TikTok's feed cache
+ * never sets that mark. On 48.4.2 it is RecommendFeedComponent->LJJJJI.
+ */
+internal object ForYouMayLoadMoreFingerprint : Fingerprint(
+    definingClass = "Lcom/ss/android/ugc/aweme/feed/component/RecommendFeedComponent;",
+    returnType = "Z",
+    parameters = emptyList(),
+    custom = { method, _ ->
+        method.implementation?.instructions?.let { code ->
+            code.any { it.getReference<MethodReference>()?.name == "isLoading" } &&
+                code.count { it.opcode == Opcode.IGET_BOOLEAN } == 1
+        } == true
     },
 )
 
@@ -91,13 +97,12 @@ internal object FeedPanelMoveFingerprint : Fingerprint(
  * adds the page from the server below it. [delivery] is where the pager goes to the kept video,
  * after the panel has the list and before the list is drawn.
  *
- * TikTok remembers in two static flags that it asked for the cached list, and a process that
- * outlives the app's screen never asks again. [request] forgets both when the app was closed
- * since, for the plain first request only: past the tests for a page, a pull and a linked video.
- *
- * As For You closes, TikTok stashes the videos nobody saw, and the next first request takes them
- * before it asks for anything. [stash] is where they go in, and stays empty while the extension has
- * a list of its own. TikTok empties it through the same method, with null.
+ * A process that outlives the app's screen never asks for the cached list again. As For You
+ * closes, TikTok stashes the videos nobody saw in a copy of its last page, and the next first
+ * request in that process takes the stash as its page. [stash] is where they go in, and where the
+ * extension puts the kept videos above and the one on screen in front of them, so the feed opens
+ * where it was and loads on from that page's cursor. TikTok empties it through the same method,
+ * with null.
  *
  * [pager] is TikTok's video pager telling its listeners it went to another page. That's where the
  * extension hears the reader moved on, so the place is on the phone before the app is closed (#789).
@@ -106,6 +111,16 @@ internal object FeedPanelMoveFingerprint : Fingerprint(
  * page was asked for, which is how the extension knows one that starts the feed over from more
  * videos for under the list.
  *
+ * [mayLoadMore] is For You's gate for asking the server for more. Its mark for a page from the
+ * server goes through the extension where it's read, so the list put back counts as that page
+ * until the feed starts over. Taken in as TikTok's cache list it never set the mark, and the feed
+ * stopped at its last video after a cold start and after a quick return alike (#761).
+ *
+ * [checkMore] is the panel's check for more, read only for the request it ends in by default.
+ * It compares the end of the list with a place of the panel's own that only a scroll moves, so
+ * the extension runs that request itself as the reader nears the end of a list put back. The
+ * request still goes through [mayLoadMore] and TikTok's own loading check.
+ *
  * Finds and checks everything first, and answers the writes.
  */
 internal fun prepareKeepForYouList(
@@ -113,14 +128,14 @@ internal fun prepareKeepForYouList(
     take: MutableMethod,
     delivery: MutableMethod,
     move: Method,
-    request: MutableMethod,
     stash: MutableMethod,
     pager: MutableMethod,
     fetch: MutableMethod,
+    mayLoadMore: MutableMethod,
+    checkMore: Method,
 ): () -> Unit {
     fun missing(what: String): Nothing = throw PatchException("$NAME: could not locate $what.")
     load.requireLocals(NAME, 1)
-    stash.requireLocals(NAME, 1)
     if (load.definingClass != take.definingClass) missing("one class that loads and hands over the cached list")
 
     val code = take.implementation?.instructions?.toList() ?: missing("the cached list's hand-over")
@@ -150,29 +165,6 @@ internal fun prepareKeepForYouList(
         missing("a scratch register after the For You handoff")
     }
 
-    val sending = request.implementation?.instructions?.toList() ?: missing("the For You request")
-    val said = sending.indexOfFirst { it.getReference<StringReference>()?.string?.startsWith("!isFeedCacheLoaded") == true }
-    val plain = (said - 1 downTo 2).firstOrNull { i ->
-        sending[i].opcode == Opcode.IF_EQZ && sending[i - 1].opcode == Opcode.MOVE_RESULT &&
-            sending[i - 2].getReference<MethodReference>()?.let {
-                it.definingClass == "Landroid/text/TextUtils;" && it.name == "isEmpty"
-            } == true
-    } ?: missing("the plain first request")
-    fun flag(i: Int) = sending[i].getReference<FieldReference>()
-        ?.takeIf { it.definingClass == request.definingClass && it.type == "Z" }
-    val asked = sending.indices.firstOrNull { it > said && sending[it].opcode == Opcode.SGET_BOOLEAN }
-        ?.let(::flag) ?: missing("whether the cached list was asked for")
-    val locked = sending.indices.firstOrNull { i ->
-        i > said && sending[i].opcode == Opcode.SGET_BOOLEAN && flag(i)?.name.let { it != null && it != asked.name }
-    }?.let(::flag) ?: missing("whether the request already waits for the cached list")
-    val scratch = (sending[plain] as OneRegisterInstruction).registerA
-    if (scratch > 15 || scratch in RegisterLiveness.of(request).liveInto(plain + 1)) {
-        missing("a scratch register before the cached list is asked for")
-    }
-    if (sending.any { (it as? BuilderOffsetInstruction)?.target?.location?.index == plain + 1 }) {
-        missing("the start of the cached list's part")
-    }
-
     // The request's first two numbers are the feed it's for and the pull it answers.
     val asking = fetch.parameterTypes.singleOrNull()?.toString() ?: missing("the feed request")
     val numbers = fetch.implementation?.instructions?.mapNotNull { instruction ->
@@ -183,7 +175,39 @@ internal fun prepareKeepForYouList(
     fetch.requireLocals(NAME, 1)
     if (fetch.implementation!!.registerCount > 16) missing("registers a feed request can be read with")
 
+    // The mark is read once, after TikTok's own check that it isn't loading, into a register the
+    // next instruction tests.
+    val gate = mayLoadMore.implementation?.instructions?.toList() ?: missing("For You's check for more")
+    val loading = gate.indexOfFirst { it.getReference<MethodReference>()?.name == "isLoading" }
+    val mark = gate.indices.singleOrNull { it > loading && gate[it].opcode == Opcode.IGET_BOOLEAN }
+        ?: missing("For You's mark for a page from the server")
+    val armed = (gate[mark] as TwoRegisterInstruction).registerA
+    val test = gate.getOrNull(mark + 1)
+    if (loading < 0 || test !is OneRegisterInstruction || test.registerA != armed ||
+        (test.opcode != Opcode.IF_EQZ && test.opcode != Opcode.IF_NEZ)
+    ) {
+        missing("the test of For You's mark")
+    }
+    if (mayLoadMore.isBranchTarget(mark + 1)) missing("a place in For You's check for more nothing jumps onto")
+
+    // The panel's request for more, the call right after TikTok's reason for a plain check.
+    val checks = checkMore.implementation?.instructions?.toList() ?: missing("the panel's check for more")
+    val reason = checks.indices.singleOrNull { checks[it].getReference<StringReference>()?.string == "default_prefetch" }
+        ?: missing("the panel's usual reason for more")
+    val request = checks.getOrNull(reason + 1)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL }
+        ?.getReference<MethodReference>()?.takeIf {
+            it.definingClass == checkMore.definingClass && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+        }?.name ?: missing("the panel's request for more")
+
     return {
+        mayLoadMore.addInstructions(
+            mark + 1,
+            """
+                invoke-static {v$armed}, $KEPT_FEED->armed(I)I
+                move-result v$armed
+            """,
+        )
         fetch.addInstructions(
             0,
             """
@@ -192,31 +216,12 @@ internal fun prepareKeepForYouList(
             """,
         )
         pager.addInstructions(0, "invoke-static {}, $KEPT_FEED->pageSelected()V")
-        stash.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static {p1}, $KEPT_FEED->keepsItsOwn(Ljava/lang/Object;)Z
-                move-result v0
-                if-eqz v0, :tiktok_stashes
-                return-void
-            """,
-            ExternalLabel("tiktok_stashes", stash.getInstruction(0)),
-        )
-        request.addInstructionsWithLabels(
-            plain + 1,
-            """
-                invoke-static {}, $KEPT_FEED->opensAgain()Z
-                move-result v$scratch
-                if-eqz v$scratch, :tiktok_asks
-                const/4 v$scratch, 0x0
-                sput-boolean v$scratch, ${asked.definingClass}->${asked.name}:Z
-                sput-boolean v$scratch, ${locked.definingClass}->${locked.name}:Z
-            """,
-            ExternalLabel("tiktok_asks", request.getInstruction(plain + 1)),
-        )
+        stash.addInstructions(0, "invoke-static {p1}, $KEPT_FEED->stashes(Ljava/lang/Object;)V")
         delivery.addInstructions(
             handoff + 1,
             """
+                const-string v0, "$request"
+                invoke-static {v0}, $KEPT_FEED->loadsMoreWith(Ljava/lang/String;)V
                 const-string v0, "${move.name}"
                 invoke-static {p0, p1, v0}, $KEPT_FEED->arrived(Ljava/lang/Object;Ljava/util/List;Ljava/lang/String;)V
             """,

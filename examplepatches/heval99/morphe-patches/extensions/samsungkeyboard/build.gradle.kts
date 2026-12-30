@@ -19,6 +19,10 @@ android {
 dependencies {
     // HevalSettings (controls/). compileOnly: one copy of the core, from hevalcontrols.mpe.
     compileOnly(project(":extensions:hevalcontrols:core"))
+
+    // JVM unit tests of the plain-Java rules (CursorKeysTest, PinnedClipsTest): .\gradlew :extensions:samsungkeyboard:testDebugUnitTest
+    testImplementation(project(":extensions:hevalcontrols:core"))
+    testImplementation(libs.junit)
 }
 
 // Pure-Java extension. AGP's built-in Kotlin adds kotlin-stdlib by default, which would grow the

@@ -15,7 +15,7 @@ Pamogug 是一個 Android App，可以直接在手機上修補 Google 地圖。�
 - v2 不需要另外安裝 Morphe Manager 或 KingInstaller，直接在 Pamogug 內修補和安裝即可。
 - 測速照相、區間測速與科技執法的提醒目前只有台灣的資料。
 
-**[下載 Pamogug v2.0.1](https://github.com/shuili1013/Pamogug/releases)** · [安裝步驟](#安裝) · [已知限制](#已知限制)
+**[下載 Pamogug v2.0.3](https://github.com/shuili1013/Pamogug/releases)** · [安裝步驟](#安裝) · [已知限制](#已知限制)
 
 舊版 [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3) 支援 Google 地圖 26.44，需用 Morphe Manager 修補，沒有 v2 的測速與科技執法提醒。舊版說明及原始碼保留在 [archive/v1.0.3](archive/v1.0.3/README.zh-TW.md)。
 
@@ -25,7 +25,7 @@ Pamogug 是一個 Android App，可以直接在手機上修補 Google 地圖。�
 > - Pamogug 是獨立專案，與 Google 無關，也未經 Google 認可。
 > - 本專案不提供 Google 的 APK。請自行從 APKMirror 下載支援版本的 Google 地圖 APKM。
 > - 執法點的位置、方向和速限可能不準確，請以現場的標誌、標線、號誌與速限為準。
-> - 本專案仍有實驗性功能，較早的測試版已實際上路試過，v2.0.0 用模擬行車測過，v2.0.1 新改的部分目前只在模擬器上測過。上路前請先在停車時試用，詳見[測試情形](#測試情形)。本軟體不提供任何擔保。
+> - 本專案仍有實驗性功能，較早的測試版已實際上路試過，v2.0.0 用模擬行車測過，v2.0.1 之後新改的部分目前只在模擬器上測過。上路前請先在停車時試用，詳見[測試情形](#測試情形)。本軟體不提供任何擔保。
 
 ## 功能
 
@@ -93,7 +93,9 @@ v2 可直接從 [GitHub Releases](https://github.com/shuili1013/Pamogug/releases
 1. 到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載 v2 的 `Pamogug-[版本].apk`。
 2. 開啟 APK 並安裝。Android 若要求允許瀏覽器或檔案管理員「安裝不明應用程式」，依畫面指示開啟權限後再試一次。
 
-如果之前用 Morphe Manager 安裝過 v1.0.3 或更早的版本，請先看[從舊版升級](#從舊版升級)，避免遺失地圖資料。
+安裝時，Google Play Protect 可能會說沒檢查過這個 App，並建議掃描。按「**掃描應用程式**」，掃描後再按「**安裝**」。
+
+如果之前安裝過 v2.0.2 或更早的版本，請先看[從舊版升級](#從舊版升級)，避免遺失地圖資料。
 
 ### 2. 安裝 MicroG
 
@@ -159,6 +161,21 @@ adb shell pm set-app-links --package org.ungoogled.android.apps.maps.microg STAT
 
 ## 從舊版升級
 
+### 從 v2.0.0、v2.0.1、v2.0.2 升級
+
+這三個版本的包名 `tw.pamogug.manager` 被 Google Play Protect 標記為有害 App，現在會被擋下。v2.0.3 起改用新的包名 `tw.pamogug.app`。Android 會把它當成另一個 App，所以不會蓋過舊版，兩個 Pamogug 會同時出現。
+
+1. 在舊的 Pamogug 開啟「**設定**」→「**進階**」→「**簽署金鑰**」→「**備份**」，建立備份檔。**先不要移除舊的 Pamogug。**
+2. 安裝新的 Pamogug。版本寫 2.0.3 或更新的才是新的。
+3. 在新的 Pamogug 開啟「**簽署金鑰**」→「**匯入**」，選擇剛才的備份檔並輸入密碼。
+4. 重新選擇車種、提示和提示音。測速照相和科技執法預設是關閉的。
+5. 依[修補並安裝地圖](#3-修補並安裝地圖)的步驟，再修補並安裝一次地圖。沒做這一步，地圖讀不到新的 Pamogug。
+6. 確認地圖和提示都正常後，再移除舊的 Pamogug。
+
+不想保留地圖資料的話，也可以把舊的 Pamogug 和修補版地圖都移除，再當作第一次安裝。離線地圖、地圖設定和登入狀態會清除；MicroG 不用移除。
+
+### 從 v1.0.3 或更早的版本升級
+
 v1.0.3 及更早的版本使用 Morphe Manager 修補，簽署金鑰也存在 Morphe Manager 裡。想保留既有地圖資料，升級時必須使用原來的金鑰。
 
 1. 在 Morphe Manager 匯出簽署金鑰備份檔。**先不要解除安裝 Morphe Manager。**
@@ -188,7 +205,7 @@ v1.0.3 及更早的版本使用 Morphe Manager 修補，簽署金鑰也存在 Mo
 
 更新前建議先**備份簽署金鑰**：開啟「**設定**」→「**進階**」→「**簽署金鑰**」→「**備份**」，設定密碼後按「**建立備份檔**」。請另外存一份到手機以外的地方，並保管好密碼；忘記密碼就無法還原。
 
-- **更新 Pamogug**：目前沒有自動檢查更新的功能，請到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載新版覆蓋安裝。
+- **更新 Pamogug**：在首頁按「**檢查更新**」，可以知道有沒有新版。有的話，到 [Releases](https://github.com/shuili1013/Pamogug/releases) 下載新版覆蓋安裝。
 - **更新 Google 地圖**：每個 Pamogug 版本只支援指定的 Google 地圖版本。等新版支援後，下載對應的 APKM，再按首頁「**更新**」或「**重新修補**」。
 - **更新執法點資料**：執法點資料隨 Pamogug 發布。更新 Pamogug 後再開啟一次地圖即可，不需要重新修補。若正在導航，會等導航結束才換成新資料。
 - Pamogug 目前不會自行下載新的執法點資料。本版內附資料整理於 2026-12-27。
@@ -300,7 +317,7 @@ v1.0.3 及更早的版本使用 Morphe Manager 修補，簽署金鑰也存在 Mo
 
 ## 隱私
 
-- **Pamogug** 不收集使用者資料。只有透過 Pamogug 下載 MicroG 時才會連線，而且只連到 GitHub。
+- **Pamogug** 不收集使用者資料。只有透過 Pamogug 下載 MicroG 或檢查更新時才會連線，而且只連到 GitHub。
 - Pamogug 提供執法點資料給修補版地圖讀取，這個過程不會將資料傳到外部伺服器。
 - Pamogug 的四項設定（機車種類、兩個提示開關、超速提示音）可以被手機上的其他 App 讀取，但不能被修改。裡面沒有個人資料。
 - **修補版地圖** 仍會正常連線至 Google 的伺服器，例如取得路線和位置相關服務。這部分依 Google 的政策處理。

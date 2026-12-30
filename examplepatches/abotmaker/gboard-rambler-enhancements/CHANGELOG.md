@@ -1,5 +1,76 @@
 # Changelog
 
+## [4.2.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.1.0...v4.2.0) (2026-12-29)
+
+**Describe the setting you want, see more while you dictate, and enjoy cleaner settings.** Your settings stay the same when you update. It's still a good idea to save a backup first under **Backup & restore**.
+
+### ✨ New Features
+
+* **Gboard - Smart search:** Describe what you want in your own words, such as "stop adding periods" or "hold space to talk", and find the right setting. It works offline in English, Russian, Ukrainian and Traditional Chinese
+* **Gboard - Ask your AI service:** If the search isn't sure and you have your own AI service, you can ask it to find the setting. It only gets your search and the names and descriptions of settings, never your dictations, prompts or keys
+* **Gboard - Live preview badges:** Show small labels in the live preview when translation or a writing style is on for the app you're in
+* **Gboard - Quick actions timer:** Show a thin line that tells you how long the bar stays. Touching the bar pauses it, and swiping down closes it
+* **Gboard - Words on the paused bar:** Show the last words you said while you pause, or a word count when live preview is on
+* **Gboard - Test a prompt before saving:** Try a saved prompt or custom quick action on a sample sentence right in the editor
+* **Gboard - How to enable:** Smart search is ready to use in the search bar of **Rambler Enhancements**. The badges, timer and paused words are off at first. Turn them on under **Live transcription preview**, **Show quick actions** and **Dictation**
+
+### ✨ Improvements
+
+* **Gboard - Longer saved prompts:** A prompt can now have up to 8,000 characters instead of 1,000, and the editor tells you when it's too long. Long prompts can be slower and use up free limits faster ([#33](https://github.com/abotmaker/gboard-rambler-enhancements/issues/33))
+* **Gboard - Cleaner settings:** Dialogs, text boxes and switches share one modern look, and your apps show their real icons
+* **Gboard - See it before you turn it on:** New previews show how the live preview, space bar gestures and waveform look, and a **Try** button lets you test right away
+* **Gboard - History and stats:** Dictations are grouped by day and can be filtered by app. Stats now show your last 7 days and your streak
+* **Gboard - Better with every theme:** The live preview, quick actions and paused bar match light, dark, black and see-through keyboard themes more closely
+* **Gboard - Clearer patch descriptions:** The list in Morphe now says in plain words what each patch does. The patches and their names are the same
+
+### 🐛 Bug Fixes
+
+* **Gboard - Live preview:** Always show the last two lines while you talk. Before, the newest words could end up hidden below the box ([#35](https://github.com/abotmaker/gboard-rambler-enhancements/issues/35))
+
+## [4.2.0-dev.3](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.2.0-dev.2...v4.2.0-dev.3) (2026-12-29)
+
+**This is a test version.** It was tried on a real phone with Gboard 18.8.3 and GboardWu. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ New Features
+
+* **Gboard - Live preview badges (opt-in):** Show small pills in the live preview when automatic translation or a per-app writing style is active for the current app
+* **Gboard - Quick actions timer & swipe (opt-in):** Show a thin countdown line under the quick actions bar while it waits to auto-close. Touching or scrolling the bar pauses the timer, and swiping down closes it right away
+* **Gboard - Paused bar text peek (opt-in):** Show the last few captured words (or a word count when live preview is on) right inside the paused dictation bar
+* **Gboard - Test prompts inside the editor:** Try any saved prompt or custom quick action on a sample sentence right inside the edit dialog and see the result and speed before saving
+* **Gboard - How to enable:** All three keyboard extras start off and show a preview of how they look in settings. Find them under **Live transcription preview**, **AI Rewrite & saved prompts -> Show quick actions**, and **Dictation -> Pause & resume**
+
+### ✨ Improvements
+
+* **Gboard - Cleaner settings & dialogs:** Unified rounded Material 3 styling across dialogs, text fields and switches, real app icons in the app picker and rule cards, and compact icon buttons on saved prompt cards
+* **Gboard - Visual guides & quick testing:** Added an interactive mockup card on the **Live transcription preview** screen, a Spacebar swipe diagram in **Dictation**, a **Try** button on subpages to test right away, and a **Dark / AMOLED / Light** preview toggle for the waveform
+* **Gboard - History & stats:** Dictation history now groups entries by **Today**, **Yesterday**, and **Earlier** with app filter chips, and the full **Stats** screen adds a 7-day bar chart and active streak
+* **Gboard - Smart theme matching:** Live preview, badges, countdown timer, paused peek, dialogs and previews now adapt contrast cleanly across Material You dark/light, AMOLED, Frosted Glass, custom keyboard themes, and mismatched system/keyboard dark modes
+
+## [4.2.0-dev.2](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.2.0-dev.1...v4.2.0-dev.2) (2026-12-28)
+
+**Please update if you installed 4.2.0-dev.1.** It couldn't show your saved prompts for AI Rewrite, and saving a new one replaced the old ones. Sorry about that! This is still a test version.
+
+### 🐛 Bug Fixes
+
+* **Gboard - Saved prompts:** Show and save your prompts again ([#33](https://github.com/abotmaker/gboard-rambler-enhancements/issues/33)). If you didn't save, edit or star a prompt in 4.2.0-dev.1, your old ones come back after this update. If you did, restore a backup you made before that version
+* **Gboard - Saved prompts:** If your prompts can't be read, nothing is saved over them anymore
+
+If you made a backup in 4.2.0-dev.1, please make a new one. Your saved prompts are missing from it.
+
+## [4.2.0-dev.1](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.1.0...v4.2.0-dev.1) (2026-12-28)
+
+**This is a test version.** It was tried on a real phone with Gboard 18.8.3 and GboardWu. Save a backup first under **Backup & restore**. If something goes wrong, please send a report from the **Help** section of the settings.
+
+### ✨ Improvements
+
+* **Gboard - Longer saved prompts:** A prompt can now have up to 8,000 characters instead of 1,000, so you can paste in a list of local words, slang or names. Long prompts can make each edit slower and use up free limits faster. They work best with your own AI service ([#33](https://github.com/abotmaker/gboard-rambler-enhancements/issues/33))
+* **Gboard - See when a prompt is too long:** The editor shows the length of a long prompt and tells you if it's over the limit. Before, the end was cut off without telling you
+* **Gboard - Clearer patch descriptions:** The list in Morphe now says in plain words what each patch does. The patches and their names are the same
+
+### 🐛 Bug Fixes
+
+* **Gboard - Live preview:** Always show the last two lines while you talk. Before, the newest words could end up hidden below the box ([#35](https://github.com/abotmaker/gboard-rambler-enhancements/issues/35))
+
 ## [4.1.0](https://github.com/abotmaker/gboard-rambler-enhancements/compare/v4.0.0...v4.1.0) (2026-12-28)
 
 **See your words as you talk, use more than one AI key, and patch with the newest Morphe version again.** Your settings stay the same when you update. It's still a good idea to save a backup first under **Backup & restore**.

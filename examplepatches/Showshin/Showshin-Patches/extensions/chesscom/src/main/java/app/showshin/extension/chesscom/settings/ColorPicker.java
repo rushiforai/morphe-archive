@@ -70,7 +70,7 @@ final class ColorPicker {
         hex.setSingleLine(true);
         hex.setTextColor(UiKit.TEXT);
         hex.setHintTextColor(UiKit.MUTED);
-        hex.setBackground(UiKit.rounded(activity, UiKit.ELEVATED, 10, UiKit.LINE));
+        hex.setBackground(UiKit.rounded(activity, UiKit.elevated(), 10, UiKit.line()));
         hex.setPadding(UiKit.dp(activity, 12), UiKit.dp(activity, 9), UiKit.dp(activity, 12), UiKit.dp(activity, 9));
         LinearLayout.LayoutParams hexParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         hexParams.leftMargin = Math.round(12 * density);

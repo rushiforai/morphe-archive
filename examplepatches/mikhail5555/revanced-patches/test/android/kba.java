@@ -1,0 +1,1 @@
+public final class kba implements c20 { public java.util.concurrent.ConcurrentHashMap h=new java.util.concurrent.ConcurrentHashMap(),i=h; public final java.util.concurrent.ConcurrentHashMap j=h; public final void n(String a,String b){} public final void o(String a,String b){} }

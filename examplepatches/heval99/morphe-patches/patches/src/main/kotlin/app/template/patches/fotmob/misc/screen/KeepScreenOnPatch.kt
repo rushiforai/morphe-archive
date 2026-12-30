@@ -25,7 +25,7 @@ internal val KEEP_SCREEN_ON_FEATURE = HevalFeature(
 @Suppress("unused")
 val keepScreenOnPatch = fotMobControls.featurePatch(
     KEEP_SCREEN_ON_FEATURE,
-    default = false,
+    default = true,
     dependencies = setOf(fotMobActivityHooksPatch),
 ) {
     // Loud failure when extensions/fotmob.mpe lacks the class or FotMob no longer has the activity.

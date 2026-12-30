@@ -27,7 +27,6 @@
 .theme-glass .row.zprev:is(.pressing, :active) .ttl { transform: scale(1.06); background: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.22), 0 6px 20px rgba(0,0,0,.3); }
 .phone.lite .row.zprev .ttl { background: linear-gradient(180deg, #fff, #f1f1f1); box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.08); }
 .phone.lite .row.zprev:is(.pressing, :active) .ttl { background: linear-gradient(180deg, #ececec, #f6f6f6); box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
-.group > * + .zgrid, .zgrid + * { border-top: 1px solid rgba(67,71,78,.55); }
 .row + .row, .unit + .row, .unit + .unit > .row:first-child, .row + .unit > .row:first-child { border-top: 1px solid rgba(67,71,78,.55); }
 /* rows of one Morphe sub-screen ("Filter bar") in one card, its title once on top (shareCards) */
 .shared > .shead { padding: 12px 16px 0; font-size: calc(12px * var(--tx, 1)); font-weight: 500; color: var(--m-on-var); letter-spacing: .02em; }
@@ -151,7 +150,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .chlist .chmsg { margin: 6px 12px 10px; font-size: calc(14px * var(--tx, 1)); color: var(--m-on-var); }
 .search.chsearch { margin: 0 0 8px; height: 44px; }
 .chextras { margin: 0 -8px 6px; }
-.chpicked { max-height: none; overflow: visible; }
+.ordlist.chpicked { max-height: none; overflow: visible; }
 .chpick .chopt { flex: 1; min-width: 0; }
 .chpick .ordh { width: 40px; }
 .ctl textarea { min-height: 54px; resize: vertical; font-family: var(--mono); font-size: calc(12px * var(--tx, 1)); }
@@ -241,6 +240,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg p { margin: 0 0 12px; color: var(--m-on-var); font-size: calc(14px * var(--tx, 1)); line-height: 1.5; text-align: center; }
 .dlg ul { margin: 0 0 16px; padding: 10px 14px; list-style: none; background: var(--m-c); border-radius: var(--r-m); max-height: 160px; overflow: auto; display: grid; gap: 6px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on); }
 .dlg .dbody { max-height: min(46 * var(--vh, 1vh), 340px); overflow: auto; margin: 0 0 16px; overscroll-behavior: contain; } /* Morphe's own dialog texts (confirmChange, the app's mirrored dialogs): long ones scroll inside the dialog */
+.dlg .dbody.whole { max-height: none; margin-inline: -4px; padding-inline: 4px; } /* (a sheet's own text and fields: it scrolls only where the page is too short for it, dlgFit) */
 .dlg .dbody > :last-child { margin-bottom: 0; }
 .dlg .dbody ul { max-height: none; margin-bottom: 12px; text-align: left; }
 .dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
@@ -388,7 +388,7 @@ html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 .dlg .dtext { display: block; resize: none; overflow: hidden; max-height: calc(40 * var(--vh, 1vh)); word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
 .dlg .dtext:focus { outline-color: var(--m-primary); }
 .dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: min(180px, 46 * var(--vh, 1vh)); max-height: calc(46 * var(--vh, 1vh)); margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
-.dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
+.dlg .iex + p { margin: 8px 0 0; } .dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
 
 /* a row that runs something in Morphe (Clear saved loop counts, Import / Export): a compact pill on the
    right of its card, where the toggles sit */
@@ -402,10 +402,10 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
    3dp (surface #1A1C1E with its primary tint at 8%), and every card has Manager's 1dp edge (CardBorder: the outline
    variant lifted to 2.5:1 contrast on the background) */
 .phone.theme-m3:not(.theme-glass) { --m-c: #252A30; --m-card-edge: #5B5E65; }
-.phone.theme-m3:not(.theme-glass) .group > :is(.row, .unit, .zgrid, .shared) { box-shadow: inset 0 0 0 1px var(--m-card-edge); }
+.phone.theme-m3:not(.theme-glass) .group > :is(.row, .unit, .shared) { box-shadow: inset 0 0 0 1px var(--m-card-edge); }
 .theme-m3 .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards */
-.theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; overflow: clip; }
-.theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child, .theme-m3 .group > .zgrid, .theme-m3 .group > * + .zgrid, .theme-m3 .zgrid + * { border-top: 0; }
+.theme-m3 .group > :is(.row, .unit, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; overflow: clip; }
+.theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child { border-top: 0; }
 .theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 
 /* a focused field scrolled under the pinned preview hides its caret (list-changes.js caretCheck) */
@@ -463,6 +463,12 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* a dialog never runs past the screen (popups were cut off at the top and bottom in landscape):
    it is at most as tall as the space inside the scrim, and its contents scroll */
 .dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* too tall even with its list at its least (a phone on its side, dlgFit): its buttons side by side, and the rest scrolls under them */
+.dlgover > .dlg > .acts { --plate: var(--m-c-high); position: sticky; bottom: 0; z-index: 2; background: var(--plate); box-shadow: 0 0 0 100vmax var(--plate); clip-path: inset(-8px -100vmax -100vmax); }
+.dlgrow > .dlg > .acts { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.dlgrow > .dlg > .acts > .dbtn { padding-inline: 6px; }
+.theme-yt .dlgover > .dlg > .acts { --plate: #212121; } .phone.theme-yt.lite .dlgover > .dlg > .acts { --plate: #fff; }
+.theme-glass .dlgover > .dlg > .acts { --plate: rgb(24,22,36); } .phone.theme-glass.lite .dlgover > .dlg > .acts { --plate: rgb(250,250,253); }
 /* (min-width: a phone held upright is wider than what its keyboard leaves of the page, and counted as lying down) */
 @media (orientation: landscape) and (max-height: 520px) and (min-width: 500px) { .dlgscrim { padding: 12px 24px; } }
 /* a dialog's text field has the keyboard: the dialog ends on the keyboard's edge; no keyboard came: it sits under the top bar
@@ -485,7 +491,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
    the preview's lower part instead (dlgFit), as a popup only shows for a moment */
 .dlgscrim.low .cpk { flex: 0 1 auto; min-height: min-content; grid-template-rows: minmax(96px, 150px); grid-auto-rows: auto; }
 .dlgscrim.low .cpsv { height: auto; }
-.dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dlg .cpsv { position: relative; height: clamp(96px, 22 * var(--vh, 1vh), 150px); border-radius: var(--r-m, 12px); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); cursor: crosshair; }
 .dlg .cpbar { position: relative; height: 22px; border-radius: 999px; cursor: pointer; }
 .dlg .cphue { background: linear-gradient(to right, red, #ff0 17%, lime 33%, cyan 50%, blue 67%, #f0f 83%, red); }
@@ -502,11 +508,11 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* buttons side by side in one row are one size (OK, Cancel and Default differed) */
 .dlg :is(.acts.cpacts, .iexrow) > .dbtn { height: 44px; padding: 0 6px; min-width: 0; }
 
-/* typing in the list (press.js typingLift): the card of the box being typed in glides up to just under
+/* typing in the list (keyboard.js typingLift): the card of the box being typed in glides up to just under
    the top bar, over the preview, opaque and raised in its own colours, and glides back when the keyboard goes */
 .group.typinggroup { overflow: visible; }
 #list .typing7 { position: relative; z-index: 30; transform: translateY(var(--type-y, 0px)); transition: transform var(--spring-dur) var(--spring), box-shadow var(--spring-dur) var(--ease);
-  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (press.js typingFill) */
+  box-shadow: 0 10px 30px rgba(0,0,0,.5); } /* its own fill and corners, over the phone's background it rests on (keyboard.js typingFill) */
 #list .typing7.typeback { box-shadow: none; }
 #list .typing7.typestill { transition: none; }
 #scroller.typingon { overscroll-behavior: contain; }
@@ -598,7 +604,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .capseg > button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .caplang .capseg { margin: 0 0 8px; }
 .captabs .capseg > button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; } /* the tabs share the room by their names (Background is the longest) */
-.capview { --capfs: 12.5px; position: relative; flex: none; aspect-ratio: 16 / 9; margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #3b5361, #202d37); }
+.capview { --capfs: 12.5px; position: relative; flex: 0 1 auto; min-height: 80px; aspect-ratio: 16 / 9; margin: 0 0 12px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #3b5361, #202d37); }
 .ytlite .capview { background: linear-gradient(160deg, #c3d6de, #678894); }
 .capgrp { position: absolute; left: 50%; bottom: var(--pb, 7%); width: var(--cw, 92%); transform: translate(-50%, calc(var(--py, 0) * 100%)); display: flex; justify-content: center; border-radius: 6px; outline: 1px dashed transparent; outline-offset: 2px;
   transition: bottom .32s var(--ease), transform .32s var(--ease), width .32s var(--ease), outline-color .3s var(--ease); }
@@ -609,7 +615,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
   transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease); }
 .capln.two { max-height: 0; opacity: 0; overflow: hidden; transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease), max-height .32s var(--ease), opacity .3s var(--ease); }
 .capview.dual .capln.two { max-height: 6em; opacity: 1; }
-.capscroll { flex: 1 1 auto; min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
+.capscroll { flex: 1 999 auto; /* (it gives way before the preview does) */ min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
 .capctl { padding-bottom: 4px; }
 .caprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; color: var(--m-on); font-size: calc(14px * var(--tx, 1)); }
 .caprow .capl { flex: 1; min-width: 0; }

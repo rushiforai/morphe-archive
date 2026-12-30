@@ -28,6 +28,7 @@ final class RouteProjectionAndWarningTest {
         testRealPipelineDriveSequenceTriggersAlertsAndClear();
         testSpeedLimitScaledWarningAndImminentDistances();
         testSensibleFreshInstallDefaults();
+        testCameraBridgeAndProjectorTrackScrollZoom();
     }
 
     private static void testStrictRouteProjectionAndCornerOvershootRejection() {
@@ -549,5 +550,141 @@ final class RouteProjectionAndWarningTest {
                 "PowerSaving.KEY_SPEEDOMETER defaults false in SharedPreferences");
         TestHarness.assertFalse(PowerSaving.unlocked(app),
                 "PowerSaving navigation unlock button defaults false");
+    }
+
+    private static final class FakeLatLng {
+        final double a;
+        final double b;
+
+        FakeLatLng(double lat, double lng) {
+            this.a = lat;
+            this.b = lng;
+        }
+    }
+
+    private static final class FakeCamPos {
+        final float q;
+        final FakeLatLng target;
+
+        FakeCamPos(double lat, double lng, float zoom) {
+            this.q = zoom;
+            this.target = new FakeLatLng(lat, lng);
+        }
+    }
+
+    private static final class FakeReader {
+        java.util.Optional<FakeCamPos> d;
+    }
+
+    private static final class FakeMapCamera {
+        FakeCamPos pos;
+
+        FakeMapCamera(double lat, double lng, float zoom) {
+            this.pos = new FakeCamPos(lat, lng, zoom);
+        }
+
+        FakeCamPos getPos() {
+            MapsCameraBridge.onMapCamera(this);
+            return pos;
+        }
+    }
+
+    private static void testCameraBridgeAndProjectorTrackScrollZoom() throws Exception {
+        TestHarness.resetAllState();
+        TestHarness.ensureApp();
+        SystemClock.advanceTestMs(2_000L);
+
+        java.lang.reflect.Method getter = FakeMapCamera.class.getDeclaredMethod("getPos");
+        MapsCameraBridge.registerCamPosMethodForTest(FakeMapCamera.class, getter);
+
+        FakeReader reader = new FakeReader();
+        reader.d = java.util.Optional.of(new FakeCamPos(52.5200, 13.4050, 13.0f));
+        MapsCameraBridge.onCameraReader(reader);
+
+        FakeMapCamera liveCam = new FakeMapCamera(52.5200, 13.4050, 13.0f);
+        MapsCameraBridge.onAoqaCamera(liveCam);
+
+        MobileSpeedCameras.MapViewport initialVp = MapsCameraBridge.readMapViewportOnly(null);
+        TestHarness.assertNotNull(initialVp, "initial live viewport resolved");
+        TestHarness.assertApprox(52.5200, initialVp.lat, 1e-5, "initial lat");
+        TestHarness.assertApprox(13.0, initialVp.zoom, 0.01, "initial zoom");
+
+        // 1. After an idle gap (> 250 ms, non-continuous poll), simulate browse pan+zoom on the GL MapCamera
+        //    while SharedCameraController reader stays frozen at the pre-scroll/pre-zoom coordinates.
+        SystemClock.advanceTestMs(3_000L);
+        liveCam.pos = new FakeCamPos(52.5310, 13.4220, 16.5f);
+        MobileSpeedCameras.MapViewport scrolledVp = MapsCameraBridge.readMapViewportOnly(null);
+        TestHarness.assertNotNull(scrolledVp, "scrolled/zoomed viewport resolved after idle gap");
+        TestHarness.assertApprox(52.5310, scrolledVp.lat, 1e-5, "non-continuous pan updates lat immediately");
+        TestHarness.assertApprox(13.4220, scrolledVp.lng, 1e-5, "non-continuous pan updates lng immediately");
+        TestHarness.assertApprox(16.5, scrolledVp.zoom, 0.01, "non-continuous zoom updates zoom immediately");
+
+        // 2. Self-polling isolation: a frozen secondary MapCamera polled every frame must NOT refresh its own
+        //    camSlotElapsed timestamp or hijack the active camera even after repeated reads.
+        FakeMapCamera staleCam = new FakeMapCamera(52.4000, 13.2000, 11.0f);
+        MapsCameraBridge.onMapCamera(staleCam);
+        SystemClock.advanceTestMs(1_500L);
+        MapsCameraBridge.onAoqaCamera(liveCam);
+        reader.d = java.util.Optional.of(new FakeCamPos(52.5310, 13.4220, 16.5f));
+        MapsCameraBridge.onCameraReader(reader);
+
+        for (int f = 0; f < 4; f++) {
+            SystemClock.advanceTestMs(16L);
+            MobileSpeedCameras.MapViewport frameVp = MapsCameraBridge.readMapViewportOnly(null);
+            TestHarness.assertNotNull(frameVp, "frame viewport stays valid under repeated polling");
+            TestHarness.assertApprox(52.5310, frameVp.lat, 1e-5, "live camera lat must not yield to self-polled stale cam");
+            TestHarness.assertApprox(16.5, frameVp.zoom, 0.01, "live camera zoom must not yield to self-polled stale cam");
+        }
+
+        // 3. Stale-zoom / stale-pan Pass 1 rejection: a MapCamera off by >0.38 zoom or >22% width must be rejected.
+        FakeMapCamera wrongZoomCam = new FakeMapCamera(52.5310, 13.4220, 15.4f);
+        MapsCameraBridge.onMapCamera(wrongZoomCam);
+        TestHarness.assertFalse(MapsCameraBridge.camMatchesViewport(wrongZoomCam, scrolledVp, 1080),
+                "wrong-zoom camera must fail Pass 0");
+        TestHarness.assertFalse(MapsCameraBridge.camWithinPass1Sanity(wrongZoomCam, scrolledVp, 1080),
+                "wrong-zoom camera (dz=1.1) must fail Pass 1 sanity");
+        TestHarness.assertFalse(MapsCameraBridge.camWithinPass1Sanity(staleCam, scrolledVp, 1080),
+                "far-off stale camera must fail Pass 1 sanity");
+        TestHarness.assertTrue(MapsCameraBridge.camMatchesViewport(liveCam, scrolledVp, 1080),
+                "live matching camera passes Pass 0");
+
+        // 4. Spurious bjow.<init> allocation must NEVER hijack agreeing live reader + camSlot consensus.
+        SystemClock.advanceTestMs(1_000L);
+        MapsCameraBridge.onCameraPosition(new FakeCamPos(48.1371, 11.5761, 10.5f));
+        MobileSpeedCameras.MapViewport consensusVp = MapsCameraBridge.readMapViewportOnly(null);
+        TestHarness.assertNotNull(consensusVp, "consensus viewport valid after spurious bjow");
+        TestHarness.assertApprox(52.5310, consensusVp.lat, 1e-5, "spurious bjow must not hijack agreeing lat");
+        TestHarness.assertApprox(16.5, consensusVp.zoom, 0.01, "spurious bjow must not hijack agreeing zoom");
+
+        // 5. ScreenProjector accuracy across zoom (+1.0 => exact 2x delta from center) and pan (center => exact pivot).
+        android.graphics.Rect mapRect = new android.graphics.Rect(0, 0, 1080, 2200);
+        CameraScreenProjector.ScreenProjector projector = new CameraScreenProjector.ScreenProjector();
+        float[] xyp1 = new float[3];
+        float[] xyp2 = new float[3];
+        float[] xypCenter = new float[3];
+
+        double pinLat = 52.5350;
+        double pinLng = 13.4280;
+        MobileSpeedCameras.MapViewport z15 = new MobileSpeedCameras.MapViewport(
+                52.5310, 13.4220, 15.0f, 0f, 0f, 1080, 2200, 2.5f, true, "camSlot");
+        projector.prepare(z15, mapRect, 2.5f, false, 0.75f, 1.20f);
+        TestHarness.assertTrue(projector.project(pinLat, pinLng, xyp1), "pin projects at z15");
+
+        MobileSpeedCameras.MapViewport z16 = new MobileSpeedCameras.MapViewport(
+                52.5310, 13.4220, 16.0f, 0f, 0f, 1080, 2200, 2.5f, true, "camSlot");
+        projector.prepare(z16, mapRect, 2.5f, false, 0.75f, 1.20f);
+        TestHarness.assertTrue(projector.project(pinLat, pinLng, xyp2), "pin projects at z16");
+
+        TestHarness.assertApprox((xyp1[0] - 540.0) * 2.0, xyp2[0] - 540.0, 0.5,
+                "+1 zoom doubles horizontal offset from map center");
+        TestHarness.assertApprox((xyp1[1] - 1100.0) * 2.0, xyp2[1] - 1100.0, 0.5,
+                "+1 zoom doubles vertical offset from map center");
+
+        MobileSpeedCameras.MapViewport pannedToPin = new MobileSpeedCameras.MapViewport(
+                pinLat, pinLng, 16.0f, 0f, 0f, 1080, 2200, 2.5f, true, "camSlot");
+        projector.prepare(pannedToPin, mapRect, 2.5f, false, 0.75f, 1.20f);
+        TestHarness.assertTrue(projector.project(pinLat, pinLng, xypCenter), "pin projects when panned to center");
+        TestHarness.assertApprox(540.0, xypCenter[0], 0.5, "panned pin centers horizontally");
+        TestHarness.assertApprox(1100.0, xypCenter[1], 0.5, "panned pin centers vertically");
     }
 }

@@ -7,6 +7,7 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * The chip row on a mirrored account's own profile.
@@ -154,8 +155,7 @@ public final class MirroredProfile {
 
     @Nullable
     private static View chipIn(View row) {
-        int id = row.getResources().getIdentifier(
-                THE_CHIP, "id", row.getContext().getPackageName());
+        int id = Ids.id(THE_CHIP);
         return id == 0 ? null : row.findViewById(id);
     }
 

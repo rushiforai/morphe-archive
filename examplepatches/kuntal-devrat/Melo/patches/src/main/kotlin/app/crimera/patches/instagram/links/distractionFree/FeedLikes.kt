@@ -12,6 +12,7 @@ import app.crimera.patches.instagram.utils.feedUfiStateField
 import app.crimera.patches.instagram.utils.hideFeedUfiStates
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
@@ -79,8 +80,8 @@ private fun hideFeedLikeSummary() {
         returnType = "Ljava/lang/CharSequence;",
         filters = listOf(methodCall(reference = mixed.originalMethod)),
     ).originalMethod
-    val summary = Fingerprint(
-        classFingerprint = Fingerprint(filters = listOf(string("row_feed_textview_likes"))),
+    val likesRowClass = Fingerprint(filters = listOf(string("row_feed_textview_likes"))).originalClassDef
+    val legacySummary = Fingerprint(
         parameters = listOf("L"),
         returnType = "L",
         filters = listOf(
@@ -97,10 +98,25 @@ private fun hideFeedLikeSummary() {
                 location = MatchAfterImmediately(),
             ),
         ),
-    ).match()
+    ).matchOrNull(likesRowClass)
+    val summary = legacySummary ?: Fingerprint(
+        parameters = listOf("L"),
+        returnType = "L",
+        filters = listOf(
+            opcode(Opcode.IF_EQZ),
+            fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+            methodCall(
+                definingClass = videoText.definingClass,
+                parameters = listOf("Landroid/content/Context;", "Z"),
+                returnType = "Ljava/lang/CharSequence;",
+                location = MatchAfterImmediately(),
+            ),
+            methodCall(reference = videoText),
+        ),
+    ).match(likesRowClass)
     // This row also renders follower, tagged-user and ad text. Only omit the row
     // after Instagram has picked the likes-only branch.
-    val likesOnly = summary.instructionMatches[5].index
+    val likesOnly = summary.instructionMatches[if (legacySummary != null) 5 else 1].index
     summary.method.addInstructions(
         likesOnly,
         """
@@ -151,6 +167,14 @@ private fun hideLithoLikeButton() {
             opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
             opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
             methodCall(smali = "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z", location = MatchAfterImmediately()),
+        ),
+    ).matchOrNull() ?: Fingerprint(
+        parameters = listOf("L"),
+        returnType = "L",
+        filters = listOf(
+            string("onUfiVisible"),
+            methodCall(definingClass = likeComponent, name = "<init>"),
+            methodCall(smali = "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z", location = MatchAfterWithin(6)),
         ),
     ).match()
     // Skip adding the entire wrapped child, including its click handler and spacing.

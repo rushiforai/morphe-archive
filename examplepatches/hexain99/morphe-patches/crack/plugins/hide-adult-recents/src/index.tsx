@@ -7,28 +7,28 @@
 // the app's 채팅방 설정 that applies to every chat. It is off until the user turns it on.
 //
 // In Crack:
-//   - ChatDefaultSettingScreen (module 7847) is 채팅방 설정, a plain function. 전체 설정 is its last
-//     group of ChatRoomSettingItemMenu rows (module 7845); a row with type "toggle" shows a switch
+//   - ChatDefaultSettingScreen (module 7814) is 채팅방 설정, a plain function. 전체 설정 is its last
+//     group of ChatRoomSettingItemMenu rows (module 7812); a row with type "toggle" shows a switch
 //     for `value` and calls `onPress` when it is flipped. The group's last child is a row or
 //     `false`, and a row's `rightElement` is a prop, not a child.
-//   - EpisodeChat (module 8088) is a story chat's screen, rendered once per chat screen inside
-//     EpisodeChatDataProvider (module 7092), which has already loaded useRootRoute (module 3634)
-//     and useGetEpisodeChat (module 7094).
+//   - EpisodeChat (module 8055) is a story chat's screen, rendered once per chat screen inside
+//     EpisodeChatDataProvider (module 7090), which has already loaded useRootRoute (module 3634)
+//     and useGetEpisodeChat (module 7092).
 //   - useRootRoute().params.chatId is the open chat, and useGetEpisodeChat(chatId).chat.story.isAdult
 //     says whether its story is for adults.
 //   - A chat's screen stays mounted while other screens cover it; React Navigation's useIsFocused
 //     (module 906) says whether it is on top.
-//   - ImageViewerScreen (module 11194) shows an image of a chat full-screen, as a screen of its own
+//   - ImageViewerScreen (module 11162) shows an image of a chat full-screen, as a screen of its own
 //     on the root stack. A story's page, its wiki, and other chats open it too, and its route holds
 //     only the image's URL, so the screens below it in the stack say where it was opened. A story
-//     chat's is named EpisodeChatScreen (module 5520).
-//   - EpisodeChatCustomEndingCardScreen (module 10688) makes a new image for an ending. Only the
+//     chat's is named EpisodeChatScreen (module 5519).
+//   - EpisodeChatCustomEndingCardScreen (module 10656) makes a new image for an ending. Only the
 //     ending window of a story chat opens it.
-//   - ChatCollectedEndingsScreen (module 10478) is 엔딩 컬렉션, the endings a chat has collected. Only
+//   - ChatCollectedEndingsScreen (module 10445) is 엔딩 컬렉션, the endings a chat has collected. Only
 //     the settings of a story chat, EpisodeChatSettingScreen, open it, and only it opens
-//     ChatCollectedEpiloguesScreen (module 10491), the cards of one ending. A card's text can hold
+//     ChatCollectedEpiloguesScreen (module 10458), the cards of one ending. A card's text can hold
 //     images, which open in the viewer.
-//   - ChatImageLibraryScreen (module 10447) is 이미지 보관함, the images a chat has collected, which it
+//   - ChatImageLibraryScreen (module 10414) is 이미지 보관함, the images a chat has collected, which it
 //     also enlarges. It opens from the settings of story and character chats, and its route's
 //     `isAdult` says whether the story is for adults, false for a character chat.
 //

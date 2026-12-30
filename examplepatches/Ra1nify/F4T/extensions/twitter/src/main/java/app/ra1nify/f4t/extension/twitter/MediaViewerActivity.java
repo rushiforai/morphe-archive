@@ -57,6 +57,7 @@ public final class MediaViewerActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        BackendInstaller.bootstrap(getApplicationContext());
         ArrayList<String> extra = getIntent().getStringArrayListExtra("urls");
         if (extra != null) urls = extra;
         ArrayList<String> extraKinds = getIntent().getStringArrayListExtra("mediaKinds");

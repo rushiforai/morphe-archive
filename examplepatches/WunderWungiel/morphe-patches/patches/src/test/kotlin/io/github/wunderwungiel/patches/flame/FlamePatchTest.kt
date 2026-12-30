@@ -11,16 +11,16 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class FlamePatchTest {
     @Test
-    fun `compatibility accepts only analyzed Flame 1_16_3 ARM64 and ARMv7 metadata`() {
+    fun `compatibility accepts only analyzed Flame 1_16_4 ARM64 and ARMv7 metadata`() {
         val target = FlameBuild.compatibility.targets.single()
-        assertEquals("1.16.3", target.version)
-        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 103, SupportedAbi.ARMEABI_V7A to 103), target.versionCodes)
-        assertEquals(32, target.minSdk)
+        assertEquals("1.16.4", target.version)
+        assertEquals(mapOf(SupportedAbi.ARM64_V8A to 105, SupportedAbi.ARMEABI_V7A to 105), target.versionCodes)
+        assertEquals(29, target.minSdk)
         assertFalse(target.isExperimental)
         assertNull(target.description)
 
-        FlameBuild.validate(packageMetadata("com.aura.streaktracker", "1.16.3", "103"))
-        for ((version, code) in listOf("1.16.2" to "100", "1.16.3" to "100", "1.16.2" to "103")) {
+        FlameBuild.validate(packageMetadata("com.aura.streaktracker", "1.16.4", "105"))
+        for ((version, code) in listOf("1.16.3" to "103", "1.16.4" to "103", "1.16.3" to "105")) {
             assertFailsWith<PatchException> { FlameBuild.validate(packageMetadata("com.aura.streaktracker", version, code)) }
         }
     }
@@ -34,7 +34,7 @@ class FlamePatchTest {
 
     @Test
     fun `unknown and truncated assets fail closed`() {
-        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(7_051_512))) {
+        for (bytes in listOf(byteArrayOf(), ByteArray(128), ByteArray(7_051_280))) {
             assertFailsWith<PatchException> { PremiumEdits.apply(bytes) }
             assertFailsWith<PatchException> { FlameBuild.validateStartupDex(bytes) }
         }
@@ -62,11 +62,11 @@ class FlamePatchTest {
             patched.copyOfRange(patched.size - 20, patched.size))
         // Execute the small selector bodies with either persisted state.
         for (state in listOf(false, true)) {
-            assertTrue(runSelector(patched, 0x4db33f, state))
-            assertTrue(runSelector(patched, 0x4e73aa, state))
-            assertFalse(runSelector(patched, 0x4f2c20, state))
-            assertFalse(runSelector(patched, 0x4dcf15, state))
-            assertTrue(runSelector(patched, 0x3e4dd5, state))
+            assertTrue(runSelector(patched, 0x4db29b, state))
+            assertTrue(runSelector(patched, 0x4e7306, state))
+            assertFalse(runSelector(patched, 0x4f2b7c, state))
+            assertFalse(runSelector(patched, 0x4dce71, state))
+            assertTrue(runSelector(patched, 0x3e4d29, state))
         }
         assertFailsWith<PatchException> { PremiumEdits.apply(patched) }
         val altered = original.copyOf().also { it[1000] = (it[1000].toInt() xor 1).toByte() }

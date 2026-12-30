@@ -129,6 +129,14 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
             new BooleanSetting("hushgram_keep_photo_locations", FALSE);
 
     /**
+     * Photo picker in the new post gallery's album menu opens Android's photo picker, so Instagram
+     * gets only the item picked ({@link app.hushgram.extension.instagram.misc.SystemPhotoPicker}).
+     * Android 13 and up. Read each time the menu opens. Off to start.
+     */
+    public static final BooleanSetting SYSTEM_PHOTO_PICKER =
+            new BooleanSetting("hushgram_system_photo_picker", FALSE);
+
+    /**
      * A search box above the blocked accounts in Instagram's settings, which finds them by user name
      * or name and loads the rest of the list while there are words in it (#731,
      * {@link app.hushgram.extension.instagram.misc.BlockedSearch}). Read each time. Off to start.
@@ -645,8 +653,9 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
 
     /**
      * A GIF or sticker picked in the keyboard while writing in a chat goes to it: a GIF with a Tenor
-     * or Giphy address as Instagram's own GIF message, anything else through Instagram's send screen,
-     * where you tap Send ({@link app.hushgram.extension.instagram.direct.KeyboardMedia}, #643).
+     * or Giphy address as Instagram's own GIF message, anything else as a short video message, with
+     * Instagram's send screen only when that can't be done
+     * ({@link app.hushgram.extension.instagram.direct.KeyboardMedia}, #643).
      * Read each time the message box asks for the keyboard, so it needs no restart. Off to start.
      */
     public static final BooleanSetting KEYBOARD_MEDIA = new BooleanSetting("hushgram_keyboard_media", FALSE);

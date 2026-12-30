@@ -168,6 +168,8 @@ public class SpoilerFreeTest {
         }
         assertTrue(SpoilerFree.blocksPush(push("highlights", 12436870, "highlights"), MARKED, false));
         assertTrue(SpoilerFree.blocksPush(push("lineups", "\"12436870\"", "lineups"), MARKED, false));
+        // A goal of a followed player opens that player in the match; its id is the match too.
+        assertTrue(SpoilerFree.blocksPush(push("event-player", 12436870, "football_current_score"), MARKED, false));
     }
 
     @Test
@@ -232,6 +234,13 @@ public class SpoilerFreeTest {
         assertEquals(1, built.size());
         assertSame(built, SpoilerFree.shareIncidents(new Object(), built));
         assertNull(SpoilerFree.shareIncidents(new Object(), null));
+        // The Details esports block stays stock without settings or a match.
+        assertFalse(SpoilerFree.hidesEsportsSeries(new FakeEvent("inprogress")));
+        assertFalse(SpoilerFree.hidesEsportsSeries(null));
+        // So does the point-by-point list.
+        assertSame(built, SpoilerFree.pointByPoint(built, new FakeEvent("inprogress")));
+        assertSame(built, SpoilerFree.pointByPoint(built, null));
+        assertNull(SpoilerFree.pointByPoint(null, new FakeEvent("inprogress")));
 
         java.util.List<Object> tabs = new java.util.ArrayList<Object>(java.util.Arrays.<Object>asList(Tab.STATISTICS));
         SpoilerFree.filterTabs(null, tabs);

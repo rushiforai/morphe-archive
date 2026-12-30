@@ -72,7 +72,7 @@ val settingsResourcePatch =
                     "piko_ghost_icon.xml",
                     "piko_local_plus_icon.xml",
                     "piko_navigation_bar_icon.xml",
-                    "melo_logo.png",
+                    "meloneko_logo.png",
                 ),
                 ResourceGroup("color", "piko_settings_shortcut_gradient.xml"),
                 ResourceGroup(

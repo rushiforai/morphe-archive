@@ -39,8 +39,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * partners also contain Waze's SDK, but only to answer that they are there. The patch gives that
  * answer for the apps that the user picks.
  *
- * Reflection is used because most of these names are minified and differ between Waze versions.
- * The names below are for Waze 5.29.5.0.
+ * Reflection is used because most of these names are minified and differ between Waze versions. The
+ * patches write the ones of the patched version into {@link WazeNames}.
  */
 @SuppressWarnings("unused")
 public final class AudioApps {
@@ -55,12 +55,6 @@ public final class AudioApps {
     /** Takes the place of a package name for the button that opens the page. */
     private static final String ADD_BUTTON = "morphe_add_audio_app";
 
-    /** An audio app: a is its package, c its rights, f its icon. g(Context) returns if it is there. */
-    private static final String PARTNER = "com.waze.sdk.av";
-    /** The list of audio apps. t(int, String) returns if an app with these rights is shown. */
-    private static final String PARTNERS = "com.waze.sdk.aw";
-    /** d() returns the only instance, O() connects an app, z() shows the list again. */
-    private static final String MANAGER = "com.waze.sdk.bg";
     /** The right to be controlled by Waze, without any right to get data from Waze. */
     private static final int AUDIO_ONLY = 0x200000;
     /** For the buttons of the player, which are on a dark background. */
@@ -162,19 +156,21 @@ public final class AudioApps {
 
     /** Waze shows an app if its server allows that and the app contains Waze's SDK. */
     private static boolean isShownByWaze(Context context, Object partner) throws Exception {
-        Object app = WazeTypes.field(partner, "a");
-        return (Boolean) Class.forName(PARTNERS).getMethod("t", int.class, String.class)
-                .invoke(null, WazeTypes.field(partner, "c"), app)
-                && (Boolean) partner.getClass().getMethod("g", Context.class).invoke(partner, context);
+        Object app = WazeTypes.property(partner, "Partner.package");
+        return (Boolean) WazeNames.type("Partners")
+                .getMethod(WazeNames.get("Partners.isShown"), int.class, String.class)
+                .invoke(null, WazeTypes.property(partner, "Partner.rights"), app)
+                && (Boolean) partner.getClass()
+                .getMethod(WazeNames.get("Partner.isInstalled"), Context.class).invoke(partner, context);
     }
 
     private static Object partner(String app, String name, int rights, Drawable icon) throws Exception {
-        Class<?> type = Class.forName(PARTNER);
+        Class<?> type = WazeNames.type("Partner");
         Constructor<?> constructor = type.getDeclaredConstructor(
                 String.class, String.class, int.class, String.class, byte[].class);
         constructor.setAccessible(true);
         Object partner = constructor.newInstance(app, name, rights, null, null);
-        Field field = type.getDeclaredField("f");
+        Field field = type.getDeclaredField(WazeNames.get("Partner.icon"));
         field.setAccessible(true);
         field.set(partner, icon);
         return partner;
@@ -274,9 +270,10 @@ public final class AudioApps {
     private static boolean isShownByWaze(Context context, String app) {
         if (!isLoaded || active.contains(app)) return false;
         try {
-            Object partner = Class.forName(PARTNERS).getMethod("c", String.class).invoke(null, app);
+            Object partner = WazeNames.type("Partners")
+                    .getMethod(WazeNames.get("Partners.get"), String.class).invoke(null, app);
             // Waze returns an object without a package for an app that it does not know.
-            return partner != null && app.equals(WazeTypes.field(partner, "a"))
+            return partner != null && app.equals(WazeTypes.property(partner, "Partner.package"))
                     && isShownByWaze(context, partner);
         } catch (Throwable t) {
             Log.e(TAG, "Could not check " + app, t);
@@ -299,10 +296,12 @@ public final class AudioApps {
                 partner = partners.get(app);
             }
             // Stops the app if Waze is connected to it.
-            if (!isPicked && partner != null) partner.getClass().getMethod("e").invoke(partner);
+            if (!isPicked && partner != null) {
+                WazeTypes.call(partner, WazeNames.get("Partner.disconnect"));
+            }
             // Waze reads its list again, and the patch changes it then.
             Object manager = manager();
-            manager.getClass().getMethod("z").invoke(manager);
+            WazeTypes.call(manager, WazeNames.get("Manager.refresh"));
         } catch (Throwable t) {
             Log.e(TAG, "Could not change the audio apps", t);
             ThemePacks.toast("Could not change the audio apps");
@@ -342,8 +341,8 @@ public final class AudioApps {
             Bundle options = new Bundle();
             options.putInt("themeColor", PLAYER_COLOR);
             Object manager = manager();
-            Method connect = manager.getClass().getDeclaredMethod("O", Resources.class, String.class,
-                    String.class, Bundle.class, Messenger.class);
+            Method connect = manager.getClass().getDeclaredMethod(WazeNames.get("Manager.connect"),
+                    Resources.class, String.class, String.class, Bundle.class, Messenger.class);
             connect.setAccessible(true);
             return (Boolean) connect.invoke(manager, PatchSettings.application().getResources(),
                     app, token, options, null);
@@ -354,46 +353,49 @@ public final class AudioApps {
     }
 
     private static Object manager() throws Exception {
-        return Class.forName(MANAGER).getMethod("d").invoke(null);
+        return WazeNames.type("Manager").getMethod(WazeNames.get("Manager.instance")).invoke(null);
     }
 
     // Android can stop an app that is not playing. Waze then keeps a connection that does nothing.
-    // The methods below are called by the patch when Waze sends something to an app. A connection has
-    // the package in b, the media browser in d and the media controls in f.
+    // The methods below are called by the patch when Waze sends something to an app.
 
     public static void onPlay(Object connection) {
-        onPress(connection, "h");
+        onPress(connection, "Connection.play");
     }
 
     /** Waze still shows the pause button when an app was stopped while it played. */
     public static void onPause(Object connection) {
-        onPress(connection, "h");
+        onPress(connection, "Connection.play");
     }
 
     public static void onNext(Object connection) {
-        onPress(connection, "j");
+        onPress(connection, "Connection.next");
     }
 
     public static void onPrevious(Object connection) {
-        onPress(connection, "k");
+        onPress(connection, "Connection.previous");
     }
 
     public static void onPlayItem(Object connection, String id, Bundle extras) {
         onPress(connection, () -> {
-            Method play = connection.getClass().getMethod("d", String.class, Bundle.class);
+            Method play = connection.getClass()
+                    .getMethod(WazeNames.get("Connection.playItem"), String.class, Bundle.class);
             play.setAccessible(true);
             play.invoke(connection, id, extras);
         });
     }
 
-    private static void onPress(Object connection, String method) {
-        onPress(connection, () -> WazeTypes.call(connection, method));
+    private static void onPress(Object connection, String key) {
+        onPress(connection, () -> WazeTypes.call(connection, WazeNames.get(key)));
     }
 
     /** Connects again if the app is gone, and then does what was pressed. */
     private static void onPress(Object connection, Press action) {
         try {
-            if (!isActive(connection) || WazeTypes.field(connection, "f") != null) return;
+            if (!isActive(connection)
+                    || WazeTypes.property(connection, "Connection.controls") != null) {
+                return;
+            }
             long now = SystemClock.elapsedRealtime();
             boolean isConnecting = connection == pressedConnection
                     && now - reconnectedAt < RECONNECT_TIMEOUT_MS;
@@ -402,8 +404,8 @@ public final class AudioApps {
             pressedAt = now;
             if (isConnecting) return;
             reconnectedAt = now;
-            WazeTypes.call(connection, "i");
-            WazeTypes.call(connection, "e");
+            WazeTypes.call(connection, WazeNames.get("Connection.close"));
+            WazeTypes.call(connection, WazeNames.get("Connection.open"));
         } catch (Throwable t) {
             Log.e(TAG, "Could not connect again", t);
         }
@@ -413,13 +415,13 @@ public final class AudioApps {
     public static void onConnected(Object callback) {
         MAIN.post(() -> {
             try {
-                Object connection = WazeTypes.field(callback, "a");
+                Object connection = WazeTypes.property(callback, "ConnectionCallback.connection");
                 if (press == null || connection != pressedConnection) return;
                 Press action = press;
                 press = null;
                 pressedConnection = null;
                 if (SystemClock.elapsedRealtime() - pressedAt < PRESS_TIMEOUT_MS
-                        && WazeTypes.field(connection, "f") != null) {
+                        && WazeTypes.property(connection, "Connection.controls") != null) {
                     action.run();
                 }
             } catch (Throwable t) {
@@ -431,11 +433,11 @@ public final class AudioApps {
     /** Called by the patch when an app has refused the connection, which Waze does not show. */
     public static void onRefused(Object callback) {
         try {
-            Object connection = WazeTypes.field(callback, "a");
+            Object connection = WazeTypes.property(callback, "ConnectionCallback.connection");
             if (!isActive(connection)) return;
             press = null;
             pressedConnection = null;
-            String app = (String) WazeTypes.field(connection, "b");
+            String app = (String) WazeTypes.property(connection, "Connection.package");
             ThemePacks.toast(label(PatchSettings.application(), app) + " does not let Waze control it");
         } catch (Throwable t) {
             Log.e(TAG, "Could not show that the app refused", t);
@@ -443,7 +445,7 @@ public final class AudioApps {
     }
 
     static boolean isActive(Object connection) throws Exception {
-        return isActive((String) WazeTypes.field(connection, "b"));
+        return isActive((String) WazeTypes.property(connection, "Connection.package"));
     }
 
     // endregion

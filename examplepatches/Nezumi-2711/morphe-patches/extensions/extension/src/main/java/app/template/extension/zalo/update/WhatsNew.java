@@ -6,6 +6,7 @@ import android.view.View;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.template.extension.zalo.schedule.ScheduleTour;
 import app.template.extension.zalo.translate.TranslateTour;
 import app.template.extension.zalo.vault.VaultTour;
 
@@ -88,6 +89,12 @@ final class WhatsNew {
     }
 
     static {
+        add(new Entry("schedule_messages", "calendar", "schedule_messages", ScheduleTour::new,
+            "Hẹn giờ gửi", "Scheduled messages",
+            "Hẹn gửi tin nhắn, tệp, ảnh và video, một lần hoặc lặp lại, kể cả khi đã đóng Zalo.",
+            "Send messages, files, photos and videos at a time you choose, once or repeating, even with Zalo closed.",
+            "Tin nhắn và tệp: bấm ⋯ rồi chọn Hẹn giờ gửi. Ảnh và video: giữ nút Gửi.",
+            "Text and files: tap ⋯, then Schedule message. Photos and videos: hold Send."));
         add(new Entry("translate_with_google", "translate", "translate_with_google", TranslateTour::new,
             "Dịch tin nhắn", "Message translation",
             "Dịch tin nhắn ngay trong chat bằng Google, sang 22 ngôn ngữ. Tin được dịch sẽ gửi tới Google.",

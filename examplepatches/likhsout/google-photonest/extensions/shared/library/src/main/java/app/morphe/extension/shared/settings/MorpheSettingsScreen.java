@@ -2,6 +2,8 @@ package app.morphe.extension.shared.settings;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -41,6 +43,7 @@ import app.morphe.extension.shared.patches.toolkit.AlbumToolkitShortcut;
 import app.morphe.extension.shared.patches.toolkit.DcimFlagResync;
 import app.morphe.extension.shared.patches.DeviceSpoofHelper;
 import app.morphe.extension.shared.patches.FloatingTabBarHelper;
+import app.morphe.extension.shared.patches.GmsCoreSupportPatch;
 import app.morphe.extension.shared.patches.LocalCreationDownloader;
 import app.morphe.extension.shared.patches.PhenotypeFlagManager;
 import app.morphe.extension.shared.patches.PhotosModelSeeder;
@@ -85,7 +88,11 @@ import app.morphe.extension.shared.settings.MorpheUiPrimitives.Theme;
 public final class MorpheSettingsScreen {
 
     private static final String MORPHE_VERSION = "v" + app.morphe.extension.shared.Utils.getPatchesReleaseVersion();
+    private static final String DEVELOPER_URL = "https://github.com/likhsout";
     private static final String GITHUB_URL = "https://github.com/likhsout/google-photonest";
+    private static final String WEBSITE_URL = "https://likhsout.github.io/google-photonest/";
+    private static final String ISSUES_URL = "https://github.com/likhsout/google-photonest/issues";
+    private static final String LICENSE_URL = "https://github.com/likhsout/google-photonest/blob/main/LICENSE";
 
     private interface StringConsumer { void accept(String value); }
 
@@ -286,6 +293,12 @@ public final class MorpheSettingsScreen {
         attachSection(hub.favorites);
         final Section advSection = newSection(hub, "Advanced", false);
         final LinearLayout adv = advSection.card;
+        addPrefRow(activity, adv, d, theme, "quantum_gm_ic_content_copy_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
+                "Export settings", "Save all Morphe switches and flag overrides to a .json file you choose, to import after a reinstall", theme.primary,
+                () -> exportSettingsToFile(activity));
+        addPrefRow(activity, adv, d, theme, "quantum_gm_ic_restore_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
+                "Import settings", "Pick a saved settings .json file. Folder backup choices and accounts are not part of it", theme.primary,
+                () -> importSettingsFromFile(activity));
 
         // ── Backup & Storage ──────────────────────────────────────────────────
         {
@@ -562,23 +575,18 @@ public final class MorpheSettingsScreen {
 
         // ── About ─────────────────────────────────────────────────────────────
         attachSection(advSection);
-        LinearLayout aboutGroup = startSection(hub, "About Morphe");
-        addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_info_vd_theme_24", MaterialVectorDrawable.TYPE_TAG,
-                "Google Photonest", MORPHE_VERSION + " • Unofficial • Based on GPhotos Ultimate & Morphe Google Photos (GPL-3.0)", theme.primary, null);
-        addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_content_copy_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD,
-                "Export settings", "Save all Morphe switches and flag overrides to a .json file you choose, to import after a reinstall", theme.primary,
-                () -> exportSettingsToFile(activity));
-        addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_restore_vd_theme_24", MaterialVectorDrawable.TYPE_RESTART,
-                "Import settings", "Pick a saved settings .json file. Folder backup choices and accounts are not part of it", theme.primary,
-                () -> importSettingsFromFile(activity));
+        LinearLayout aboutGroup = startSection(hub, "About");
+        addAboutHeroRow(activity, aboutGroup, d, theme);
+        addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_person_vd_theme_24", MaterialVectorDrawable.TYPE_STAR,
+                "Developer", "likhsout on GitHub", theme.primary, () -> openLink(activity, DEVELOPER_URL));
         addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_open_in_new_vd_theme_24", MaterialVectorDrawable.TYPE_SHARE,
-                "GitHub Repository", "View source code, report issues, and download updates", theme.primary, () -> {
-                    try {
-                        activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL)));
-                    } catch (Throwable t) {
-                        Toast.makeText(activity, "Unable to open link: " + GITHUB_URL, Toast.LENGTH_SHORT).show();
-                    }
-                });
+                "GitHub Repository", "View source code and releases", theme.primary, () -> openLink(activity, GITHUB_URL));
+        addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_link_vd_theme_24", MaterialVectorDrawable.TYPE_SHARE,
+                "Project Website", "likhsout.github.io/google-photonest", theme.primary, () -> openLink(activity, WEBSITE_URL));
+        addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_notes_vd_theme_24", MaterialVectorDrawable.TYPE_LOGS,
+                "Report an Issue", "Bug reports and feature requests on GitHub", theme.primary, () -> openLink(activity, ISSUES_URL));
+        addPrefRow(activity, aboutGroup, d, theme, "quantum_gm_ic_info_vd_theme_24", MaterialVectorDrawable.TYPE_TAG,
+                "Credits & License", "Attribution, upstream lineage, and GPL-3.0", theme.primary, () -> showCreditsLicenseDialog(activity, theme));
 
         // Search: empty state + live filter
         TextView tvSearchEmpty = MorpheUiPrimitives.tv(activity, "No settings matched your search.", 13.5f, theme.textSecondary, false);
@@ -1017,6 +1025,146 @@ public final class MorpheSettingsScreen {
         }
         row.addView(tc, MorpheUiPrimitives.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         return row;
+    }
+
+    private static void openLink(Activity activity, String url) {
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Throwable t) {
+            Toast.makeText(activity, "Unable to open link: " + url, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static void addAboutHeroRow(Activity a, LinearLayout group, float d, Theme theme) {
+        LinearLayout hero = MorpheUiPrimitives.pad(MorpheUiPrimitives.row(a),
+                MorpheUiPrimitives.dp(d, 16), MorpheUiPrimitives.dp(d, 12));
+        hero.setMinimumHeight(MorpheUiPrimitives.dp(d, 58));
+        hero.setLayoutParams(MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setClickable(true);
+        hero.setFocusable(true);
+        hero.setBackground(MorpheUiPrimitives.ripplePillDrawable(Color.TRANSPARENT, theme.cardActive, Color.TRANSPARENT, 0, 0f));
+
+        Drawable heroIcon = resolveIcon(a, "quantum_gm_ic_verified_vd_theme_24", MaterialVectorDrawable.TYPE_CHECK, theme.onPrimaryContainer);
+        hero.addView(MorpheUiPrimitives.iconWell(a, d, heroIcon, theme.primaryContainer, 11f, 38, 20),
+                MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(MorpheUiPrimitives.dp(d, 38), MorpheUiPrimitives.dp(d, 38)),
+                        0, 0, MorpheUiPrimitives.dp(d, 14), 0));
+
+        LinearLayout textCol = MorpheUiPrimitives.col(a);
+        TextView titleTv = MorpheUiPrimitives.mediumTv(a, "Google Photonest", 15.5f, theme.textPrimary);
+        titleTv.setSingleLine(true);
+        textCol.addView(titleTv);
+
+        LinearLayout metaRow = MorpheUiPrimitives.row(a, Gravity.CENTER_VERTICAL);
+        TextView versionPill = MorpheUiPrimitives.tv(a, MORPHE_VERSION, 11.5f, theme.onPrimaryContainer, true);
+        versionPill.setSingleLine(true);
+        versionPill.setBackground(MorpheUiPrimitives.roundedDrawable(theme.primaryContainer, 999 * d));
+        MorpheUiPrimitives.pad(versionPill, MorpheUiPrimitives.dp(d, 8), MorpheUiPrimitives.dp(d, 2));
+        metaRow.addView(versionPill, MorpheUiPrimitives.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView metaTv = MorpheUiPrimitives.tv(a, "Unofficial • GPL-3.0", 12f, theme.textSecondary, false);
+        metaTv.setSingleLine(true);
+        metaRow.addView(metaTv, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                MorpheUiPrimitives.dp(d, 8), 0, 0, 0));
+        textCol.addView(metaRow, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, MorpheUiPrimitives.dp(d, 4), 0, 0));
+
+        textCol.addView(MorpheUiPrimitives.tv(a, "Tap to copy build info", 12f, theme.textTertiary, false),
+                MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                        0, MorpheUiPrimitives.dp(d, 4), 0, 0));
+        hero.addView(textCol, MorpheUiPrimitives.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageView copyIcon = new ImageView(a);
+        copyIcon.setImageDrawable(resolveIcon(a, "quantum_gm_ic_content_copy_vd_theme_24", MaterialVectorDrawable.TYPE_CLIPBOARD, theme.textSecondary));
+        int sz = MorpheUiPrimitives.dp(d, 20);
+        hero.addView(copyIcon, MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(sz, sz), MorpheUiPrimitives.dp(d, 8), 0, 0, 0));
+
+        hero.setOnClickListener(v -> copyBuildInfo(a));
+        RowTag heroTag = new RowTag("Google Photonest", MORPHE_VERSION, "Unofficial", "GPL-3.0", "copy build info", "version");
+        addRowToGroup(a, group, d, theme, hero, heroTag);
+    }
+
+    private static String buildInfoSummary(Activity activity) {
+        String photosVer = app.morphe.extension.shared.Utils.getAppVersionName();
+        String pkg = activity.getPackageName();
+        String gmsPkg = GmsCoreSupportPatch.getGmsCorePackageName();
+        return "Google Photonest " + MORPHE_VERSION
+                + " • Photos " + photosVer
+                + " • " + pkg
+                + " • " + gmsPkg
+                + " • Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")";
+    }
+
+    private static void copyBuildInfo(Activity activity) {
+        try {
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("Google Photonest build info", buildInfoSummary(activity)));
+                Toast.makeText(activity, "Copied build info to clipboard", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Throwable t) {
+            Toast.makeText(activity, "Unable to copy build info", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static void showCreditsLicenseDialog(Activity activity, Theme theme) {
+        float d = activity.getResources().getDisplayMetrics().density;
+        ScrollView scroll = new ScrollView(activity);
+        LinearLayout body = MorpheUiPrimitives.pad(MorpheUiPrimitives.col(activity),
+                MorpheUiPrimitives.dp(d, 20), MorpheUiPrimitives.dp(d, 4),
+                MorpheUiPrimitives.dp(d, 20), MorpheUiPrimitives.dp(d, 20));
+
+        body.addView(MorpheUiPrimitives.bodyTv(activity,
+                "Google Photonest " + MORPHE_VERSION + " is an unofficial Morphe-compatible patch bundle for Google Photos. Not affiliated with Google or Morphe.",
+                13f, theme.textSecondary));
+
+        LinearLayout creditsCard = MorpheUiPrimitives.pad(MorpheUiPrimitives.col(activity),
+                MorpheUiPrimitives.dp(d, 14), MorpheUiPrimitives.dp(d, 12));
+        creditsCard.setBackground(MorpheUiPrimitives.roundedDrawable(theme.surfaceContainer, 14 * d));
+        String[] lines = {
+                "• likhsout — Google Photonest",
+                "• mjyoke1111 — GPhotos Ultimate",
+                "• Akash Sriram — Morphe Google Photos (MGP)",
+                "• RookieEnough — De-Vanced",
+                "• Morphe — Patcher framework & templates"
+        };
+        for (int i = 0; i < lines.length; i++) {
+            TextView tv = MorpheUiPrimitives.tv(activity, lines[i], 13f, theme.textPrimary, false);
+            creditsCard.addView(tv, i == 0
+                    ? MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    : MorpheUiPrimitives.margins(MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                            0, MorpheUiPrimitives.dp(d, 6), 0, 0));
+        }
+        body.addView(creditsCard, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, MorpheUiPrimitives.dp(d, 14), 0, MorpheUiPrimitives.dp(d, 12)));
+
+        body.addView(MorpheUiPrimitives.bodyTv(activity,
+                "Licensed under GNU General Public License v3.0 (GPL-3.0) with Section 7 additional terms.",
+                12.5f, theme.textSecondary));
+
+        LinearLayout actions = MorpheUiPrimitives.row(activity, Gravity.END | Gravity.CENTER_VERTICAL);
+        TextView btnCopy = MorpheUiPrimitives.pad(MorpheUiPrimitives.pillButton(activity, d, theme,
+                "Copy Build Info", theme.surfaceContainer, theme.primary, Color.TRANSPARENT, 18f,
+                () -> copyBuildInfo(activity)), MorpheUiPrimitives.dp(d, 14), MorpheUiPrimitives.dp(d, 9));
+        btnCopy.setTextSize(13f);
+        actions.addView(btnCopy, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, 0, MorpheUiPrimitives.dp(d, 10), 0));
+
+        TextView btnLicense = MorpheUiPrimitives.pad(MorpheUiPrimitives.pillButton(activity, d, theme,
+                "View License", theme.primary, theme.onPrimary, Color.TRANSPARENT, 18f,
+                () -> openLink(activity, LICENSE_URL)), MorpheUiPrimitives.dp(d, 16), MorpheUiPrimitives.dp(d, 9));
+        btnLicense.setTextSize(13f);
+        actions.addView(btnLicense, MorpheUiPrimitives.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        body.addView(actions, MorpheUiPrimitives.margins(
+                MorpheUiPrimitives.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+                0, MorpheUiPrimitives.dp(d, 16), 0, 0));
+
+        scroll.addView(body);
+        MorpheUiPrimitives.createM3Dialog(activity, "Credits & License", scroll).show();
     }
 
     private static TextView addPrefRow(Activity a, LinearLayout group, float d, Theme theme,

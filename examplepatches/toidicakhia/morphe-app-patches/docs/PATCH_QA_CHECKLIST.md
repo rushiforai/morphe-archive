@@ -24,22 +24,22 @@ Each box is one package/patch pair. An entry names the behavior to exercise. For
 
 `com.cloudflare.onedotonedotonedotone` · 6.38.12 · 16 cases
 
-- [ ] **Bypass manage-devices gate** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
-- [ ] **Bypass SNI censorship** — **Regression only.** Open Advanced settings, cancel an edit in Custom SNI, reopen it and check the saved display value. Check Save & restart returns to a usable settings screen with the existing value.
-- [ ] **Custom DNS resolver host** — Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.  Build options: `dohResolverHost`, `dotResolverHost`.
-- [ ] **Disable analytics / telemetry** — Disables Cloudflare analytics and Firebase event logging.
-- [ ] **Disable crash reporting** — Skips the Crashlytics block in the uncaught exception wrapper and no-ops the Zendesk support entry points.
-- [ ] **Disable SSL pinning** — **Regression only.** Load ordinary content on a trusted connection, go offline, reconnect and check recovery.
-- [ ] **Disable update nag** — Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts.
-- [ ] **Endpoint overrides** — Overrides the WARP, DoH and API endpoints via AppConfiguration and rewrites the hardcoded API base URLs.  Build options: `warpEndpoint`, `dohEndpoint`, `apiEndpoint`.
-- [ ] **Force Families block type** — Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.  Build options: `familiesBlockType` (none, block_malware, block_malware_adult).
-- [ ] **Hide upsell and referral UI** — Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact.
-- [ ] **Managed device posture bypass** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
-- [ ] **Post-quantum toggle** — Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.  Build options: `postQuantum` (disabled, enabled, enabled_with_downgrades).
-- [ ] **Quiet VPN notification** — Lowers the VpnService notification channel importance from high (2) to low (1) so the persistent notification stays quiet.
-- [ ] **Spoof WARP+ unlimited UI** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
-- [ ] **Tunnel protocol picker** — Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.  Build options: `tunnelProtocol` (auto, wireguard, masque).
-- [ ] **Unlock managed connection modes** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
+- [x] **Bypass manage-devices gate** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
+- [x] **Bypass SNI censorship** — **Regression only.** Open Advanced settings, cancel an edit in Custom SNI, reopen it and check the saved display value. Check Save & restart returns to a usable settings screen with the existing value.
+- [x] **Custom DNS resolver host** — Routes DoH and DoT queries to custom resolver hostnames instead of the Cloudflare resolver address provider.  Build options: `dohResolverHost`, `dotResolverHost`.
+- [x] **Disable analytics / telemetry** — Disables Cloudflare analytics and Firebase event logging.
+- [x] **Disable crash reporting** — Skips the Crashlytics block in the uncaught exception wrapper and no-ops the Zendesk support entry points.
+- [x] **Disable SSL pinning** — **Regression only.** Load ordinary content on a trusted connection, go offline, reconnect and check recovery.
+- [x] **Disable update nag** — Neutralizes AppUpdateManager entry points that register Play update listeners and show update prompts.
+- [x] **Endpoint overrides** — Overrides the WARP, DoH and API endpoints via AppConfiguration and rewrites the hardcoded API base URLs.  Build options: `warpEndpoint`, `dohEndpoint`, `apiEndpoint`.
+- [x] **Force Families block type** — Forces the 1.1.1.1 Families block type (none/malware/malware+adult) across resolver routing and the stored preference.  Build options: `familiesBlockType` (none, block_malware, block_malware_adult).
+- [x] **Hide upsell and referral UI** — Hides WARP+ subscribe, invite and refer-friend buttons in the WARP drawer fragments while keeping the DNS mode switch intact.
+- [x] **Managed device posture bypass** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
+- [x] **Post-quantum toggle** — Forces the AppConfiguration postQuantum field to the selected PostQuantumSupport value.  Build options: `postQuantum` (disabled, enabled, enabled_with_downgrades).
+- [x] **Quiet VPN notification** — Lowers the VpnService notification channel importance from high (2) to low (1) so the persistent notification stays quiet.
+- [x] **Spoof WARP+ unlimited UI** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
+- [x] **Tunnel protocol picker** — Exposes the tunnel protocol picker to every account and forces the selected protocol (WireGuard/MASQUE) in AppConfiguration.  Build options: `tunnelProtocol` (auto, wireguard, masque).
+- [x] **Unlock managed connection modes** — **Regression only.** Exercise the normal feature with an eligible test account. Check cancellation, offline errors and return navigation.
 
 ### Azota Student
 

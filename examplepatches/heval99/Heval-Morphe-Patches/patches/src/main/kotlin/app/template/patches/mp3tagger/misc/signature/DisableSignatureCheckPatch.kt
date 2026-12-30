@@ -95,7 +95,7 @@ private val disableNativeSignatureCheckPatch = rawResourcePatch {
 @Suppress("unused")
 val disableSignatureCheckPatch = bytecodePatch(
     name = "Disable signature check",
-    description = "Stops the \"not an original version\" launch block and the license error when saving tags.",
+    description = "Lets the patched app start and save tags. Keep this on.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MP3TAGGER)

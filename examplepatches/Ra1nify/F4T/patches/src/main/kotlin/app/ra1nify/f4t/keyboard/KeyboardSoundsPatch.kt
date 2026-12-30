@@ -59,24 +59,35 @@ internal fun injectKeyboardSounds(): String {
         // ---- touch entry: bg method owner declares the body view's onTouchEvent ----
         var bodyClassType: String? = null
         var bgCount = 0
-        classDefForEach { classDef ->
-            classDef.methods.forEach { method ->
-                if (AccessFlags.STATIC.isSet(method.accessFlags) &&
-                    method.parameterTypes.size == 2 &&
-                    method.parameterTypes[1] == "Z" &&
-                    method.returnType == "Landroid/graphics/drawable/Drawable;" &&
-                    method.usesString("bgKeyNormalBlur") &&
-                    method.usesString("bgKeyPressedBlur")
-                ) {
-                    bgCount += 1
-                    bodyClassType = classDef.type
+        // Newer hosts renamed the pressed key (bgKeyPressedBlur -> bgKeyPressed); try the
+        // pairs in order and stop at the first pair with candidates.
+        for (pressedKey in listOf("bgKeyPressedBlur", "bgKeyPressed")) {
+            var pairCount = 0
+            var pairType: String? = null
+            classDefForEach { classDef ->
+                classDef.methods.forEach { method ->
+                    if (AccessFlags.STATIC.isSet(method.accessFlags) &&
+                        method.parameterTypes.size == 2 &&
+                        method.parameterTypes[1] == "Z" &&
+                        method.returnType == "Landroid/graphics/drawable/Drawable;" &&
+                        method.usesString("bgKeyNormalBlur") &&
+                        method.usesString(pressedKey)
+                    ) {
+                        pairCount += 1
+                        pairType = classDef.type
+                    }
                 }
+            }
+            if (pairCount > 0) {
+                bgCount = pairCount
+                bodyClassType = pairType
+                break
             }
         }
         if (bgCount != 1 || bodyClassType == null) {
             throw PatchException(
                 "found $bgCount key background method(s) (static (_,boolean)->Drawable using " +
-                    "bgKeyNormalBlur + bgKeyPressedBlur), expected exactly 1"
+                    "bgKeyNormalBlur + bgKeyPressedBlur/bgKeyPressed), expected exactly 1"
             )
         }
 

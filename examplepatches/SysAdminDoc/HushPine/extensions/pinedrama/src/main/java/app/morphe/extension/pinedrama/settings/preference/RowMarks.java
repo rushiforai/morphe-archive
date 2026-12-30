@@ -93,8 +93,7 @@ final class RowMarks {
 
     /**
      * The main page's rows under the categories whose line goes behind their "?", so the bottom of
-     * the page reads as names. Export and Import have no line today; they're listed so one given a
-     * line later puts it behind its "?" too.
+     * the page reads as names.
      */
     private static final Set<String> EXPLAINED = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
             PineDramaPreferenceFragment.REPORT_PROBLEM_KEY,

@@ -33,10 +33,11 @@ import org.w3c.dom.Element
 
 /**
  * Package names that can hold a MicroG install. Android 11+ hides other packages from the app
- * unless they are listed in `<queries>`, so the extension could not see MicroG RE otherwise.
+ * unless they are listed in `<queries>`, so the extension could not see MicroG otherwise.
  */
 internal val GMS_CORE_QUERY_PACKAGES = listOf(
-    "$GMS_CORE_VENDOR_GROUP_ID.android.gms",
+    GMS_CORE_PACKAGE,
+    OLD_GMS_CORE_PACKAGE,
     "com.mgoogle.android.gms",
     "org.microg.gms",
 )

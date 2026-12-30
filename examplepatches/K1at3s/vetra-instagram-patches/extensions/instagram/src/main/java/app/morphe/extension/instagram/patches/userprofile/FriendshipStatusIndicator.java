@@ -28,6 +28,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 
 import app.morphe.extension.instagram.utils.Pref;
 import app.morphe.extension.instagram.settings.SettingsStatus;
@@ -65,7 +66,7 @@ public class FriendshipStatusIndicator {
             Object sts = entry.getValue();
             if(sts!=null){
                 tag = tag.replace("_"," ");
-                content.append(tag+": "+sts.toString().toUpperCase()+"\n\n");
+                content.append(tag+": "+sts.toString().toUpperCase(java.util.Locale.ROOT)+"\n\n");
             }
 
         }
@@ -215,7 +216,9 @@ public class FriendshipStatusIndicator {
      */
     private static void keepBelowAnchor(View status, View anchor) {
         // Runs before every frame, so the position is applied even when no layout pass reports a change.
-        status.getViewTreeObserver().addOnPreDrawListener(() -> {
+        // The window outlives the profile, so the listener goes when the badge leaves the screen: every
+        // profile opened would otherwise stay in memory and be laid out again on each frame.
+        ViewTreeObserver.OnPreDrawListener place = () -> {
             ViewParent root = status.getParent();
             if (root instanceof View) {
                 // The badge is hidden on some profiles, so fall back to the profile photo frame.
@@ -245,13 +248,28 @@ public class FriendshipStatusIndicator {
                             // Only as far as needed to clear the indicator, so no empty band is left.
                             int dy = minTop == Integer.MAX_VALUE ? 0
                                     : Math.max(0, statusBottom + Dim.dp8 - minTop);
+                            // Hidden on this profile: the rows go back to where Instagram put them.
+                            if (status.getVisibility() != View.VISIBLE) dy = 0;
                             shiftRowsBelow((ViewGroup) header, status, header, fromY, dy);
                         }
                     }
                 }
             }
             return true;
-        });
+        };
+        View.OnAttachStateChangeListener whileAttached = new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View view) {
+                view.getViewTreeObserver().addOnPreDrawListener(place);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View view) {
+                view.getViewTreeObserver().removeOnPreDrawListener(place);
+            }
+        };
+        status.addOnAttachStateChangeListener(whileAttached);
+        if (status.isAttachedToWindow()) whileAttached.onViewAttachedToWindow(status);
     }
 
     /** Moves every view that starts at or below fromY (in the header's space) down by dy. */

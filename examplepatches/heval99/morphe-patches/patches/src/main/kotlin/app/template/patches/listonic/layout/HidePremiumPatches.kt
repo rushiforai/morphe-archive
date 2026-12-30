@@ -1,3 +1,9 @@
+// Based on JoFSlash/morphe-patches (GPL-3.0), https://github.com/JoFSlash/morphe-patches:
+// patches/src/main/kotlin/app/jofslash/patches/listonic/premium/HidePremiumOffersPatch.kt,
+// patches/src/main/kotlin/app/jofslash/patches/listonic/rewards/HideBroccoliCoinsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored on 9.27.1, split into separate patches,
+// checked instruction helpers.
+
 package app.template.patches.listonic.layout
 
 import app.morphe.patcher.Fingerprint
@@ -55,7 +61,7 @@ internal val BroccoliCoinsButtonFingerprint =
 @Suppress("unused")
 val hidePremiumOffersPatch = bytecodePatch(
     name = "Hide Premium offers",
-    description = "Hides the Premium sale campaigns on the lists screen.",
+    description = "Hides Premium sales on the lists screen, such as Black Friday offers.",
 ) {
     compatibleWith(COMPATIBILITY_LISTONIC)
 
@@ -82,7 +88,7 @@ val hidePremiumOffersPatch = bytecodePatch(
 @Suppress("unused")
 val hidePremiumButtonsPatch = bytecodePatch(
     name = "Hide Premium buttons",
-    description = "Hides the Premium buttons, cards and sections.",
+    description = "Hides the Premium button at the top and the Premium parts of your profile and the settings.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_LISTONIC)

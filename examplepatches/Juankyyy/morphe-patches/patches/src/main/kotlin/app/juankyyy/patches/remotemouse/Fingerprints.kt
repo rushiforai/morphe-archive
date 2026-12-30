@@ -5,22 +5,13 @@ import app.morphe.patcher.opcode
 import com.android.tools.smali.dexlib2.Opcode
 
 /**
- * Fingerprint exacto para Remote Mouse 5.315 (confirmado en jadx).
- *
- * Clase: com.hungrybolo.remotemouseandroid.purchase.paywall.PaywallScreenState
- * Método: public static PaywallScreenState derive(boolean x7)
- *   if (z2 || z3 || z4) return FULL_ACCESS;
- *   if (z5) return SUBSCRIBED;
- *   if (z6) return PREMIUM_LEGACY;
- *   ...
- *
- * Parchear este método a FULL_ACCESS desbloquea todo el paywall de golpe.
+ * Remote Mouse 5.322: PaywallScreenState.derive() recibe seis booleanos.
  */
 object PaywallDeriveFingerprint : Fingerprint(
     definingClass = "Lcom/hungrybolo/remotemouseandroid/purchase/paywall/PaywallScreenState;",
     name = "derive",
     returnType = "Lcom/hungrybolo/remotemouseandroid/purchase/paywall/PaywallScreenState;",
-    parameters = listOf("Z", "Z", "Z", "Z", "Z", "Z", "Z"),
+    parameters = listOf("Z", "Z", "Z", "Z", "Z", "Z"),
     filters = listOf(
         opcode(Opcode.RETURN_OBJECT)
     )
@@ -43,7 +34,7 @@ object EntitlementsRecomputeFingerprint : Fingerprint(
 )
 
 /**
- * Ads de Remote Mouse 5.315 (confirmado en el APK).
+ * Ads de Remote Mouse 5.322.
  *
  * Paquete functions/ads/: AdController delega en GoogleAd (AdMob).
  * Hacer no-op los métodos de carga/muestra elimina banners e
@@ -100,7 +91,7 @@ object AdControllerOnCreateAddFingerprint : Fingerprint(
 )
 
 /**
- * Popups de Remote Mouse 5.315 (confirmado en el APK).
+ * Popups de Remote Mouse 5.322.
  *
  * - WhatsNewDialog.shouldShow()Z: gate que decide si se muestra el diálogo
  *   de novedades. Forzarlo a false lo elimina.
@@ -121,7 +112,7 @@ object RateDialogShowFingerprint : Fingerprint(
     definingClass = "Lcom/hungrybolo/remotemouseandroid/dailog/RateDialog;",
     name = "show",
     returnType = "V",
-    parameters = listOf("Landroidx/fragment/app/FragmentTransaction;", "Ljava/lang/String;", "Z"),
+    parameters = listOf("Landroidx/fragment/app/N;", "Ljava/lang/String;", "Z"),
     filters = listOf(
         opcode(Opcode.RETURN_VOID)
     )

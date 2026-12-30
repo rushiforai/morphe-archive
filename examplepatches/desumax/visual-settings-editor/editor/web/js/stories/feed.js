@@ -2,14 +2,40 @@
 // Stories: the home feed.
 import "./kit-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, esc, svgArt, ART, AV, def, PREF, V } from "../core.js";
+import { ART, AV, P, PREF, V, def, esc, svgArt } from "../core.js";
 import { PARTS } from "../parts.js";
-import { SCN_HOLD, scen, duo7, part7, device, scStretch, situation, later, at, fingerTo, tapF } from "./kit.js";
+import { SCN_HOLD, at, device, duo7, fingerTo, later, part7, scStretch, scen, situation, tapF } from "./kit.js";
 import { flash7 } from "./fullscreen.js";
-import { pageRows, cmt7, toast7, sheet7, DLG7_BOX, holdAt, midOf } from "../demos/more.js";
-import { ico7, tab7, top7, row7, big7, item7, views7, chip7, chips7, tgt7, pageTurn7, nav7, sheetRows, x7, clock7,
-  check7, fingerOn, MARK_T, markGone, hidePage, feed7, search7, you7, player7, next7, acts7,
-  chat7 } from "./kit-more.js";
+import { DLG7_BOX, cmt7, holdAt, midOf, pageRows, sheet7, toast7 } from "../demos/more.js";
+import {
+  MARK_T,
+  acts7,
+  big7,
+  chat7,
+  check7,
+  chip7,
+  chips7,
+  clock7,
+  feed7,
+  fingerOn,
+  hidePage,
+  ico7,
+  item7,
+  markGone,
+  nav7,
+  next7,
+  pageTurn7,
+  player7,
+  row7,
+  search7,
+  sheetRows,
+  tab7,
+  tgt7,
+  top7,
+  views7,
+  x7,
+  you7,
+} from "./kit-more.js";
 import { lchPeek } from "../list-controls.js";
 
 // ---------- Home feed
@@ -62,7 +88,7 @@ scen("feed", "playback_in_feeds", (box, v) => {
   const n = Number(v), plays = wifi => n === 2 || (n === 1 && wifi);
   const art = `<span class="pz7" style="position:absolute;inset:0;border-radius:3px;background:inherit;transition:scale 2.4s linear"></span><span class="badge7 mu7" style="left:3px;top:3px;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s">${ico7("mute", 6)} Muted</span><i class="pp7" style="position:absolute;left:0;bottom:0;height:2px;width:0;background:#ff0033"></i><span class="badge7 du7" style="left:auto;right:3px;top:auto;bottom:3px;transition:opacity .2s">12:04</span>`;
   box.innerHTML = device("port", pageRows(feed7(`<div style="overflow:hidden;margin:0 -6px;padding:0 6px"><div class="fd7" style="display:grid;gap:5px;transition:transform .55s var(--ease)">${row7(4, "Night train to Bodø")}<div class="v7">${big7(3, "Building a tiny cabin", art)}</div><div class="v7">${big7(5, "Northern lights timelapse", art)}</div>${row7(2, "Lo-fi beats")}</div></div>`))
-    + `<i class="nst7" style="position:absolute;left:0;right:0;bottom:0;height:19px;background:var(--yt-bg,#0f0f0f);z-index:30"></i><span class="badge7 net7" style="left:4px;top:auto;bottom:4px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
+    + `<i class="nst7" style="position:absolute;left:0;right:0;bottom:0;height:calc(3px + var(--pill7) * 2.95 / var(--dsc, 1.7));background:var(--yt-bg,#0f0f0f);z-index:30"></i><span class="badge7 net7" data-stay style="left:4px;top:auto;bottom:2px;display:inline-grid">${[["wifi", "Wi-Fi", 1], ["phone", "Mobile data", 0]].map(([ic, t, on]) => `<span class="nt7" style="grid-area:1/1;transition:opacity .2s;opacity:${on}">${ico7(ic, 6)} ${t}</span>`).join("")}</span>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), fd = dev.querySelector(".fd7"), vids = [...dev.querySelectorAll(".v7")], net = dev.querySelector(".net7");
   const W = dev.clientWidth, H = dev.clientHeight;
   const play = (el, on) => {
@@ -924,16 +950,21 @@ scen("feed", "disable_post_history", (box, on) => {
 SCN_HOLD.morphe_disable_post_history = 3200;
 // Daily video limit (DailyLimitManager + DailyLimitFeedBlocker): each new video opened counts; once Maximum videos per day
 // is reached the Home and Subscriptions feeds are emptied down to their top bar, with "Daily video limit reached (5 / 5)".
+const limitText = max => `<div class="new7" style="position:absolute;left:8%;right:8%;top:42%;text-align:center;font-size:6.5px;color:#ddd;z-index:3">Daily video limit reached (${max} / ${max})</div>`;
+// (Maximum videos per day: any whole number, 0 included; DailyLimitManager.getMaxVideos takes a negative one as 0)
+const dailyMax = v => String(v ?? "").trim() !== "" && Number.isFinite(+v) ? Math.max(0, Math.trunc(+v)) : 5;
 function dailyLimit7(box, limit, max) {
   box.innerHTML = device("port", pageRows(feed7(`<div class="dv8">${big7(3, "Building a tiny cabin")}</div>` + row7(4, "Night train to Bodø") + row7(1, "Why ice is slippery"))));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger");
+  // a maximum of 0 is reached before any video is opened (DailyLimitManager.isLimitReached: count >= max)
+  if (limit && !max) { dev.querySelectorAll(".pg7 > *").forEach((e, i) => { if (i > 0) e.style.opacity = 0; }); dev.insertAdjacentHTML("beforeend", limitText(0)); return ""; }
   at(400, () => fingerOn(dev, f, dev.querySelector(".dv8 .th7"))); at(750, () => tapF(f));
   at(900, () => { f.classList.remove("show"); dev.insertAdjacentHTML("beforeend", `<div class="wp8" style="position:absolute;inset:0;background:#0f0f0f;z-index:4;animation:sheetup .3s var(--ease)">${pageRows(player7(3) + `<div style="font-size:7px;font-weight:600">Building a tiny cabin</div>` + next7(4, "Night train to Bodø"))}</div>`); });
   at(2100, () => {
     const w = dev.querySelector(".wp8"); w.style.transition = "transform .3s var(--ease)"; w.style.transform = "translateY(100%)";
     if (limit) { dev.querySelectorAll(".pg7 > *").forEach((e, i) => { if (i > 0) { e.style.transition = "opacity .3s"; e.style.opacity = 0; } }); } // (faded, never cut: the engine's film check)
   });
-  if (limit) at(2150, () => dev.insertAdjacentHTML("beforeend", `<div class="new7" style="position:absolute;left:8%;right:8%;top:42%;text-align:center;font-size:6.5px;color:#ddd;z-index:3">Daily video limit reached (${max} / ${max})</div>`));
+  if (limit) at(2150, () => dev.insertAdjacentHTML("beforeend", limitText(max)));
   return "";
 }
 SCN_HOLD.morphe_daily_video_limit_enabled = SCN_HOLD.morphe_daily_video_limit_max = 3600;
@@ -948,28 +979,78 @@ scen("comments", "show_live_chat_all_messages", (box, on) => {
   return "";
 });
 SCN_HOLD.morphe_show_live_chat_all_messages = 3400;
-scen("feed", "daily_video_limit_enabled", (box, on) => dailyLimit7(box, !!on, Math.max(1, +V("morphe_daily_video_limit_max") || 5)));
-scen("feed", "daily_video_limit_max", (box, v) => dailyLimit7(box, true, Math.max(1, +v || 5)));
+scen("feed", "daily_video_limit_enabled", (box, on) => dailyLimit7(box, !!on, dailyMax(V("morphe_daily_video_limit_max"))));
+scen("feed", "daily_video_limit_max", (box, v) => dailyLimit7(box, true, dailyMax(v)));
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { youFilter, menuFocus, menuMarks, wholeHit, kwWords, kwCap, kwIn, UB_ROWS, ubPic, SCRUB_PICS, scrubStory };
-expose({ YOU_MENU: () => YOU_MENU, youFilter: () => youFilter, menuFocus: () => menuFocus, menuMarks: () => menuMarks,
-  ptOf: () => ptOf, opener: () => opener, youMenuScen: () => youMenuScen, nameHit: () => nameHit,
-  youNames: () => youNames, YOU_MENU_25: () => YOU_MENU_25, CAROUSEL: () => CAROUSEL, pageHit: () => pageHit,
-  carouselScen: () => carouselScen, carouselNames: () => carouselNames, FLYOUT_MENU: () => FLYOUT_MENU,
-  FLYOUT_EX: () => FLYOUT_EX, wholeHit: () => wholeHit, flyoutScen: () => flyoutScen, flyNames: () => flyNames,
-  rowMid: () => rowMid, vids7: () => vids7, KW_PHRASES: () => KW_PHRASES, kwWords: () => kwWords, kwBare: () => kwBare,
-  kwCap: () => kwCap, kwWord: () => kwWord, kwIn: () => kwIn, kwPost: () => kwPost, KW_PAGES: () => KW_PAGES,
-  DUR_VIDS: () => DUR_VIDS, durSec: () => durSec, durOut: () => durOut, durRange: () => durRange,
-  durBadge: () => durBadge, liveGone: () => liveGone, durRows: () => durRows, VIEW_VIDS: () => VIEW_VIDS,
-  viewRange: () => viewRange, viewOut: () => viewOut, viewRows: () => viewRows, RYU: () => RYU, ryuName: () => ryuName,
-  ryuPage7: () => ryuPage7, POSTIMG7: () => POSTIMG7, DA_TITLES: () => DA_TITLES, UB_ROWS: () => UB_ROWS,
-  ubPic: () => ubPic, SCRUB_LEN: () => SCRUB_LEN, scrubTime: () => scrubTime, SCRUB_PICS: () => SCRUB_PICS,
-  scrubPic: () => scrubPic, scrubOpens: () => scrubOpens, scrubStory: () => scrubStory, post7: () => post7,
-  subsTop7: () => subsTop7, chanTop7: () => chanTop7, WATCHED: () => WATCHED, prog7: () => prog7,
-  watchedPct: () => watchedPct, watchedRows: () => watchedRows, WATCHED_PAGES: () => WATCHED_PAGES,
-  wlPage7: () => wlPage7, hdrBtn7: () => hdrBtn7, subsPick7: () => subsPick7, dailyLimit7: () => dailyLimit7,
-  LC_ALL: () => LC_ALL },
-  { menuFocus: v => (menuFocus = v), menuMarks: v => (menuMarks = v), opener: v => (opener = v),
-  youMenuScen: v => (youMenuScen = v), carouselScen: v => (carouselScen = v), flyoutScen: v => (flyoutScen = v),
-  ryuPage7: v => (ryuPage7 = v), scrubStory: v => (scrubStory = v), dailyLimit7: v => (dailyLimit7 = v) });
+export { SCRUB_PICS, UB_ROWS, kwCap, kwIn, kwWords, menuFocus, menuMarks, scrubStory, ubPic, wholeHit, youFilter };
+expose({
+  CAROUSEL: () => CAROUSEL,
+  DA_TITLES: () => DA_TITLES,
+  DUR_VIDS: () => DUR_VIDS,
+  FLYOUT_EX: () => FLYOUT_EX,
+  FLYOUT_MENU: () => FLYOUT_MENU,
+  KW_PAGES: () => KW_PAGES,
+  KW_PHRASES: () => KW_PHRASES,
+  LC_ALL: () => LC_ALL,
+  POSTIMG7: () => POSTIMG7,
+  RYU: () => RYU,
+  SCRUB_LEN: () => SCRUB_LEN,
+  SCRUB_PICS: () => SCRUB_PICS,
+  UB_ROWS: () => UB_ROWS,
+  VIEW_VIDS: () => VIEW_VIDS,
+  WATCHED: () => WATCHED,
+  WATCHED_PAGES: () => WATCHED_PAGES,
+  YOU_MENU: () => YOU_MENU,
+  YOU_MENU_25: () => YOU_MENU_25,
+  carouselNames: () => carouselNames,
+  carouselScen: () => carouselScen,
+  chanTop7: () => chanTop7,
+  dailyLimit7: () => dailyLimit7,
+  dailyMax: () => dailyMax,
+  durBadge: () => durBadge,
+  durOut: () => durOut,
+  durRange: () => durRange,
+  durRows: () => durRows,
+  durSec: () => durSec,
+  flyNames: () => flyNames,
+  flyoutScen: () => flyoutScen,
+  hdrBtn7: () => hdrBtn7,
+  kwBare: () => kwBare,
+  kwCap: () => kwCap,
+  kwIn: () => kwIn,
+  kwPost: () => kwPost,
+  kwWord: () => kwWord,
+  kwWords: () => kwWords,
+  limitText: () => limitText,
+  liveGone: () => liveGone,
+  menuFocus: () => menuFocus,
+  menuMarks: () => menuMarks,
+  nameHit: () => nameHit,
+  opener: () => opener,
+  pageHit: () => pageHit,
+  post7: () => post7,
+  prog7: () => prog7,
+  ptOf: () => ptOf,
+  rowMid: () => rowMid,
+  ryuName: () => ryuName,
+  ryuPage7: () => ryuPage7,
+  scrubOpens: () => scrubOpens,
+  scrubPic: () => scrubPic,
+  scrubStory: () => scrubStory,
+  scrubTime: () => scrubTime,
+  subsPick7: () => subsPick7,
+  subsTop7: () => subsTop7,
+  ubPic: () => ubPic,
+  vids7: () => vids7,
+  viewOut: () => viewOut,
+  viewRange: () => viewRange,
+  viewRows: () => viewRows,
+  watchedPct: () => watchedPct,
+  watchedRows: () => watchedRows,
+  wholeHit: () => wholeHit,
+  wlPage7: () => wlPage7,
+  youFilter: () => youFilter,
+  youMenuScen: () => youMenuScen,
+  youNames: () => youNames,
+});

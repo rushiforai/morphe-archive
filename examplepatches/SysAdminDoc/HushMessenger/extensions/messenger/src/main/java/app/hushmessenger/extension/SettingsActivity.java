@@ -75,7 +75,7 @@ public final class SettingsActivity extends Activity {
     /** #356: the App group's Lock these settings row, and the screen in settings' place while the lock asks. */
     final SettingsLockRow settingsLock = new SettingsLockRow(this);
     private ScrollView controlsScroll;
-    private TextView reminder, gmsCoreNotice;
+    private TextView gmsCoreNotice;
     private EditText search;
     private SettingsDialog licenses;
     private boolean compact, scrollHeader, binding, lightTheme, recreatingTheme, lightRowFollows;
@@ -557,9 +557,7 @@ public final class SettingsActivity extends Activity {
             noticeSpace.bottomMargin = ui.dp(4);
             controlsContent.addView(riskNotice, 0, noticeSpace);
         }
-        reminder = ui.text(text.get("reopen"), 12, ui.muted, false);
-        reminder.setPadding(ui.dp(SettingsUi.CARD_SIDE), ui.dp(12), ui.dp(SettingsUi.CARD_SIDE), ui.dp(32));
-        ui.add(controlsPage, reminder, 0);
+        // No standing "restart to apply" line under the list: the green Tap to apply changes shows when a change waits on one.
         buildApp(controlsContent);
         buildHome(controlsContent);
         // A tab for each category, in the main page's order.
@@ -939,7 +937,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private void adaptToHeight(int height) {
-        if (header == null || reminder == null || homeBottom == null || height <= 0) return;
+        if (header == null || homeBottom == null || height <= 0) return;
         float fontScale = Math.max(1f, getResources().getConfiguration().fontScale);
         boolean next = height < ui.dp(Math.round(480 * fontScale));
         // Let focused content use the full viewport when the keyboard leaves little room.
@@ -947,13 +945,10 @@ public final class SettingsActivity extends Activity {
         if (compact == next && scrollHeader == nextScrollHeader) return;
         compact = next;
         scrollHeader = nextScrollHeader;
-        // Content pages already pad 16 dp, so a header or reminder moved inside them adds none.
+        // Content pages already pad 16 dp, so a header moved inside them adds none.
         header.setPadding(ui.dp(scrollHeader ? 0 : 16), ui.dp(compact ? 4 : 8), ui.dp(scrollHeader ? 0 : 16), 0);
         placeBrand();
         placeHeader();
-        ((ViewGroup) reminder.getParent()).removeView(reminder);
-        reminder.setPadding(ui.dp(compact ? 0 : SettingsUi.CARD_SIDE), ui.dp(12), ui.dp(compact ? 0 : SettingsUi.CARD_SIDE), ui.dp(compact ? 16 : 32));
-        ui.add(compact ? controlsContent : controlsPage, reminder, 0);
         // A short window keeps its height for the rows, so the bar names the page instead.
         applyMode();
     }
@@ -1078,7 +1073,8 @@ public final class SettingsActivity extends Activity {
         brand = ui.row();
         brand.setTag("bar");
         brand.setGravity(Gravity.CENTER_VERTICAL);
-        android.widget.ImageButton back = headerIcon("back", text.get("back"), SettingsIcons.icon(this, SettingsIcons.BACK, ui.heading),
+        // The bar's glyphs are the title's color, as HushGram's are, not the blue of links and focus rings.
+        android.widget.ImageButton back = headerIcon("back", text.get("back"), SettingsIcons.icon(this, SettingsIcons.BACK, ui.text),
             // What the system Back does, so a settings screen opened from the app drawer closes the same way.
             view -> onBackPressed());
         back.setTooltipText(null);
@@ -1117,7 +1113,7 @@ public final class SettingsActivity extends Activity {
             showGmsCoreNotice();
         }
         brand.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
-        searchButton = headerIcon("search_button", text.get("search_settings"), SettingsIcons.icon(this, SettingsIcons.SEARCH, ui.heading),
+        searchButton = headerIcon("search_button", text.get("search_settings"), SettingsIcons.icon(this, SettingsIcons.SEARCH, ui.text),
             view -> openSearch());
         brand.addView(searchButton);
         header.addView(brand, brandSpace(header));
@@ -1172,14 +1168,15 @@ public final class SettingsActivity extends Activity {
         tabsRow.setBackground(CategoryStrip.surface(ui));
         // #207: Page up and Page down for the long list, and Restart whether or not a change waits on one. They end the
         // tabs, where they were first asked for, since the bar now holds the page's name and search. Under large text and on
-        // screens under 360 dp (ui.largeText) the tabs need the whole width, so the buttons go under them at the end.
+        // screens under 360 dp (ui.largeText) the tabs need the whole width, so the buttons go under them at the end. Their
+        // glyphs are the bar's title color too.
         LinearLayout pageTools = ui.row();
         pageTools.setTag("page_tools");
-        pageTools.addView(headerIcon("page_up", text.get("page_up"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, 90),
+        pageTools.addView(headerIcon("page_up", text.get("page_up"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.text, 90),
             view -> pageBy(-1)));
-        pageTools.addView(headerIcon("page_down", text.get("page_down"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, -90),
+        pageTools.addView(headerIcon("page_down", text.get("page_down"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.text, -90),
             view -> pageBy(1)));
-        pageTools.addView(headerIcon("restart_icon", text.get("restart"), SettingsIcons.icon(this, SettingsIcons.TOOLS, ui.heading),
+        pageTools.addView(headerIcon("restart_icon", text.get("restart"), SettingsIcons.icon(this, SettingsIcons.TOOLS, ui.text),
             view -> HostScreens.restartInto(this, page)));
         LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
         if (ui.largeText) {
@@ -1227,7 +1224,8 @@ public final class SettingsActivity extends Activity {
         button.setImageDrawable(icon);
         button.setScaleType(android.widget.ImageView.ScaleType.CENTER);
         button.setPadding(0, 0, 0, 0);
-        button.setBackground(ui.interactive(ui.background, 0, 12, ui.heading));
+        // Clear at rest: Page up, Page down and Restart fill the tabs row's height, and a filled one hid its hairline.
+        button.setBackground(ui.interactive(0x00000000, 0, 12, ui.heading));
         button.setContentDescription(name);
         button.setTooltipText(name);
         button.setOnClickListener(tap);

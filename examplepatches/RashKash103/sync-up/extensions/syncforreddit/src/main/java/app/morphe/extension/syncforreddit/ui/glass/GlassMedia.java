@@ -146,7 +146,7 @@ public final class GlassMedia {
                 if (frosted.remove(actions) == Boolean.TRUE) {
                     Frost.behind(actions, false);
                 }
-                actions.setClipToOutline(false);
+                if (actions.getClipToOutline()) actions.setClipToOutline(false);
             }
         }
         for (String name : ACTION_BUTTONS) {
@@ -306,7 +306,7 @@ public final class GlassMedia {
             if (on) {
                 round(tile, GlassConfig.innerDp() * density);
             } else {
-                tile.setClipToOutline(false);
+                if (tile.getClipToOutline()) tile.setClipToOutline(false);
             }
         }
         // The album's grid holds its tiles in rows of its own, which the walk for ids stops
@@ -323,7 +323,7 @@ public final class GlassMedia {
                     GlassMotion.pressable(tiles.getChildAt(at));
                 } else {
                     GlassLook.giveBack(tile);
-                    tile.setClipToOutline(false);
+                    if (tile.getClipToOutline()) tile.setClipToOutline(false);
                     GlassMotion.unpressable(tiles.getChildAt(at));
                 }
             }

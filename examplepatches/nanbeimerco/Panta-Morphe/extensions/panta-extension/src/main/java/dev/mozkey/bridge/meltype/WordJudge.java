@@ -209,6 +209,28 @@ public final class WordJudge {
         return 0;
     }
 
+    /**
+     * Panta: whether the letter at {@code at}, which breaks the romaji of {@code raw}, is one of an
+     * English word: the letters up to it start one (googl), a word being typed at the end has it
+     * (kyouhastora), or a whole word anywhere (tenkidagooglekaisya). Words of five letters or more:
+     * shorter ones turn up in Japanese with a slip.
+     */
+    public boolean breaksInEnglish(LanguageMemory.View learning, String raw, int at) {
+        String lower = Chars.toLowerAscii(raw);
+        int len = lower.length();
+        if (at >= 3 && commonEnglishWords.hasPrefix(lower, 0, at + 1)) return true;
+        for (int i = Math.max(0, len - commonEnglishWords.maxLength()); i <= at && len - i >= 5; i++) {
+            if (commonEnglishWords.hasPrefix(lower, i, len)) return true;
+        }
+        for (int i = Math.max(0, at - 19); i <= at; i++) {
+            for (int end = Math.max(at + 1, i + 5); end <= Math.min(len, i + 20); end++) {
+                String word = lower.substring(i, end);
+                if (commonEnglishWords.contains(word) || isTypoSafeWord(learning, word)) return true;
+            }
+        }
+        return false;
+    }
+
     private boolean isTypoSafeWord(LanguageMemory.View learning, String lower) {
         return isListedEnglishWord(learning, lower) || isKnownEnglishWord(learning, lower)
             || SHORT_WORDS.contains(lower);

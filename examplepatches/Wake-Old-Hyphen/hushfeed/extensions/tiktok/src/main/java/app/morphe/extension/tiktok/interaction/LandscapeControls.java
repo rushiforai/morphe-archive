@@ -8,21 +8,33 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.tiktok.blockauthor.Reflect;
@@ -33,6 +45,8 @@ import app.morphe.extension.tiktok.settings.Settings;
 public final class LandscapeControls {
     private static final String FAMILY = "full screen next videos";
     private static final String VIEWER = "com.ss.android.ugc.aweme.feed.landscape.LandscapeFeedActivity";
+    private static final String SHARE_PACKAGE = "com.ss.android.ugc.aweme.share.base.model.BaseSharePackage";
+    private static final String PORTRAIT = "is_portrait";
 
     /** Only the two Full screen button checks. The recommendation filter still requires wide videos. */
     public static boolean offer(boolean stock, Object post) {
@@ -117,51 +131,136 @@ public final class LandscapeControls {
         return stock && !Settings.FULL_SCREEN_CLEAR.get();
     }
 
-    // A cell owns its view. Keep both weakly and read the post at click time after any reuse.
-    private static final Map<View, Controls> CELLS = new WeakHashMap<>();
+    // TikTok's clean-mode assem of each landscape cell, kept weakly by the assem itself. The view it
+    // got at creation is no key for it: on the S22 that lookup found no cell for the playing video
+    // (#732). The post is read at click time, after any reuse.
+    private static final Map<Object, Controls> CELLS = new WeakHashMap<>();
 
     private static final class Controls {
-        final WeakReference<Object> cell;
+        final WeakReference<View> view;
         final String model;
         final String show;
 
-        Controls(Object cell, String model, String show) {
-            this.cell = new WeakReference<>(cell);
+        Controls(View view, String model, String show) {
+            this.view = new WeakReference<>(view);
             this.model = model;
             this.show = show;
         }
     }
 
     public static void controls(Object cell, View view, String model, String show) {
-        CELLS.put(view, new Controls(cell, model, show));
+        if (cell == null) return;
+        synchronized (CELLS) {
+            CELLS.put(cell, new Controls(view, model, show));
+        }
     }
 
-    private static void restore(Context context) {
+    /**
+     * Shows the current video's controls, or with {@code clear} hides them the way Clear display
+     * does, and says what it did. TikTok's landscape player has no lasting clear mode: it rests
+     * with the controls hidden and a tap, the menu or a comment shows them for three seconds. So
+     * Clear display hides them now, and leaving it shows them until the next tap on the video
+     * instead of letting that timer hide them behind the open menu (#732).
+     */
+    private static String restore(Context context, boolean clear) {
         try {
             Activity activity = viewer(context);
-            if (activity == null) return;
+            if (activity == null) return "the landscape viewer isn't showing";
             Aweme current = currentPost(activity);
-            if (current == null || current.getAid() == null || current.getAid().isEmpty()) return;
-            // The viewer loses focus while the menu is open. Match the attached cell by window
-            // and post, even when all its controls are currently hidden.
-            View root = activity.getWindow().getDecorView();
-            for (Map.Entry<View, Controls> entry : CELLS.entrySet()) {
-                View view = entry.getKey();
-                if (!view.isAttachedToWindow() || view.getRootView() != root) continue;
+            if (current == null || current.getAid() == null || current.getAid().isEmpty()) return "no current video";
+            // TikTok's own clean-mode event picks its cell by the bound post's ID alone (48.4.2
+            // LandscapeCellCleanModeAssem.onLandscapeCleanModeEvent), so match the same way. Only a
+            // cell whose view sits in another activity is left out.
+            Map<Object, Controls> cells;
+            synchronized (CELLS) {
+                cells = new IdentityHashMap<>(CELLS);
+            }
+            String did = null;
+            int here = 0;
+            for (Map.Entry<Object, Controls> entry : cells.entrySet()) {
+                Object cell = entry.getKey();
                 Controls controls = entry.getValue();
-                Object cell = controls.cell.get();
-                Object item = Reflect.invoke(cell, "getItem");
-                Object post = Reflect.invoke(item, "getAweme");
+                View view = controls.view.get();
+                if (view != null && otherActivity(view.getContext(), activity)) continue;
+                here++;
+                Object post = Reflect.invoke(Reflect.invoke(cell, "getItem"), "getAweme");
                 if (!(post instanceof Aweme clip) || !current.getAid().equals(clip.getAid())) continue;
                 Object model = Reflect.required(cell, controls.model, FAMILY);
                 if (model == null) continue;
-                Method show = Reflect.requiredMethod(model.getClass(), controls.show, FAMILY);
-                if (show != null) show.invoke(model);
-                return;
+                did = clear ? (fullClean(model) ? "controls hidden" : "TikTok's clean mode setter is missing")
+                        : show(model, controls.show);
             }
+            if (did != null) return did;
+            return "no landscape cell for the current video (" + here + " landscape cells, none showing it)";
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            HookStatus.threw(FAMILY, "restore landscape controls", failure);
+            HookStatus.threw(FAMILY, clear ? "clear landscape controls" : "restore landscape controls", failure);
+            return "failed, see the hook status";
         }
+    }
+
+    private static String show(Object model, String name) throws ReflectiveOperationException {
+        Method show = Reflect.requiredMethod(model.getClass(), name, FAMILY);
+        if (show == null) return "TikTok's show controls call is missing";
+        show.invoke(model);
+        return keepShown(model) ? "controls shown until a tap on the video" : "controls shown for TikTok's three seconds";
+    }
+
+    /** Whether a context belongs to an activity other than {@code activity}. Unknown counts as no. */
+    private static boolean otherActivity(Context context, Activity activity) {
+        for (int depth = 0; context != null && depth < 16; depth++) {
+            if (context instanceof Activity) return context != activity;
+            if (!(context instanceof ContextWrapper wrapper)) return false;
+            context = wrapper.getBaseContext();
+        }
+        return false;
+    }
+
+    /**
+     * Cancels the timer that hides shown controls again, through the view model's one method
+     * taking just a boolean (48.4.2 {@code Bb3}, which drops the pending hide).
+     */
+    private static boolean keepShown(Object model) throws ReflectiveOperationException {
+        Method cancel = null;
+        for (Method method : model.getClass().getDeclaredMethods()) {
+            Class<?>[] takes = method.getParameterTypes();
+            if (method.getReturnType() != void.class || takes.length != 1 || takes[0] != boolean.class
+                    || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
+            if (cancel != null) return false;
+            cancel = method;
+        }
+        if (cancel == null) {
+            HookStatus.missingMember(FAMILY, "method", model.getClass().getName(), "(Z)V");
+            return false;
+        }
+        cancel.setAccessible(true);
+        cancel.invoke(model, true);
+        return true;
+    }
+
+    /**
+     * Puts the cell's view model in its FULL_CLEAN state through the one method that takes just
+     * its clean-mode enum (48.4.2 {@code Fb3}). Only the enum's constant names are kept by the
+     * obfuscator, so the method is found by that shape.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static boolean fullClean(Object model) throws ReflectiveOperationException {
+        Method set = null;
+        for (Method method : model.getClass().getMethods()) {
+            Class<?>[] takes = method.getParameterTypes();
+            if (method.getReturnType() != void.class || takes.length != 1 || !takes[0].isEnum()) continue;
+            boolean full = false;
+            for (Object constant : takes[0].getEnumConstants()) full |= "FULL_CLEAN".equals(((Enum<?>) constant).name());
+            if (!full) continue;
+            if (set != null) return false;
+            set = method;
+        }
+        if (set == null) {
+            HookStatus.missingMember(FAMILY, "method", model.getClass().getName(), "(clean mode)V");
+            return false;
+        }
+        set.setAccessible(true);
+        set.invoke(model, Enum.valueOf((Class) set.getParameterTypes()[0], "FULL_CLEAN"));
+        return true;
     }
 
     public static Activity viewer(Context context) {
@@ -179,10 +278,14 @@ public final class LandscapeControls {
         return null;
     }
 
-    /** Both native layouts attach a scrolling list inside a FrameLayout. Leave that list intact. */
+    /**
+     * Called from the action bar's attach (48.4.2 1HAt.onAttachedToWindow, a FrameLayout holding
+     * the scrolling action list). Leave that list intact.
+     */
     public static void menu(View panel) {
         try {
             if (!(panel instanceof FrameLayout bar) || viewer(bar.getContext()) == null) return;
+            boolean threeDot = threeDotPanel(bar);
             if (Settings.FULL_SCREEN_BLACK_MENU.get()) {
                 bar.setBackgroundColor(Color.BLACK);
                 // TikTok tags the share fragment itself. Its dialog also covers the playing video.
@@ -192,39 +295,239 @@ public final class LandscapeControls {
                         break;
                     }
                 }
+                if (threeDot) blackDialog(bar);
+                lightHandle(bar);
             }
-            if (!Settings.FULL_SCREEN_CLEAR.get() || bar.getChildCount() == 0) return;
-            for (int i = 0; i < bar.getChildCount(); i++) {
-                if (bar.getChildAt(i) instanceof ExitButton) return;
+            if (!threeDot) return;
+            // The rest of TikTok's attach runs after this call and sets the action list's top
+            // margin again (48.4.2 1HAt.LJFF to 0, then 05nR.LJIIIZ to 9dp for the landscape
+            // dialog), so the row can't make room inside the bar: it sat on the action icons
+            // (#732). It takes its own place in the panel's vertical list instead, once that
+            // attach, and the parent's pass over its children, are done.
+            bar.post(() -> clearRow(bar));
+        } catch (RuntimeException | LinkageError failure) {
+            HookStatus.threw(FAMILY, "landscape menu", failure);
+        }
+    }
+
+    /**
+     * Puts the Clear display row in the three-dot panel's vertical list (48.4.2 layouts dlm, dln
+     * and dlo, LinearLayout y86 inside the panel's NestedScrollView), just above the action bar.
+     * Everything under it moves down and the panel scrolls to show the rest.
+     */
+    private static void clearRow(FrameLayout bar) {
+        try {
+            if (!(bar.getParent() instanceof LinearLayout list) || list.getOrientation() != LinearLayout.VERTICAL) {
+                Logger.printDebug(() -> "Landscape Clear display row left out: the action bar isn't in a vertical list");
+                return;
             }
-            View actions = bar.getChildAt(0);
-            FrameLayout.LayoutParams layout = (FrameLayout.LayoutParams) actions.getLayoutParams();
-            ExitButton exit = new ExitButton(bar.getContext());
-            exit.setText(L10n.t("Exit clear display"));
-            exit.setTextColor(Color.WHITE);
-            exit.setGravity(Gravity.CENTER);
-            exit.setBackgroundColor(Color.BLACK);
-            exit.setFocusable(true);
+            for (int i = 0; i < list.getChildCount(); i++) {
+                if (list.getChildAt(i) instanceof ExitButton) return;
+            }
+            // One row that turns Clear display on and off, so leaving it no longer takes the way
+            // back with it (#732).
+            ExitButton toggle = new ExitButton(bar.getContext());
+            toggle.setText(clearLabel());
+            toggle.setTextColor(Color.WHITE);
+            toggle.setGravity(Gravity.CENTER);
+            toggle.setBackgroundColor(Color.BLACK);
+            toggle.setFocusable(true);
             int height = Math.round(48 * bar.getResources().getDisplayMetrics().density);
-            layout.topMargin += height;
-            actions.setLayoutParams(layout);
-            exit.setOnClickListener(v -> {
+            toggle.setOnClickListener(v -> {
                 Activity activity = viewer(v.getContext());
                 if (activity == null) return;
                 List<View> pagers = new ArrayList<>();
                 FullScreenNextVideos.findPagers(activity.findViewById(android.R.id.content), pagers);
-                // Two pages can overlap for a frame. Keep Exit available until one wins.
+                // Two pages can overlap for a frame. Keep the row as it is until one wins.
                 if (pagers.size() > 1) return;
-                Settings.FULL_SCREEN_CLEAR.save(false);
-                restore(v.getContext());
-                layout.topMargin -= height;
-                actions.setLayoutParams(layout);
-                bar.removeView(exit);
+                boolean clear = !Settings.FULL_SCREEN_CLEAR.get();
+                Settings.FULL_SCREEN_CLEAR.save(clear);
+                String did = restore(v.getContext(), clear);
+                Logger.printDebug(() -> "Landscape Clear display turned " + (clear ? "on" : "off") + ": " + did);
+                toggle.setText(clearLabel());
             });
-            bar.addView(exit, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height));
+            list.addView(toggle, list.indexOfChild(bar),
+                    new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, height));
+            fitScroll(list);
         } catch (RuntimeException | LinkageError failure) {
             HookStatus.threw(FAMILY, "landscape menu", failure);
         }
+    }
+
+    /**
+     * The panel's scroll view (48.4.2 02N5, a NestedScrollView) is wrap_content under the title of
+     * a ConstraintLayout with no bottom constraint. Once its content is taller than the screen it
+     * measures as tall as the whole panel, so its last part, the title's height, sits past the
+     * bottom edge where no scroll reaches: that cut the Copy video ID chip in half (#732). It's
+     * held to the space under its top instead, so it scrolls to the very end.
+     */
+    private static void fitScroll(View list) {
+        for (View view = list; view.getParent() instanceof View parent; view = parent) {
+            if (!scrolls(parent)) continue;
+            parent.removeOnLayoutChangeListener(FIT);
+            parent.addOnLayoutChangeListener(FIT);
+            return;
+        }
+    }
+
+    private static final View.OnLayoutChangeListener FIT = (scroll, left, top, right, bottom, l, t, r, b) -> {
+        if (!(scroll.getParent() instanceof View parent)) return;
+        int limit = parent.getHeight() - parent.getPaddingBottom();
+        if (bottom <= limit || top >= limit) return;
+        int height = limit - top;
+        scroll.post(() -> {
+            ViewGroup.LayoutParams params = scroll.getLayoutParams();
+            if (params == null || params.height == height) return;
+            params.height = height;
+            scroll.setLayoutParams(params);
+        });
+    };
+
+    /** A scrolling container overrides View's scroll range; plain layouts never do. */
+    private static boolean scrolls(View view) {
+        for (Class<?> type = view.getClass(); type != null && type != View.class; type = type.getSuperclass()) {
+            try {
+                type.getDeclaredMethod("computeVerticalScrollRange");
+                return true;
+            } catch (NoSuchMethodException next) {
+                // Keep climbing.
+            }
+        }
+        return false;
+    }
+
+    /** TikTok's sheet handle as its light sheet shows it, (204, 204, 204). */
+    static final int HANDLE = 0xFFCCCCCC;
+
+    /**
+     * A landscape hold sheet is a TuxSheet, and its grab handle (48.4.2 0K2b.getHandleView(), an
+     * ImageView holding a 48 by 4dp pill drawable, 0K5S) is drawn in a see-through dark color that
+     * vanishes on the black this switch paints (#732). It's drawn light grey in its own shape
+     * instead: the pill's drawable applies a color filter to its paint.
+     */
+    private static void lightHandle(View bar) {
+        for (View view = bar; view.getParent() instanceof View parent; view = parent) {
+            Method handle;
+            try {
+                handle = parent.getClass().getMethod("getHandleView");
+            } catch (NoSuchMethodException none) {
+                continue;
+            }
+            if (!View.class.isAssignableFrom(handle.getReturnType())) continue;
+            try {
+                handle.setAccessible(true);
+                ImageView pill = firstImage((View) handle.invoke(parent));
+                if (pill != null) pill.setColorFilter(new PorterDuffColorFilter(HANDLE, PorterDuff.Mode.SRC));
+            } catch (ReflectiveOperationException unreadable) {
+                HookStatus.threw(FAMILY, "landscape sheet handle", unreadable);
+            }
+            return;
+        }
+    }
+
+    private static ImageView firstImage(View view) {
+        if (view instanceof ImageView image) return image;
+        if (!(view instanceof ViewGroup group)) return null;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            ImageView image = firstImage(group.getChildAt(i));
+            if (image != null) return image;
+        }
+        return null;
+    }
+
+    /**
+     * The three-dot menu is TikTok's share dialog laid out for landscape (48.4.2 layout dlm, or dlo
+     * and dln when other checks pick them), and it has no skeleton tag. Its panel and the list
+     * inside it each fill with TikTok's see-through gray (drawable avx, attribute ss), so painting
+     * the row alone left the video showing through the rest (#732). Every layer from the row up to
+     * the dialog's content goes black, a rounded shape keeping its corners on its own copy. The
+     * window under the content spans the video too, so it stays as it is, and nothing is painted
+     * unless the row sits in a window of its own.
+     */
+    private static void blackDialog(FrameLayout bar) {
+        Activity activity = viewer(bar.getContext());
+        if (activity == null || bar.getRootView() == activity.getWindow().getDecorView()) return;
+        List<View> layers = new ArrayList<>();
+        for (View view = bar; ; ) {
+            if (!(view.getParent() instanceof View parent)) return;
+            if (parent.getId() == android.R.id.content) break;
+            layers.add(parent);
+            view = parent;
+        }
+        for (View layer : layers) {
+            Drawable fill = layer.getBackground();
+            if (fill instanceof GradientDrawable) ((GradientDrawable) fill.mutate()).setColor(Color.BLACK);
+            else if (fill != null) layer.setBackgroundColor(Color.BLACK);
+        }
+    }
+
+    /**
+     * Whether a panel is the landscape three-dot menu. That's TikTok's share dialog opened by the
+     * landscape cell's share click (48.4.2 LandscapeVideoViewCell "video_share_click", then
+     * ShareService.LJJLJLI), and the click puts is_portrait false in the bundle the dialog's share
+     * package is built from. A hold sheet, list style or share style, is built from a portrait
+     * hold's package, and its rows already hold TikTok's own Clear display, so a row there only
+     * doubled it or covered its icons. The panel's show style can't tell them apart: the list
+     * style hold sheet reads VERTICAL and the three-dot menu's row reads HORIZONTAL (#732).
+     */
+    static boolean threeDotPanel(View panel) {
+        Bundle extras = packageExtras(panel);
+        return extras != null && extras.containsKey(PORTRAIT) && !extras.getBoolean(PORTRAIT, true);
+    }
+
+    /**
+     * The extras of the share package a panel was built from. The panel keeps it in its config
+     * (48.4.2 1HAt.LLJLLIL, a 0Qbe holding it in LJIJJ), and only the package class keeps its name,
+     * so the walk goes by type: the panel's own fields, then the fields of each of those.
+     */
+    private static Bundle packageExtras(View panel) {
+        for (Class<?> type = panel.getClass(); type != null && type != FrameLayout.class; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                Object value = hostValue(field, panel);
+                if (value == null) continue;
+                Bundle extras = extrasOf(value);
+                for (Class<?> inner = value.getClass(); extras == null && inner != null && !platform(inner.getName());
+                        inner = inner.getSuperclass()) {
+                    for (Field held : inner.getDeclaredFields()) {
+                        extras = extrasOf(hostValue(held, value));
+                        if (extras != null) break;
+                    }
+                }
+                if (extras != null) return extras;
+            }
+        }
+        return null;
+    }
+
+    /** A field's value when it's one of TikTok's own objects, or null. */
+    private static Object hostValue(Field field, Object owner) {
+        Class<?> type = field.getType();
+        if (Modifier.isStatic(field.getModifiers()) || type.isPrimitive() || type.isArray()
+                || platform(type.getName())) return null;
+        try {
+            field.setAccessible(true);
+            return field.get(owner);
+        } catch (ReflectiveOperationException | RuntimeException unreadable) {
+            return null;
+        }
+    }
+
+    private static boolean platform(String name) {
+        return name.startsWith("java.") || name.startsWith("android.") || name.startsWith("androidx.")
+                || name.startsWith("kotlin.");
+    }
+
+    private static Bundle extrasOf(Object value) {
+        for (Class<?> type = value == null ? null : value.getClass(); type != null; type = type.getSuperclass()) {
+            if (SHARE_PACKAGE.equals(type.getName())) {
+                return Reflect.readField(value, "extras") instanceof Bundle extras ? extras : null;
+            }
+        }
+        return null;
+    }
+
+    private static String clearLabel() {
+        return Settings.FULL_SCREEN_CLEAR.get() ? L10n.t("Exit clear display") : L10n.t("Clear display");
     }
 
     private static final class ExitButton extends TextView {
@@ -241,7 +544,7 @@ public final class LandscapeControls {
         return current != null && aid.equals(current.getAid()) ? current : null;
     }
 
-    private static Aweme currentPost(Activity activity) throws ReflectiveOperationException {
+    static Aweme currentPost(Activity activity) throws ReflectiveOperationException {
         List<View> pagers = new ArrayList<>();
         FullScreenNextVideos.findPagers(activity.findViewById(android.R.id.content), pagers);
         // During a transition both pagers can still report a matching, visible video.

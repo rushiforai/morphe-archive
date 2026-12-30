@@ -20,6 +20,7 @@
  */
 package app.hxreborn.extension.deepseek.settings;
 
+import android.app.Activity;
 import android.content.Context;
 
 import app.hxreborn.extension.deepseek.PatchSettings;
@@ -37,6 +38,8 @@ enum SwitchSetting implements PatchSwitch {
             "message_details", RestartPolicy.REQUIRED),
     SAVE_CHAT_AS_MARKDOWN(SettingSection.REPLIES, AppliedPatches.SAVE_CHAT_AS_MARKDOWN,
             PatchSettings.SAVE_CHAT_AS_MARKDOWN, "save_markdown", RestartPolicy.REQUIRED),
+    CONTINUE_IN_NEW_CHAT(SettingSection.REPLIES, AppliedPatches.CONTINUE_IN_NEW_CHAT,
+            PatchSettings.CONTINUE_IN_NEW_CHAT, "continue_chat", RestartPolicy.REQUIRED),
     THINKING_CODE_COPY(SettingSection.REPLIES, AppliedPatches.THINKING_CODE_COPY, PatchSettings.THINKING_CODE_COPY,
             "code", RestartPolicy.REQUIRED),
     AUTO_CONTINUE(SettingSection.REPLIES, AppliedPatches.AUTO_CONTINUE, PatchSettings.AUTO_CONTINUE, "continue",
@@ -130,7 +133,11 @@ enum SwitchSetting implements PatchSwitch {
 
     @Override
     public boolean save(Context context, boolean enabled) {
-        return PatchSettings.setEnabled(this.key, enabled);
+        boolean saved = PatchSettings.setEnabled(this.key, enabled);
+        if (saved && this == AMOLED_THEME) {
+            PatchesSettingsActivity.selectLaunchScreen((Activity) context);
+        }
+        return saved;
     }
 
 }

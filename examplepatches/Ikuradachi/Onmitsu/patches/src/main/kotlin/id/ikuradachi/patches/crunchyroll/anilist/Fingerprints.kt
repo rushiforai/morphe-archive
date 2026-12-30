@@ -23,6 +23,14 @@ object SavePlayheadBatchFingerprint : Fingerprint(
     parameters = listOf("Lcom/ellation/crunchyroll/api/etp/content/model/SavePlayheadBatchBody;", "L"),
 )
 
+object MarkAsWatchedFingerprint : Fingerprint(
+    definingClass = CONTENT_SERVICE_CLASS,
+    name = "markAsWatched",
+    returnType = "Ljava/lang/Object;",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Ljava/lang/String;", "L"),
+)
+
 object ConnectedAppsOnViewCreatedFingerprint : Fingerprint(
     name = "onViewCreated",
     returnType = "V",

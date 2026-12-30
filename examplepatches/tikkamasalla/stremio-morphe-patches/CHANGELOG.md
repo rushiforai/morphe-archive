@@ -1,3 +1,15 @@
+## [1.11.0](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.10.0...v1.11.0) (2026-12-29)
+
+### New Features
+
+* native Compose Mod settings section in Stremio phone Settings and 2.7.1 target ([bb84bf2](https://github.com/tikkamasalla/stremio-morphe-patches/commit/bb84bf2da8fbf913f5882cb1d37c10985b9c7650))
+
+## [1.11.0-dev.1](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.10.0...v1.11.0-dev.1) (2026-12-29)
+
+### New Features
+
+* native Compose Mod settings section in Stremio phone Settings and 2.7.1 target ([bb84bf2](https://github.com/tikkamasalla/stremio-morphe-patches/commit/bb84bf2da8fbf913f5882cb1d37c10985b9c7650))
+
 ## [1.10.0](https://github.com/tikkamasalla/stremio-morphe-patches/compare/v1.9.0...v1.10.0) (2026-12-27)
 
 ### New Features

@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 2 patches. Supported Via Browser versions: 7.6.1.
+Version 1.19.1, 2 patches. Supported Via Browser versions: 7.6.1.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>

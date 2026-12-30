@@ -18,10 +18,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val SUGGESTED_PROFILES = "$PATCHES_DESCRIPTOR/SuggestedProfiles;"
 
@@ -99,7 +103,32 @@ val disableDiscoverPeoplePatch =
             }
 
             FollowListSuggestionsFingerprint.match().filterSuggestionFlag()
-            FollowRequestSuggestionsFingerprint.matchAll(2..2).forEach { it.filterSuggestionFlag() }
+            val followRequestMatches = FollowRequestSuggestionsFingerprint.matchAll(1..2)
+            var followRequestSites = 0
+            followRequestMatches.forEach { match ->
+                val instructions = match.method.implementation!!.instructions.toList()
+                val indices = (0..instructions.size - 3).filter { idx ->
+                    instructions[idx].getReference<StringReference>()?.string == FOLLOW_REQUEST_SUGGESTIONS &&
+                        instructions[idx + 1].getReference<MethodReference>()?.let {
+                            it.definingClass == "Landroid/os/BaseBundle;" && it.name == "getBoolean" && it.returnType == "Z"
+                        } == true &&
+                        instructions[idx + 2].opcode == Opcode.MOVE_RESULT
+                }
+                followRequestSites += indices.size
+                indices.asReversed().forEach { idx ->
+                    val register = instructions[idx + 2].registersUsed.single()
+                    match.method.addInstructions(
+                        idx + 3,
+                        """
+                        invoke-static/range {v$register .. v$register}, $SUGGESTED_PROFILES->showSuggestedUsers(Z)Z
+                        move-result v$register
+                        """.trimIndent(),
+                    )
+                }
+            }
+            if (followRequestSites != 2) {
+                throw PatchException("Expected 2 follow request suggestion sites, found $followRequestSites")
+            }
 
             FriendingCenterResponseParserFingerprint.let {
                 val index = it.instructionMatches.first().index

@@ -1,6 +1,6 @@
 package app.southstar21.extension.instagram.look;
 
-import app.southstar21.extension.instagram.Background;
+import app.southstar21.extension.shared.Background;
 
 import android.app.Activity;
 import android.app.Fragment;
@@ -21,6 +21,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.ref.WeakReference;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Asks the system file picker for a font. The request is made from a small fragment added to the
@@ -113,9 +114,9 @@ public final class FontPick extends Fragment {
         Background.assertMain("FontPick.finish");
         try {
             if (result != 0) {
-                Toast.makeText(context, result == 1 ? "That file is not a font Android can use."
+                Toast.makeText(context, Tr.t(result == 1 ? "That file is not a font Android can use."
                         : result == 3 ? "That file is over 20 MB, more than Look takes for a font."
-                        : "Could not read that file.", Toast.LENGTH_LONG).show();
+                        : "Could not read that file."), Toast.LENGTH_LONG).show();
                 return;
             }
             LookFonts.forgetPicked();

@@ -241,6 +241,8 @@ Buttons, profile grids and gestures	Pulsanti, griglie del profilo e gesti
 Capture crash reports locally	Salva le segnalazioni di arresto anomalo in locale
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.	Scegli da %1$d a %2$d video. I valori fuori da questo intervallo usano il limite valido più vicino. Riavvia PineDrama per applicare la modifica.
 Choose a backup file. Your current settings are kept for Undo.	Scegli un file di backup. Le tue impostazioni attuali vengono conservate per Annulla.
+# context: Main settings page, the text behind the ? on Import settings. Undo is the backup page's Undo action
+Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.	Scegli un file di impostazioni. Le sue impostazioni valgono per tutti gli account di questa app PineDrama, e quelle attuali vengono conservate per Annulla.
 Pick a folder on internal storage, not an SD card	Scegli una cartella nella memoria interna, non su SD
 Choose a preset to fill the SIM details.	Scegli un preset per compilare i dati della SIM.
 Choose a subfolder under %1$s.	Scegli una sottocartella in %1$s.
@@ -831,6 +833,8 @@ Save field values	Salva i valori dei campi
 Save full report	Salva il rapporto completo
 Save media	Salva i media
 Saves your HushPine settings and Feature Gate Lab rules to a file.	Salva le tue impostazioni di HushPine e le regole del Feature Gate Lab in un file.
+# context: Main settings page, the text behind the ? on Export settings
+Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.	Salva in un file i tuoi interruttori e le scelte degli elenchi di HushPine, insieme alle regole del Feature Gate Lab. Valgono per tutti gli account di questa app PineDrama.
 Saves PineDrama's latest crash report on this phone so it can go in the diagnostic report.	Salva su questo telefono l'ultimo report di arresto anomalo di PineDrama, così può finire nel report diagnostico.
 Save the sound as well	Salva anche l'audio
 Save videos without sound	Salva i video senza audio

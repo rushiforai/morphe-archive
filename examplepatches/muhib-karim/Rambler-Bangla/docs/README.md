@@ -1,6 +1,6 @@
 # Documentation
 
-Index of documentation for **Rambler Bangla (`v44.4.12`, voice-first Bangla typing for Gboard 18.5.4)**. For installation, features, and the product story, start with the [repository README](../README.md) or the [project site](index.html).
+Index of documentation for **Rambler Bangla (`v44.4.13`, voice-first Bangla typing for Gboard 18.5.4)**. For installation, features, and the product story, start with the [repository README](../README.md) or the [project site](index.html).
 
 ## Guides
 

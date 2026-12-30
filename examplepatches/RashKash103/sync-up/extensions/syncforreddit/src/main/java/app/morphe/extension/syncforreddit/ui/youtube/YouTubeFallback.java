@@ -25,8 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Playing a YouTube video in the app where Sync's own player will not start.
@@ -156,7 +155,7 @@ public final class YouTubeFallback {
             url = intent == null ? null : intent.getStringExtra(URL_EXTRA);
 
             View found = activity.findViewById(
-                    ResourceUtils.getIdentifier(ResourceType.ID, YOUTUBE_VIEW));
+                    Ids.id(YOUTUBE_VIEW));
             String id = idIn(url);
 
             if (!isPatchIncluded() || !(found instanceof ViewGroup) || id == null) {

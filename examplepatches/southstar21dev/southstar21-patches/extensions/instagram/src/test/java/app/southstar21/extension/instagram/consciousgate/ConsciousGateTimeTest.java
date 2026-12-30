@@ -199,4 +199,26 @@ public class ConsciousGateTimeTest {
         ConsciousGatePatch.GATE_EXPLORE.set(true);
         assertEquals("Explore opens", ConsciousGatePatch.whatOpens());
     }
+
+    @Test
+    public void theGateStaysWithTheActivityInFront() {
+        // Stories from a profile came to the front, then the main activity lost focus.
+        assertTrue(ConsciousGatePatch.keepsFollowing(true, false));
+        // The main activity is back, or was the one followed all along.
+        assertFalse(ConsciousGatePatch.keepsFollowing(true, true));
+        assertFalse(ConsciousGatePatch.keepsFollowing(false, false));
+        assertFalse(ConsciousGatePatch.keepsFollowing(false, true));
+    }
+
+    @Test
+    public void anExtraAlwaysOpensTheGate() {
+        long minute = 60_000;
+        // The budget is just used up: the extra adds to it.
+        assertEquals(5 * minute, ConsciousGatePatch.extraAfterGrant(0, 30 * minute, 30 * minute, 5 * minute));
+        // The allowance was lowered to 10 minutes after 30 were used: still five more from here.
+        long extra = ConsciousGatePatch.extraAfterGrant(0, 30 * minute, 10 * minute, 5 * minute);
+        assertEquals(35 * minute, 10 * minute + extra);
+        // Time left over from an earlier extra is kept.
+        assertEquals(15 * minute, ConsciousGatePatch.extraAfterGrant(10 * minute, 32 * minute, 30 * minute, 5 * minute));
+    }
 }

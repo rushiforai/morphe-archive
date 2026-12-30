@@ -29,6 +29,10 @@ final class SignalsTabBar {
     boolean glass;
     /** A screen drawn over the bar (stories, a sheet): it's not on screen then. */
     boolean barCovered;
+    /** One of Instagram's bottom sheets (share, comments, a menu) is open or on its way. */
+    boolean sheetOpen;
+    private WeakReference<ViewGroup> sheetParent = new WeakReference<>(null);
+    private long sheetsLookedUpAt;
     /** The bar was ever on screen: a screen without one (login) isn't covering anything. */
     boolean barEverShown;
     boolean barShown;
@@ -57,6 +61,30 @@ final class SignalsTabBar {
         barRef = new WeakReference<>(next);
         signals.barDirty = true;
         if (next != null) listenTo(next);
+    }
+
+    /** Finds what Instagram's sheets are put in, there before the first one opens. Throttled. */
+    void findSheets(View decor, long now) {
+        ViewGroup parent = sheetParent.get();
+        if (parent != null && parent.isAttachedToWindow()) return;
+        if (signals.sheetId == 0 || now - sheetsLookedUpAt < BAR_LOOKUP_MS) return;
+        sheetsLookedUpAt = now;
+        View sheet = decor.findViewById(signals.sheetId);
+        Object found = sheet != null ? sheet.getParent()
+                : signals.sheetParentId == 0 ? null : decor.findViewById(signals.sheetParentId);
+        if (found instanceof ViewGroup) sheetParent = new WeakReference<>((ViewGroup) found);
+    }
+
+    /** Whether a sheet is open: a glance at a few children, for every frame. */
+    boolean sheetShows() {
+        ViewGroup parent = sheetParent.get();
+        if (parent == null) return false;
+        for (int i = 0, n = parent.getChildCount(); i < n; i++) {
+            View c = parent.getChildAt(i);
+            // Instagram keeps it after the first sheet, hidden.
+            if (c.getId() == signals.sheetId) return c.isShown();
+        }
+        return false;
     }
 
     private void listenTo(ViewGroup bar) {
@@ -122,7 +150,7 @@ final class SignalsTabBar {
         boolean shown = false;
         float tabX = Float.NaN;
         View selected = null;
-        if (bar != null && decor != null && bar.isAttachedToWindow() && !barCovered && bar.isShown()
+        if (bar != null && decor != null && bar.isAttachedToWindow() && !barCovered && !sheetOpen && bar.isShown()
                 && bar.getWidth() > 0 && bar.getHeight() > 0 && bar.getAlpha() > 0.05f) {
             bar.getLocationInWindow(signals.location);
             if (!glass) {

@@ -15,6 +15,7 @@ import java.lang.ref.WeakReference;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,10 @@ public final class Arcade {
     private static Object castlingRook;
     private static volatile Object dragCancelAnimation;
     private static int hoverSquare = Board.NONE;
+    private static Object hintsPainter;
+    private static android.graphics.Canvas hintsCanvas;
+    private static boolean hintsFlip;
+    private static float hintsSize;
 
     private Arcade() {}
 
@@ -179,6 +184,11 @@ public final class Arcade {
         return !enabled();
     }
 
+    /** The app's inlined "Dynamic" style checks compare with this: nothing matches while Arcade draws. */
+    public static Object dynamicType(Object dynamic) {
+        return enabled() ? null : dynamic;
+    }
+
     /** Called once a board's piece view has its layers: adds the Arcade layers. */
     public static void attach(ViewGroup pieceView) {
         if (pieceView == null || !enabled() || LAYERS.containsKey(pieceView)) return;
@@ -192,7 +202,7 @@ public final class Arcade {
             BoardViews.fill(pieceView, above);
             LAYERS.put(pieceView, new ArcadeLayer[]{below, above});
             Object host = host(pieceView);
-            if (host instanceof View) HOSTS.add(new WeakReference<>((View) host));
+            if (host instanceof View) registerHost((View) host);
             Sprites.prepare();
         } catch (Throwable throwable) {
             Utils.logError("Arcade layers failed", throwable);
@@ -319,6 +329,54 @@ public final class Arcade {
             Utils.logError("Arcade hints failed", throwable);
             return false;
         }
+    }
+
+    /** The legal-move painter starts a draw (4.10.23+ R8-inlined path): remember frame geometry. */
+    public static void hintsFrame(Object painter, android.graphics.Canvas canvas, boolean flip, float unused, float size) {
+        if (!enabled()) return;
+        hintsPainter = painter;
+        hintsCanvas = canvas;
+        hintsFlip = flip;
+        hintsSize = size;
+    }
+
+    /** The hints the painter is about to loop over: when Arcade draws them, return empty list. */
+    public static Object hints(Object hints) {
+        android.graphics.Canvas canvas = hintsCanvas;
+        Object painter = hintsPainter;
+        hintsCanvas = null;
+        hintsPainter = null;
+        if (canvas == null || !enabled()) return hints;
+        try {
+            if (Decor.drawHints(Boolean.TRUE, hints, canvas, hintsFlip, hintsSize, painter)) {
+                return Collections.emptyList();
+            }
+        } catch (Throwable throwable) {
+            Utils.logError("Arcade hints failed", throwable);
+        }
+        return hints;
+    }
+
+    /** v2 board legal-move view (e.g. Rated Puzzles): draws Arcade glowing dots & capture rings. */
+    public static boolean drawV2Hints(View view, android.graphics.Canvas canvas, boolean flip, float size,
+                                      Object hints) {
+        if (!enabled() || canvas == null || size <= 0f) return false;
+        if (view != null) registerHost(view);
+        try {
+            return Decor.drawHints(Boolean.TRUE, hints, canvas, flip, size, view);
+        } catch (Throwable throwable) {
+            Utils.logError("Arcade v2 hints failed", throwable);
+            return false;
+        }
+    }
+
+    private static void registerHost(View host) {
+        for (Iterator<WeakReference<View>> it = HOSTS.iterator(); it.hasNext(); ) {
+            View existing = it.next().get();
+            if (existing == null) it.remove();
+            else if (existing == host) return;
+        }
+        HOSTS.add(new WeakReference<>(host));
     }
 
     private static long framesUntil;

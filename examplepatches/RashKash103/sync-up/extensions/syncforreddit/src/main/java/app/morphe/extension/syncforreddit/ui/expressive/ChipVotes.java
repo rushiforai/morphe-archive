@@ -183,9 +183,20 @@ final class ChipVotes extends Drawable {
         if (Math.abs(chip.getTextSize() - size) > 0.5f) {
             chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
         }
-        android.graphics.Typeface medium =
-                android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL);
-        if (chip.getTypeface() == null || !chip.getTypeface().equals(medium)) chip.setTypeface(medium);
+        // Sync's own medium, which the Fonts patch answers with the app font. The system's
+        // sans-serif-medium was asked for here once, and the Fonts patch gives any text in the
+        // system's sans the app font: the two took turns on every layout pass, which kept the
+        // post's header laying itself out and stopped a slow swipe right from closing the post.
+        android.graphics.Typeface medium;
+        try {
+            medium = t7.r0.d(2);
+        } catch (Throwable ex) {
+            medium = android.graphics.Typeface.create("sans-serif-medium",
+                    android.graphics.Typeface.NORMAL);
+        }
+        if (medium != null && (chip.getTypeface() == null || !chip.getTypeface().equals(medium))) {
+            chip.setTypeface(medium);
+        }
     }
 
     /** Sync's own colors and type back on a chip, where the views are not matched in them. */

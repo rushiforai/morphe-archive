@@ -108,6 +108,8 @@ public final class CanvasSettings {
                     CanvasController.reload();
                     Toast.makeText(activity, CanvasText.get(activity, "login_done"), Toast.LENGTH_SHORT).show();
                 }));
+        page.addActionRow(account, CanvasText.get(activity, "cookie_login"), CanvasText.get(activity, "cookie_login_d"),
+                () -> askCookie(activity, p, lock));
         page.addActionRow(account, CanvasText.get(activity, "logout"), null, () -> {
             logout();
             p.edit().putBoolean("logged_in", false).apply();
@@ -120,6 +122,52 @@ public final class CanvasSettings {
         body.removeView(account);
         body.addView(accountHeader, 1);
         body.addView(account, 2);
+    }
+
+    /** Bỏ dấu ngoặc, "sp_dc=" và dấu chấm phẩy mà người dùng có thể dán kèm; null nếu không giống cookie. */
+    private static String cleanCookie(String raw) {
+        if (raw == null) return null;
+        String v = raw.trim();
+        int at = v.indexOf("sp_dc=");
+        if (at >= 0) v = v.substring(at + 6);
+        int end = v.indexOf(';');
+        if (end >= 0) v = v.substring(0, end);
+        v = v.replace("\"", "").replace("'", "").trim();
+        return v.matches("[A-Za-z0-9_\\-%.~+/=]{20,}") ? v : null;
+    }
+
+    private static void askCookie(Activity a, SharedPreferences p, Runnable lock) {
+        android.widget.EditText input = new android.widget.EditText(a);
+        input.setSingleLine(true);
+        input.setHint(CanvasText.get(a, "cookie_hint"));
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+            | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        int pad = Math.round(20 * a.getResources().getDisplayMetrics().density);
+        LinearLayout box = new LinearLayout(a);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(input, new LinearLayout.LayoutParams(-1, -2));
+        new android.app.AlertDialog.Builder(a, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(CanvasText.get(a, "cookie_login"))
+            .setMessage(CanvasText.get(a, "cookie_warn"))
+            .setView(box)
+            .setNegativeButton(CanvasText.get(a, "cookie_cancel"), null)
+            .setPositiveButton(CanvasText.get(a, "cookie_ok"), (dialog, which) -> {
+                String value = cleanCookie(input.getText().toString());
+                if (value == null) {
+                    Toast.makeText(a, CanvasText.get(a, "cookie_bad"), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Toast.makeText(a, CanvasText.get(a, "cookie_checking"), Toast.LENGTH_SHORT).show();
+                SpotifyToken.loginWithCookie(a, value, ok -> {
+                    p.edit().putBoolean("logged_in", ok).apply();
+                    lock.run();
+                    CanvasController.reload();
+                    Toast.makeText(a, CanvasText.get(a, ok ? "login_done" : "cookie_bad"),
+                        ok ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show();
+                });
+            })
+            .show();
     }
 
     // Thanh giới hạn 50 MB đến 1 GB cho Canvas trực tuyến, và nút xoá tất cả.
@@ -145,6 +193,8 @@ public final class CanvasSettings {
         };
         Runnable refresh = () -> new Thread(() -> {
             try {
+                // A cache already over the limit is cut as soon as this page opens.
+                CanvasCache.trim(a);
                 long size = CanvasCache.onlineSize(a);
                 a.runOnUiThread(() -> {
                     used[0] = size;

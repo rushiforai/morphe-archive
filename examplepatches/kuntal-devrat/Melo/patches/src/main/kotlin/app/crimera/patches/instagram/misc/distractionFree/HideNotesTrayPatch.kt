@@ -18,6 +18,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.string
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -39,6 +40,15 @@ private object FriendAppsRegistrationsFingerprint : Fingerprint(
         opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
         methodCall(opcode = Opcode.INVOKE_INTERFACE, parameters = emptyList(), location = MatchAfterImmediately()),
         opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+    ),
+)
+
+private object FriendAppsRegistrations459Fingerprint : Fingerprint(
+    name = "invoke",
+    filters = listOf(
+        string("Notes Friend App registrations unavailable; using legacy tray"),
+        opcode(Opcode.RETURN_OBJECT),
+        methodCall(opcode = Opcode.INVOKE_INTERFACE, parameters = emptyList(), returnType = "L"),
     ),
 )
 
@@ -67,23 +77,40 @@ val hideNotesTrayPatch = patch(
             ExternalLabel("publish", update.method.getInstruction(publish.index)),
         )
 
-        val friendApps = FriendAppsRegistrationsFingerprint.match()
-        val builder = friendApps.instructionMatches.last()
-        val registrations = builder.instruction.registersUsed.single()
-        val nextIndex = builder.index + 1
+        val legacyFriendApps = FriendAppsRegistrationsFingerprint.matchOrNull()
+        if (legacyFriendApps != null) {
+            val builder = legacyFriendApps.instructionMatches.last()
+            val registrations = builder.instruction.registersUsed.single()
+            val nextIndex = builder.index + 1
 
-        // Only note creation and consumption are registered so far. Keep the native fallback
-        // for unavailable registrations and let Instagram append the other Friend Apps.
-        friendApps.method.addInstructions(
-            nextIndex,
-            """
-            $PREF_CALL_DESCRIPTOR->hideNotesTray()Z
-            move-result t0
-            if-eqz t0, :other_apps
-            invoke-interface/range {v$registrations .. v$registrations}, Ljava/util/List;->clear()V
-            """.trimIndent(),
-            ExternalLabel("other_apps", friendApps.method.getInstruction(nextIndex)),
-        )
+            // Only note creation and consumption are registered so far. Keep the native fallback
+            // for unavailable registrations and let Instagram append the other Friend Apps.
+            legacyFriendApps.method.addInstructions(
+                nextIndex,
+                """
+                $PREF_CALL_DESCRIPTOR->hideNotesTray()Z
+                move-result t0
+                if-eqz t0, :other_apps
+                invoke-interface/range {v$registrations .. v$registrations}, Ljava/util/List;->clear()V
+                """.trimIndent(),
+                ExternalLabel("other_apps", legacyFriendApps.method.getInstruction(nextIndex)),
+            )
+        } else {
+            val modernFriendApps = FriendAppsRegistrations459Fingerprint.match()
+            val freeze = modernFriendApps.instructionMatches.last()
+            val registrations = freeze.instruction.registersUsed.single()
+            modernFriendApps.method.addInstructionsAtControlFlowLabel(
+                freeze.index,
+                """
+                $PREF_CALL_DESCRIPTOR->hideNotesTray()Z
+                move-result t0
+                if-eqz t0, :other_apps
+                invoke-interface/range {v$registrations .. v$registrations}, Ljava/util/List;->clear()V
+                :other_apps
+                nop
+                """.trimIndent(),
+            )
+        }
         enableSettings("hideNotesTray")
     }
 }

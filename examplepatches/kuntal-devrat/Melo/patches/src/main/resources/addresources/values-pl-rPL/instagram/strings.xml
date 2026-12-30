@@ -310,16 +310,16 @@
     <string name="piko_navigation_tab_profile">Profil</string>
     <string name="piko_navigation_tab_notifications">Powiadomienia</string>
     <string name="piko_navigation_tab_create">Utwórz</string>
-    <string name="piko_navigation_settings_lockout_title">Brak przycisku ustawień Melo</string>
-    <string name="piko_navigation_settings_lockout_message">Ta konfiguracja usuwa wszystkie odnośniki do ustawień Melo z widocznych kart. Ustawienia Melo nadal możesz otworzyć, przytrzymując ikonę aplikacji i wybierając ustawienia Melo.</string>
+    <string name="piko_navigation_settings_lockout_title">Brak przycisku ustawień Meloneko</string>
+    <string name="piko_navigation_settings_lockout_message">Ta konfiguracja usuwa wszystkie odnośniki do ustawień Meloneko z widocznych kart. Ustawienia Meloneko nadal możesz otworzyć, przytrzymując ikonę aplikacji i wybierając ustawienia Meloneko.</string>
     <!-- Information Section -->
     <string name="piko_category_about">Informacje</string>
-    <string name="piko_export_pref">Eksportuj ustawienia Melo</string>
-    <string name="piko_import_pref">Importuj ustawienia Melo</string>
-    <string name="piko_reset_pref">Zresetuj ustawienia Melo</string>
-    <string name="piko_reset_pref_confirm">Zresetować ustawienia Melo?</string>
-    <string name="piko_reset_pref_success">Zresetowano ustawienia Melo</string>
-    <string name="piko_reset_pref_failed">Nie udało się zresetować ustawień Melo</string>
+    <string name="piko_export_pref">Eksportuj ustawienia Meloneko</string>
+    <string name="piko_import_pref">Importuj ustawienia Meloneko</string>
+    <string name="piko_reset_pref">Zresetuj ustawienia Meloneko</string>
+    <string name="piko_reset_pref_confirm">Zresetować ustawienia Meloneko?</string>
+    <string name="piko_reset_pref_success">Zresetowano ustawienia Meloneko</string>
+    <string name="piko_reset_pref_failed">Nie udało się zresetować ustawień Meloneko</string>
     <string name="piko_app_version">Wersja aplikacji: %s</string>
     <string name="piko_patch_version">Wersja modyfikacji: %s</string>
     <string name="piko_patch_info_title">Informacje o modyfikacjach</string>
@@ -338,7 +338,7 @@
     <string name="piko_ok">OK</string>
     <string name="piko_reset">Zresetuj</string>
     <string name="piko_cancel">Anuluj</string>
-    <string name="piko_debug">Debugowanie Melo</string>
+    <string name="piko_debug">Debugowanie Meloneko</string>
     <string name="piko_debug_desc">Dodaje opcje debugowania dla niektórych komponentów do testów</string>
     <string name="piko_export_experiment_list">Eksportuj listę eksperymentów</string>
     <string name="piko_export_experiment_mappings">Eksportuj mapowania eksperymentów</string>
@@ -361,9 +361,9 @@
     <string name="piko_array_recmd_flag_state_enable">Włącz</string>
     <string name="piko_array_recmd_flag_state_disable">Wyłącz</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Witaj w Melo</string>
-    <string name="piko_welcome_message">Aby wyciągnąć z Melo jak najwięcej, zajrzyj do ustawień i dostosuj je pod siebie</string>
-    <string name="piko_goto_piko_settings">Przejdź do ustawień Melo</string>
+    <string name="piko_welcome_title">Witaj w Meloneko</string>
+    <string name="piko_welcome_message">Aby wyciągnąć z Meloneko jak najwięcej, zajrzyj do ustawień i dostosuj je pod siebie</string>
+    <string name="piko_goto_piko_settings">Przejdź do ustawień Meloneko</string>
     <string name="piko_no_internet">Połącz się z internetem</string>
     <string name="piko_tap_here">Dotknij tutaj</string>
     <!-- Action Bar Section -->

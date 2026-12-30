@@ -251,6 +251,7 @@ Changes to %1$s at %2$s,更改为 %1$s（位于 %2$s）
 Check for already-saved videos,检查已保存的视频
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.,选择 %1$d 到 %2$d 视频。超出此范围的值使用最接近的有效限值。重新启动 PineDrama 以应用此操作.
 Choose a backup file. Your current settings are kept for Undo.,选择一个备份文件。你当前的设置将保留以供撤消.
+"Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.",选择一个设置文件。其中的设置适用于此 PineDrama 应用中的所有账号，你当前的设置将保留以供撤消.
 "Pick a folder on internal storage, not an SD card",请选择内部存储中的文件夹，不要选 SD 卡
 Choose a preset to fill the SIM details.,选择一个预设来填充 SIM 卡详细信息.
 Choose a subfolder under %1$s.,选择 %1$s 下的子文件夹.
@@ -1164,6 +1165,7 @@ Saves PineDrama's latest crash report on this phone so it can go in the diagnost
 Couldn't write the details file. Save the post again.,详情文件未能写入，请重新保存该帖子.
 Saves the details file in JSON format instead of plain text. Useful if another tool will read it.,以 JSON 格式而不是纯文本格式保存详细信息文件。如果其他工具可以读取它，则很有用.
 Saves your HushPine settings and Feature Gate Lab rules to a file.,将 HushPine 设置和功能门实验室规则保存到文件中.
+"Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.",将 HushPine 的开关和列表选项连同功能开关实验室规则保存到文件中。它们适用于此 PineDrama 应用中的所有账号.
 Saving,节省
 Saving %1$s of %2$s,节省 %2$s 的 %1$s
 Saving %1$s of %2$s: %3$s,保存 %2$s 的 %1$s： %3$s

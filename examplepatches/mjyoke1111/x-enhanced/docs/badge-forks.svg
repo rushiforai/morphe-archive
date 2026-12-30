@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="93" height="28" viewBox="0 0 93 28" role="img" aria-label="Forks: 0">
+  <title>Forks: 0</title>
+  <rect width="93" height="28" rx="4" fill="#38BDF8"/>
+  <rect width="62" height="28" rx="4" fill="#0B192E"/><path d="M62 0h6v28h-6z" fill="#38BDF8"/>
+  <g text-anchor="middle" dominant-baseline="central" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6">
+    <text x="31.0" y="14" fill="#FFFFFF">FORKS</text>
+    <text x="77.5" y="14" fill="#FFFFFF">0</text>
+  </g>
+</svg>

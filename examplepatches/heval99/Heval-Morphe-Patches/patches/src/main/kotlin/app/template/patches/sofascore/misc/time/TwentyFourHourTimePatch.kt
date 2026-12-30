@@ -61,7 +61,7 @@ val twentyFourHourTimePatch = sofascoreControls.featurePatch(
     TIME_24_HOUR,
     name = "24-hour time",
     description = "Shows match times on a 24-hour clock whatever your phone is set to.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_HOUR_FORMAT)
 

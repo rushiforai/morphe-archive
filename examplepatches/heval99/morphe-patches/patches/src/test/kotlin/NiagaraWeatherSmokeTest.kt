@@ -1,7 +1,5 @@
-import app.template.patches.shared.liveRegistersAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -10,7 +8,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -23,7 +20,7 @@ private const val WEATHER_PKG = "bitpit.launcher"
 private const val WEATHER_EXTENSION = "Lapp/template/extension/niagara/OpenMeteoWeather;"
 
 /**
- * Focused test of Niagara's opt-in weather patches on 1.16.41:
+ * Focused test of Niagara's opt-in weather patches on 1.16.42:
  * - "Custom weather provider": the weather fetch case starts with a first-run (label 0) block that asks the
  *   extension for Open-Meteo's forecast at the location's lat/long floats, which runs the stock success path by
  *   name inside a try (store(String, now) on the stock repository, the "weather2" cache write) and returns the
@@ -36,11 +33,9 @@ class NiagaraWeatherSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
     private fun Instruction.method(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun Instruction.field(): FieldReference = (this as ReferenceInstruction).reference as FieldReference
     private fun Instruction.type(): String = ((this as ReferenceInstruction).reference as TypeReference).type
-    private fun Method.strings(): List<String> = instructions().mapNotNull { it.string() }
 
     /** Instruction index a branch at [index] jumps to. */
     private fun targetOf(insns: List<Instruction>, index: Int): Int {
@@ -59,7 +54,7 @@ class NiagaraWeatherSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = WEATHER_PKG,
-            version = "1.16.41",
+            version = "1.16.42",
             patchNames = setOf("Custom weather provider", "Open Breezy Weather"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -88,8 +83,8 @@ class NiagaraWeatherSmokeTest {
         val labelField = stock[insertAt + 1].field()
         assertEquals(Opcode.IGET, stock[insertAt + 1].opcode, "stock label read")
         assertEquals(Opcode.IF_EQZ, stock[insertAt + 2].opcode, "stock first-run branch")
-        val lat = stock.indexOfFirst { it.string() == "lat" }
-        val long = stock.indexOfFirst { it.string() == "long" }
+        val lat = stock.indexOfFirst { it.stringRef() == "lat" }
+        val long = stock.indexOfFirst { it.stringRef() == "long" }
         val latitude = stock[lat - 3].field()
         val longitude = stock[long - 3].field()
         val locationRegister = (stock[lat - 3] as TwoRegisterInstruction).registerB
@@ -143,9 +138,9 @@ class NiagaraWeatherSmokeTest {
         assertEquals(longitude, block[6].field(), "longitude field")
         assertEquals(vB, (block[5] as TwoRegisterInstruction).registerA, "latitude in vB")
         // The stock store and cache write, by name, for the extension to call inside its try.
-        assertEquals(store.name, block[7].string(), "store method name")
+        assertEquals(store.name, block[7].stringRef(), "store method name")
         assertEquals(vA, (block[7] as OneRegisterInstruction).registerA, "store name in vA")
-        assertEquals(persist.name, block[8].string(), "cache write method name")
+        assertEquals(persist.name, block[8].stringRef(), "cache write method name")
         val storedCall = block[9] as FiveRegisterInstruction
         assertEquals(
             "$WEATHER_EXTENSION->forecastStored(Ljava/lang/Object;FFLjava/lang/String;Ljava/lang/String;)Ljava/lang/Object;",
@@ -173,10 +168,10 @@ class NiagaraWeatherSmokeTest {
         assertTrue(launch.strings().none { it.startsWith("uk.co.openweather") }, "no OpenWeather strings left")
         val setClassName = launchInsns.indexOfFirst { it.method()?.name == "setClassName" }
         val call = launchInsns[setClassName] as FiveRegisterInstruction
-        val pkg = launchInsns.indexOfFirst { it.string() == "org.breezyweather" }
-        val activity = launchInsns.indexOfFirst { it.string() == "org.breezyweather.ui.main.MainActivity" }
-        assertEquals(stockLaunch.indexOfFirst { it.string() == "uk.co.openweather" }, pkg, "package string in place")
-        assertEquals(stockLaunch.indexOfFirst { it.string() == "uk.co.openweather.MainActivity" }, activity, "activity string in place")
+        val pkg = launchInsns.indexOfFirst { it.stringRef() == "org.breezyweather" }
+        val activity = launchInsns.indexOfFirst { it.stringRef() == "org.breezyweather.ui.main.MainActivity" }
+        assertEquals(stockLaunch.indexOfFirst { it.stringRef() == "uk.co.openweather" }, pkg, "package string in place")
+        assertEquals(stockLaunch.indexOfFirst { it.stringRef() == "uk.co.openweather.MainActivity" }, activity, "activity string in place")
         assertEquals((launchInsns[pkg] as OneRegisterInstruction).registerA, call.registerD, "setClassName package")
         assertEquals((launchInsns[activity] as OneRegisterInstruction).registerA, call.registerE, "setClassName activity")
         assertEquals((stockLaunch[pkg] as OneRegisterInstruction).registerA, call.registerD, "package register is stock")

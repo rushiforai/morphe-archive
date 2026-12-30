@@ -28,14 +28,9 @@ class ViaplaySmokeTest {
     lateinit var workDir: File
 
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-    private fun Method.strings() = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
     private fun Method.calls(definingClass: String, name: String? = null) = instructions().any {
         it.methodRef()?.let { r -> r.definingClass == definingClass && (name == null || r.name == name) } == true
     }
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     private fun List<Method>.single(what: String, predicate: (Method) -> Boolean): Method {
         val found = filter(predicate)

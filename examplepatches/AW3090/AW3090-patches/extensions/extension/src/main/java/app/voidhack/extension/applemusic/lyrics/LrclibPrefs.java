@@ -1,10 +1,10 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -338,7 +338,7 @@ final class LrclibPrefs {
                 }
             }
         } catch (JSONException e) {
-            Log.w(TAG, "Failed to parse overrides JSON", e);
+            PatchLog.w(TAG, "Failed to parse overrides JSON", e);
         }
         return result;
     }
@@ -541,7 +541,7 @@ final class LrclibPrefs {
             }
             writeFileUtf8(file, obj.toString());
         } catch (IOException | JSONException e) {
-            Log.w(TAG, "Failed writing LRCLIB track cache", e);
+            PatchLog.w(TAG, "Failed writing LRCLIB track cache", e);
         }
     }
 
@@ -602,7 +602,7 @@ final class LrclibPrefs {
                 writeFileUtf8(pinned, json);
             }
         } catch (IOException | JSONException e) {
-            Log.w(TAG, "Failed writing LRCLIB record cache", e);
+            PatchLog.w(TAG, "Failed writing LRCLIB record cache", e);
         }
     }
 

@@ -289,7 +289,7 @@ private fun checkOverwrittenBeforeRead(method: MutableMethod, index: Int, regist
 @Suppress("unused")
 val callRecordingPatch = patch(
     name = "Call recording",
-    description = "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings.",
+    description = "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings. Each chat's info lists its recordings, and a call's message has a play button for them.",
     default = true,
 ) {
     compatibleWith(Compatibility(
@@ -300,7 +300,7 @@ val callRecordingPatch = patch(
         targets = listOf(AppTarget(version = "26.12.01")),
     ))
 
-    dependsOn(nativeSignaturePatch, nativeCallRecorderPatch)
+    dependsOn(nativeSignaturePatch, nativeCallRecorderPatch, chatInfoRowsPatch)
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -347,6 +347,9 @@ val callRecordingPatch = patch(
         val callModel = mutableClassDefBy("Lu8t;")
         check(callModel.methods.any { it.name == "v" && it.parameterTypes.isEmpty() && it.returnType == "Z" })
         check(callModel.fields.any { it.name == "n" && it.type == "J" })
+        // xat.a = the 1-1 call session, H = its call id.
+        check(mutableClassDefBy("Lxat;").fields.any { it.name == "a" && it.type == "Lyat;" })
+        check(mutableClassDefBy("Lyat;").fields.any { it.name == "H" && it.type == "I" })
 
         // Auto-send: the send-file use case and the members RecordingSender calls reflectively.
         fun hasMethod(type: String, name: String, params: List<String>, returns: String) =
@@ -410,11 +413,110 @@ val callRecordingPatch = patch(
             CallServiceDestroyFingerprint.method, minimize)
 
         applyGroupCallRecording()
+        applyCallBubbles()
         // Hot paths (every message / every video frame): crash attribution only, no hit breadcrumb.
         registerTouched(PatchId.CALL_RECORDING, setSendState)
         registerTouched(PatchId.CALL_RECORDING, renderFrame)
         attachNezumiSettings("attachCallRecording")
+
+        // "Call recordings" row in the conversation's ChatInfo list (shared rows hook).
+        registerChatInfoRowFeature(PatchId.CALL_RECORDING, RECORDINGS_CHAT_ROW)
     }
+}
+
+private const val CHAT_ROW = "Lcom/zing/zalo/ui/chat/chatrow/ChatRow;"
+private const val CALL_ROW = "Lcom/zing/zalo/ui/chat/chatrow/ChatRowCallTime;"
+private const val GROUP_CALL_ROW = "Lcom/zing/zalo/ui/chat/chatrow/ChatRowGroupCall;"
+
+/** Play button on the chat messages of 1-1 and group calls that have a recording. */
+private fun applyCallBubbles() {
+    fun method(type: String, name: String, params: List<String>) = mutableClassDefBy(type).methods.single {
+        it.name == name && it.parameterTypes.map { type -> type.toString() } == params
+    }
+    fun checkField(type: String, name: String, fieldType: String) =
+        check(mutableClassDefBy(type).fields.any { it.name == name && it.type == fieldType }) { "$type->$name" }
+    // Members CallBubble reads reflectively: row.i = message, its k = time, c = sender, b.c = conversation,
+    // F1 = content, whose l = call info (d = seconds, f = call id).
+    checkField(CHAT_ROW, "i", "Lh04;")
+    checkField("Lh04;", "k", "J")
+    checkField("Lh04;", "c", "Ljava/lang/String;")
+    checkField("Lh04;", "F1", "Lrf4;")
+    checkField("Lcom/zing/zalo/data/entity/chat/message/MessageId;", "c", "Ljava/lang/String;")
+    checkField("Lvg4;", "l", "Lwi2;")
+    checkField("Lwi2;", "d", "J")
+    checkField("Lwi2;", "f", "I")
+    checkField(CHAT_ROW, "K", "Z") // measured
+    // Q and R = left and right edge of the bubble, M6 = paint of its lines.
+    for (name in listOf("Q", "R")) checkField(CHAT_ROW, name, "I")
+    checkField(CHAT_ROW, "M6", "Landroid/graphics/Paint;")
+    // F7 = has "Call back", R7 = its paint.
+    checkField(CALL_ROW, "F7", "Z")
+    checkField(CALL_ROW, "R7", "Lnim;")
+    // "Join": F7, G7 = left and top, D7, E7 = width and height, x7 = its paint.
+    for (name in listOf("F7", "G7", "D7", "E7")) checkField(GROUP_CALL_ROW, name, "I")
+    checkField(GROUP_CALL_ROW, "x7", "Lnim;")
+
+    fun MutableMethod.superCall() = implementation!!.instructions.withIndex().single { (_, instruction) ->
+        (instruction.opcode == Opcode.INVOKE_SUPER || instruction.opcode == Opcode.INVOKE_SUPER_RANGE) &&
+            ((instruction as ReferenceInstruction).reference as MethodReference).name == name
+    }.index
+
+    // 1-1. w1(int, int, int, kp7) measures the bubble; p1 is overwritten or unused after the super call.
+    val measureCall = method(CALL_ROW, "w1", listOf("I", "I", "I", "Lkp7;"))
+    val measured = measureCall.superCall()
+    check(measureCall.getInstruction(measured + 1).opcode == Opcode.IGET_BOOLEAN &&
+        measureCall.getInstruction<TwoRegisterInstruction>(measured + 1).registerA ==
+        measureCall.implementation!!.registerCount - 4)
+    measureCall.addInstructions(measured + 1, """
+        iget p1, p4, Lkp7;->b:I
+        invoke-static {p0, p1}, $CALL_BUBBLE->callHeight(Landroid/view/View;I)I
+        move-result p1
+        iput p1, p4, Lkp7;->b:I
+    """.trimIndent())
+    // f1(boolean, int, int bottom, int, int) lays it out and passes the bottom on to the super call.
+    val layoutCall = method(CALL_ROW, "f1", listOf("Z", "I", "I", "I", "I"))
+    val laidOut = layoutCall.superCall()
+    val bottom = layoutCall.getInstruction<RegisterRangeInstruction>(laidOut).startRegister + 3
+    layoutCall.addInstructions(laidOut, """
+        invoke-static {p0, v$bottom}, $CALL_BUBBLE->callBottom(Landroid/view/View;I)I
+        move-result v$bottom
+    """.trimIndent())
+    // T(Canvas) draws it.
+    val drawCall = method(CALL_ROW, "T", listOf("Landroid/graphics/Canvas;"))
+    drawCall.addInstructions(drawCall.superCall() + 1,
+        "invoke-static {p0, p1}, $CALL_BUBBLE->drawCall(Landroid/view/View;Landroid/graphics/Canvas;)V")
+
+    // Group. z1(int, int, kp7) measures the content: `iget p0, p0, E7` + `add-int/2addr height, p0` adds "Join" last.
+    val measureGroup = method(GROUP_CALL_ROW, "z1", listOf("I", "I", "Lkp7;"))
+    val join = measureGroup.implementation!!.instructions.withIndex().single { (_, instruction) ->
+        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IGET && field?.definingClass == GROUP_CALL_ROW && field.name == "E7"
+    }.index
+    val joinLoad = measureGroup.getInstruction<TwoRegisterInstruction>(join)
+    val sum = measureGroup.getInstruction<TwoRegisterInstruction>(join + 1)
+    check(joinLoad.registerB == measureGroup.implementation!!.registerCount - 4)
+    check(sum.opcode == Opcode.ADD_INT_2ADDR && sum.registerB == joinLoad.registerA && sum.registerA != joinLoad.registerB)
+    measureGroup.addInstructions(join, """
+        invoke-static {p0, v${sum.registerA}}, $CALL_BUBBLE->groupHeight(Landroid/view/View;I)I
+        move-result v${sum.registerA}
+    """.trimIndent())
+    // W(Canvas) draws it.
+    val drawGroup = method(GROUP_CALL_ROW, "W", listOf("Landroid/graphics/Canvas;"))
+    drawGroup.addInstructions(0,
+        "invoke-static {p0, p1}, $CALL_BUBBLE->drawGroup(Landroid/view/View;Landroid/graphics/Canvas;)V")
+
+    // Q1(x, y, action, event): touches inside a bubble. True on "down" keeps the bubble's own click (call back)
+    // from firing. v0 is written before it is read.
+    val touch = method(CHAT_ROW, "Q1", listOf("F", "F", "I", "Landroid/view/MotionEvent;"))
+    check(touch.implementation!!.registerCount - 5 >= 1)
+    touch.addInstructionsWithLabels(0, """
+        invoke-static/range {p0 .. p4}, $CALL_BUBBLE->onTouch(Landroid/view/View;FFILandroid/view/MotionEvent;)Z
+        move-result v0
+        if-eqz v0, :nezumi_bubble_original
+        return v0
+    """.trimIndent(), ExternalLabel("nezumi_bubble_original", touch.getInstruction(0)))
+    // Every frame / every touch: crash attribution only, no hit breadcrumb.
+    for (hooked in listOf(measureCall, layoutCall, drawCall, measureGroup, drawGroup, touch)) registerTouched(PatchId.CALL_RECORDING, hooked)
 }
 
 /** Group call recording: Java audio switch, audio taps, record button on GroupCallActivity, group lifecycle. */
@@ -464,6 +566,8 @@ private fun applyGroupCallRecording() {
     check(hasMethod("Lh5c;", "b", "Z"))
     check(hasField("Lfat;", "a", "Lhat;", static = true))
     check(hasField("Lhat;", "h", "Ljava/lang/String;"))
+    check(hasField("Lhat;", "t", "I"))
+    check(hasField("Lhat;", "y", "I"))
     check(hasField(AUDIO_TRACK, "byteBuffer", BYTE_BUFFER))
     check(hasField(AUDIO_RECORD, "byteBuffer", BYTE_BUFFER))
     // Pause rule / call screen tracking: the activity is matched by class name.

@@ -7,7 +7,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.shared.Constants.COMPATIBILITY_ONEFOOTBALL
 import app.template.patches.shared.addInstructionChecked
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.shared.freeRegisterProviderChecked
+import app.morphe.patcher.util.getFreeRegisterProvider
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -106,7 +106,7 @@ val cleanSharedLinksPatch = bytecodePatch(
         // 1. Match links: link = link.replaceAll("&utm_[^&]*", "") right after each StringBuilder.toString(),
         // last site first so the earlier indices stay valid.
         for ((toString, link) in linkSites.sortedByDescending { it.first }) {
-            val registers = match.freeRegisterProviderChecked(toString + 2, 3, listOf(link))
+            val registers = match.getFreeRegisterProvider(toString + 2, 3, listOf(link))
             val (copy, regex, empty) = List(3) { registers.getFreeRegister4Bit() }
             match.addInstructionsChecked(
                 toString + 2,

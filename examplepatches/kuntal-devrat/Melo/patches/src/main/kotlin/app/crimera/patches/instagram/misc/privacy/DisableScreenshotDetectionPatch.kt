@@ -28,6 +28,8 @@ import app.morphe.patcher.util.registersUsed
 import app.morphe.util.indexOfFirstInstructionOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val FLAG_SECURE = 0x2000
 private const val SCREENSHOTS_DESCRIPTOR = "$PATCHES_DESCRIPTOR/privacy/Screenshots;"
@@ -62,6 +64,20 @@ internal object InstantViewerFingerprint : Fingerprint(
     filters = listOf(string("quick_snap_viewer_media_author_id")),
 )
 
+internal object InstantViewer459Fingerprint : Fingerprint(
+    filters = listOf(
+        string("ig_quicksnap"),
+    ),
+    custom = { _, classDef ->
+        classDef.methods.any { method ->
+            method.implementation?.instructions?.any { insn ->
+                (insn as? ReferenceInstruction)?.reference?.let { it as? StringReference }?.string ==
+                    "unified_archive_fragment"
+            } == true
+        }
+    },
+)
+
 internal object ScreenshotProtectionSurfaceFingerprint : Fingerprint(
     name = "<init>",
     parameters = listOf("Landroid/view/SurfaceView;"),
@@ -74,6 +90,17 @@ internal object ScreenshotProtectionSurfaceFingerprint : Fingerprint(
 
 internal object InstantSecureWindowFingerprint : Fingerprint(
     classFingerprint = InstantViewerFingerprint,
+    returnType = "V",
+    parameters = listOf("Z"),
+    filters = listOf(
+        literal(FLAG_SECURE),
+        methodCall(smali = "Landroid/view/Window;->addFlags(I)V"),
+        methodCall(smali = "Landroid/view/Window;->clearFlags(I)V"),
+    ),
+)
+
+internal object InstantSecureWindow459Fingerprint : Fingerprint(
+    classFingerprint = InstantViewer459Fingerprint,
     returnType = "V",
     parameters = listOf("Z"),
     filters = listOf(
@@ -143,7 +170,11 @@ val disableScreenshotDetection =
                 )
             }
 
-            InstantSecureWindowFingerprint.method.apply {
+            (if (InstantViewerFingerprint.matchOrNull() != null) {
+                InstantSecureWindowFingerprint.method
+            } else {
+                InstantSecureWindow459Fingerprint.method
+            }).apply {
                 // Instants manage their own secure state outside the DM window controller.
                 addInstructions(
                     0,

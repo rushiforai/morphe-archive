@@ -30,7 +30,8 @@ test('paths map to the apps whose folders they are in', () => {
 });
 
 test('the shared extension code reaches every app that compiles it', () => {
-    assert.deepEqual([...appsOfPaths(['extensions/shared/src/main/java/A.java'])].sort(), ['Instagram', 'YouTube Music']);
+    assert.deepEqual([...appsOfPaths(['extensions/shared/src/main/java/A.java'])].sort(),
+        ['Instagram', 'Pinterest', 'Reddit', 'X', 'YouTube', 'YouTube Music']);
     assert.equal(problem('fix(Instagram): x', appsOfPaths(['extensions/shared/src/main/java/A.java'])), null);
 });
 

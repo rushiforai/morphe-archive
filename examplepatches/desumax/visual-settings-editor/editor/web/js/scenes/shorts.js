@@ -1,11 +1,11 @@
 "use strict";
 // The Shorts player.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { I, ART, av, V, shown, mine, C } from "../core.js";
+import { ART, C, I, V, av, mine, shown } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES } from "./shared.js";
 import { glassNavOn } from "./nav.js";
-import { navBarStatic, navBarGlassStatic, navRoom } from "./miniplayer.js";
+import { navBarGlassStatic, navBarStatic, navRoom } from "./miniplayer.js";
 
 // Where each part sits follows ShortsFilter (round 136 fix pass): everything in its suggestedActionsBuffer
 // (shop, tagged products, location, save music, search suggestions, Super Thanks, use sound, use template,

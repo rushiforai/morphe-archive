@@ -1,0 +1,1 @@
+package com.horizon.android.core.datamodel.search; public final class SearchResultItem { public final SearchResultItemType getItemType(){return null;} public final com.horizon.android.core.datamodel.CapiAd getListing(){return null;} }

@@ -283,9 +283,9 @@ class DoubleTapSkipReelsHookTest {
     }
 
     /**
-     * A use case shaped like 454's 05KP.A0V, which reads the gate and the seconds through a cast
-     * config, and a navigator shaped like 0DXI.invoke (floats) or 0C1F.invoke (doubles, then cast
-     * down), which reads the edge and the seconds through a static helper.
+     * A use case shaped like 460's 0Blu.A0R on 386614099, which reads the gate and the seconds through
+     * a cast config, and a navigator shaped like 0Rr4.invoke on 386614049 (floats) or 0Rs8.invoke on
+     * 386614099 (doubles, then cast down), which reads the edge and the seconds through a static helper.
      */
     private fun classes(
         fraction: String = "F",
@@ -358,8 +358,8 @@ class DoubleTapSkipReelsHookTest {
         method(type, name).code().mapNotNull { it.referenceText() }.filter { it in hooks }
 
     /**
-     * An enum of the ways a skip goes, [way], and a navigator, [turner], shaped like 456's
-     * 0JfN.invoke: a merged lambda whose double tap case reads the strip ([EDGE_FLAG], or another
+     * An enum of the ways a skip goes, [way], and a navigator, [turner], shaped like 460's
+     * 0Rr4.invoke on 386614049: a merged lambda whose double tap case reads the strip ([EDGE_FLAG], or another
      * flag when not [edge]) and the seconds, seeks back or ahead and answers BACKWARD (A02) or
      * FORWARD (A03). Before that it compares the reel's length with the skip ([lengthChecks] times)
      * and answers null, which Instagram takes as a like, for a reel no longer. Another case, which the

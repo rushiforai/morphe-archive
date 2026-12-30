@@ -11,7 +11,7 @@ export type OwnSwitchName = 'inline' | 'learn';
 export type SwitchName =
   | OwnSwitchName
   | 'in_reply'
-  | 'recall_check'
+  | 'recall_order'
   | 'reply_recall'
   | 'reply_check';
 
@@ -57,7 +57,7 @@ export async function readSettings(
   return new Map(rows.map((row) => [row.name, row.value]));
 }
 
-/** `ready` resolves once the database can be read. */
+/** `ready` resolves once the database can be read. `atFirst` is every room's value until the player sets one. */
 export function createSwitch(
   orm: Orm,
   ready: Promise<void>,
@@ -69,12 +69,14 @@ export function createSwitch(
   ready: Promise<void>,
   warn: (message: string) => void,
   name: SwitchName,
+  atFirst?: boolean,
 ): Switch;
 export function createSwitch(
   orm: Orm,
   ready: Promise<void>,
   warn: (message: string) => void,
   name: SwitchName,
+  atFirst = false,
 ): OwnSwitch {
   let common: boolean | undefined;
   const own = new Map<string, boolean>();
@@ -90,7 +92,8 @@ export function createSwitch(
     )
     .then(
       ([settings, rows]) => {
-        common = settings.get(name) === '1';
+        const stored = settings.get(name);
+        common = stored === undefined ? atFirst : stored === '1';
         for (const row of rows) {
           own.set(row.chatId, row.on);
         }

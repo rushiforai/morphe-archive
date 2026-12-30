@@ -93,7 +93,7 @@ final class SettingsRegistry {
             return "privacy safety security data protection 隐私 安全 数据 保护";
         }
         if ("mute_block".equals(id)) {
-            return "blocked muted accounts privacy 屏蔽 静音 账号";
+            return "blocked muted accounts privacy keywords muted words 屏蔽 静音 账号 关键词 静音关键词 屏蔽词";
         }
         if ("follow_requests".equals(id)) {
             return "follow requests privacy 关注请求 隐私";
@@ -114,7 +114,7 @@ final class SettingsRegistry {
             return "offline center cache 离线中心 离线 缓存";
         }
         if ("version_updates".equals(id)) {
-            return "about version update 关于 版本 更新";
+            return "about version update updates changelog 关于 版本 更新 版本与更新 更新日志";
         }
         if ("share_screenshot".equals(id)) {
             return "screenshot share capture 截图 分享 截屏";
@@ -291,6 +291,12 @@ final class SettingsRegistry {
                 HarpyI18n.t("settings.open_links_externally", "open links externally"), "",
                 "links external browser 外部 链接",
                 SettingsPage.Section.MEDIA, "media_open_links"));
+        list.add(search("default_links", HarpyIcons.Icon.LINK,
+                HarpyI18n.t("settings.default_links", "open X links in Harpy"),
+                HarpyI18n.t("settings.default_links_desc",
+                        "enable x.com, twitter.com & t.co in system default link settings"),
+                "default links browser deep link x.com twitter.com t.co app links 默认打开 外部浏览器 跳转 链接",
+                SettingsPage.Section.MEDIA, "media_default_links"));
         list.add(search("download", HarpyIcons.Icon.DOWNLOAD,
                 HarpyI18n.t("settings.download", "download"), "",
                 "download dialog path image gif video 下载 路径",

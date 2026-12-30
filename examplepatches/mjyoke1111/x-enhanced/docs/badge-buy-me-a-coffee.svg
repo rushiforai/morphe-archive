@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="276" height="28" viewBox="0 0 276 28" role="img" aria-label="Buy me a coffee: Buy me a coffee">
+  <title>Buy me a coffee: Buy me a coffee</title>
+  <rect width="276" height="28" rx="4" fill="#FFDD00"/>
+  <rect width="138" height="28" rx="4" fill="#0B192E"/><path d="M138 0h6v28h-6z" fill="#FFDD00"/>
+  <g text-anchor="middle" dominant-baseline="central" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6">
+    <text x="69.0" y="14" fill="#FFFFFF">BUY ME A COFFEE</text>
+    <text x="207.0" y="14" fill="#FFFFFF">BUY ME A COFFEE</text>
+  </g>
+</svg>

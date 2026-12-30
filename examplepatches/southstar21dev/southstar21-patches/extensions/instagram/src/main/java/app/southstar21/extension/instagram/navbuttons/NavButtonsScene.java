@@ -23,12 +23,12 @@ final class NavButtonsScene extends Scene {
             HideNavigationButtonsPatch.HIDE_SEARCH, HideNavigationButtonsPatch.HIDE_DYNAMIC, null};
     private final float[] shown = new float[ICONS.length];
 
-    private NavButtonsScene(Activity activity, Setting focus, boolean demo) {
-        super(activity, HideNavigationButtonsPatch.SETTINGS, focus, demo);
+    private NavButtonsScene(Activity activity, Setting focus) {
+        super(activity, HideNavigationButtonsPatch.SETTINGS, focus);
     }
 
-    static View create(Activity activity, Setting focus, boolean demo) {
-        return new NavButtonsScene(activity, focus, demo);
+    static View create(Activity activity, Setting focus) {
+        return new NavButtonsScene(activity, focus);
     }
 
     @Override
@@ -59,12 +59,9 @@ final class NavButtonsScene extends Scene {
         }
     }
 
-    /** How strongly to ring the spot that changes: always in a demo while it's there, briefly on a page. */
+    /** How strongly to ring the spot that changes, while it's there. */
     private float markStrength(float f) {
-        if (demo) return 1f - f;
-        if (focus == null) return 0f;
-        float fade = clamp(1f - (clock() - 1600) / 1800f);
-        return fade * (1f - f * 0.6f);
+        return 1f - f;
     }
 
     @Override

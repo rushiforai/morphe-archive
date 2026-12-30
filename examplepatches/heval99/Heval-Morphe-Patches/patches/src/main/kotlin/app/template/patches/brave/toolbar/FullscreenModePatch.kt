@@ -1,11 +1,14 @@
 package app.template.patches.brave.toolbar
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.brave.menu.addPageMenuAction
 import app.template.patches.brave.menu.addPageMenuRow
+import app.template.patches.brave.toolbar.a11y.LockedByTabStateFingerprint
 import app.template.patches.brave.userscripts.ApplicationOnCreateFingerprint
 import app.template.patches.brave.userscripts.TAB_TYPE
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
@@ -14,6 +17,7 @@ import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -21,6 +25,14 @@ import org.w3c.dom.Element
 
 internal const val FULLSCREEN_MODE = "Lapp/template/extension/brave/FullscreenMode;"
 internal const val COMPOSITOR_VIEW_HOLDER = "Lorg/chromium/chrome/browser/compositor/CompositorViewHolder;"
+
+internal const val INPUT_TRANSFER = "Lorg/chromium/content_public/browser/InputTransferHandler;"
+
+/**
+ * The two methods native calls (JNI, so the names stay) to hand a touch sequence to the graphics process, with an answer
+ * each already gives for "not handed over": 6 while the keyboard has a text box, 8 when Android refuses. 0 means it was.
+ */
+internal val INPUT_TRANSFER_REFUSED = mapOf("maybeTransferInputToViz" to 6, "transferInputToViz" to 8)
 
 // The page-menu row id (see addPageMenuRow), next to the Userscripts row's 0x0b3a1001.
 private const val MENU_ID = 0x0b3a1002
@@ -50,7 +62,7 @@ private val fullscreenModeResourcePatch = resourcePatch {
 @Suppress("unused")
 val fullscreenModePatch = bytecodePatch(
     name = "Fullscreen mode",
-    description = "Adds a menu switch that hides the toolbars and system bars while you browse.",
+    description = "Adds a menu switch that hides the toolbars and system bars while you browse. With an accessibility app on, it also needs \"Auto-hide toolbar with accessibility services\".",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
@@ -137,7 +149,60 @@ val fullscreenModePatch = bytecodePatch(
             "invoke-static/range {p0 .. p1}, $FULLSCREEN_MODE->onTouch(Ljava/lang/Object;Landroid/view/MotionEvent;)V",
         )
 
-        // ── 4. Menu row and its click ───────────────────────────────────────────────────────
+        // ── 3b. Android 15 and later: keep the touches ─────────────────────────────────────────
+        //  There the page's touches go to the graphics process after the first one, so the watcher above gets a cancel.
+        val transfer = mutableClassDefBy(INPUT_TRANSFER)
+        for ((name, refused) in INPUT_TRANSFER_REFUSED) {
+            val method = transfer.methods.singleOrNull {
+                it.name == name && it.returnType == "I" && isStatic(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == listOf("I")
+            } ?: throw PatchException("$INPUT_TRANSFER: no single static $name(I)I")
+            if (method.implementation!!.registerCount < 2) throw PatchException("$INPUT_TRANSFER->$name: no free register")
+            method.requireNoBranchTargetAt(0, "touch transfer")
+            method.addInstructionsWithLabelsChecked(
+                0,
+                """
+                    invoke-static {}, $FULLSCREEN_MODE->keepsTouches()Z
+                    move-result v0
+                    if-eqz v0, :stock
+                    const/16 v0, 0x$refused
+                    return v0
+                """.trimIndent(),
+                ExternalLabel("stock", method.getInstruction(0)),
+            )
+        }
+
+        // ── 4. A focused text box does not bring the toolbars back (#316) ─────────────────────
+        //  Stock pins them while a text box on the page has the focus. TabStateBrowserControlsVisibilityDelegate keeps
+        //  that in a boolean, written from the first parameter of its onNodeAttributeUpdated(editable, password), its
+        //  only (ZZ)V method. The one read of it, in the calculation of the reasons, goes through the extension.
+        val reasons = LockedByTabStateFingerprint.method
+        val focusChanged = LockedByTabStateFingerprint.classDef.methods.singleOrNull {
+            !isStatic(it.accessFlags) && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z")
+        } ?: throw PatchException("${reasons.definingClass}: no single (editable, password) method")
+        val editable = focusChanged.implementation!!.instructions.first().let { insn ->
+            val field = (insn as? ReferenceInstruction)?.reference as? FieldReference
+            field.takeIf {
+                insn.opcode == Opcode.IPUT_BOOLEAN &&
+                    (insn as OneRegisterInstruction).registerA == focusChanged.implementation!!.registerCount - 2
+            }
+        } ?: throw PatchException("${reasons.definingClass}->${focusChanged.name}: does not start by keeping \"editable\"")
+        val reads = reasons.instructions.withIndex().filter { (_, insn) ->
+            insn.opcode == Opcode.IGET_BOOLEAN && ((insn as ReferenceInstruction).reference as FieldReference).let {
+                it.definingClass == editable.definingClass && it.name == editable.name
+            }
+        }
+        val read = reads.singleOrNull() ?: throw PatchException("${reasons.name}: reads the text box state ${reads.size} times")
+        val focused = (read.value as OneRegisterInstruction).registerA
+        reasons.requireNoBranchTargetAt(read.index + 1, "text box focus")
+        reasons.addInstructionsChecked(
+            read.index + 1,
+            """
+                invoke-static/range {v$focused .. v$focused}, $BROWSER_CONTROLS->pinsForTextBox(Z)Z
+                move-result v$focused
+            """,
+        )
+
+        // ── 5. Menu row and its click ───────────────────────────────────────────────────────
         addPageMenuRow(MENU_ID, "$FULLSCREEN_MODE->titleId(Landroid/content/Context;)I")
         addPageMenuAction(MENU_ID, "invoke-static {p0}, $FULLSCREEN_MODE->toggle(Landroid/app/Activity;)V")
     }

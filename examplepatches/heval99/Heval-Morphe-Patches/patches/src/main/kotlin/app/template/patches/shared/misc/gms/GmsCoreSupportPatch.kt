@@ -62,10 +62,18 @@ import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 /**
- * Old vendor id for maximum backwards compatibility. MicroG RE is installed as
- * `app.revanced.android.gms`.
+ * Vendor id of Morphe MicroG 8.0 and later (MorpheApp/MicroG-RE#445). MicroG RE 7 and older used
+ * "app.revanced". An app is built for one of them: the name is in its strings, its manifest and its
+ * c2dm permission, so there is no fallback to the old one at run time (upstream has none either).
+ * docs/microg.md says what to check when it changes.
  */
-internal const val GMS_CORE_VENDOR_GROUP_ID = "app.revanced"
+internal const val GMS_CORE_VENDOR_GROUP_ID = "app.morphe"
+
+/** The package MicroG is installed as. The extension holds the same name (MicroGInterfaceTest compares them). */
+internal const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
+
+/** MicroG RE 7 and older. Only looked up, to tell its users that they need the new one. */
+internal const val OLD_GMS_CORE_PACKAGE = "app.revanced.android.gms"
 
 internal const val GMS_CORE_EXTENSION_CLASS = "Lapp/template/extension/gmscore/GmsCoreSupport;"
 
@@ -144,7 +152,7 @@ fun gmsCoreSupportPatch(
             key = "signInOnly",
             default = false,
             title = "Push via Google Play services",
-            description = "Only Google sign-in uses MicroG RE; notifications use Google Play services, " +
+            description = "Only Google sign-in uses MicroG 8; notifications use Google Play services, " +
                 "which must be installed.",
             required = true,
         )
@@ -182,7 +190,7 @@ fun gmsCoreSupportPatch(
 
     return bytecodePatch(
         name = "GmsCore support",
-        description = description ?: ("Makes Google sign-in and Google services work. Requires MicroG RE." +
+        description = description ?: ("Makes Google sign-in and Google services work. Requires MicroG 8." +
             (extraDescription?.let { " $it" } ?: "")),
         default = default,
     ) {
@@ -443,7 +451,7 @@ private fun MethodReference.methodKey() = "$definingClass->$name(${parameterType
  */
 internal fun gmsStringReplacements(extra: Map<String, String> = emptyMap()): Map<String, String> = buildMap {
     put("com.google", GMS_CORE_VENDOR_GROUP_ID)
-    put("com.google.android.gms", "$GMS_CORE_VENDOR_GROUP_ID.android.gms")
+    put("com.google.android.gms", GMS_CORE_PACKAGE)
     (PERMISSIONS + ACTIONS + AUTHORITIES).forEach { put(it, it.replace("com.google", GMS_CORE_VENDOR_GROUP_ID)) }
     putAll(extra)
 }
@@ -572,7 +580,7 @@ private fun gmsCoreSupportResourcePatch(
                     // the value in the default strings.xml and every locale override of it. Files that
                     // do not define the name are not opened for writing, so no other string is re-encoded.
                     var found = false
-                    for (path in listDecodableFiles("res/values*/strings.xml")) {
+                    for (path in decode("res/values*/strings.xml")) { // in one go: a request per file reopens the APK
                         if (!get(path).readText().contains("name=\"$name\"")) continue
                         document(path).use { strings ->
                             val nodes = strings.getElementsByTagName("string")
@@ -629,8 +637,9 @@ private fun Document.addSpoofingMetadata(fromPackageName: String, spoofedPackage
     mapOf(
         "$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_NAME" to fromPackageName,
         "$GMS_CORE_VENDOR_GROUP_ID.android.gms.SPOOFED_PACKAGE_SIGNATURE" to spoofedPackageSignature,
-        // GmsCore presence detection.
-        "app.revanced.MICROG_PACKAGE_NAME" to "$GMS_CORE_VENDOR_GROUP_ID.android.gms",
+        // The name of this entry is the same for every MicroG. MicroG 8 reads it to know which apps
+        // still need the old MicroG before it offers to uninstall that one (LegacyMicroG).
+        "app.revanced.MICROG_PACKAGE_NAME" to GMS_CORE_PACKAGE,
     ).forEach { (name, value) ->
         application.appendChild(
             createElement("meta-data").apply {
@@ -783,8 +792,8 @@ internal object GmsCoreConstants {
         "com.google.android.gms.icing.LIGHTWEIGHT_INDEX_SERVICE",
         "com.google.android.gms.identity.service.BIND",
         // Not upstream (added 2026-10-11): the IdentityCredentials API used by
-        // androidx.credentials-play-services (Bluecoins 13.1.149). MicroG RE 7.2.1 declares
-        // app.revanced.android.gms.identitycredentials.service.START (IdentityCredentialApiService).
+        // androidx.credentials-play-services (Bluecoins 13.1.149). MicroG 7.2.1 and later declare it
+        // under their own name (IdentityCredentialApiService).
         "com.google.android.gms.identitycredentials.service.START",
         "com.google.android.gms.inappreach.service.START",
         "com.google.android.gms.instantapps.START",

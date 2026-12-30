@@ -3,21 +3,17 @@ package app.template.extension.fotmob;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
-import android.os.SystemClock;
 import android.util.Log;
-import android.util.Xml;
+
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
-import org.xmlpull.v1.XmlPullParser;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -29,23 +25,25 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p>League countries: match lists and search name only a league id (search) or the raw "INT"
  * code, which FotMob uses for national-team and club competitions alike; only its leagues list
  * tells them apart ("INT-2" for clubs). The map is filled, lowest priority first, from the app's
- * bundled leagues file (res/raw/available_leagues, the same "nationalTeams" rule as the app's
- * parser), the copy saved from the last leagues list, and every leagues list the app loads.
+ * bundled file of big leagues (res/raw/leagues_with_transfers; the full available_leagues file it
+ * had before is gone), the copy saved from the last leagues list, and every leagues list the app loads.
  *
- * <p>Favourites are FotMob's own files FAVORITE_LEAGUES_JSON (Gson League: "Id") and
- * FAVORITE_TEAMS_JSON (Gson Team: "ID") in the app's files dir, re-read when they change.
+ * <p>Favourites come from FotMob itself (since 2026-12-24): the patch hands over the id sets its two
+ * favourites repositories build on every change, the ones its own "is this a favourite" check reads.
+ * FotMob keeps them in a Room database since 2026; the FAVORITE_*_JSON files read before are only
+ * its import source and do not exist on a new install, so every followed league counted as hidden.
  *
  * <p>"Hidden competitions" seeds: the same bundled file names each league, so it also gives the
- * picker's starting list of competitions (key and "country · name" label, CompetitionFilter).
+ * picker's starting list of competitions (key and "country · name" label, CompetitionFilter); the
+ * match lists and the leagues list add the rest.
  */
 final class CountryData {
     private static final String TAG = "Morphe-FotMob";
     private static final String PREFS = "heval_fotmob_countries";
     private static final String KEY_CODES = "league_codes";
     private static final String KEY_HASH = "league_codes_hash";
-    private static final String FAVORITE_LEAGUES = "FAVORITE_LEAGUES_JSON";
-    private static final String FAVORITE_TEAMS = "FAVORITE_TEAMS_JSON";
-    private static final long FAVOURITES_CHECK_MS = 2000L;
+    private static final String KEY_FOLLOWED_LEAGUES = "followed_leagues";
+    private static final String KEY_FOLLOWED_TEAMS = "followed_teams";
 
     /** League id -> country code ("INT" / "INT-2" for the International groups). */
     private static final ConcurrentHashMap<Integer, String> codes = new ConcurrentHashMap<>();
@@ -54,10 +52,9 @@ final class CountryData {
     /** Competition key -> picker label of every league in the bundled leagues file. */
     private static volatile Map<String, String> bundledCompetitions = Collections.emptyMap();
 
-    private static volatile Favourites favourites;
-    private static volatile long favouritesCheckedAt;
-    private static long leaguesStamp = -1L;
-    private static long teamsStamp = -1L;
+    private static final FollowedIds followedLeagues = new FollowedIds();
+    private static final FollowedIds followedTeams = new FollowedIds();
+    private static volatile boolean followedRestored;
 
     static final class Favourites {
         static final Favourites NONE = new Favourites(Collections.<Integer>emptySet(), Collections.<Integer>emptySet());
@@ -71,11 +68,11 @@ final class CountryData {
         }
 
         boolean league(int id, int parentId) {
-            return (id > 0 && leagues.contains(id)) || (parentId > 0 && leagues.contains(parentId));
+            return leagues == null || (id > 0 && leagues.contains(id)) || (parentId > 0 && leagues.contains(parentId));
         }
 
         boolean team(int id) {
-            return id > 0 && teams.contains(id);
+            return teams == null || (id > 0 && teams.contains(id));
         }
     }
 
@@ -153,40 +150,18 @@ final class CountryData {
         }
     }
 
-    /** The app's bundled leagues file, read the way FotMobDataParser.addLeagues reads the live one. */
+    /** The big leagues of the app's bundled file: [{"Name", "Id", "CountryCode"}]. */
     private static void loadBundled(Context context) {
         InputStream in = null;
         try {
             Resources resources = context.getResources();
-            int id = resources.getIdentifier("available_leagues", "raw", context.getPackageName());
+            int id = resources.getIdentifier("leagues_with_transfers", "raw", context.getPackageName());
             if (id == 0) return;
             in = resources.openRawResource(id);
-            XmlPullParser parser = Xml.newPullParser();
-            parser.setInput(in, "UTF-8");
-            String group = null;
-            String groupName = null;
-            Map<String, String> competitions = new HashMap<>(512);
-            for (int event = parser.getEventType(); event != XmlPullParser.END_DOCUMENT; event = parser.next()) {
-                if (event != XmlPullParser.START_TAG) continue;
-                String tag = parser.getName();
-                if ("group".equals(tag)) {
-                    group = parser.getAttributeValue(null, "ccode");
-                    groupName = parser.getAttributeValue(null, "cname");
-                } else if ("league".equals(tag) && group != null && !CountryFilter.isPseudoCode(group)) {
-                    int league = parseInt(parser.getAttributeValue(null, "id"));
-                    if (league <= 0) continue;
-                    String code = group;
-                    if (CountrySeeds.INTERNATIONAL.equalsIgnoreCase(group)) {
-                        code = "true".equalsIgnoreCase(parser.getAttributeValue(null, "nationalTeams"))
-                                ? CountrySeeds.INTERNATIONAL : CountrySeeds.INTERNATIONAL_CLUBS;
-                    }
-                    codes.putIfAbsent(league, code);
-                    String label = CompetitionFilter.label(CompetitionFilter.countryLabel(code, groupName),
-                            parser.getAttributeValue(null, "name"));
-                    if (label != null) competitions.put(Integer.toString(league), label);
-                }
-            }
-            bundledCompetitions = Collections.unmodifiableMap(competitions);
+            ByteArrayOutputStream text = new ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            for (int read = in.read(buffer); read > 0; read = in.read(buffer)) text.write(buffer, 0, read);
+            bundledCompetitions = parseBundled(text.toString("UTF-8"));
         } catch (Throwable failure) {
             Log.w(TAG, "Bundled leagues not read: " + failure.getClass().getName());
         } finally {
@@ -194,59 +169,56 @@ final class CountryData {
         }
     }
 
+    /** Learns the country and kind of every league of {@code text}; key -> picker label. */
+    static Map<String, String> parseBundled(String text) throws JSONException {
+        JSONArray leagues = new JSONArray(text.substring(text.indexOf('[')));
+        Map<String, String> competitions = new HashMap<>(leagues.length() * 2);
+        for (int i = 0; i < leagues.length(); i++) {
+            JSONObject league = leagues.getJSONObject(i);
+            int id = league.optInt("Id");
+            String code = league.optString("CountryCode"), name = league.optString("Name");
+            // A raw "INT" can be national teams or clubs, so it is left to the leagues list.
+            if (id <= 0 || code.isEmpty() || CountryFilter.isPseudoCode(code) || CountrySeeds.INTERNATIONAL.equalsIgnoreCase(code)) continue;
+            codes.putIfAbsent(id, code);
+            CompetitionFilter.GROUPS.learn(Integer.toString(id), null, FotMobKinds.kind(code, true, false, name));
+            String label = CompetitionFilter.label(CompetitionFilter.countryLabel(code, null), name);
+            if (label != null) competitions.put(Integer.toString(id), label);
+        }
+        return Collections.unmodifiableMap(competitions);
+    }
+
     // ---------------------------------------------------------------------------------------
     // Favourites
     // ---------------------------------------------------------------------------------------
 
-    /** The favourite league and team ids; re-read at most every two seconds, and only when changed. */
+    /** The league and team ids the user follows: FotMob's own sets, or the last known ones at start-up. */
     static Favourites favourites(Context context) {
-        Favourites current = favourites;
-        long now = SystemClock.uptimeMillis();
-        if (current != null && now - favouritesCheckedAt < FAVOURITES_CHECK_MS) return current;
-        if (context == null) return current != null ? current : Favourites.NONE;
-        synchronized (CountryData.class) {
-            favouritesCheckedAt = now;
-            File leaguesFile = context.getFileStreamPath(FAVORITE_LEAGUES);
-            File teamsFile = context.getFileStreamPath(FAVORITE_TEAMS);
-            long leagues = stamp(leaguesFile);
-            long teams = stamp(teamsFile);
-            if (favourites == null || leagues != leaguesStamp || teams != teamsStamp) {
-                favourites = new Favourites(readIds(leaguesFile, "Id", "ParentId"), readIds(teamsFile, "ID", "Id"));
-                leaguesStamp = leagues;
-                teamsStamp = teams;
+        if (!followedRestored && context != null) {
+            try {
+                SharedPreferences prefs = prefs(context);
+                followedLeagues.restore(prefs.getString(KEY_FOLLOWED_LEAGUES, null));
+                followedTeams.restore(prefs.getString(KEY_FOLLOWED_TEAMS, null));
+            } catch (Throwable failure) {
+                Log.w(TAG, "Saved favourites not read: " + failure.getClass().getName());
             }
-            return favourites;
+            followedRestored = true;
         }
+        return new Favourites(followedLeagues.get(), followedTeams.get());
     }
 
-    private static long stamp(File file) {
-        return file != null && file.isFile() ? file.lastModified() * 31L + file.length() : 0L;
+    /** FotMob built its set of favourite league ids (at start-up and after every change). */
+    static void followedLeagues(Context context, Set<?> ids) {
+        followed(context, followedLeagues, KEY_FOLLOWED_LEAGUES, ids);
     }
 
-    private static Set<Integer> readIds(File file, String... keys) {
-        Set<Integer> ids = new HashSet<>();
-        if (file == null || !file.isFile()) return ids;
-        FileInputStream in = null;
-        try {
-            in = new FileInputStream(file);
-            ByteArrayOutputStream bytes = new ByteArrayOutputStream((int) Math.max(256L, file.length()));
-            byte[] buffer = new byte[8192];
-            for (int read; (read = in.read(buffer)) != -1; ) bytes.write(buffer, 0, read);
-            JSONArray array = new JSONArray(bytes.toString("UTF-8"));
-            for (int i = 0; i < array.length(); i++) {
-                JSONObject item = array.optJSONObject(i);
-                if (item == null) continue;
-                for (String key : keys) {
-                    int id = item.optInt(key, 0);
-                    if (id > 0) ids.add(id);
-                }
-            }
-        } catch (Throwable failure) {
-            Log.w(TAG, "Favourites not read from " + file.getName() + ": " + failure.getClass().getName());
-        } finally {
-            closeQuietly(in);
-        }
-        return ids;
+    /** FotMob built its set of favourite team ids. */
+    static void followedTeams(Context context, Set<?> ids) {
+        followed(context, followedTeams, KEY_FOLLOWED_TEAMS, ids);
+    }
+
+    private static void followed(Context context, FollowedIds known, String key, Set<?> ids) {
+        String changed = known.update(ids);
+        if (changed != null && context != null) prefs(context).edit().putString(key, changed).apply();
     }
 
     // ---------------------------------------------------------------------------------------

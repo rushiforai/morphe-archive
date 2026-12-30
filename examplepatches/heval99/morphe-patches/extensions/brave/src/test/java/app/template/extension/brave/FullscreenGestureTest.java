@@ -29,6 +29,19 @@ public class FullscreenGestureTest {
     }
 
     @Test
+    public void textBoxPinsTheToolbarsOnlyOutsideFullscreen() {
+        BrowserControls.setFullscreen(false);
+        assertTrue(BrowserControls.pinsForTextBox(true));
+        assertFalse(BrowserControls.pinsForTextBox(false));
+        BrowserControls.setFullscreen(true);
+        assertFalse(BrowserControls.pinsForTextBox(true));
+        // Peeking shows the toolbars for a moment; a text box must not keep them after it.
+        BrowserControls.setHidden(false);
+        assertFalse(BrowserControls.pinsForTextBox(true));
+        BrowserControls.setFullscreen(false);
+    }
+
+    @Test
     public void twoFingersDownFireOnce() {
         TwoFingerSwipe swipe = new TwoFingerSwipe();
         assertFalse(swipe.onEvent(TwoFingerSwipe.DOWN, 1, 100, 500, 0, 0, MIN));

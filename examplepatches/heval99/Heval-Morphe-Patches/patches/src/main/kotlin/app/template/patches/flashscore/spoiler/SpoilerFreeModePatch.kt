@@ -64,8 +64,10 @@ internal val SPOILER_FREE_MODE = HevalFeature(
     id = "flashscore.spoiler_free",
     calm = true,
     name = "Spoiler-free mode",
-    description = "Long-press a match in a list to hide its score.",
+    description = "Long-press a match in a list to hide its score. Uses the app's older match lists; widgets, team pages and search still show scores.",
     category = FlashscoreControlsCategory.SPOILER_FREE,
+    // The app picks its older or newer lists when it starts or changes sport (NewUpdaterGateFingerprint's callers).
+    restartRequired = true,
     icon = "eye_off",
 )
 
@@ -74,7 +76,7 @@ internal val SPOILER_NOTIFICATIONS = HevalFeature(
     id = "flashscore.spoiler_notifications",
     calm = true,
     name = "Hide alerts for marked matches",
-    description = "Blocks alerts, goals included, for the matches you mark.",
+    description = "Blocks all alerts for the matches you mark, the full-time one too.",
     category = FlashscoreControlsCategory.SPOILER_FREE,
     icon = "eye_off",
     dependencies = listOf(SPOILER_FREE_MODE.id),

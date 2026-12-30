@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -28,11 +27,6 @@ class DrtvSmokeTest {
     lateinit var workDir: File
 
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-    private fun Method.strings() = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     private fun List<ClassDef>.classDef(type: String) =
         singleOrNull { it.type == type } ?: error("$type not emitted")

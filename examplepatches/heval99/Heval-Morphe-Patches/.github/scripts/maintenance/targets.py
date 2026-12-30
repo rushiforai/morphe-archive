@@ -122,12 +122,12 @@ def top_code(target):
 
 
 def verified_target(entry):
-    """The highest target (numeric version key, then highest versionCode). any_version for `version = null`."""
-    from .versions import version_key
+    """The highest target (by the one version order, then highest versionCode). any_version for `version = null`."""
+    from .versions import sort_key
     targets = entry["targets"]
     if not targets:
         return {"version": None, "versionCode": None, "any_version": False, "known": False}
-    best = max(targets, key=lambda t: (version_key(t["version"]) or (), top_code(t) or 0))
+    best = max(targets, key=lambda t: (sort_key(t["version"]), top_code(t) or 0))
     code = top_code(best)
     return {"version": best["version"], "versionCode": code, "any_version": best["version"] is None,
             "known": True, "versionCodes": best["versionCodes"]}

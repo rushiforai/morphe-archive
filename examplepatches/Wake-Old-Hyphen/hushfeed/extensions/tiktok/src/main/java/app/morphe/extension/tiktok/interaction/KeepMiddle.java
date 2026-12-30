@@ -40,8 +40,15 @@ final class KeepMiddle {
     /**
      * Search's own key for its player's view, read once and kept: an odd answer puts search
      * videos on a SurfaceView, an even one on a TextureView. Search never asks the feed's key.
+     * 48.4.2's search player always makes a TextureView and asks neither.
      */
     static final String SEARCH_SURFACE_VIEW_GATE = "search_player_surface_view";
+
+    /**
+     * The slide from a playing search result into the opened video: 1 moves that video onto a
+     * SurfaceView laid over the screen, the one SurfaceView #468 warns about. 0 is TikTok's default.
+     */
+    static final String SEAMLESS_OPEN_GATE = "search_detail_seamless_transition_v1";
 
     /**
      * How the picture is drawn at the screen's edge, as a share of its own scale: three quarters

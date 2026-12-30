@@ -60,6 +60,7 @@ final class GlassPlayerMorph {
     float radius;
     int miniAlpha;
     int glassAlpha;
+    int sheetFill;
     int metadataAlpha;
 
     static float progressAt(int top, int expandedTop, int collapsedTop) {
@@ -77,6 +78,7 @@ final class GlassPlayerMorph {
                 && miniTop < miniBottom && width > 0 && height > 0;
         miniAlpha = moving || progress >= 1f ? 0 : 255;
         glassAlpha = moving ? Math.round(255f * (1f - smoothStep(progress / GLASS_FADE_END))) : 0;
+        sheetFill = moving ? Math.round(255f * (1f - smoothStep((progress - 0.55f) / 0.45f))) : 0;
         metadataAlpha = Math.round(255f * smoothStep(progress));
         if (moving) {
             left = Math.round(mix(miniLeft, 0f, progress));
@@ -86,6 +88,19 @@ final class GlassPlayerMorph {
             radius = Math.min(miniRight - miniLeft, miniBottom - miniTop) * 0.5f * (1f - progress);
         }
         return moving;
+    }
+
+    void useNativeBlur(int miniBottom, int miniHeight) {
+        // The native blur is behind the sheet. Fade the fill in over it, unlike
+        // the refractive surface which draws above an already opaque fill.
+        sheetFill = 255 - glassAlpha;
+        // Lift the pill before stretching it. Rejoin the regular sheet travel
+        // with the same velocity after one pill height.
+        int growth = bottom - miniBottom;
+        if (growth > 0 && growth < miniHeight) {
+            float remaining = 1f - (float) growth / miniHeight;
+            bottom -= Math.round(growth * remaining * remaining);
+        }
     }
 
     static float smoothStep(float progress) {

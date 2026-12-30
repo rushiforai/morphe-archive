@@ -1,4 +1,17 @@
 {
   "known_issues": [],
-  "commits": {}
+  "commits": {
+    "9aaab972": {
+      "action": "WeMuslim is no longer patched for now: the app closes at start unless it is signed by its developer. It can come back when a patched install is shown to work."
+    },
+    "22ae4b68": {
+      "note": "none"
+    },
+    "c9c35482": {
+      "note": "none"
+    },
+    "3566eeac": {
+      "note": "Hide promo pop-ups closes the promo sheet in the current version again"
+    }
+  }
 }

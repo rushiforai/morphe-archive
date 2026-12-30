@@ -6,6 +6,7 @@ This repository is a [Morphe](https://morphe.software) patch bundle. Read these 
 2. `docs/dev/development.md` — build, toolchain, release
 3. `docs/dev/morphe-patch-authoring.md` — patch authoring rules
 4. `docs/dev/realos-backport-handoff.md` — current task handoff (realOS → Morphe keyboard backport)
+5. `extensions/twitter/AGENTS.md` — Twitter / Harpy module rules (zero UI hooks, 3-probe ceiling, explicit stock fallback, Shrink Stock UI invariant)
 
 ## Hard rules
 

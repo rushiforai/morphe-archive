@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.predictiveback;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -127,7 +128,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
                                 try {
                                     slideOutIfClosed(window);
                                 } catch (RuntimeException error) {
-                                    Log.w(TAG, "Could not animate the back arrow", error);
+                                    PatchLog.w(TAG, "Could not animate the back arrow", error);
                                 }
                             }
                         }
@@ -139,7 +140,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
                             capture(window);
                             captureFull(window);
                         } catch (RuntimeException error) {
-                            Log.w(TAG, "Could not capture the previous page", error);
+                            PatchLog.w(TAG, "Could not capture the previous page", error);
                         }
                     }
                     try {
@@ -171,7 +172,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
                     lastScreenTime = time;
                 }
             } catch (RuntimeException error) {
-                Log.w(TAG, "Could not render the previous page", error);
+                PatchLog.w(TAG, "Could not render the previous page", error);
             }
             // Không lùi về chụp cả màn hình: ảnh đó có mini-player và tab bar.
             return;
@@ -605,7 +606,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
             // Chỉ trượt vào khi mở mới; quay về từ back stack thì không.
             new Page(activity, page, previous, first && previous != null);
         } catch (RuntimeException error) {
-            Log.w(TAG, "Predictive back unavailable", error);
+            PatchLog.w(TAG, "Predictive back unavailable", error);
         }
     }
 
@@ -703,7 +704,7 @@ public final class PredictiveBack implements Application.ActivityLifecycleCallba
             page.register();
             dialogs.put(dialog, new WeakReference<>(page));
         } catch (RuntimeException error) {
-            Log.w(TAG, "Predictive back unavailable for dialog", error);
+            PatchLog.w(TAG, "Predictive back unavailable for dialog", error);
         }
     }
 

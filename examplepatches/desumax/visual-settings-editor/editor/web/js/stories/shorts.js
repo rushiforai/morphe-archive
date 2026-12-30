@@ -2,7 +2,7 @@
 // Stories: Shorts player extras.
 import "./swipe-overlay.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { P, I, esc, def, selected, V, C } from "../core.js";
+import { C, I, P, V, def, esc, selected } from "../core.js";
 import { SHORTS_ICON_STYLES } from "../iconstyles.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
 

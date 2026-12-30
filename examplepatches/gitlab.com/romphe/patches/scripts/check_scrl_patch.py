@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Verify the pinned SCRL 2.1 premium-state combiner mutation."""
+"""Verify the SCRL premium-state combiner mutation."""
 
 from pathlib import Path
 import re
 import sys
 import zipfile
 
-TARGET = "Lcz0;"
+TARGETS = ("Lcz0;", "Ltz0;")
 CLASS_DECLARATION = re.compile(r"(?m)^\.class\s+(?:.*\s+)?(L[^;]+;)\s*$")
 METHOD = ".method public final invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"
 INSERTION = (
@@ -57,26 +57,37 @@ def main() -> None:
     if original_files.keys() != patched_files.keys():
         fail("class inventory changed")
 
+    candidates = [
+        target for target in TARGETS
+        if target in original_files
+        and ".field public synthetic r:Ljava/lang/Boolean;" in original_files[target]
+        and ".field public synthetic s:Z" in original_files[target]
+        and ".field public synthetic t:Z" in original_files[target]
+    ]
+    if len(candidates) != 1:
+        fail(f"expected one known SCRL combiner target in original smali; found={candidates}")
+    target = candidates[0]
+
     changed = [
         path for path in original_files
         if original_files[path] != patched_files[path]
     ]
-    if changed != [TARGET]:
+    if changed != [target]:
         fail(f"premium combiner was not patched in isolation; changed={changed}")
 
-    original_text = original_files[TARGET]
-    patched_text = patched_files[TARGET]
+    original_text = original_files[target]
+    patched_text = patched_files[target]
     for marker in (
         ".field public synthetic r:Ljava/lang/Boolean;",
         ".field public synthetic s:Z",
         ".field public synthetic t:Z",
-        "iget-object v0, p0, Lcz0;->r:Ljava/lang/Boolean;",
-        "iget-boolean v1, p0, Lcz0;->s:Z",
-        "iget-boolean p0, p0, Lcz0;->t:Z",
+        f"iget-object v0, p0, {target}->r:Ljava/lang/Boolean;",
+        f"iget-boolean v1, p0, {target}->s:Z",
+        f"iget-boolean p0, p0, {target}->t:Z",
         "invoke-static {p0}, Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;",
     ):
         if marker not in original_text:
-            fail(f"unexpected original SCRL 2.1 combiner; missing: {marker}")
+            fail(f"unexpected original SCRL combiner {target}; missing: {marker}")
 
     original_method = method_text(original_text)
     patched_method = method_text(patched_text)
@@ -85,8 +96,14 @@ def main() -> None:
     if len(original_after_locals) != 2 or len(patched_after_locals) != 2:
         fail("unexpected premium combiner register declaration")
 
-    expected = "\n" + INSERTION + original_after_locals[1]
-    actual = patched_after_locals[1]
+    def strip_debug(text: str) -> str:
+        return "\n".join(
+            line for line in text.splitlines()
+            if line.strip() and not line.strip().startswith((".line", ".local", ".param", ".prologue", ".end local", ".restart local"))
+        )
+
+    expected = strip_debug(INSERTION + original_after_locals[1])
+    actual = strip_debug(patched_after_locals[1])
     if actual != expected:
         offset = next(
             (index for index, (left, right) in enumerate(zip(actual, expected)) if left != right),
@@ -98,7 +115,7 @@ def main() -> None:
             f"expected={expected[offset:offset + 60]!r}"
         )
 
-    print("PASS: SCRL 2.1 premium combiner returns Boolean.TRUE; all other classes unchanged")
+    print(f"PASS: SCRL premium combiner {target} returns Boolean.TRUE; all other classes unchanged")
 
 
 if __name__ == "__main__":

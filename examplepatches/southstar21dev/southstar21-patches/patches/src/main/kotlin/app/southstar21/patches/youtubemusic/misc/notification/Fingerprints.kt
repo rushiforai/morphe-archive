@@ -44,3 +44,9 @@ internal object PlaybackNotificationFingerprint : Fingerprint(
         } == true
     },
 )
+
+/** The player's event for its Stats for nerds, with the formats it turned to: video, audio, text. */
+internal object FormatChangeFingerprint : Fingerprint(
+    name = "toString",
+    strings = listOf("currentVideoFormat=", " currentAudioFormat="),
+)

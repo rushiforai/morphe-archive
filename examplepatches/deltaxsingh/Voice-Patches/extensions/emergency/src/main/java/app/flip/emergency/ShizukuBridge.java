@@ -330,6 +330,68 @@ public final class ShizukuBridge {
         return new ExecResult(exitCode, output.toString().trim());
     }
 
+    /** Handle for a long-running streaming command (e.g. filtered logcat) started via Shizuku. */
+    public static final class StreamingProcess {
+        private final IBinder proc;
+        private final InputStream inputStream;
+
+        StreamingProcess(IBinder proc, ParcelFileDescriptor pfd) {
+            this.proc = proc;
+            this.inputStream = pfd != null ? new ParcelFileDescriptor.AutoCloseInputStream(pfd) : null;
+        }
+
+        public InputStream getInputStream() {
+            return inputStream;
+        }
+
+        public void destroy() {
+            if (inputStream != null) {
+                try {
+                    inputStream.close();
+                } catch (Throwable ignored) {
+                }
+            }
+            if (proc != null) {
+                destroyProcess(proc);
+            }
+        }
+    }
+
+    /** Starts a privileged streaming process via Shizuku (returns null if unavailable/unauthorized). */
+    public static StreamingProcess startStreamingProcess(Context context, String[] cmd) {
+        if (context == null || cmd == null || cmd.length == 0) return null;
+        if (!isRunning(context) || !isAuthorized(context)) return null;
+        IBinder b = getBinder();
+        if (b == null) return null;
+        IBinder proc = null;
+        Parcel data = Parcel.obtain();
+        Parcel reply = Parcel.obtain();
+        try {
+            data.writeInterfaceToken(SERVICE_DESCRIPTOR);
+            data.writeStringArray(cmd);
+            data.writeStringArray(null);
+            data.writeString(null);
+            if (!b.transact(TX_NEW_PROCESS, data, reply, 0)) {
+                return null;
+            }
+            reply.readException();
+            proc = reply.readStrongBinder();
+        } catch (Throwable t) {
+            Log.w(TAG, "startStreamingProcess failed: " + t.getMessage());
+            return null;
+        } finally {
+            reply.recycle();
+            data.recycle();
+        }
+        if (proc == null) return null;
+        ParcelFileDescriptor outPfd = getProcessStream(proc, PROC_TX_GET_INPUT_STREAM);
+        if (outPfd == null) {
+            destroyProcess(proc);
+            return null;
+        }
+        return new StreamingProcess(proc, outPfd);
+    }
+
     private static boolean attachApplicationV13(IBinder binder, String packageName) throws RemoteException {
         Bundle args = new Bundle();
         args.putInt(KEY_ATTACH_API_VERSION, SERVER_API_VERSION);

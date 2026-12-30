@@ -1,5 +1,7 @@
 package app.template.patches.all.versioncode
 
+import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.intOption
 import app.morphe.patcher.patch.resourcePatch
@@ -13,9 +15,15 @@ import app.morphe.patcher.patch.resourcePatch
 // version code, not an equal one. The versionName (what the app and Morphe show) stays as it is.
 val changeVersionCodePatch = resourcePatch(
     name = "Change version code",
-    description = "Raises the app's version code so the Play Store stops offering updates.",
+    description = "Raises the app's version code so the Play Store stops offering updates. Use it in every later build too, or the update will not install.",
     default = false,
 ) {
+    // A mounted (root) install keeps the stock app installed and only puts the patched file over it: Android goes on with
+    // the manifest it read from the stock app (#222, #289), version code included, so this patch would do nothing there.
+    availability { installer, _ ->
+        if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.DISABLED
+    }
+
     val versionCode = intOption(
         key = "versionCode",
         default = Int.MAX_VALUE,

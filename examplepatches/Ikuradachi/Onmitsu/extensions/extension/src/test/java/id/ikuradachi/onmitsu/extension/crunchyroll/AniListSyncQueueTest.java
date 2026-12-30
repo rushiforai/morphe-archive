@@ -286,4 +286,168 @@ public class AniListSyncQueueTest {
         });
         assertEquals(badLookupsBefore + 1, badLookups.get());
     }
+
+    @Test
+    public void syncPendingReturnsNextRetryTime() throws Exception {
+        File file = new File(tmp.getRoot(), "state.properties");
+        long now = 60_000L;
+        AtomicLong clock = new AtomicLong(now);
+        AniListStore store = newStore(file, clock);
+        store.connect("tok", "alice");
+
+        AniListSyncQueue queue = new AniListSyncQueue(
+                store,
+                (mediaId, number) -> new AniListClient.SyncResult("Show " + mediaId, number),
+                () -> {},
+                res -> {},
+                clock::get,
+                (msg, err) -> {});
+
+        // Empty queue returns 0.
+        assertEquals(0L, queue.syncPending(id -> null));
+
+        // Transient failure returns newly recorded backoff retryAt.
+        Map<String, String> pending = new LinkedHashMap<>();
+        pending.put(AniListStore.PENDING + "ep1", "");
+        pending.put(AniListStore.PENDING + "ep2", "");
+        store.record(pending);
+        assertEquals(now + AniListSyncQueue.MIN_RETRY_MS, queue.syncPending(id -> {
+            throw new IOException("temporary");
+        }));
+
+        // Rate limit returns rateLimitUntil directly even when an earlier backoff is sooner.
+        clock.set(now + 10_000L);
+        store.record(java.util.Collections.singletonMap(AniListStore.PENDING + "ep3", ""));
+        long rateRetry = queue.syncPending(id -> {
+            throw new AniListClient.RateLimitException(120_000L);
+        });
+        assertEquals(clock.get() + 120_000L, rateRetry);
+
+        // Calling again during rate limit still returns rateLimitUntil when pending is non-empty.
+        assertEquals(rateRetry, queue.syncPending(id -> "100:1:s1"));
+
+        // Emptying pending returns 0 even while rateLimitUntil > now.
+        store.dropPending(java.util.Arrays.asList("ep1", "ep2", "ep3"));
+        assertEquals(0L, queue.syncPending(id -> null));
+
+        // Once rate limit passes, syncing remaining pending returns 0.
+        clock.set(rateRetry);
+        store.record(java.util.Collections.singletonMap(AniListStore.PENDING + "ep4", ""));
+        assertEquals(0L, queue.syncPending(id -> "100:4:s1"));
+    }
+
+    private AniListSyncQueue newQueue(AniListStore store, Map<Integer, Integer> synced, AtomicLong clock) {
+        return new AniListSyncQueue(
+                store,
+                (mediaId, number) -> {
+                    synced.put(mediaId, number);
+                    return new AniListClient.SyncResult("Show " + mediaId, number);
+                },
+                () -> {
+                    throw new AssertionError("unexpected disconnect");
+                },
+                res -> {},
+                clock::get,
+                (msg, err) -> {});
+    }
+
+    @Test
+    public void failedMarkIsKeptAndRetriedAfterRestart() throws Exception {
+        File file = new File(tmp.getRoot(), "state.properties");
+        long now = 70_000L;
+        AtomicLong clock = new AtomicLong(now);
+        AniListStore store = newStore(file, clock);
+        store.connect("tok", "alice");
+        store.record(java.util.Collections.singletonMap(AniListStore.MARK + "e1,e2", Long.toString(now)));
+        AniListSyncQueue queue = newQueue(store, new HashMap<>(), clock);
+        AtomicInteger tries = new AtomicInteger();
+        AniListSyncQueue.MarkExpander down = ids -> {
+            tries.incrementAndGet();
+            throw new IOException("Crunchyroll down");
+        };
+
+        assertEquals(now + AniListSyncQueue.MIN_RETRY_MS, queue.expandMarks(down));
+        // Waits for the backoff, unless the user marks it again.
+        assertEquals(now + AniListSyncQueue.MIN_RETRY_MS, queue.expandMarks(down));
+        assertEquals(1, tries.get());
+        queue.clearMarkBackoff("e1,e2");
+        queue.expandMarks(down);
+        assertEquals(2, tries.get());
+
+        AniListStore restarted = newStore(file, clock);
+        assertEquals(java.util.Collections.singletonList("e1,e2"), restarted.marks());
+        assertEquals(0L, newQueue(restarted, new HashMap<>(), clock).expandMarks(ids -> restarted.record(
+                java.util.Collections.singletonMap(AniListStore.PENDING + "e1", ""))));
+        assertTrue(restarted.marks().isEmpty());
+        assertEquals(java.util.Collections.singletonList("e1"), restarted.pending());
+    }
+
+    @Test
+    public void markThatKeepsFailingExpires() throws Exception {
+        long now = 80_000L;
+        AtomicLong clock = new AtomicLong(now);
+        AniListStore store = newStore(new File(tmp.getRoot(), "state.properties"), clock);
+        store.connect("tok", "alice");
+        store.record(java.util.Collections.singletonMap(AniListStore.MARK + "gone", Long.toString(now)));
+        AniListSyncQueue queue = newQueue(store, new HashMap<>(), clock);
+
+        long retryAt;
+        while ((retryAt = queue.expandMarks(ids -> {
+            throw new IOException("not found");
+        })) > 0) {
+            assertTrue(retryAt > clock.get());
+            clock.set(retryAt);
+        }
+        assertTrue(store.marks().isEmpty());
+        assertTrue(clock.get() - now >= AniListSyncQueue.MARK_TTL_MS);
+        assertTrue(clock.get() - now <= AniListSyncQueue.MARK_TTL_MS + AniListSyncQueue.MAX_RETRY_MS);
+    }
+
+    @Test
+    public void unreadableOrDeletedMarkDoesNotStopTheSync() throws Exception {
+        long now = 90_000L;
+        AtomicLong clock = new AtomicLong(now);
+        AniListStore store = newStore(new File(tmp.getRoot(), "state.properties"), clock);
+        store.connect("tok", "alice");
+        Map<String, String> saved = new HashMap<>();
+        saved.put(AniListStore.MARK + "corrupt", "junk");
+        saved.put(AniListStore.MARK + "good", Long.toString(now));
+        store.record(saved);
+        AniListSyncQueue queue = newQueue(store, new HashMap<>(), clock);
+
+        assertEquals(now + AniListSyncQueue.MIN_RETRY_MS, queue.expandMarks(ids -> {
+            throw new IOException("Crunchyroll down");
+        }));
+        assertEquals(java.util.Collections.singletonList("good"), store.marks());
+
+        clock.addAndGet(AniListSyncQueue.MIN_RETRY_MS);
+        assertEquals(0L, queue.expandMarks(ids -> {
+            store.deleteAll();
+            throw new IOException("Crunchyroll down");
+        }));
+        assertTrue(store.marks().isEmpty());
+    }
+
+    @Test
+    public void slowFailuresStillWaitAndAreRetriedTogether() throws Exception {
+        AtomicLong clock = new AtomicLong(100_000L);
+        AniListStore store = newStore(new File(tmp.getRoot(), "state.properties"), clock);
+        store.connect("tok", "alice");
+        Map<String, String> pending = new LinkedHashMap<>();
+        for (int i = 1; i <= 3; i++) pending.put(AniListStore.PENDING + "ep" + i, "");
+        store.record(pending);
+        Map<Integer, Integer> synced = new HashMap<>();
+        AniListSyncQueue queue = newQueue(store, synced, clock);
+
+        long retryAt = queue.syncPending(id -> {
+            clock.addAndGet(AniListSyncQueue.MIN_RETRY_MS);
+            throw new IOException("timeout");
+        });
+        assertEquals(clock.get() + AniListSyncQueue.MIN_RETRY_MS, retryAt);
+        for (int i = 1; i <= 3; i++) assertEquals(retryAt, queue.retryAtForEpisode("ep" + i));
+
+        clock.set(retryAt);
+        assertEquals(0L, queue.syncPending(id -> "100:" + id.substring(2) + ":s1"));
+        assertEquals(java.util.Collections.singletonMap(100, 3), synced);
+    }
 }

@@ -32,7 +32,7 @@
     <string name="piko_plus_message_peek">Mesaj önizleme</string>
     <string name="piko_plus_message_peek_desc">Önizlemek için gelen kutusundaki bir sohbete basılı tut.</string>
     <string name="piko_plus_chat_fonts">Sohbet yazı tipleri</string>
-    <string name="piko_plus_chat_fonts_desc">Direkt mesajlarda abone yazı tiplerini ekler.</string>
+    <string name="piko_plus_chat_fonts_desc">Abone yazı tiplerini sohbetin tema ekranına ekler.</string>
     <string name="piko_plus_silent_profile">Profile sessiz paylaşım</string>
     <string name="piko_plus_silent_profile_desc">Takipçilerinin akışında göstermeden profilinde paylaş.</string>
     <string name="piko_plus_bio_font">Biyografi yazı tipi</string>
@@ -49,6 +49,8 @@
     <string name="piko_missing_mapping_file_desc">Eşleme dosyası olmadan, geliştirici seçenekleri doğru isimlere sahip olmayacaktır. İndirmek ister misiniz?</string>
     <!-- Links Section -->
     <string name="piko_category_links">Bağlantılar</string>
+    <string name="piko_open_instagram_links">Instagram bağlantılarını bu uygulamada aç</string>
+    <string name="piko_open_instagram_links_desc">Diğer uygulamalardaki bağlantılar sen izin verene kadar tarayıcıda açılır: açılan sayfada “Bağlantı ekle”ye dokunup instagram.com adreslerini seç</string>
     <string name="piko_open_links_externally">Bağlantıları harici olarak aç</string>
     <string name="piko_open_links_externally_desc">Bağlantıları uygulama içi tarayıcı yerine harici tarayıcıda açar</string>
     <string name="piko_sanitize_share_links">Paylaşım bağlantılarını temizle</string>

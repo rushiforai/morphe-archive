@@ -115,6 +115,7 @@ val disableTelemetryPatch = bytecodePatch(
             mutableClassDefBy(cls.type).methods
                 .singleOrNull { it.name == "initIfNeeded" && it.parameterTypes.isEmpty() }
                 ?.returnEarly()
+                ?: throw PatchException("$SENTRY_SERVICE.initIfNeeded() not found")
         }
         val services = mutableListOf<String>()
         for (type in implementersOf(CRASH_REPORTER_SERVICE)) {

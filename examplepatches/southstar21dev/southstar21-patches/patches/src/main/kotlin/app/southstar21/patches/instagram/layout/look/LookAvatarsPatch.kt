@@ -36,14 +36,14 @@ private const val CIRCULAR_IMAGE_VIEW = "Lcom/instagram/common/ui/widget/imagevi
 private const val GRADIENT_SPINNER = "Lcom/instagram/ui/widget/gradientspinner/GradientSpinner;"
 
 /** The avatar's border, and its bitmap drawable (round profile pictures from the image pipeline). */
-private val AVATAR_DRAWABLES = listOf("LX/01nK;", "LX/00R6;")
+private val AVATAR_DRAWABLES = listOf("LX/01pT;", "LX/00Q6;")
 
 /**
  * Pictures drawn with drawCircle: the picture drawable of Instagram's facepiles (the two pictures of
  * a collab post's header, mutual friends: picture, border and the gap around it), and the image
  * pipeline's circle rounding (the profile tab's picture).
  */
-private val CIRCLE_DRAWABLES = listOf("LX/07zf;", "LX/00S2;")
+private val CIRCLE_DRAWABLES = listOf("LX/07ya;", "LX/00Q9;")
 
 /**
  * The feed post header's picture without a story ring is a plain image under a mask drawable that
@@ -58,26 +58,30 @@ private val MASK_INIT_PARAMETERS = listOf("Landroid/content/Context;", "F", "I",
  * Compose pictures (the DM inbox, the chat's profile card): Compose's circle shape, a static
  * field, used to clip a picture or draw its border, in a function that loads an image by URL.
  */
-private const val COMPOSE_CIRCLE = "LX/08dK;->A00:LX/08dM;"
+private const val COMPOSE_CIRCLE = "LX/07zB;->A00:LX/07zE;"
 
 /** The circle's class and its base: a method that needs them can't take the shape AvatarShapes hands back. */
-private val CORNER_SHAPE_TYPES = setOf("LX/08dM;", "LX/07y8;")
+private val CORNER_SHAPE_TYPES = setOf("LX/07zE;", "LX/07Wj;")
 private val COMPOSE_PICTURE_USES = setOf(
-    "LX/08gH;->A01(LX/070k;LX/0dXM;)LX/070k;",
-    "LX/011X;->A02(LX/070k;LX/0LMh;LX/0dXM;F)LX/070k;",
-    "LX/011X;->A03(LX/070k;LX/0dXM;FJ)LX/070k;",
-    "LX/011X;->A04(LX/070k;LX/0dXM;J)LX/070k;",
+    "LX/08OA;->A01(LX/08DU;LX/0a6p;)LX/08DU;",
+    "LX/02KP;->A02(LX/08DU;LX/02HP;LX/0a6p;F)LX/08DU;",
+    "LX/02KP;->A03(LX/08DU;LX/0a6p;FJ)LX/08DU;",
+    "LX/02KP;->A04(LX/08DU;LX/0a6p;J)LX/08DU;",
 )
 
-/** A background drawn in the circle before the same circle clips the picture: look past it. */
+/**
+ * A background drawn in the circle before the same circle clips the picture: look past it. The last
+ * one clips to the circle and fills it (the "+2" at the end of a facepile), the border comes after.
+ */
 private val COMPOSE_BACKGROUNDS = setOf(
-    "LX/08eL;->A00(LX/070k;LX/0LMh;LX/0dXM;)LX/070k;",
-    "LX/08eL;->A02(LX/070k;LX/0dXM;J)LX/070k;",
+    "LX/08AR;->A00(LX/08DU;LX/02HP;LX/0a6p;)LX/08DU;",
+    "LX/08AR;->A02(LX/08DU;LX/0a6p;J)LX/08DU;",
+    "LX/0C2C;->A0e(LX/08DU;LX/0a6p;J)LX/08DU;",
 )
 
 /** The shape of Instagram's design system profile picture (the chat's profile card), from its style. */
-private const val PICTURE_STYLE_SHAPE = "LX/0KyU;->DH4()LX/0dXM;"
-private const val SHAPE_INTERFACE = "LX/0dXM;"
+private const val PICTURE_STYLE_SHAPE = "LX/0F5H;->DMW()LX/0a6p;"
+private const val SHAPE_INTERFACE = "LX/0a6p;"
 private const val PICTURE_SHAPE = "$AVATAR_SHAPES->pictureShape(Ljava/lang/Object;)Ljava/lang/Object;"
 private const val IMAGE_URL = "Lcom/instagram/common/typedurl/ImageUrl;"
 private const val PICTURE_TAG = "igds_profile_picture"
@@ -87,7 +91,7 @@ private const val COMPOSE_SHAPE = "$AVATAR_SHAPES->composeShape(Ljava/lang/Objec
 private const val CHAINING_BUTTON = "Lcom/instagram/follow/chaining/FollowChainingButton;"
 
 /** The base of Instagram's text button styles: each draws its background with one drawRoundRect. */
-private const val BUTTON_STYLE = "LX/05W1;"
+private const val BUTTON_STYLE = "LX/072g;"
 
 /** Follow buttons that are Views of their own and set their background's corner radius in code. */
 private const val FOLLOW_BUTTON_BASE = "Lcom/instagram/user/follow/FollowButtonBase;"
@@ -237,7 +241,10 @@ private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
  * register is written
  * first, a branch or return comes first, or 30 instructions pass.
  */
-private fun nextUse(list: List<Instruction>, addresses: IntArray, start: Int, reg: Int): Instruction? {
+private fun nextUse(list: List<Instruction>, addresses: IntArray, start: Int, reg: Int): Instruction? = nextUseIndex(list, addresses, start, reg)?.let { list[it] }
+
+/** The place of [nextUse]'s call in [list]. */
+private fun nextUseIndex(list: List<Instruction>, addresses: IntArray, start: Int, reg: Int): Int? {
     var i = start + 1
     repeat(30) {
         val ins = list.getOrNull(i) ?: return null
@@ -247,7 +254,7 @@ private fun nextUse(list: List<Instruction>, addresses: IntArray, start: Int, re
             return@repeat
         }
         if (passes(ins, reg)) {
-            if ((ins as? ReferenceInstruction)?.reference?.toString() !in COMPOSE_BACKGROUNDS) return ins
+            if ((ins as? ReferenceInstruction)?.reference?.toString() !in COMPOSE_BACKGROUNDS) return i
             i++
             return@repeat
         }
@@ -343,7 +350,8 @@ private const val PICTURE_SHAPE_CLASS = "Lapp/southstar21/extension/instagram/lo
  * the rounded copy and hands the call on to it. Without this, AvatarShapes keeps the circle.
  */
 private fun BytecodePatchContext.addPictureShape(): Int {
-    val outline = classDefBy(SHAPE_INTERFACE).methods.singleOrNull()
+    // Its one abstract method: 460 put a static helper next to it.
+    val outline = classDefBy(SHAPE_INTERFACE).methods.singleOrNull { AccessFlags.ABSTRACT.isSet(it.accessFlags) }
     val params = outline?.parameterTypes?.map { it.toString() }
     if (outline == null || params?.size != 3 || params[2] != "J") throw PatchException("shape interface changed")
     val cls = mutableClassDefBy(PICTURE_SHAPE_CLASS)
@@ -412,44 +420,63 @@ private fun BytecodePatchContext.hookPictureStyleShapes(): Int {
 }
 
 /*
- * Compose's helper that sizes a modifier and clips it to the circle, used for big pictures such as
- * the chat's profile card (and for icons elsewhere). A copy that hands the circle to
- * AvatarShapes.composeShape is added next to it, and only calls whose clipped modifier goes straight
- * into a call that loads an image by URL are pointed at the copy.
+ * Compose's helpers that clip a modifier to the circle, one of them after sizing it, used for big
+ * pictures such as the chat's profile card (and for icons elsewhere). 460 moved more pictures to the
+ * plain one, some of a chat's among them. A copy of each that hands the circle to
+ * AvatarShapes.composeShape is added next to it, and only calls whose clipped modifier goes into a
+ * call that loads an image by URL are pointed at the copy.
  */
-private const val CIRCLE_CLIP_OWNER = "LX/0C6F;"
-private const val CIRCLE_CLIP = "$CIRCLE_CLIP_OWNER->A0g(LX/070k;F)LX/070k;"
-private const val PICTURE_CLIP_NAME = "lookPictureClip"
-private const val PICTURE_CLIP = "$CIRCLE_CLIP_OWNER->$PICTURE_CLIP_NAME(LX/070k;F)LX/070k;"
-private const val MODIFIER = "LX/070k;"
+private const val MODIFIER = "LX/08DU;"
 
-/** Adds the picture copy of the circle clip helper; fails unless the helper is size, circle, clip. */
-private fun BytecodePatchContext.addPictureClip() {
-    val cls = mutableClassDefBy(CIRCLE_CLIP_OWNER)
-    val original = cls.methods.first { "$CIRCLE_CLIP_OWNER->${it.signature()}" == CIRCLE_CLIP }
+private class ClipHelper(val owner: String, name: String, val sized: Boolean, val copyName: String) {
+    private val signature = "($MODIFIER" + (if (sized) "F" else "") + ")$MODIFIER"
+    val original = "$owner->$name$signature"
+    val copy = "$owner->$copyName$signature"
+}
+
+private val CLIP_HELPERS = listOf(
+    ClipHelper("LX/0C2C;", "A0d", sized = true, copyName = "lookPictureClip"),
+    ClipHelper("LX/0BTa;", "A0c", sized = false, copyName = "lookPicturePlainClip"),
+)
+
+/** How many steps (a size, a click, a border) may be added to a clipped modifier before the picture takes it. */
+private const val PICTURE_WITHIN = 3
+
+/** Adds the picture copy of a circle clip helper; fails unless the helper is (size,) circle, clip. */
+private fun BytecodePatchContext.addPictureClip(helper: ClipHelper) {
+    val cls = mutableClassDefBy(helper.owner)
+    val original = cls.methods.first { "${helper.owner}->${it.signature()}" == helper.original }
     val refs = original.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() }
-    val size = refs.getOrNull(0)
-    val clip = refs.getOrNull(2)
-    if (refs.size != 3 || refs[1] != COMPOSE_CIRCLE || size?.endsWith("($MODIFIER" + "F)$MODIFIER") != true ||
-        clip !in COMPOSE_PICTURE_USES
+    val size = if (helper.sized) refs.firstOrNull() else null
+    val clip = refs.lastOrNull()
+    if (refs.size != (if (helper.sized) 3 else 2) || refs[refs.size - 2] != COMPOSE_CIRCLE ||
+        (helper.sized && size?.endsWith("($MODIFIER" + "F)$MODIFIER") != true) || clip !in COMPOSE_PICTURE_USES
     ) {
         throw PatchException("circle clip helper changed")
     }
+    val parameters = listOfNotNull(MODIFIER, "F".takeIf { helper.sized })
     val method = ImmutableMethod(
-        CIRCLE_CLIP_OWNER,
-        PICTURE_CLIP_NAME,
-        listOf(ImmutableMethodParameter(MODIFIER, null, null), ImmutableMethodParameter("F", null, null)),
+        helper.owner,
+        helper.copyName,
+        parameters.map { ImmutableMethodParameter(it, null, null) },
         MODIFIER,
         AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
         null,
         null,
-        MutableMethodImplementation(4),
+        MutableMethodImplementation(2 + parameters.size),
     ).toMutable()
-    method.addInstructions(
-        0,
+    val sizing = if (size == null) {
+        "move-object v0, p0"
+    } else {
         """
             invoke-static { p0, p1 }, $size
             move-result-object v0
+        """
+    }
+    method.addInstructions(
+        0,
+        """
+            $sizing
             sget-object v1, $COMPOSE_CIRCLE
             invoke-static { v1 }, $COMPOSE_SHAPE
             move-result-object v1
@@ -463,16 +490,44 @@ private fun BytecodePatchContext.addPictureClip() {
 }
 
 /**
- * Points calls of the circle clip helper at its picture copy where the clipped modifier goes
- * straight into a call that takes an image URL. Returns how many calls were changed.
+ * Whether the modifier the call at [call] returns ends up in a call that takes an image URL, as it is
+ * or after static calls that take it first and return a modifier again (something added to it).
  */
-private fun BytecodePatchContext.hookPictureClips(): Int {
+private fun reachesPicture(list: List<Instruction>, addresses: IntArray, call: Int): Boolean {
+    var at = call
+    repeat(PICTURE_WITHIN + 1) {
+        val result = list.getOrNull(at + 1)
+        if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) return false
+        val reg = (result as OneRegisterInstruction).registerA
+        at = nextUseIndex(list, addresses, at + 1, reg) ?: return false
+        val ins = list[at]
+        val next = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+        if (next.parameterTypes.any { it.toString() == IMAGE_URL }) return true
+        val first = when (ins) {
+            is FiveRegisterInstruction -> ins.registerC
+            is RegisterRangeInstruction -> ins.startRegister
+            else -> return false
+        }
+        val adds = (ins.opcode == Opcode.INVOKE_STATIC || ins.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            first == reg && next.parameterTypes.firstOrNull()?.toString() == MODIFIER && next.returnType == MODIFIER
+        if (!adds) return false
+    }
+    return false
+}
+
+/**
+ * Points calls of the circle clip helpers at their picture copies where the clipped modifier goes
+ * into a call that takes an image URL. Returns how many calls were changed.
+ */
+private fun BytecodePatchContext.hookPictureClips(): Int = CLIP_HELPERS.sumOf { hookPictureClips(it) }
+
+private fun BytecodePatchContext.hookPictureClips(helper: ClipHelper): Int {
     val targets = mutableListOf<Pair<String, String>>()
     classDefForEach { cls ->
         if (isOwnCode(cls.type)) return@classDefForEach
         for (m in cls.methods) {
             val list = m.implementation?.instructions ?: continue
-            if (list.none { (it as? ReferenceInstruction)?.reference?.toString() == CIRCLE_CLIP }) continue
+            if (list.none { (it as? ReferenceInstruction)?.reference?.toString() == helper.original }) continue
             if (list.any { keepsRound(it) }) continue
             targets += cls.type to m.signature()
         }
@@ -484,23 +539,21 @@ private fun BytecodePatchContext.hookPictureClips(): Int {
         val addresses = IntArray(list.size)
         for (i in 1 until list.size) addresses[i] = addresses[i - 1] + list[i - 1].codeUnits
         val calls = list.indices.filter { i ->
-            if ((list[i] as? ReferenceInstruction)?.reference?.toString() != CIRCLE_CLIP) return@filter false
-            val result = list.getOrNull(i + 1)
-            if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) return@filter false
-            val reg = (result as OneRegisterInstruction).registerA
-            val next = (nextUse(list, addresses, i + 1, reg) as? ReferenceInstruction)?.reference
-            (next as? MethodReference)?.parameterTypes?.any { it.toString() == IMAGE_URL } == true
+            (list[i] as? ReferenceInstruction)?.reference?.toString() == helper.original &&
+                reachesPicture(list, addresses, i)
         }
         if (calls.isNotEmpty()) picked += Triple(type, signature, calls)
     }
     if (picked.isEmpty()) return 0
-    addPictureClip()
+    addPictureClip(helper)
     for ((type, signature, calls) in picked) {
         val method = mutableClassDefBy(type).methods.first { it.signature() == signature }
         val list = method.instructions.toList()
-        for (i in calls) method.replaceInstruction(i, staticCall(list[i], PICTURE_CLIP))
+        for (i in calls) method.replaceInstruction(i, staticCall(list[i], helper.copy))
     }
-    return picked.sumOf { it.third.size }
+    val count = picked.sumOf { it.third.size }
+    println("Look: ${helper.copyName} takes $count call(s)")
+    return count
 }
 
 /** The smali of a static call of [to] with the registers [ins] passes. */

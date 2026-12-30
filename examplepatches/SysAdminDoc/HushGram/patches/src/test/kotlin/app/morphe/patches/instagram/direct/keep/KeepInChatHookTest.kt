@@ -94,17 +94,6 @@ class KeepInChatHookTest {
         assertStubs("stand-in", context, sent)
     }
 
-    /** 459 reuses the message's register only on its way to throwing, where no store or return follows. */
-    @Test
-    fun aMessageRegisterReusedOnlyToThrowIsAccepted() {
-        val context = PatchContexts.of(standIns(messages = listOf(messageParser(throwsOverMissing = true))))
-        val (parse, store) = findViewModeStore()
-        val sent = findSentMessage(parse, store)
-        keepViewModeInChat(parse, store)
-        keepSentMediaAsSent(sent)
-        assertMessageHooked("throwing stand-in", context, MESSAGE_PARSER, sent)
-    }
-
     @Test
     fun aMessageItCantTellApartFailsThePatch() {
         refusesSent("found none", standIns(messages = emptyList()))
@@ -130,25 +119,7 @@ class KeepInChatHookTest {
         refusesSent("reads 2 accounts", standIns(messages = listOf(messageParser(sessions = 2))))
         refusesSent("which the reader", standIns(messages = listOf(messageParser(sessionOwner = "Lfixture/Unrelated;"))))
         refusesSent("has no userId", standIns(userId = false))
-        val twoHeld = readerClass(fields = 2)
-        refusesSent("the reader holds 2", standIns(messages = listOf(messageParser(sessions = 0), twoHeld)))
     }
-
-    /** 453's parser never reads the account, so it comes from the one account field its reader holds (#114). */
-    @Test
-    fun anAccountTheParserNeverReadsComesFromTheReader() {
-        val context = PatchContexts.of(standIns(messages = listOf(messageParser(sessions = 0), readerClass())))
-        val (parse, store) = findViewModeStore()
-        val sent = findSentMessage(parse, store)
-        assertEquals("the account field", "$READER->held0:$USER_SESSION", "${sent.session}")
-    }
-
-    /** The reader the stand-in parser casts to, holding [fields] accounts. */
-    private fun readerClass(fields: Int = 1): ClassDef = ImmutableClassDef(
-        READER, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null,
-        (0 until fields).map { ImmutableField(READER, "held$it", USER_SESSION, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, null) },
-        emptyList(),
-    )
 
     /**
      * The extension remembers each media it changed by the object itself, in a WeakHashMap, so a
@@ -222,7 +193,7 @@ class KeepInChatHookTest {
         var checked = 0
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") }) {
-                // 458 pools expiring_media_action_summary, so the pools the parser asks come too.
+                // 460's parser asks a pool for seen_user_ids, so the pools the parser asks come too.
                 val context = PatchContexts.of(FixtureDex.withStringPools(bundle, FixtureDex.classesHolding(bundle, "url_expire_at_secs")))
                 val (parse, store) = findViewModeStore()
                 val (writer, read) = findViewModeWrite(parse, store)
@@ -250,8 +221,7 @@ class KeepInChatHookTest {
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } + Fixtures.otherBuilds()
         run {
             for (bundle in bundles) {
-                // 452 asks a string pool for is_sent_by_viewer, so the pool and the classes asking it come too.
-                // 458 pools one of the media parser's keys, so the pools the kept classes ask come too.
+                // 460 pools one of the media parser's keys, so the pools the kept classes ask come too.
                 // #871: the maker of a photo or video media from the older raven_media format comes too.
                 val kept = FixtureDex.withStringPools(bundle, (FixtureDex.classesHolding(bundle, "url_expire_at_secs") +
                     FixtureDex.classesLoading(bundle, "seen_user_ids") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer") +
@@ -264,28 +234,16 @@ class KeepInChatHookTest {
                     .flatMap { it.implementation?.instructions?.toList().orEmpty() }
                     .firstOrNull { it.opcode == Opcode.NEW_INSTANCE }
                     ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
-                // From 458 the builder hands is_sent_by_viewer to a static (reader, message, key) call.
-                fun handsKeys(m: Method) = m.implementation?.instructions?.any { i ->
-                    i.opcode == Opcode.INVOKE_STATIC && ((i as ReferenceInstruction).reference as MethodReference).let { r ->
-                        r.returnType == "V" && r.parameterTypes.size == 3 && r.parameterTypes[2].toString() == "Ljava/lang/String;"
-                    }
-                } == true
-                fun isBuilder(m: Method) = m.name == "unsafeParseFromJson" &&
-                    (holds(m, "is_sent_by_viewer") || (holds(m, MEDIA_ITEM_KEY) && holds(m, "raven_media") && handsKeys(m)))
+                fun isBuilder(m: Method) = m.name == "unsafeParseFromJson" && holds(m, "is_sent_by_viewer")
                 // The message class and its superclasses: the sent flag and the sender live in one of them.
                 // And the media class and its superclasses, which must keep Object's equals and hashCode.
-                // On 452 the message is the first parameter of the static call reading each of its keys.
                 val message = builtBy(::isBuilder)
-                    ?: kept.flatMap { it.methods }.firstOrNull { m ->
-                        AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" && m.parameterTypes.size == 3 &&
-                            holds(m, MEDIA_ITEM_KEY) && holds(m, "raven_media")
-                    }?.parameterTypes?.first()?.toString()
                 assertTrue("${bundle.name}: the message class", message != null)
                 val media = builtBy { m ->
                     m.returnType == "Ljava/lang/Object;" && m.parameterTypes.size == 1 && holds(m, "seen_user_ids") && holds(m, "view_mode")
                 }
                 assertTrue("${bundle.name}: the media class", media != null)
-                // 453's parser leaves the account in its reader, so the reader it casts to and its superclasses come too.
+                // The reader the builder casts to and its superclasses, one of which holds the account.
                 val reader = kept.flatMap { it.methods }.firstOrNull(::isBuilder)
                     ?.implementation?.instructions?.firstOrNull { it.opcode == Opcode.CHECK_CAST }
                     ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
@@ -607,11 +565,7 @@ class KeepInChatHookTest {
         }
     }
 
-    /**
-     * One call after each of the four stores the parser makes itself, on the message's register and
-     * the reader's, and no others. From 458 the builder hands is_sent_by_viewer and user_id to its
-     * shared key reader, so the stores it doesn't make come as one call after its call to that reader.
-     */
+    /** One call after each of the four stores the parser makes, on the message's register and the reader's, and no others. */
     private fun assertMessageHooked(what: String, context: BytecodePatchContext, parser: String, found: SentMessage) {
         val method = context.mutableClassDefBy(parser).methods.single { m ->
             m.instructions().any { (it as? ReferenceInstruction)?.reference?.toString() == MESSAGE_HOOK }
@@ -622,29 +576,21 @@ class KeepInChatHookTest {
         val own = fields.filter { field ->
             code.any { (it.opcode == Opcode.IPUT_OBJECT || it.opcode == Opcode.IPUT_BOOLEAN) && (it as ReferenceInstruction).reference.toString() == field }
         }.toSet()
-        val keyReader = PatchContexts.on(context) { messageKeyReader(method) }?.second
-        val keyReaderCall = keyReader?.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        val expected = if (own == fields) own else own + listOfNotNull(keyReaderCall)
-        assertTrue("$what: the stores the parser doesn't make go to its shared key reader", own == fields || keyReaderCall != null)
-        assertEquals("$what: message calls", expected.size, calls.size)
+        assertEquals("$what: the parser makes all four stores", fields, own)
+        assertEquals("$what: message calls", fields.size, calls.size)
         val stores = calls.map { (code[it - 1] as ReferenceInstruction).reference.toString() }
-        assertEquals("$what: the stores the calls follow", expected, stores.toSet())
+        assertEquals("$what: the stores the calls follow", fields, stores.toSet())
         for (call in calls) {
             assertEquals("$what: the call", Opcode.INVOKE_STATIC, code[call].opcode)
-            val before = code[call - 1]
-            // A store's message is its object register; the key reader is handed (reader, message, key).
-            val message = if (before is TwoRegisterInstruction) before.registerB else (before as FiveRegisterInstruction).registerD
+            // A store's message is its object register.
+            val message = (code[call - 1] as TwoRegisterInstruction).registerB
             val invoke = code[call] as FiveRegisterInstruction
             assertEquals("$what: the call's registers", 2, invoke.registerCount)
             assertEquals("$what: the message register", message, invoke.registerC)
             assertEquals("$what: the reader register", found.reader, invoke.registerD)
         }
-        // The builder's one parameter, or on 452 the key reader's second (after the message).
-        val readerParameter = if (AccessFlags.STATIC.isSet(method.accessFlags)) 1 else 0
-        assertEquals("$what: the reader is the parser's reader parameter", method.parameterRegisterNumber(readerParameter), found.reader)
-        if (AccessFlags.STATIC.isSet(method.accessFlags)) {
-            assertEquals("$what: the message is the key reader's first parameter", method.parameterRegisterNumber(0), found.message)
-        }
+        // The builder's one parameter.
+        assertEquals("$what: the reader is the parser's reader parameter", method.parameterRegisterNumber(0), found.reader)
     }
 
     /** The stubs read and write the fields the patch found. */
@@ -783,10 +729,11 @@ class KeepInChatHookTest {
     )
 
     /**
-     * Shaped like 457's: a media parser storing the link's end after "url_expire_at_secs" and the
-     * picture after "media" into the media it builds, whose class checks the link's end against the
-     * clock, and a message parser reading a reply's quote with a static call between
-     * "replied_to_message" and its store. The quote's reader branches onto its one return.
+     * Shaped like 460's (02Ls and 02Hb on 386614099): a media parser storing the picture after
+     * "media" and then the link's end after "url_expire_at_secs" into the media it builds, whose
+     * class checks the link's end against the clock, and a message parser reading a reply's quote
+     * with a static call between "replied_to_message" and its store (02e1.A00, a static of the
+     * quote's own class). The quote's reader branches onto its one return.
      */
     private fun quoteStandIns(
         pictureType: String = "Lcom/instagram/feed/media/Media;",
@@ -800,10 +747,10 @@ class KeepInChatHookTest {
         val expiry = ImmutableFieldReference(PICTURE_MEDIA, "expires", expiryType)
         val parse = listOf<Instruction>(
             ImmutableInstruction21c(Opcode.NEW_INSTANCE, 2, ImmutableTypeReference(PICTURE_MEDIA)),
-            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(EXPIRY_KEY)),
-            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, expiry),
             ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(PICTURE_KEY)),
             ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, ImmutableFieldReference(PICTURE_MEDIA, "picture", pictureType)),
+            ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(EXPIRY_KEY)),
+            ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, 2, expiry),
             ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
         )
         val check = mutableListOf<Instruction>(ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 1, expiry))
@@ -886,7 +833,6 @@ class KeepInChatHookTest {
             writeReader: Boolean = false,
             sessions: Int = 1,
             sessionOwner: String = READER,
-            throwsOverMissing: Boolean = false,
         ): ClassDef {
             val reader = 3
             val visual = ImmutableFieldReference(MESSAGE, "visual", visualType)
@@ -917,11 +863,6 @@ class KeepInChatHookTest {
             if (senderStore) code += ImmutableInstruction22c(Opcode.IPUT_OBJECT, 1, message, sender)
             code += ImmutableInstruction10t(Opcode.GOTO, 1)
             code += ImmutableInstruction11x(Opcode.RETURN_OBJECT, message)
-            // 459 throws over a missing field with the exception's text in the message's register.
-            if (throwsOverMissing) {
-                code += ImmutableInstruction21c(Opcode.CONST_STRING, message, ImmutableStringReference("JSON field value was null for non-nullable type"))
-                code += ImmutableInstruction11x(Opcode.THROW, 0)
-            }
             val parse = ImmutableMethod(
                 type, "parseMessage", listOf(ImmutableMethodParameter("Lfixture/Reader;", null, null)), "Ljava/lang/Object;",
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null, ImmutableMethodImplementation(reader + 1, code, null, null),

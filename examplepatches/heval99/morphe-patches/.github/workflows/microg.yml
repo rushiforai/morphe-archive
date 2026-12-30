@@ -1,0 +1,29 @@
+name: Check MicroG
+
+# MicroG 8.0 changed its package name, and apps patched for the old one could not find it. This
+# compares MicroG's newest release and prerelease with the names "GmsCore support" writes into apps,
+# so the next such change shows up here and not in a user's app. The schedule only runs from main. What to do then: docs/microg.md.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the check script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Compare MicroG with the patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/check_microg.py

@@ -1,3 +1,9 @@
+## [1.10.1](https://github.com/RikoDEV/morphed-pl/compare/v1.10.0...v1.10.1) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* empty commit to push release ([3271ed2](https://github.com/RikoDEV/morphed-pl/commit/3271ed265f98c6888fbe65d2e0c92ef6eb810832))
+
 ## [1.10.0](https://github.com/RikoDEV/morphed-pl/compare/v1.9.1...v1.10.0) (2026-12-27)
 
 ### 🐛 Bug Fixes

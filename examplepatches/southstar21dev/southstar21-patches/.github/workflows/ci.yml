@@ -1,15 +1,16 @@
 name: Check
 
-# The quick check for everything that isn't a release branch: feature branches, Dependabot
-# branches and pull requests from forks. dev and main get the full patch verification in
-# release.yml. To patch the test APKs from another branch, start "Verify patches" by hand.
+# The check for everything that isn't a release branch: feature branches, Dependabot branches and
+# pull requests from forks. Builds and tests the patches and patches the apps the branch changed.
+# dev and main are verified by release.yml. To patch every app from another branch, start
+# "Verify patches" by hand.
 
 on:
   push:
     branches-ignore:
       - dev
       - main
-  # Not the dev to main pull request: dev is already verified by release.yml.
+  # Not the dev to main pull request: release.yml verifies dev and main.
   pull_request:
     branches:
       - dev
@@ -23,34 +24,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build patches
+  patches:
+    name: Patches
     # Branches of this repo are built on push, so only build pull requests that come from a fork.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Reads the Gradle cache main wrote; only dev and main write one.
-      - name: Set up the build
-        uses: ./.github/actions/setup
-        with:
-          check-patcher-version: 'true'
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          gradle-cache-read-only: 'true'
-
-      - name: Build patches
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew generatePatchesList --no-daemon
-
-      # JUnit: the extensions' pure Java on the JVM, and buildSrc (the in-app changelog).
-      - name: Run the unit tests
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :buildSrc:test test --no-daemon
+    uses: ./.github/workflows/verify.yml
+    with:
+      only-changed: true
+    secrets:
+      TEST_APKS_TOKEN: ${{ secrets.TEST_APKS_TOKEN }}
 
   scripts:
     name: Test release scripts
@@ -64,3 +46,7 @@ jobs:
       # The runner's Node, no npm ci: what the tests load needs nothing installed.
       - name: Test the release scripts
         run: node --test .github/scripts/*.test.mjs
+
+      # The menu's language files (i18n/) list every string in the code: lists what changed when not.
+      - name: Check the menu's translations
+        run: node .github/scripts/i18n.mjs check

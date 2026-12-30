@@ -1,22 +1,8 @@
 /*
- * Copyright © 2026 Arvind Ji (Jigar Morphe)
- * https://github.com/official-Arvind/Jigar-Morphe
- * SPDX-License-Identifier: GPL-3.0-only
+ * Copyright (C) 2026 Lokesh Sparrow
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, version 3.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <https://www.gnu.org/licenses/>.
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to
- * this code.
+ * Modified for Jigar Morphe, 2026-12-18 (updated 2026-12-29; see NOTICE).
  */
 
 package app.linkedin.extension;
@@ -1200,7 +1186,7 @@ public class SettingsActivity extends Activity {
         icon.setImageDrawable(jigarMark());
         card.addView(icon, square(64));
         card.addView(placed(label(BRAND, 24, ink, true), Gravity.CENTER, 10, 0));
-        card.addView(placed(label(f("Made by %1$s", AUTHOR), 15, accent, false), Gravity.CENTER, 2, 0));
+        card.addView(placed(label(f("Maintained by %1$s", AUTHOR), 15, accent, false), Gravity.CENTER, 2, 0));
         card.addView(placed(label(BRAND + " " + version() + "  •  " + appName() + " " + appVersion(), 13,
                 inkMuted, false), Gravity.CENTER, 4, 0));
         TextView state = placed(label("Checking for updates…", 14, accent, true), Gravity.CENTER, 10, 0);
@@ -1442,7 +1428,7 @@ public class SettingsActivity extends Activity {
         update.addView(updateBody);
         card.addView(update, wide());
         String thisBuild = BRAND + " " + version() + "  •  " + appName() + " " + appVersion()
-                + "\n" + f("Made by %1$s", AUTHOR);
+                + "\n" + f("Maintained by %1$s", AUTHOR);
         UpdateChecker.check((status, latest) -> {
             switch (status) {
                 case UPDATE_AVAILABLE:
@@ -1486,8 +1472,11 @@ public class SettingsActivity extends Activity {
 
     private void drawCredits() {
         LinearLayout card = titledCard(null, f("Who made %1$s possible.", BRAND));
-        card.addView(credit(IconDrawable.PEOPLE, AUTHOR, f("Creator of %1$s", BRAND),
+        card.addView(credit(IconDrawable.PEOPLE, AUTHOR, f("Maintainer of %1$s (additions & modifications)", BRAND),
                 "github.com/official-Arvind/Jigar-Morphe", "https://github.com/official-Arvind/Jigar-Morphe"));
+        card.addView(credit(IconDrawable.CODE, "Loki Patches by Lokesh Sparrow",
+                "Upstream base (core framework & patches)",
+                "github.com/lokesh-sparrow/loki-patches", "https://github.com/lokesh-sparrow/loki-patches"));
         card.addView(credit(IconDrawable.CODE, "Morphe", "The patcher engine, Morphe Manager and the patch template",
                 "morphe.software", MORPHE_WEBSITE));
         card.addView(credit(IconDrawable.INFO, appName(),

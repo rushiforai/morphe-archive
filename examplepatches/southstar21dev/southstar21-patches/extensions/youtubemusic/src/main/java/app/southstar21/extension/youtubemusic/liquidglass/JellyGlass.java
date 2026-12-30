@@ -16,6 +16,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
+import app.southstar21.extension.shared.liquidglass.Jelly;
+import app.southstar21.extension.shared.liquidglass.JellyFeel;
 import app.southstar21.extension.shared.liquidglass.Spring;
 import app.southstar21.extension.youtubemusic.settings.Settings;
 
@@ -46,9 +48,16 @@ final class JellyGlass extends Drawable {
         }
     }
 
-    private static final String SHADER =
+    /** How far the drops' shadow reaches around them, and how far down it is, dp. */
+    static final float SHADOW = 9f, SHADOW_DOWN = 2.5f;
+
+    // The shader in parts: the lens is the same for the drops of a row and for buttons melted
+    // together (see ButtonJelly), which only find their distance and fill another way.
+    static final String HEAD =
             "uniform shader content;\n" +
-            "uniform float2 pad;\n" +       // the node's margin around the container
+            "uniform float2 pad;\n";       // the node's margin around the container
+
+    private static final String DROPS =
             "uniform float4 s0;\n" +        // per drop: center x, y, half width, press 0..1
             "uniform float4 s1;\n" +
             "uniform float4 s2;\n" +
@@ -58,11 +67,14 @@ final class JellyGlass extends Drawable {
             "uniform float4 t2;\n" +
             "uniform float4 t3;\n" +
             "uniform float k;\n" +          // how far apart drops still bridge, px
-            "uniform float kPress;\n" +     // how much further a pressed drop reaches
+            "uniform float kPress;\n";     // how much further a pressed drop reaches
+
+    static final String LENS_UNIFORMS =
             "uniform float bezel;\n" +
             "uniform float strength;\n" +
-            "uniform float dp;\n" +
+            "uniform float dp;\n";
 
+    private static final String FIELD =
             // A capsule (a circle when as wide as tall), scaled on each axis as the button is.
             "float drop(float2 p, float4 s, float4 t) {\n" +
             "  if (s.z <= 0.5) return 10000.0;\n" +
@@ -98,31 +110,54 @@ final class JellyGlass extends Drawable {
 
             "float weight(float di, float d, float4 s) {\n" +
             "  return s.z <= 0.5 ? 0.0 : exp(-max(di - d, 0.0) / (6.0 * dp));\n" +
-            "}\n" +
+            "}\n";
 
+    static final String MAIN =
             "half4 main(float2 coord) {\n" +
-            "  float2 p = coord - pad;\n" +
+            "  float2 p = coord - pad;\n";
+
+    private static final String DISTANCE =
             "  float d0 = drop(p, s0, t0);\n" +
             "  float d1 = drop(p, s1, t1);\n" +
             "  float d2 = drop(p, s2, t2);\n" +
             "  float d3 = drop(p, s3, t3);\n" +
-            "  float d = blend(d0, d1, d2, d3);\n" +
+            "  float d = blend(d0, d1, d2, d3);\n";
+
+    /**
+     * From the distance {@code d} to the glass's edge and shadow; needs {@code field(p)}. Each pixel
+     * looks no further than it has to: past the shadow there's nothing, inside the glass no shadow.
+     */
+    static final String EDGE =
+            "  if (d > " + (SHADOW + SHADOW_DOWN) + " * dp) return half4(0.0);\n" +
             "  float coverage = clamp(0.5 - d, 0.0, 1.0);\n" +
             // A soft shadow just below, lifting the glass off the page.
-            "  float ds = field(p - float2(0.0, 2.5 * dp));\n" +
-            "  half4 shadow = half4(0.0, 0.0, 0.0, 0.16 * (1.0 - smoothstep(-2.0 * dp, 9.0 * dp, ds)));\n" +
-            "  if (coverage <= 0.0) return shadow;\n" +
-
-            "  float e = 0.75;\n" +
-            "  float2 n = float2(field(p + float2(e, 0.0)) - field(p - float2(e, 0.0)),\n" +
-            "                    field(p + float2(0.0, e)) - field(p - float2(0.0, e)));\n" +
-            "  n = n / max(length(n), 1e-4);\n" +
-
-            // A lens: flat in the middle, bending hard at the rim, pulling in what's just outside.
+            "  half4 shadow = half4(0.0);\n" +
+            "  if (coverage < 1.0) {\n" +
+            "    float ds = field(p - float2(0.0, " + SHADOW_DOWN + " * dp));\n" +
+            "    shadow.a = 0.16 * (1.0 - smoothstep(-2.0 * dp, " + SHADOW + " * dp, ds));\n" +
+            "    if (coverage <= 0.0) return shadow;\n" +
+            "  }\n" +
+            // Flat in the middle: only the rim bends, and needs the way out of the glass.
             "  float t = clamp(1.0 + d / bezel, 0.0, 1.0);\n" +
-            "  float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));\n" +
-            "  float2 off = n * bend * strength;\n" +
+            "  float2 n = float2(0.0);\n" +
+            "  float2 off = float2(0.0);\n" +
+            "  if (t > 0.0) {\n";
 
+    /** The way out of the glass, {@code n}. */
+    private static final String NORMAL =
+            "  float e = 0.75;\n" +
+            "  n = float2(field(p + float2(e, 0.0)) - field(p - float2(e, 0.0)),\n" +
+            "                    field(p + float2(0.0, e)) - field(p - float2(0.0, e)));\n" +
+            "  n = n / max(length(n), 1e-4);\n";
+
+    /** The lens's bend, {@code off}, from {@code n}; ends what {@link #EDGE} opens. */
+    static final String BEND =
+            // A lens: flat in the middle, bending hard at the rim, pulling in what's just outside.
+            "  float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));\n" +
+            "  off = n * bend * strength;\n" +
+            "  }\n";
+
+    private static final String FILL =
             // Each drop's own fill and press, blended where drops melt together.
             "  float w0 = weight(d0, d, s0);\n" +
             "  float w1 = weight(d1, d, s1);\n" +
@@ -130,13 +165,15 @@ final class JellyGlass extends Drawable {
             "  float w3 = weight(d3, d, s3);\n" +
             "  float ws = max(w0 + w1 + w2 + w3, 1e-4);\n" +
             "  float fill = (w0 * t0.w + w1 * t1.w + w2 * t2.w + w3 * t3.w) / ws;\n" +
-            "  float press = (w0 * s0.w + w1 * s1.w + w2 * s2.w + w3 * s3.w) / ws;\n" +
+            "  float press = (w0 * s0.w + w1 * s1.w + w2 * s2.w + w3 * s3.w) / ws;\n";
 
-            "  half4 col;\n" +
-            "  col.r = content.eval(coord + off * 1.12).r;\n" +
-            "  col.g = content.eval(coord + off).g;\n" +
-            "  col.b = content.eval(coord + off * 0.88).b;\n" +
-            "  col.a = content.eval(coord + off).a;\n" +
+    /** The color, from {@code off}, {@code fill} and {@code press}. */
+    static final String COLOR =
+            "  half4 col = content.eval(coord + off);\n" +
+            "  if (t > 0.0) {\n" +
+            "    col.r = content.eval(coord + off * 1.12).r;\n" +
+            "    col.b = content.eval(coord + off * 0.88).b;\n" +
+            "  }\n" +
             "  half luma = dot(col.rgb, half3(0.2126, 0.7152, 0.0722));\n" +
             "  col.rgb = mix(half3(luma), col.rgb, 1.4);\n" +
 
@@ -161,6 +198,16 @@ final class JellyGlass extends Drawable {
             "  col.rgb = min(col.rgb, half3(col.a));\n" +
             "  return col * coverage + shadow * (1.0 - coverage);\n" +
             "}\n";
+
+    /** The row's shader with no drop in it (see {@link WarmUp}). */
+    static RuntimeShader empty() {
+        RuntimeShader shader = new RuntimeShader(SHADER);
+        for (String name : new String[]{"k", "kPress", "bezel", "dp"}) shader.setFloatUniform(name, 1f);
+        return shader;
+    }
+
+    private static final String SHADER =
+            HEAD + DROPS + LENS_UNIFORMS + FIELD + MAIN + DISTANCE + EDGE + NORMAL + BEND + FILL + COLOR;
 
     /** One button: its view and the springs of its drop. */
     static final class Drop {
@@ -212,6 +259,8 @@ final class JellyGlass extends Drawable {
     private Drawable decor;
     /** YouTube Music's own background is replaced, not drawn under the glass. */
     private boolean replaceOriginal;
+    /** The buttons' size against YouTube Music's (Player tweaks), glass and icon alike. */
+    private float size = 1f;
 
     JellyGlass decor(Drawable decor) {
         this.decor = decor;
@@ -221,6 +270,42 @@ final class JellyGlass extends Drawable {
     JellyGlass replacingOriginal() {
         replaceOriginal = true;
         return this;
+    }
+
+    /** Jelly mode's melting of this row, for the player's three buttons. */
+    private ButtonJelly jelly;
+
+    /** The row's three drops may melt together (see {@link ButtonJelly}). */
+    JellyGlass melting() {
+        jelly = new ButtonJelly(density, drops);
+        return this;
+    }
+
+    /** Something in Jelly mode threw: the row goes on without it, from its resting place. */
+    private void jellyFailed(Throwable t) {
+        ButtonJelly failed = jelly;
+        jelly = null;
+        Jelly.fail(LiquidGlassNavBarPatch.TAG, t);
+        try {
+            failed.reset();
+        } catch (Throwable again) {
+            android.util.Log.e(LiquidGlassNavBarPatch.TAG, "Jelly mode's buttons stay as they are", again);
+        }
+        kick();
+    }
+
+    /** How far up the player page is, 0..1. */
+    void page(float progress) {
+        if (jelly == null) return;
+        try {
+            if (!jelly.page(progress, container, page.getContext())) return;
+            boolean starts = !animating;
+            kick();
+            // The page has moved already: so do the buttons, in the same frame.
+            if (starts) lastStep -= 8_000_000L;
+        } catch (Throwable t) {
+            jellyFailed(t);
+        }
     }
 
     private final ViewGroup page;
@@ -274,13 +359,38 @@ final class JellyGlass extends Drawable {
                 && container.hasOverlappingRendering()) {
             container.forceHasOverlappingRendering(false);
         }
-        int pad = (int) Math.ceil(12 * density * 1.1f) + 2;
+        unclip(container, pad(container));
+    }
+
+    /** How far the rim's bend reaches out of the glass, dp. */
+    private static final float BENDS = 12f;
+    /** The largest a pressed drop gets, swollen and stretched, over its size. */
+    private static final float PRESSED = 1.08f * 1.08f;
+
+    /** How far the glass and its shadow reach past the row at most, px, a pressed large button included. */
+    private int pad(ViewGroup container) {
+        float over = BENDS * density * 1.1f;
+        for (Drop d : drops) {
+            if (!d.present || d.view == container) continue;
+            float reach = d.drawnH / 2f * size * PRESSED + SHADOW * density;
+            over = Math.max(over, Math.max(reach - d.cy, d.cy + reach + SHADOW_DOWN * density - container.getHeight()));
+        }
+        return (int) Math.ceil(over) + 2;
+    }
+
+    /** The margin {@link #unclip} made room for. */
+    private int unclipped;
+
+    private void unclip(ViewGroup container, int pad) {
+        unclipped = Math.max(unclipped, pad);
         float left = -pad, top = -pad, right = container.getWidth() + pad, bottom = container.getHeight() + pad;
         View child = container;
         while (child != page && child.getParent() instanceof ViewGroup) {
             if (left >= 0 && top >= 0 && right <= child.getWidth() && bottom <= child.getHeight()) return;
             ViewGroup parent = (ViewGroup) child.getParent();
             if (parent.getClipChildren()) parent.setClipChildren(false);
+            // One with padding (the top row's sides) clips to what's inside it on its own.
+            if (parent.getClipToPadding()) parent.setClipToPadding(false);
             float dx = child.getLeft() + child.getTranslationX(), dy = child.getTop() + child.getTranslationY();
             left += dx;
             right += dx;
@@ -379,7 +489,7 @@ final class JellyGlass extends Drawable {
                 d.present = present;
                 d.cx = cx;
                 d.cy = cy;
-                float reach = d.h / 2f * 1.12f;
+                float reach = d.h / 2f * Math.max(1f, size) * 1.12f;
                 d.roomUp = Math.max(0f, cy - reach);
                 d.roomDown = Math.max(0f, container.getHeight() - cy - reach);
                 changed = true;
@@ -393,6 +503,8 @@ final class JellyGlass extends Drawable {
         if (!changed && !Float.isNaN(drawnX) && locate(container) && (offX != drawnX || offY != drawnY)) {
             changed = true;
         }
+        // Larger buttons since the row was laid out reach further past it.
+        if (changed && pad(container) > unclipped) unclip(container);
         if (step() || changed) invalidateSelf();
     }
 
@@ -445,7 +557,7 @@ final class JellyGlass extends Drawable {
                         pressed = d;
                         downX = event.getRawX();
                         downY = event.getRawY();
-                        d.scale.target = 1.08f;
+                        if (!jellyPress(d)) d.scale.target = 1.08f;
                         d.press.target = 1f;
                         kick();
                         return;
@@ -456,9 +568,16 @@ final class JellyGlass extends Drawable {
                 Drop d = pressed;
                 if (d == null) return;
                 // The button leans after the finger, less the further it goes (rubber band).
-                d.dx.target = rubber(event.getRawX() - downX, 8 * density);
-                float y2 = rubber(event.getRawY() - downY, 6 * density);
-                d.dy.target = Math.max(-d.roomUp, Math.min(d.roomDown, y2));
+                boolean jellies = melting && jelly != null;
+                float x2 = rubber(event.getRawX() - downX, (jellies ? JellyFeel.Hold.FOLLOWS : 8) * density);
+                float y2 = rubber(event.getRawY() - downY, (jellies ? JellyFeel.Hold.UP_DOWN : 6) * density);
+                y2 = Math.max(-d.roomUp, Math.min(d.roomDown, y2));
+                if (jellies) {
+                    jelly.pull(x2, y2);
+                } else {
+                    d.dx.target = x2;
+                    d.dy.target = y2;
+                }
                 kick();
                 return;
             case MotionEvent.ACTION_UP:
@@ -491,6 +610,8 @@ final class JellyGlass extends Drawable {
         Drop d = pressed;
         if (d == null) return;
         pressed = null;
+        if (melting && jelly != null) jelly.release();
+        melting = false;
         d.scale.target = 1f;
         d.dx.target = 0f;
         d.dy.target = 0f;
@@ -498,8 +619,34 @@ final class JellyGlass extends Drawable {
         kick();
     }
 
+    /** The pressed button moves in Jelly mode. */
+    private boolean melting;
+
+    /** Whether Jelly mode takes this press. */
+    private boolean jellyPress(Drop d) {
+        melting = false;
+        if (jelly == null) return false;
+        try {
+            melting = jelly.press(d, container);
+            if (melting) unclip(container, jelly.room(container));
+        } catch (Throwable t) {
+            jellyFailed(t);
+        }
+        return melting;
+    }
+
     private static float rubber(float offset, float max) {
         return max * (float) Math.tanh(offset * 0.3f / max);
+    }
+
+    /** The buttons' size against YouTube Music's from now on. */
+    void size(float size) {
+        if (this.size == size) return;
+        this.size = size;
+        if (jelly != null) jelly.size = size;
+        // The room each has to move goes by its size: worked out again.
+        for (Drop d : drops) d.cx = Float.NaN;
+        kick();
     }
 
     private void kick() {
@@ -533,6 +680,13 @@ final class JellyGlass extends Drawable {
                 set(v, d.tx, d.ty, d.sx, d.sy);
             }
         }
+        if (jelly != null) {
+            try {
+                moving |= jelly.step(dt);
+            } catch (Throwable t) {
+                jellyFailed(t);
+            }
+        }
         if (moving) {
             container.postInvalidateOnAnimation();
         } else {
@@ -561,8 +715,8 @@ final class JellyGlass extends Drawable {
         float pullY = Math.min(0.08f, Math.abs(d.dy.value) / r * 0.35f);
         d.tx = d.dx.value;
         d.ty = d.dy.value;
-        d.sx = d.scale.value * (1f + pullX - 0.5f * pullY);
-        d.sy = d.scale.value * (1f + pullY - 0.5f * pullX);
+        d.sx = size * d.scale.value * (1f + pullX - 0.5f * pullY);
+        d.sy = size * d.scale.value * (1f + pullY - 0.5f * pullX);
     }
 
     @Override
@@ -579,10 +733,15 @@ final class JellyGlass extends Drawable {
         if (lightweight != drawnLightweight) {
             drawnLightweight = lightweight;
             dirty = true;
+            // Only the full glass depends on where it was drawn: left behind, the old place had
+            // lightweight glass drawn again on every frame.
+            drawnX = Float.NaN;
         }
         if (!lightweight && !shaderFailed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && canvas.isHardwareAccelerated() && c.getWidth() > 0 && c.getHeight() > 0) {
-            drawLiquid(canvas, c);
+            if (!drawJelly(canvas, c, false)) drawLiquid(canvas, c);
+            if (decor != null) decor.draw(canvas);
+        } else if (drawJelly(canvas, c, true)) {
             if (decor != null) decor.draw(canvas);
         } else {
             for (int i = 0; i < drops.length; i++) {
@@ -596,9 +755,31 @@ final class JellyGlass extends Drawable {
         }
     }
 
+    /** Draws the row melted together, if it is; false to have it drawn as usual. */
+    private boolean drawJelly(Canvas canvas, ViewGroup c, boolean lightweight) {
+        if (jelly == null || !jelly.draws()) return false;
+        try {
+            if (lightweight) {
+                jelly.drawPainted(canvas, c);
+            } else {
+                if (!locate(c)) return false;
+                // The row's own drawing is out of date by the time this ends; the place it was
+                // drawn at still says when it has to be drawn again.
+                dirty = true;
+                drawnX = offX;
+                drawnY = offY;
+                jelly.drawLiquid(canvas, c, offX, offY, backdrop, NavbarStyle.get().refraction > 0f);
+            }
+            return true;
+        } catch (Throwable t) {
+            jellyFailed(t);
+            return false;
+        }
+    }
+
     private void drawLiquid(Canvas canvas, ViewGroup c) {
-        float strength = 12 * density;
-        int pad = (int) Math.ceil(strength * 1.1f) + 2;
+        float strength = BENDS * density;
+        int pad = pad(c);
         int w = c.getWidth() + 2 * pad, h = c.getHeight() + 2 * pad;
         // The container's place on the page.
         if (!locate(c)) return;
@@ -641,8 +822,10 @@ final class JellyGlass extends Drawable {
             node.endRecording();
         }
 
-        for (int i = 0; i < MAX; i++) {
-            Drop d = i < drops.length && drops[i].present ? drops[i] : null;
+        for (int i = 0, next = 0; i < MAX; i++) {
+            // The ones that show, as a row may have more than the shader takes, never all at once.
+            while (next < drops.length && !drops[next].present) next++;
+            Drop d = next < drops.length ? drops[next++] : null;
             // The container moving itself (a switch) carries its glass along: drawn at rest.
             boolean self = d != null && d.view == c;
             uniform[0] = d == null ? 0f : d.cx + (self ? 0f : d.tx);

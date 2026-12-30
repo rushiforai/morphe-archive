@@ -27,3 +27,11 @@ bin/
 *.apkm
 *.mpp
 node_modules/
+
+# Signing keys and secrets
+*.jks
+*.keystore
+*.p12
+*.pem
+.env
+.env.*

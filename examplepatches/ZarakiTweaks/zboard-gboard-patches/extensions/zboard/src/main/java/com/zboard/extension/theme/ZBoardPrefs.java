@@ -75,6 +75,14 @@ public final class ZBoardPrefs {
     public static final String KEY_WALLPAPER_BLUR = "wallpaper_blur_radius";
     public static final String KEY_WALLPAPER_OPACITY = "wallpaper_opacity";
     public static final String KEY_WALLPAPER_DIM = "wallpaper_dim";
+    public static final String KEY_NEIGHBOR_GLOW_INTENSITY = "neighbor_glow_intensity";
+    public static final String KEY_Z_RAMBLER_ENABLED = "z_rambler_enabled";
+    public static final String KEY_Z_RAMBLER_WAVEFORM_STYLE = "z_rambler_waveform_style";
+    public static final String KEY_Z_RAMBLER_AUTO_SPACE = "z_rambler_auto_space";
+    public static final String KEY_Z_RAMBLER_COMPACT_BAR = "z_rambler_compact_bar";
+    public static final String KEY_AI_WRITER_ENABLED = "ai_writer_enabled";
+    public static final String KEY_AI_WRITER_ALL_KEYBOARDS = "ai_writer_all_keyboards";
+    public static final String KEY_AI_WRITER_BACKEND = "ai_writer_backend";
 
     public static final int DEFAULT_BLUR_RADIUS = 56;
     public static final int DEFAULT_PANEL_OPACITY_AUTO = -1;
@@ -88,6 +96,7 @@ public final class ZBoardPrefs {
     public static final int DEFAULT_WALLPAPER_BLUR = 12;
     public static final int DEFAULT_WALLPAPER_OPACITY = 75;
     public static final int DEFAULT_WALLPAPER_DIM = 25;
+    public static final int DEFAULT_NEIGHBOR_GLOW_INTENSITY = 100;
 
     private static final AtomicInteger VERSION = new AtomicInteger(1);
     private static volatile Config cachedConfig;
@@ -115,6 +124,10 @@ public final class ZBoardPrefs {
     public static void notifyChanged() {
         VERSION.incrementAndGet();
         cachedConfig = null;
+        try {
+            com.zboard.extension.ai.ZBoardAiWritingToolsRuntime.invalidateCache();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static SharedPreferences prefs(Context context) {
@@ -216,7 +229,15 @@ public final class ZBoardPrefs {
                 "",
                 DEFAULT_WALLPAPER_BLUR,
                 DEFAULT_WALLPAPER_OPACITY,
-                DEFAULT_WALLPAPER_DIM
+                DEFAULT_WALLPAPER_DIM,
+                DEFAULT_NEIGHBOR_GLOW_INTENSITY,
+                true,
+                0,
+                true,
+                true,
+                true,
+                true,
+                0
         );
 
         public final int version;
@@ -255,6 +276,14 @@ public final class ZBoardPrefs {
         public final int wallpaperBlurRadius;
         public final int wallpaperOpacity;
         public final int wallpaperDim;
+        public final int neighborGlowIntensity;
+        public final boolean zRamblerEnabled;
+        public final int zRamblerWaveformStyle;
+        public final boolean zRamblerAutoSpace;
+        public final boolean zRamblerCompactBar;
+        public final boolean aiWriterEnabled;
+        public final boolean aiWriterAllKeyboards;
+        public final int aiWriterBackend;
 
         public Config(
                 int version,
@@ -292,7 +321,15 @@ public final class ZBoardPrefs {
                 String wallpaperPath,
                 int wallpaperBlurRadius,
                 int wallpaperOpacity,
-                int wallpaperDim) {
+                int wallpaperDim,
+                int neighborGlowIntensity,
+                boolean zRamblerEnabled,
+                int zRamblerWaveformStyle,
+                boolean zRamblerAutoSpace,
+                boolean zRamblerCompactBar,
+                boolean aiWriterEnabled,
+                boolean aiWriterAllKeyboards,
+                int aiWriterBackend) {
             this.version = version;
             this.enabled = enabled;
             this.visualTier = visualTier;
@@ -329,6 +366,14 @@ public final class ZBoardPrefs {
             this.wallpaperBlurRadius = wallpaperBlurRadius;
             this.wallpaperOpacity = wallpaperOpacity;
             this.wallpaperDim = wallpaperDim;
+            this.neighborGlowIntensity = neighborGlowIntensity;
+            this.zRamblerEnabled = zRamblerEnabled;
+            this.zRamblerWaveformStyle = zRamblerWaveformStyle;
+            this.zRamblerAutoSpace = zRamblerAutoSpace;
+            this.zRamblerCompactBar = zRamblerCompactBar;
+            this.aiWriterEnabled = aiWriterEnabled;
+            this.aiWriterAllKeyboards = aiWriterAllKeyboards;
+            this.aiWriterBackend = aiWriterBackend;
         }
 
         public static Config from(SharedPreferences sp, int version) {
@@ -375,7 +420,15 @@ public final class ZBoardPrefs {
                     safeString(sp, KEY_WALLPAPER_PATH, ""),
                     clamp(safeInt(sp, KEY_WALLPAPER_BLUR, DEFAULT_WALLPAPER_BLUR), 0, 25),
                     clamp(safeInt(sp, KEY_WALLPAPER_OPACITY, DEFAULT_WALLPAPER_OPACITY), 0, 100),
-                    clamp(safeInt(sp, KEY_WALLPAPER_DIM, DEFAULT_WALLPAPER_DIM), 0, 80)
+                    clamp(safeInt(sp, KEY_WALLPAPER_DIM, DEFAULT_WALLPAPER_DIM), 0, 80),
+                    clamp(safeInt(sp, KEY_NEIGHBOR_GLOW_INTENSITY, DEFAULT_NEIGHBOR_GLOW_INTENSITY), 10, 200),
+                    safeBool(sp, KEY_Z_RAMBLER_ENABLED, true),
+                    clamp(safeInt(sp, KEY_Z_RAMBLER_WAVEFORM_STYLE, 0), 0, 3),
+                    safeBool(sp, KEY_Z_RAMBLER_AUTO_SPACE, true),
+                    safeBool(sp, KEY_Z_RAMBLER_COMPACT_BAR, true),
+                    safeBool(sp, KEY_AI_WRITER_ENABLED, true),
+                    safeBool(sp, KEY_AI_WRITER_ALL_KEYBOARDS, true),
+                    clamp(safeInt(sp, KEY_AI_WRITER_BACKEND, 0), 0, 2)
             );
         }
 

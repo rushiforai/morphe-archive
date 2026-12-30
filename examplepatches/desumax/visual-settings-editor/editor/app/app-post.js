@@ -6,26 +6,53 @@ import { INAPP, ext } from "./env.js";
 import { override } from "./hooks.js";
 import { $ } from "./dom.js";
 import { cssNum, motion } from "./motion.js";
-import { esc, grouped, groupOf, tabsOf, openingTab, PREF, selected, section, CAT, changedPrefs, state, bulkPrefs,
-  isCompanion, loadPrefs, store, parentsOk, classicParentsOk } from "./core.js";
+import {
+  CAT,
+  PREF,
+  bulkPrefs,
+  changedPrefs,
+  classicParentsOk,
+  esc,
+  fromOutside,
+  groupOf,
+  grouped,
+  isCompanion,
+  loadPrefs,
+  openingTab,
+  parentsOk,
+  section,
+  selected,
+  state,
+  store,
+  tabsOf,
+} from "./core.js";
 import { baseline } from "./scenes/sections.js";
 import { evalRule, ruleVal } from "./stories/version.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
 import { sectionOf } from "./stories/members.js";
-import { growHeld, growWaitArm, growDrip, growRelease, growPause, renderBar, pickDirty, paintPicker } from "./list.js";
+import { growDrip, growHeld, growPause, growRelease, growWaitArm, paintPicker, pickDirty, renderBar } from "./list.js";
 import { orderedGroups, setPicker } from "./list-menu.js";
 import { choicesDialog } from "./list-dialogs.js";
 import { GLIDE_REDUCED, afterGlides } from "./list-glide.js";
-import { readyRoom, readyNext } from "./ready.js";
-import { trial, rehearseStop, rehearseNext } from "./rehearse.js";
-import { searching, resultsBack, backToResults, openResult, commit, commitAnswer } from "./list-search.js";
-import { pendingRestart, DLG_OPEN_MS, cssVar, setDlgOnClose, openDialog, closeDialog, leaveHost, restartDialog,
-  pendingDialog } from "./list-popups.js";
-import { placeSeg3, dialogBody, confirmedKeys, heldKeys, flushWarning } from "./list-changes.js";
+import { readyNext, readyRoom } from "./ready.js";
+import { rehearseNext, rehearseStop, trial } from "./rehearse.js";
+import { backToResults, commit, commitAnswer, openResult, resultsBack, searching } from "./list-search.js";
+import {
+  DLG_OPEN_MS,
+  closeDialog,
+  cssVar,
+  leaveHost,
+  openDialog,
+  pendingDialog,
+  pendingRestart,
+  restartDialog,
+  setDlgOnClose,
+} from "./list-popups.js";
+import { askFirst, confirmedKeys, dialogBody, flushWarning, heldKeys, placeSeg3 } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { select, quickSection, switching } from "./select.js";
-import { kbComing } from "./press.js";
-import { glassTier, glassLowEnd, layoutPos, liquidSync } from "./layout.js";
+import { goToSetting, quickSection, select, switching } from "./select.js";
+import { kbComing } from "./keyboard.js";
+import { glassLowEnd, glassTier, layoutPos, liquidSync } from "./layout.js";
 import { stillMoving } from "./liquid.js";
 import { LIVE } from "./app-pre.js";
 import { nav } from "./nav.js";
@@ -69,7 +96,7 @@ if (INAPP) {
   function carryPending() {
     let p = {};
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) { baseline[k] = p[mk]; pendingAtOpen.push(k); } }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) { baseline[k] = fromOutside(k, p[mk]); pendingAtOpen.push(k); } }
     if (pendingAtOpen.length) { renderBar(); pendingDialog(pendingAtOpen); } // "Changes not applied yet": apply and restart, continue, or reset
   }
   // Leaving with "Save for later": the values are already saved; Morphe keeps the list for next time.
@@ -90,7 +117,7 @@ if (INAPP) {
     let any = false;
     for (const mk in all) {
       const k = ext.editorKey(mk); // Morphe's key for a setting the editor knows under another (app-pre.js)
-      if (!(k in PREF)) continue;
+      if (!(k in PREF || isCompanion(k))) continue;
       try { loadPrefs({ [k]: JSON.parse(all[mk]) }); any = true; } catch (e) { /* not a value */ }
     }
     if (any) afterGlides(commit);
@@ -595,7 +622,7 @@ if (INAPP) {
   };
   // Action rows (import / export, export logs, links...): a tap runs Morphe's own row, so its
   // dialog or screen opens exactly as in the regular settings. Search results lead to them too.
-  const runAction = k => { try { MorpheApp.action(k); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
+  const runAction = k => { try { MorpheApp.action(ext.morpheKey(k)); actionRan = true; } catch (e) { snack("Update the visual editor patch to use this"); } };
   ext.morpheAction = runAction;
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
   // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
@@ -654,13 +681,13 @@ if (INAPP) {
   window.morpheReloadValues = () => {
     let live; try { live = JSON.parse(MorpheApp.state()); } catch (e) { return; }
     const vals = (live && live.values) || {}, next = {};
-    for (const mk in vals) { const k = ext.editorKey(mk); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(vals[mk])) next[k] = vals[mk]; }
+    for (const mk in vals) { const k = ext.editorKey(mk), v = fromOutside(k, vals[mk]); if ((k in PREF || isCompanion(k)) && JSON.stringify(state[k]) !== JSON.stringify(v)) next[k] = v; }
     const any = Object.keys(next).length > 0;
     if (any) { loadPrefs(next); Object.assign(baseline, next); }
     // what now waits for a restart: the baseline is the value YouTube still runs with
     let p = {}, had = pendingRestart().length;
     try { p = JSON.parse(MorpheApp.pending ? MorpheApp.pending() : "{}") || {}; } catch (e) { /* older app */ }
-    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = p[mk]; }
+    for (const mk in p) { const k = ext.editorKey(mk); if (k in PREF || isCompanion(k)) baseline[k] = fromOutside(k, p[mk]); }
     // a row of Morphe's own says something else now (Auto-export settings kept "Off" after its folder was picked)
     let said = false; const sums = (live && live.summaries) || {};
     for (const mk in sums) { const p = PREF[ext.editorKey(mk)], t = ext.cleanText(String(sums[mk])); if (p && !p.type && p.summary !== t) { p.summary = t; said = true; } }
@@ -677,7 +704,7 @@ if (INAPP) {
     // a locked row is not run (Morphe's row is greyed out too and only answered "Not available right now":
     // Custom font file): the tap goes on as on any locked card, which says what unlocks it
     if (!parentsOk(row.dataset.row)) return;
-    e.stopPropagation(); select(row.dataset.row, "list"); runAction(row.dataset.row);
+    e.stopPropagation(); const k = row.dataset.row; askFirst(k, () => { select(k, "list"); runAction(k); });
   }, true);
   // Back swipe, iOS-like (every design): while the Back gesture is held on a screen, the
   // screen follows the finger sideways with a shadow on its edge, and the card menu comes in behind it
@@ -936,6 +963,12 @@ if (INAPP) {
     document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
   })();
   setMenu(true);
+  // A button in YouTube asked for one screen of Morphe's (Niconico comments' and Ghost mode's "All settings"): the editor opens there
+  if (LIVE.screen) ext.booted.then(() => {
+    const kids = CAT.preferences.filter(p => p.subScreen === LIVE.screen && sectionOf(p.key)).map(p => p.key); if (!kids.length) return;
+    quickSection(sectionOf(kids[0])); setMenu(false);
+    const first = [...document.querySelectorAll("#list [data-row]")].find(el => kids.includes(el.dataset.row)); goToSetting(first ? first.dataset.row : kids[0]);
+  });
   // Tell the app the first screen is drawn, so it can fade the editor in (no loading frames).
   // The screen behind the menu is drawn after the app has faded the editor in (boot.js).
   // (finally: a start-up that failed still shows the editor at once, not after the app's own 2.5 s wait)

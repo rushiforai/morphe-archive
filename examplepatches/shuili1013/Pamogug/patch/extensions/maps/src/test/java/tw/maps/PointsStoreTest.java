@@ -129,7 +129,7 @@ public class PointsStoreTest {
         PointsStore.settledMs = 60_000;
     }
 
-    private void pamogug() { Robolectric.setupContentProvider(Provider.class, "tw.pamogug.manager.settings"); }
+    private void pamogug() { Robolectric.setupContentProvider(Provider.class, "tw.pamogug.app.settings"); }
 
     @Test public void takesThoseOfPamogugKeepsThemAndSaysSo() throws Exception {
         Files.write(saved.toPath(), first);

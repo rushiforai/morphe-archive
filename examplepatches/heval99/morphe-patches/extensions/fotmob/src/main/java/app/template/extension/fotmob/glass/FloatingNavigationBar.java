@@ -36,6 +36,11 @@ import app.template.extension.hevalcontrols.HevalSettings;
 public final class FloatingNavigationBar {
     static final String FEATURE = "fotmob.floating_navigation_bar";
 
+    /** Oldest Android the bar runs on; NavigationBarPage says so below it. */
+    static final int MIN_SDK = 32;
+
+    static final String MIN_ANDROID = "12L";
+
     private static final String TAG = "Morphe-FotMob";
 
     /** The horizontal LinearLayout under the screen's root FrameLayout. */
@@ -59,7 +64,7 @@ public final class FloatingNavigationBar {
         try {
             // The glass needs API 31+ (blur, Insets); never run it on an older system. The extension
             // itself keeps FotMob's lower minSdk, so this check is the only way into the glass code.
-            if (Build.VERSION.SDK_INT < 32 || bar == null || !HevalSettings.isEnabled(FEATURE)) return;
+            if (Build.VERSION.SDK_INT < MIN_SDK || bar == null || !HevalSettings.isEnabled(FEATURE)) return;
             installChecked(bar);
         } catch (Throwable failure) {
             Log.e(TAG, "Floating navigation bar not installed", failure);
@@ -109,6 +114,7 @@ public final class FloatingNavigationBar {
         final int gap = GlassUnits.dp(context, GlassConfig.SYSTEM_BAR_GAP_DP);
         glass.setOnApplyWindowInsetsListener((view, insets) -> placeAboveSystemBars(view, bar, insets, gap, space));
         root.getViewTreeObserver().addOnGlobalLayoutListener(space);
+        glass.setPage(page);
         GlassPreview.remember(glass);
         glass.requestApplyInsets();
         root.requestLayout();

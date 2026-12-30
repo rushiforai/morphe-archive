@@ -1,0 +1,3 @@
+# Optional hooks expected on Pinterest 14.47.0 (version code 14478010): one `<patch>/<hook>: ok|missing` per line.
+# Checked by .github/scripts/check_hooks.sh in the verify workflow.
+# None yet: every hook of the Pinterest patches stops the patch run when it doesn't match.

@@ -62,7 +62,8 @@ public final class ZBoardSettingsActivity extends Activity {
     private static final int REQ_IMPORT_WALLPAPER = 4103;
     private static final int REQ_EXPORT_SETTINGS = 4104;
     private static final int REQ_IMPORT_SETTINGS = 4105;
-    private static final String APP_VERSION = "3.0.1";
+    private static final String APP_VERSION = "3.2.2";
+    private static final String LAUNCHER_ALIAS_CLASS = "com.google.android.libraries.inputmethod.launcher.LauncherActivity";
     private static final String GITHUB_LATEST_API = "https://api.github.com/repos/ZarakiTweaks/zboard-gboard-patches/releases/latest";
     private static final String GITHUB_RELEASES_URL = "https://github.com/ZarakiTweaks/zboard-gboard-patches/releases";
     private ImageView wallpaperPreviewImg;
@@ -80,6 +81,8 @@ public final class ZBoardSettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Ensure LauncherActivity is always enabled so Settings never locks out or redirects to App Info.
+        ensureLauncherActivityEnabled();
         ZBoardFixes.setActiveSettingsActivity(this);
         density = getResources().getDisplayMetrics().density;
         fontRegular = CouiTypefaceLoader.getKeyTypeface();
@@ -467,6 +470,9 @@ public final class ZBoardSettingsActivity extends Activity {
                 "Adjacent keys illuminate toward your pressed key",
                 cfg.neighborGlowEnabled, v -> saveBool(ZBoardPrefs.KEY_NEIGHBOR_GLOW, v, false));
         addDivider(motionCard);
+        addSliderRow(motionCard, "Adjacent key glow intensity", 10, 200, cfg.neighborGlowIntensity, "%",
+                val -> saveInt(ZBoardPrefs.KEY_NEIGHBOR_GLOW_INTENSITY, val, false));
+        addDivider(motionCard);
         addSwitchRow(motionCard, "120fps spring key press",
                 "Area-weighted squeeze and elastic rebound on tap",
                 cfg.springPressEnabled, v -> saveBool(ZBoardPrefs.KEY_SPRING_PRESS, v, false));
@@ -489,6 +495,88 @@ public final class ZBoardSettingsActivity extends Activity {
         addSwitchRow(motionCard, "Respect battery saver & reduce motion",
                 "Automatically switch to low-power rendering when enabled",
                 cfg.respectPowerMode, v -> saveBool(ZBoardPrefs.KEY_RESPECT_POWER_MODE, v, false));
+
+        // 6b. Z Rambler (Native Spacebar Voice Trigger, Waveform & Dictation Stats)
+        addSectionHeader("Z Rambler");
+        LinearLayout ramblerCard = addGroupCard();
+        addSwitchRow(ramblerCard, "Enable Z Rambler",
+                "Long-press spacebar to start voice dictation directly",
+                cfg.zRamblerEnabled, v -> {
+                    saveBool(ZBoardPrefs.KEY_Z_RAMBLER_ENABLED, v, false);
+                    saveBool(ZBoardPrefs.KEY_SPACEBAR_WAVEFORM, v, false);
+                });
+        addDivider(ramblerCard);
+        addSwitchRow(ramblerCard, "Spacebar waveform icon",
+                "Show Z-Board 7-bar audio waveform on the spacebar",
+                cfg.spacebarWaveformEnabled, v -> saveBool(ZBoardPrefs.KEY_SPACEBAR_WAVEFORM, v, false));
+        addDivider(ramblerCard);
+        addSwitchRow(ramblerCard, "Compact Rambler toolbar",
+                "Keep dictation mic and pinned controls tightly grouped",
+                cfg.zRamblerCompactBar, v -> {
+                    saveBool(ZBoardPrefs.KEY_Z_RAMBLER_COMPACT_BAR, v, false);
+                    saveBool(ZBoardPrefs.KEY_RIGHT_ALIGN_TOOLBAR, v, false);
+                });
+        addDivider(ramblerCard);
+        addInfoActionRow(ramblerCard, "Dictation stats",
+                com.zboard.extension.rambler.ZBoardRamblerRuntime.getStatsSummary(this),
+                "Reset",
+                () -> {
+                    com.zboard.extension.rambler.ZBoardRamblerRuntime.resetStats(this);
+                    Toast.makeText(this, "Z Rambler stats cleared", Toast.LENGTH_SHORT).show();
+                    rebuildUi();
+                });
+        addDivider(ramblerCard);
+        addInfoActionRow(ramblerCard, "Test voice dictation",
+                "Trigger Z Rambler voice input immediately",
+                "Test",
+                () -> {
+                    com.zboard.extension.rambler.ZBoardRamblerRuntime.triggerDictation(this, rootLayout);
+                    rebuildUi();
+                });
+        addDivider(ramblerCard);
+        addInfoActionRow(ramblerCard, "Voice & keyboard settings",
+                "Configure speech languages & offline dictation packs",
+                "Open",
+                this::openVoiceSettings);
+
+        // 6c. AI Writer (PixelBoard 1.4.3 Writing Tools & Proofread)
+        addSectionHeader("AI Writer (Writing Tools)");
+        LinearLayout aiCard = addGroupCard();
+        boolean nanoReady = com.zboard.extension.ai.ZBoardAiWritingToolsRuntime.isOnDeviceNanoSupported();
+        addSwitchRow(aiCard, "Enable AI Writer",
+                "Proofread, rewrite, and adjust tone right from the keyboard toolbar",
+                cfg.aiWriterEnabled, v -> {
+                    saveBool(ZBoardPrefs.KEY_AI_WRITER_ENABLED, v, false);
+                    Toast.makeText(this, "Restart keyboard if toolbar button doesn't update immediately", Toast.LENGTH_SHORT).show();
+                });
+        addDivider(aiCard);
+        addSwitchRow(aiCard, "All keyboards & languages",
+                "Allow AI Writing Tools and Proofread across every language layout",
+                cfg.aiWriterAllKeyboards, v -> saveBool(ZBoardPrefs.KEY_AI_WRITER_ALL_KEYBOARDS, v, false));
+        addDivider(aiCard);
+        addSegmentRow(aiCard,
+                nanoReady ? "AI processing backend" : "AI processing backend (Server recommended)",
+                new String[]{"Server", "AICore", "Astrea"},
+                cfg.aiWriterBackend, idx -> {
+                    saveInt(ZBoardPrefs.KEY_AI_WRITER_BACKEND, idx, false);
+                    if (idx != 0 && !nanoReady) {
+                        Toast.makeText(this, "Non-Pixel device detected: falling back to Server backend automatically", Toast.LENGTH_SHORT).show();
+                    }
+                });
+        addDivider(aiCard);
+        addInfoActionRow(aiCard, "Official Writing Tools settings",
+                "Open keyboard settings to manage proofreading & toolbar shortcuts",
+                "Open",
+                () -> {
+                    try {
+                        Intent intent = new Intent();
+                        intent.setClassName(getPackageName(),
+                                "com.google.android.apps.inputmethod.latin.preference.SettingsActivity");
+                        startActivity(intent);
+                    } catch (Throwable ignored) {
+                        Toast.makeText(this, "Could not open keyboard settings", Toast.LENGTH_SHORT).show();
+                    }
+                });
 
         // 7. Backup & Restore (Import / Export Settings)
         addSectionHeader("Backup & restore");
@@ -996,6 +1084,28 @@ public final class ZBoardSettingsActivity extends Activity {
         }
         row.addView(btn);
         card.addView(row);
+    }
+
+    private void ensureLauncherActivityEnabled() {
+        try {
+            android.content.ComponentName cn = new android.content.ComponentName(this, LAUNCHER_ALIAS_CLASS);
+            int state = getPackageManager().getComponentEnabledSetting(cn);
+            if (state == android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                getPackageManager().setComponentEnabledSetting(
+                        cn,
+                        android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                        android.content.pm.PackageManager.DONT_KILL_APP);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void openVoiceSettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_INPUT_METHOD_SETTINGS));
+        } catch (Throwable ignored) {
+            Toast.makeText(this, "Open Android Settings > Languages & Input", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void checkForAppUpdates() {

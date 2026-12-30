@@ -2,17 +2,21 @@ package app.template.patches.waze
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.newInstance
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/waze/GoogleSignIn;"
+
+private const val SIGN_IN_OPTIONS = "Lcom/google/android/gms/auth/api/signin/GoogleSignInOptions;"
 
 private const val WAZE_PACKAGE = "com.waze"
 
@@ -22,27 +26,55 @@ private const val WAZE_CERTIFICATE_SHA1 = "35b438fe1bc69d975dc8702dc16ab69ebf65f
 /** Package names of Morphe's MicroG: since version 8.0.0, and before it. */
 private val MICROG_PACKAGES = listOf("app.morphe.android.gms", "app.revanced.android.gms")
 
-private const val EVENT_CLASS = "Lcom/waze/uid/c/ah;"
-private const val SEND_EVENT = "Lcom/waze/uid/b/m;->w($EVENT_CLASS)V"
-
-private val COMPATIBILITY_WAZE = Compatibility(
-    name = "Waze",
-    packageName = WAZE_PACKAGE,
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x34CCFF,
-    // The class names used here are minified, so other versions need to be checked first.
-    targets = listOf(AppTarget(version = "5.29.5.0"))
-)
-
 /**
  * Starts the Google step of Waze's sign-in ("GoogleAuthState").
  */
 internal object StartGoogleSignInFingerprint : Fingerprint(
-    definingClass = "Lcom/waze/uid/state_impl/b/n;",
-    name = "f",
     returnType = "V",
-    parameters = listOf("Lcom/waze/uid/e/e;"),
+    parameters = listOf("L"),
+    filters = listOf(newInstance("Landroidx/credentials/GetCredentialRequest\$Builder;")),
+    custom = { _, classDef ->
+        classDef.methods.any { method ->
+            method.name == "<init>" && method.instructions.any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "GoogleAuthState"
+            }
+        }
+    },
 )
+
+/** The last thing that the method above does: it passes an event to the controller of the sign-in. */
+private fun sendEvent() = StartGoogleSignInFingerprint.originalMethod.instructions
+    .last { it.methodReference != null }.methodReference!!.also {
+        if (it.returnType != "V" || it.typeList.singleOrNull()?.startsWith("L") != true) {
+            throw PatchException("Could not find where Waze starts the Google sign-in")
+        }
+    }
+
+/**
+ * Reads the answer to the request for an authorization code, and opens Google's page if the user has
+ * to allow something first.
+ */
+private object OpenAuthorizationFingerprint : Fingerprint(
+    filters = listOf(
+        string("Authorization has resolution, PendingIntent is not null."),
+        methodCall(name = "<init>", parameters = listOf("Landroid/app/PendingIntent;")),
+    ),
+)
+
+/** The names that the extension needs for the sign-in. */
+internal fun googleNames(): Map<String, String> {
+    val controller = classDefBy(sendEvent().definingClass)
+    val services = dataClass("UidServices", "email")
+    val constants = dataClass("WazeRuntimeConstants", "googleSignInClientId")
+    val options = classDefBy(SIGN_IN_OPTIONS)
+    return mapOf(
+        "SignInController" to controller.type.className,
+        "SignInController.services" to controller.method(services.type, isStatic = true).name,
+        "OpenAuthorizationEvent" to OpenAuthorizationFingerprint.instructionMatches.last()
+            .instruction.methodReference!!.definingClass.className,
+        "GoogleSignInOptions.fromJson" to options.method(options.type, STRING, isStatic = true).name,
+    ) + services.names("runtimeConstants") + constants.names("googleSignInClientId")
+}
 
 /**
  * Lets Waze find MicroG, and tells MicroG which app and certificate to sign in for.
@@ -90,19 +122,17 @@ val googleSignInPatch = patch(
 
     compatibleWith(COMPATIBILITY_WAZE)
 
-    dependsOn(googleSignInManifestPatch)
+    dependsOn(commonNamesPatch, googleSignInManifestPatch)
 
     extendWith("extensions/extension.mpe")
 
     execute {
+        addNames(googleNames())
+        val sendEvent = sendEvent()
+
         StartGoogleSignInFingerprint.method.apply {
-            val instructions = implementation!!.instructions
-            val sendIndex = instructions.indexOfLast {
-                (it as? ReferenceInstruction)?.reference?.toString() == SEND_EVENT
-            }
-            if (sendIndex < 0) {
-                throw PatchException("Could not find where Waze starts the Google sign-in")
-            }
+            val instructions = instructions
+            val sendIndex = instructions.indexOfLast { it.methodReference != null }
             val event = (instructions.elementAt(sendIndex) as FiveRegisterInstruction).registerD
 
             addInstructions(
@@ -110,7 +140,7 @@ val googleSignInPatch = patch(
                 """
                     invoke-static { v$event }, $EXTENSION_CLASS->replaceEvent(Ljava/lang/Object;)Ljava/lang/Object;
                     move-result-object v$event
-                    check-cast v$event, $EVENT_CLASS
+                    check-cast v$event, ${sendEvent.typeList.single()}
                 """
             )
         }

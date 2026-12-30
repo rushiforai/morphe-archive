@@ -116,6 +116,16 @@ private fun Method.hasString(value: String) = implementation?.instructions?.any 
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == value
 } == true
 
+/** Whether [ref] is AndroidX's builder of the font cache's key, by its parameters and what it calls. */
+private fun BytecodePatchContext.buildsFontKey(ref: MethodReference): Boolean {
+    val parameters = ref.parameterTypes.map { it.toString() }
+    if (parameters != listOf("Landroid/content/res/Resources;", "Ljava/lang/String;", "I", "I", "I")) return false
+    return classDefBy(ref.definingClass).methods.any { method ->
+        method.name == ref.name && method.parameterTypes.map { it.toString() } == parameters &&
+            method.implementation?.instructions?.any { it.methodRef()?.name == "getResourcePackageName" } == true
+    }
+}
+
 /**
  * Fills in FontCompose with AndroidX's typeface cache (the first static the loader reads), its get,
  * put and resize, so the extension can seed Instagram's fonts into it. Compose's
@@ -128,8 +138,14 @@ private fun BytecodePatchContext.hookComposeFontCache() {
     check(cacheIndex >= 0) { "no cache read in the font loader" }
     val cache = (list[cacheIndex] as ReferenceInstruction).reference as FieldReference
     val cacheType = cache.type
-    // The key, (resources, path, id, cookie, style), is built inline: FontCompose.key builds it the same way.
-    check(list.any { it.methodRef()?.name == "getResourcePackageName" }) { "no cache key in the font loader" }
+    // The key, (resources, path, id, cookie, style), is built inline on 459 and by a helper of the cache's
+    // class on 460: FontCompose.key builds it the same way.
+    val buildsKey = list.any { ins ->
+        val ref = ins.methodRef() ?: return@any false
+        ref.name == "getResourcePackageName" ||
+            (ref.definingClass == cache.definingClass && ref.returnType == "Ljava/lang/String;" && buildsFontKey(ref))
+    }
+    check(buildsKey) { "no cache key in the font loader" }
     val get = list.firstOrNull { ins ->
         ins.opcode == Opcode.INVOKE_VIRTUAL && ins.methodRef()?.let {
             it.definingClass == cacheType && it.parameterTypes.size == 1 && it.returnType == "Ljava/lang/Object;"

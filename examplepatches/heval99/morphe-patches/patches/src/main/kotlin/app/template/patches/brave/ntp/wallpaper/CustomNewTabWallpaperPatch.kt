@@ -1,3 +1,8 @@
+// Based on dh6k/morphe-patches (GPL-3.0), https://github.com/dh6k/morphe-patches:
+// patches/src/main/kotlin/app/morphe/patches/brave/CustomNtpWallpaperPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: the image is an asset and the decode of the bundled image
+// is redirected to it.
+
 package app.template.patches.brave.ntp.wallpaper
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -7,7 +12,7 @@ import app.morphe.patcher.patch.filePathOption
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 import app.template.patches.shared.addInstructionsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -82,7 +87,7 @@ private val newTabWallpaperAssetPatch = resourcePatch(
 @Suppress("unused")
 val customNewTabWallpaperPatch = bytecodePatch(
     name = "Custom new tab wallpaper",
-    description = "Shows an image you choose as the new tab page background.",
+    description = "Shows an image you choose as the new tab page background. Choose an image first and keep Brave's \"Show Background Images\" setting on.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
@@ -139,7 +144,7 @@ val customNewTabWallpaperPatch = bytecodePatch(
         if (returns.isEmpty()) throw PatchException("catalog getter has no return-object")
         for (index in returns.sortedDescending()) {
             val image = (catalog.implementation!!.instructions.elementAt(index) as OneRegisterInstruction).registerA
-            val scratch = catalog.findFreeRegisterChecked(index, image)
+            val scratch = catalog.findFreeRegister(index, image)
             catalog.requireNoBranchTargetAt(index, "catalog return")
             catalog.addInstructionsChecked(
                 index,

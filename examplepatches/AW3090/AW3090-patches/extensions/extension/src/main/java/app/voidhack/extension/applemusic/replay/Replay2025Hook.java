@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.replay;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -189,7 +190,7 @@ public final class Replay2025Hook {
      */
     public static void prepareWebView(WebView webView, String url) {
         if (webView == null) {
-            Log.w(TAG, "prepareWebView called with null WebView");
+            PatchLog.w(TAG, "prepareWebView called with null WebView");
             return;
         }
         try {
@@ -200,7 +201,7 @@ public final class Replay2025Hook {
                     WebView.setWebContentsDebuggingEnabled(true);
                     Log.v(TAG, "Enabled WebView remote debugging (log.tag.VoidhackReplay25=VERBOSE)");
                 } catch (Throwable t) {
-                    Log.w(TAG, "Failed to enable WebView remote debugging", t);
+                    PatchLog.w(TAG, "Failed to enable WebView remote debugging", t);
                 }
             }
 
@@ -244,7 +245,7 @@ public final class Replay2025Hook {
                     + " wrappedChrome=" + wrappedChrome
                     + "(" + classNameOf(existingChrome) + ")");
         } catch (Throwable t) {
-            Log.e(TAG, "prepareWebView failed", t);
+            PatchLog.e(TAG, "prepareWebView failed", t);
         }
     }
 
@@ -252,7 +253,7 @@ public final class Replay2025Hook {
         try {
             FrameLayout host = findOverlayHost(webView);
             if (host == null) {
-                Log.w(TAG, "Could not locate FrameLayout overlay host for style switcher pill");
+                PatchLog.w(TAG, "Could not locate FrameLayout overlay host for style switcher pill");
                 return;
             }
 
@@ -328,7 +329,7 @@ public final class Replay2025Hook {
             updateStylePill(pill, readStyleYear(context), readApplyToPastYears(context));
             pill.setOnClickListener(v -> showStyleDialog(webView, pill, initialUrl));
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to install Replay style switcher pill", t);
+            PatchLog.w(TAG, "Failed to install Replay style switcher pill", t);
         }
     }
 
@@ -388,7 +389,7 @@ public final class Replay2025Hook {
                 }
             });
         } catch (Throwable t) {
-            Log.e(TAG, "Failed to show Replay style sheet", t);
+            PatchLog.e(TAG, "Failed to show Replay style sheet", t);
         }
     }
 
@@ -466,7 +467,7 @@ public final class Replay2025Hook {
             String upstreamAcao = conn.getHeaderField("access-control-allow-origin");
 
             if (status != HttpURLConnection.HTTP_OK) {
-                Log.w(TAG, "Upstream bundle HTTP " + status + " in " + fetchMs + "ms; falling back to WebView url="
+                PatchLog.w(TAG, "Upstream bundle HTTP " + status + " in " + fetchMs + "ms; falling back to WebView url="
                         + ReplayBundleRewriter.sanitizeUrlForLog(url));
                 return null;
             }
@@ -492,14 +493,14 @@ public final class Replay2025Hook {
                         + " " + result.summary());
             } else {
                 finalBytes = rawBytes;
-                Log.e(TAG, "Bundle rewrite FALLBACK (unpatched) url=" + ReplayBundleRewriter.sanitizeUrlForLog(url)
+                PatchLog.e(TAG, "Bundle rewrite FALLBACK (unpatched) url=" + ReplayBundleRewriter.sanitizeUrlForLog(url)
                         + " appleVersion=" + appleVersion
                         + " etag=" + etag
                         + " fetchMs=" + fetchMs
                         + " rewriteMs=" + rewriteMs
                         + " " + result.summary());
                 for (ReplayBundleRewriter.RuleResult failed : result.failedRules()) {
-                    Log.e(TAG, "  FAILED rule=" + failed.name
+                    PatchLog.e(TAG, "  FAILED rule=" + failed.name
                             + " matches=" + failed.matches
                             + " expectedMin=" + failed.expectedMin);
                 }
@@ -517,7 +518,7 @@ public final class Replay2025Hook {
             return buildJsResponse(finalBytes, upstreamAcao, origin);
         } catch (Throwable t) {
             long elapsedMs = (System.nanoTime() - startNs) / 1_000_000L;
-            Log.e(TAG, "Bundle intercept failed after " + elapsedMs + "ms; falling back to WebView url="
+            PatchLog.e(TAG, "Bundle intercept failed after " + elapsedMs + "ms; falling back to WebView url="
                     + ReplayBundleRewriter.sanitizeUrlForLog(url), t);
             return null;
         } finally {
@@ -703,7 +704,7 @@ public final class Replay2025Hook {
                     : "<null>";
             int code = error != null ? error.getErrorCode() : 0;
             CharSequence desc = error != null ? error.getDescription() : "";
-            Log.e(TAG, "onReceivedError code=" + code + " desc=" + desc + " url=" + url);
+            PatchLog.e(TAG, "onReceivedError code=" + code + " desc=" + desc + " url=" + url);
             if (delegate != null) {
                 delegate.onReceivedError(view, request, error);
             } else {
@@ -714,7 +715,7 @@ public final class Replay2025Hook {
         @Override
         @SuppressWarnings("deprecation")
         public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-            Log.e(TAG, "onReceivedError(legacy) code=" + errorCode + " desc=" + description
+            PatchLog.e(TAG, "onReceivedError(legacy) code=" + errorCode + " desc=" + description
                     + " url=" + ReplayBundleRewriter.sanitizeUrlForLog(failingUrl));
             if (delegate != null) {
                 delegate.onReceivedError(view, errorCode, description, failingUrl);
@@ -733,7 +734,7 @@ public final class Replay2025Hook {
                     ? ReplayBundleRewriter.sanitizeUrlForLog(request.getUrl().toString())
                     : "<null>";
             int status = errorResponse != null ? errorResponse.getStatusCode() : 0;
-            Log.w(TAG, "onReceivedHttpError status=" + status + " url=" + url);
+            PatchLog.w(TAG, "onReceivedHttpError status=" + status + " url=" + url);
             if (delegate != null) {
                 delegate.onReceivedHttpError(view, request, errorResponse);
             } else {
@@ -743,7 +744,7 @@ public final class Replay2025Hook {
 
         @Override
         public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-            Log.e(TAG, "onReceivedSslError error=" + error);
+            PatchLog.e(TAG, "onReceivedSslError error=" + error);
             if (delegate != null) {
                 delegate.onReceivedSslError(view, handler, error);
             } else {
@@ -816,7 +817,7 @@ public final class Replay2025Hook {
 
         @Override
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
-            Log.e(TAG, "onRenderProcessGone didCrash="
+            PatchLog.e(TAG, "onRenderProcessGone didCrash="
                     + (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && detail != null && detail.didCrash()));
             return delegate != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                     ? delegate.onRenderProcessGone(view, detail)
@@ -859,9 +860,9 @@ public final class Replay2025Hook {
                 String formatted = "JS [" + cm.messageLevel() + "] " + src + ":" + cm.lineNumber() + " " + msg;
                 ConsoleMessage.MessageLevel level = cm.messageLevel();
                 if (level == ConsoleMessage.MessageLevel.ERROR) {
-                    Log.e(TAG, formatted);
+                    PatchLog.e(TAG, formatted);
                 } else if (level == ConsoleMessage.MessageLevel.WARNING) {
-                    Log.w(TAG, formatted);
+                    PatchLog.w(TAG, formatted);
                 } else if (msg != null && (msg.contains("[VoidhackReplay25]")
                         || msg.contains("HighlightsService")
                         || msg.contains("LottieSlide")

@@ -34,7 +34,7 @@ Google [offers Rambler only on Pixel 10 and Pixel 11 phones](https://support.goo
 1. Install **[Morphe](https://morphe.software)**, the free app that adds patches to other apps.
 2. **[Add Gboard Rambler Enhancements to Morphe](https://morphe.software/add-source?github=abotmaker/gboard-rambler-enhancements&name=Gboard%20Rambler%20Enhancements&app=com.google.android.inputmethod.latin&appName=Gboard)**.
 3. In Morphe, tap **Gboard**. Morphe helps you download the right version, **18.8.3**. Only download it, don't install it.
-4. Go back to Morphe, patch the file and install it. The default choices are fine.
+4. Go back to Morphe, patch the file and install it. Not sure which patches to pick? Keep them all on. You can switch most features on or off later in the app.
 5. Open **Gboard Rambler** from your apps and turn it on. Then hold the space bar and talk.
 
 > It installs next to Google's Gboard, which stays as it is. Already using GboardWu? See [Use it with GboardWu](#use-it-with-gboardwu).
@@ -59,8 +59,8 @@ Google [offers Rambler only on Pixel 10 and Pixel 11 phones](https://support.goo
 |---|---|---|
 | 🔓 **Rambler voice typing** | Turns natural speech into clean text, on phones Google left out | |
 | **Hold and slide** | Hold the space bar to talk. Slide up to go hands-free, or left to cancel | |
-| **Pause** | Stop for a moment and carry on without losing what you said | |
-| **Live preview** | Shows your words above the keyboard while you talk. [See it](#see-your-words-as-you-talk) | Experimental, off at first |
+| **Pause** | Stop for a moment and carry on without losing what you said. The bar can show your last words | Last words off at first |
+| **Live preview** | Shows your words above the keyboard while you talk, with small badges if translation or a writing style is on. [See it](#see-your-words-as-you-talk) | Experimental, off at first |
 | **Send by voice** | Say "send it" and your message is sent | Needs a Send key on the keyboard, off at first |
 
 ### ✏️ Edit and translate
@@ -69,8 +69,8 @@ Google [offers Rambler only on Pixel 10 and Pixel 11 phones](https://support.goo
 |---|---|---|
 | 🔓 **AI Rewrite** | Fixes mistakes, changes the tone, or makes the edit you describe | |
 | 🔓 **Edit by voice** | Select some text and say what to change | |
-| **Saved prompts** | Keeps the edits you use most in AI Rewrite | |
-| **Quick actions** | Polish, shorten or translate with one tap, or describe your own edit. Tap **Original** to go back | Needs an AI service, off at first |
+| **Saved prompts** | Keeps the edits you use most in AI Rewrite. Test one on a sample before you save it | Up to 8,000 characters each |
+| **Quick actions** | Polish, shorten or translate with one tap, or describe your own edit. Tap **Original** to go back. A thin line can show how long the bar stays | Needs an AI service, off at first |
 | **Translation** | Speak one language, send another | Needs an AI service, off at first |
 
 ### 📖 Make it sound like you
@@ -93,7 +93,7 @@ Google [offers Rambler only on Pixel 10 and Pixel 11 phones](https://support.goo
 |---|---|---|
 | **Waveforms** | Five ready-made looks, or pick your own colors | Android 13 or newer |
 | **Sounds and vibration** | Hear or feel when Rambler starts and stops | Off at first |
-| **Stats and history** | See the time you saved and find past dictations | Both stay on your phone |
+| **Stats and history** | See the time you saved, your last 7 days, and past dictations by day and app | Both stay on your phone |
 
 ### See your words as you talk
 
@@ -109,7 +109,7 @@ Turn it on under **Rambler Enhancements → Dictating → Live transcription pre
     <img src="assets/rambler-live-preview-styles.webp" alt="The live preview as a floating pill and as a docked bar" width="840" />
   </p>
   <p align="center">
-    <img src="assets/rambler-settings-live-preview.webp" alt="Live transcription preview in the settings list, its own page with style, height and language, and the preview above the keyboard in an email" width="840" />
+    <img src="assets/rambler-settings-live-preview.webp" alt="Live transcription preview in the settings list, its own page with a sample, style, height and badges, and the preview above the keyboard in an email" width="840" />
   </p>
 </details>
 
@@ -120,7 +120,7 @@ Turn it on under **Rambler Enhancements → Dictating → Live transcription pre
 | Voice typing, AI Rewrite | **No** | Google |
 | Translation, Quick actions, custom prompts | **Yes** | The AI service you pick |
 
-- **What goes where:** your voice always goes to Google. If you add an AI service, the text you translate or edit with it goes to that service.
+- **What goes where:** your voice always goes to Google. If you add an AI service, the text you translate or edit with it goes to that service. You can also ask it to find a setting. Then it only gets your search and the names and descriptions of settings.
 - **Free keys** from **Groq**, **Gemini** and **OpenRouter** work. So do **OpenAI** and your own server, such as Ollama. The app links you to the page where you get a key.
 - **Your key** is stored encrypted on your phone and is never part of a backup.
 
@@ -128,17 +128,17 @@ Turn it on under **Rambler Enhancements → Dictating → Live transcription pre
 
 - **From Gboard:** open **Gboard Settings** and tap **Rambler Enhancements** at the top.
 - **From the keyboard:** tap the **Rambler** icon on the toolbar.
-- **Can't find something?** Use the search bar. It finds every setting, plus your saved words, prompts and past dictations.
+- **Can't find something?** Describe it in the search bar, such as "stop adding periods" or "hold space to talk". It works offline and also finds your saved words, prompts and past dictations.
 - **Want to start over?** **Backup & restore → Restore default settings** resets the options and keeps your words, prompts and history.
 
 <p align="center">
-  <img src="assets/rambler-settings-main.webp" alt="Rambler Enhancements main screen with dictation stats on top, the grouped settings list, and the Dictation page" width="840" />
+  <img src="assets/rambler-settings-main.webp" alt="Rambler Enhancements main screen with the search bar and dictation stats, smart search finding a setting for &quot;stop adding periods&quot;, and the Dictation page" width="840" />
 </p>
 
 <details>
   <summary>More pictures: AI tools, waveforms, writing style and voice actions</summary>
   <p align="center">
-    <img src="assets/rambler-settings-ai.webp" alt="AI Rewrite with saved prompts, the AI service window, and Translate &amp; AI actions" width="840" />
+    <img src="assets/rambler-settings-ai.webp" alt="AI Rewrite with saved prompts, the AI service window with two keys and backup services, and Translate &amp; AI actions" width="840" />
   </p>
   <p align="center">
     <img src="assets/rambler-settings-voice.webp" alt="Waveform animation, Writing style by app, and Voice actions and replacements" width="840" />
@@ -178,7 +178,7 @@ Ideas are welcome in the issues too, and a ⭐ helps others find this.
 |---|---|
 | **AI Write & Saved Prompts** | "Describe your edit", saved prompts, hiding built-in styles, your own AI service, more than one key, backup services in your order, and a different service for each prompt |
 | **Waveform Animation** | Hex Dot Scope or Android Wave while you talk; Flow, Pulse or Sweep while it works; colors, glow and a live preview |
-| **Productivity Tools** | Space bar and toolbar button, hands-free, pause, longer dictations, screen rotation, translation, custom prompts, Quick actions, send or search by voice, shortcuts, find & replace, smart search bars, learning from your fixes *(Beta)*, sounds, vibration, stats, history, backup and restore |
+| **Productivity Tools** | Space bar and toolbar button, hands-free, pause, live preview *(experimental)*, minimize button, longer dictations, screen rotation, translation, custom prompts, Quick actions, send or search by voice, shortcuts, find & replace, smart search bars, learning from your fixes *(Beta)*, sounds, vibration, stats, history, backup and restore |
 | **Custom Instructions** | Writing style for all apps, one app or one keyboard language |
 | **Personal Dictionary** | Names and words Rambler should spell correctly, with `.txt` import and export |
 | **Contact Names** | Up to 1,000 contact names in the dictionary *(needs Personal Dictionary)* |

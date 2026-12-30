@@ -54,7 +54,9 @@ private val advertisingPermissions = setOf(
     "android.permission.ACCESS_ADSERVICES_AD_SELECTION",
     "com.google.android.gms.permission.AD_ID",
     "com.google.android.gms.permission.AD_ID_NOTIFICATION",
+    "app.morphe.android.gms.permission.AD_ID",
     "app.revanced.android.gms.permission.AD_ID",
+    "app.morphe.android.gms.permission.AD_ID_NOTIFICATION",
     "app.revanced.android.gms.permission.AD_ID_NOTIFICATION",
 )
 

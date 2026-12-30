@@ -7,11 +7,11 @@ import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
 import com.blackdex.crunchyroll.patches.shared.removeBeforeExtend
 
 private val removeContinueWatchingClasses = removeBeforeExtend(
+    "Lar0/a;",
+    "Lg11/m;",
     "Ljs/e;",
-    "Lpr/t2;",
-    "Ld11/p;",
-    "Lt11/h;",
-    "Lxq0/a;"
+    "Lpr/o2;",
+    "Lw11/j;"
 )
 
 /**

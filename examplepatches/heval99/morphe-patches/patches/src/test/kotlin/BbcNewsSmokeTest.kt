@@ -30,8 +30,6 @@ class BbcNewsSmokeTest {
     private fun Method.calls(): List<MethodReference> = instructions()
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
 
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-
     /** Absolute register of parameter [index] of an instance method (p0 is `this`). */
     private fun Method.parameterRegister(index: Int): Int {
         val widths = params().map { if (it == "J" || it == "D") 2 else 1 }

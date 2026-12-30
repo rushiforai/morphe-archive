@@ -71,6 +71,15 @@ public final class SurfaceSnapshots {
         }
     }
 
+    /** Where the videos are when they aren't among the bar's siblings, or null. */
+    private View content;
+
+    /** Looks for videos in {@code content}, anywhere in the window, instead of the views below the bar. Null for those again. */
+    public void lookIn(View content) {
+        this.content = content;
+        lastScan = 0;
+    }
+
     public SurfaceSnapshots(View bar) {
         this.bar = bar;
         // Only fills what's still transparent: the holes the surfaces punched.
@@ -221,7 +230,11 @@ public final class SurfaceSnapshots {
     private void rescan(ViewGroup parent) {
         List<SurfaceView> found = new ArrayList<>();
         int barIndex = parent.indexOfChild(bar);
-        for (int i = 0; i < barIndex; i++) collect(parent.getChildAt(i), found);
+        if (content != null) {
+            collect(content, found);
+        } else {
+            for (int i = 0; i < barIndex; i++) collect(parent.getChildAt(i), found);
+        }
         List<Entry> kept = new ArrayList<>();
         for (SurfaceView view : found) {
             Entry existing = null;

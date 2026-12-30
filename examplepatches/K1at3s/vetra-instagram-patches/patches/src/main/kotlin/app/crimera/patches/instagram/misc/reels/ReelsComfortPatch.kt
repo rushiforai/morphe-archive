@@ -19,7 +19,7 @@ import app.morphe.patcher.patch.patch
 val reelsComfortPatch =
     patch(
         name = "Reels comfort",
-        description = "Adds edge brightness/volume gestures, long-press clean view and auto-scroll to Reels. Enable in Melo settings > Reels.",
+        description = "Adds edge brightness/volume gestures, long-press clean view and auto-scroll to Reels. Enable in Vetra settings > Reels.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_INSTAGRAM)

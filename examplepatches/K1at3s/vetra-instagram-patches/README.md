@@ -67,7 +67,7 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 
 ---
 
-## Included Patches (85)
+## Included Patches (87)
 
 > [!WARNING]
 > **Account safety note:** Most visual, navigation, and privacy patches run strictly on-device. However, **`Custom color for Notes text & bubble`** sends non-standard custom hex colors to Instagram's servers when posting a Note, which carries a higher risk of server-side flags or account restrictions. Enable and use custom Note colors at your own risk (testing on a secondary account first is recommended).
@@ -128,6 +128,8 @@ Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1
 | `Hide stories tray` | Hides the stories tray on the home feed | On | Piko |
 | `Hide story follow button` | Hides the follow button on stories | On | Piko |
 | `Hide suggested content` | Hides suggested posts, reels, and threads | On | Piko |
+| `Hide Instants` | Hides the stack of Instants in DMs and the camera's Instants mode (toggle off by default in Instants) | On | Piko + Vetra |
+| `Hide the comment emoji row` | Hides the quick emoji row above the comment box | On | Piko + Vetra |
 | `Improve image viewing` | Requests full-resolution image variants | On | Piko |
 | `Inbox lock` | Guards the DM inbox behind biometric or device lock | On | Piko |
 | `Keep a seek bar on Reels` | Shows seek bar on all Reels including short and photo-with-music reels, with timestamp label, button/vertical-swipe pass-through, and placement/touch options | On | [HushGram](https://github.com/SysAdminDoc/HushGram) |

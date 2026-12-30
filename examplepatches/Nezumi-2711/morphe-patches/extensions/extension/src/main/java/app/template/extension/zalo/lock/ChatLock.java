@@ -140,7 +140,7 @@ public final class ChatLock {
     }
 
     /** Zalo's display name of the chat (aak profile cache), or null. */
-    static String displayName(String threadId) {
+    public static String displayName(String threadId) {
         return LockNames.lookup(threadId);
     }
 

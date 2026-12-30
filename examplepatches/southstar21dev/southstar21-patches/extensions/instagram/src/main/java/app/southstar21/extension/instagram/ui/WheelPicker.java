@@ -17,6 +17,7 @@ import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.Motion;
 import app.southstar21.extension.instagram.ui.WheelPicker;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * A wheel of values, as in the menu's time sheet: five rows showing, the picked one in the middle

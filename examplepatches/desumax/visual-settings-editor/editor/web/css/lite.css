@@ -14,7 +14,6 @@
   --m-primary: #0061A4; --m-on-primary: #ffffff; --m-primary-c: #D1E4FF; --m-on-primary-c: #001D36; --m-secondary-c: #D7E3F7;
   --m-warning: #7C5800; --m-success: #1E6C2A; --m-error: #BA1A1A;
   --lk-grey: var(--m-c-highest, #e4e6ea); --lk-veil: rgba(245,246,248,.9);
-  --fg-rgb: 0, 0, 0;
 }
 /* ---------- Original: YouTube's own light settings look ---------- */
 .phone.theme-yt.lite {

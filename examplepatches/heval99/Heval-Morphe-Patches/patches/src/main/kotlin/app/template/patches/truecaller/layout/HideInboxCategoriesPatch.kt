@@ -36,7 +36,7 @@ val hideInboxCategoriesPatch = truecallerControls.featurePatch(
     HevalFeature(
         id = FEATURE,
         name = "Hide inbox categories",
-        description = "Hides the Categories section on the Messages tab.",
+        description = "Hides the Categories section in the Messages tab.",
         category = TruecallerControlsCategory.MESSAGES,
         default = false,
     ),

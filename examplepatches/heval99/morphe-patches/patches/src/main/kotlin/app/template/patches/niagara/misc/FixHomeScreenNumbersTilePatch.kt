@@ -1,3 +1,8 @@
+// Based on d0nj/morphe-patches (GPL-3.0), https://github.com/d0nj/morphe-patches:
+// patches/src/main/kotlin/app/d0nj/patches/niagara/FixChannelFingerprintTipPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-11-05: re-anchored on the shape of the method instead of its
+// name.
+
 package app.template.patches.niagara.misc
 
 import app.morphe.patcher.patch.PatchException

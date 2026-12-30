@@ -97,7 +97,7 @@ export const lastOfPlayer = (messages: ReadonlyArray<{ role: string; kind?: stri
 
 /**
  * The markdown a stored message shows: its content, or for a story event's direction message without
- * any, its event's direction, as Crack's getEventDirectionBlocks takes it (module 8113).
+ * any, its event's direction, as Crack's getEventDirectionBlocks takes it (module 8080).
  */
 export const markdownOf = (message: Pick<StoryMessage, 'content' | 'event'>): string =>
   message.content || message.event?.direction?.markdown || '';
@@ -497,7 +497,7 @@ export function nativeShowMessage(): ShowMessage {
 /**
  * Watches the player's deletions of a story chat's stored messages. Crack sends one with
  * deleteChatMessage({ chatId, messageId }), a DELETE of /v3/chats/<chatId>/messages/<messageId>
- * (modules 8152 and 8153). It can take other messages with it, such as those of a story event, and
+ * (modules 8119 and 8120). It can take other messages with it, such as those of a story event, and
  * then resolves to their IDs as `cascadeDeletedMessageIds`. `deleted` is called once for each message
  * the server deleted. Returns the undo.
  */

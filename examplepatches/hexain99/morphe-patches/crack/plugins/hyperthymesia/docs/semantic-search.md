@@ -17,14 +17,15 @@ Once a model is chosen, **"기억을 떠올리는 기준"** under it sets how cl
 
   | Model | 아주 느슨 | 느슨 | 기본 | 엄격 | 아주 엄격 |
   | --- | ---: | ---: | ---: | ---: | ---: |
-  | Ko-SRoBERTa | 0.29 | 0.32 | 0.37 | 0.45 | 0.53 |
-  | Korean E5 small | 0.39 | 0.41 | 0.46 | 0.51 | 0.57 |
-  | ALBERT small | 0.46 | 0.53 | 0.59 | 0.63 | 0.69 |
-  | EmbeddingGemma 2 | 0.82 | 0.83 | 0.85 | 0.86 | 0.87 |
+  | Ko-SRoBERTa | 0.20 | 0.24 | 0.27 | 0.45 | 0.53 |
+  | Korean E5 small | 0.31 | 0.34 | 0.37 | 0.51 | 0.57 |
+  | ALBERT small | 0.28 | 0.33 | 0.38 | 0.63 | 0.69 |
+  | EmbeddingGemma 2 | 0.79 | 0.80 | 0.81 | 0.86 | 0.87 |
   | Gemini Embedding 2 | 0.78 | 0.79 | 0.80 | 0.85 | 0.87 |
   | OpenAI text-embedding-3-small | 0.35 | 0.37 | 0.39 | 0.44 | 0.52 |
 
-- **What follows it:** recall from the draft, from the message of a reroll, and from the AI's last reply, and the sentences "답변을 기억과 대조" pairs with memories.
+- **What "기본" favors:** missing a memory is worse than recalling one that does not matter. On an on-device model it lets about 2.5 irrelevant memories through a draft in a room of 28, and more in a larger one, also for some everyday lines ([numbers](../../../../docs/hyperthymesia-testing.md#every-match-above-the-cutoff)).
+- **What follows it:** recall from the draft, from the message of a reroll, and from the AI's last replies, and the sentences "답변을 기억과 대조" pairs with memories.
 - **What does not:** the ranking for "대화에서 배우기" and "기억에 대해 묻기", which has no cutoff, `@` search, the always-on list, and what the graph links to a recalled memory.
 - **When it applies:** at once. A draft on screen is searched again, and nothing recalled under the old step stays meanwhile. No memory is encoded again.
 
@@ -32,14 +33,14 @@ Once a model is chosen, **"기억을 떠올리는 기준"** under it sets how cl
 
 While a model is turned on, semantic search replaces word matching in automatic recall and **never falls back to word matching**:
 
-- Only the nearest entry above the [cutoff](#how-close-a-memory-must-be) among entries that have a vector is recalled, through the same coverage/freshness checks and with what the graph links to it. Nothing is recalled by the draft's words.
+- Every entry above the [cutoff](#how-close-a-memory-must-be) among entries that have a vector is recalled, nearest first, through the same coverage/freshness checks and with what the graph links to them. Only the [budget](recall.md#preview-and-budget) limits how many go along. Nothing is recalled by the draft's words.
 - Entries without a vector yet are not recalled.
 - A draft or reroll message that cannot be encoded (because the model is paused, failed, or a cloud request failed) recalls nothing; the 의미 검색 row shows why.
 - `@` search stays by words.
 - Rerolls search their message the same way, including on a cloud model.
-- With **"AI 답변으로도 기억 찾기"** on, the reply is searched by semantic search the same way (cloud model included), bringing the nearest entry above the cutoff that the draft did not recall, with nothing linked, and nothing when it cannot be encoded.
+- With **"AI 답변으로도 기억 찾기"** on, the two newest replies are searched by semantic search the same way (cloud model included), bringing every entry above the cutoff that the draft did not recall, with nothing linked, and nothing when they cannot be encoded.
 - **"답변을 기억과 대조"** pairs every sentence of a finished reply by semantic search the same way (cloud model included; see [Continuity check](continuity-check.md)).
-- **"대화에서 배우기"** in a chat that knows more than 120 rows ranks every entry that has a vector against the batch it reads, without the cutoff or the limit of eight (cloud model included; see [Learning](learning.md#which-known-rows-a-request-holds)). It encodes only the batch's lines, never a memory.
+- **"대화에서 배우기"** in a chat that knows more than 120 rows ranks every entry that has a vector against the batch it reads, without the cutoff (cloud model included; see [Learning](learning.md#which-known-rows-a-request-holds)). It encodes only the batch's lines, never a memory.
 
 ## Indexing, caching, and status
 
@@ -106,7 +107,6 @@ Evaluation scripts and test sets live in `scripts/eval` ([how to use them](../sc
 
 ## Not done yet
 
-- Using the nearest eight entries for role and graph checks (only the nearest one is used for drafts; reply recall walks the nearest eight for the first passing non-duplicate entry).
 - Waiting 500 ms and skipping bare names before encoding a draft on the device.
 - Cache row/size limits with eviction of vectors still compared.
 - Releasing the runtime under memory pressure.

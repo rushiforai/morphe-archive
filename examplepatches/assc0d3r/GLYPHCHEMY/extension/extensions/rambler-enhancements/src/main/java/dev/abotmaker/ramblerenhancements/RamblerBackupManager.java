@@ -96,6 +96,16 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readAppContextEnabled(context));
             behavior.put("autoParallelRetry",
                     RamblerEnhancementsSettings.readAutoParallelRetryEnabled(context));
+            behavior.put("livePreviewEnabled",
+                    RamblerEnhancementsSettings.readLivePreviewEnabled(context));
+            behavior.put("livePreviewStyle",
+                    RamblerEnhancementsSettings.readLivePreviewStyle(context));
+            behavior.put("livePreviewLanguageMode",
+                    RamblerEnhancementsSettings.readLivePreviewLanguageMode(context));
+            behavior.put("livePreviewCompact",
+                    RamblerEnhancementsSettings.readLivePreviewCompact(context));
+            behavior.put("livePreviewShowWhileWaiting",
+                    RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(context));
             behavior.put("maxSessionSeconds",
                     RamblerEnhancementsSettings.readMaxSessionSeconds(context));
             behavior.put("stripTrailingPeriod",
@@ -227,9 +237,12 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.readWritingToolsPromptFixEnabled(context));
             writingTools.put("savedPromptsBarEnabled",
                     RamblerEnhancementsSettings.readWritingToolsSavedPromptsBarEnabled(context));
-            writingTools.put("savedPrompts", new JSONArray(
-                    RamblerWritingToolsPrompts.serializePromptsJson(
-                            RamblerWritingToolsPrompts.readPrompts(context))));
+            List<RamblerWritingToolsPrompts.SavedPrompt> savedPrompts =
+                    RamblerWritingToolsPrompts.readPromptsOrNull(context);
+            if (savedPrompts != null) {
+                writingTools.put("savedPrompts", new JSONArray(
+                        RamblerWritingToolsPrompts.serializePromptsJson(savedPrompts)));
+            }
             writingTools.put("hiddenBuiltInStyles", new JSONArray(
                     RamblerWritingToolsPrompts.serializeHiddenBuiltInStylesJson(
                             RamblerWritingToolsPrompts.readHiddenBuiltInStyles(context))));
@@ -385,6 +398,31 @@ public final class RamblerBackupManager {
                     RamblerEnhancementsSettings.writeAutoParallelRetryEnabled(
                             context, behavior.optBoolean("autoParallelRetry",
                                     RamblerEnhancementsSettings.DEFAULT_AUTO_PARALLEL_RETRY));
+                }
+                if (behavior.has("livePreviewEnabled")) {
+                    RamblerEnhancementsSettings.writeLivePreviewEnabled(
+                            context, behavior.optBoolean("livePreviewEnabled",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_ENABLED));
+                }
+                if (behavior.has("livePreviewStyle")) {
+                    RamblerEnhancementsSettings.writeLivePreviewStyle(
+                            context, behavior.optString("livePreviewStyle",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_STYLE));
+                }
+                if (behavior.has("livePreviewLanguageMode")) {
+                    RamblerEnhancementsSettings.writeLivePreviewLanguageMode(
+                            context, behavior.optString("livePreviewLanguageMode",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_LANGUAGE_MODE));
+                }
+                if (behavior.has("livePreviewCompact")) {
+                    RamblerEnhancementsSettings.writeLivePreviewCompact(
+                            context, behavior.optBoolean("livePreviewCompact",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_COMPACT));
+                }
+                if (behavior.has("livePreviewShowWhileWaiting")) {
+                    RamblerEnhancementsSettings.writeLivePreviewShowWhileWaiting(
+                            context, behavior.optBoolean("livePreviewShowWhileWaiting",
+                                    RamblerEnhancementsSettings.DEFAULT_LIVE_PREVIEW_SHOW_WHILE_WAITING));
                 }
                 if (behavior.has("maxSessionSeconds")) {
                     RamblerEnhancementsSettings.writeMaxSessionSeconds(

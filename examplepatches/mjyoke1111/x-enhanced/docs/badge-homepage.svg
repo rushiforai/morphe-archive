@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="28" viewBox="0 0 184 28" role="img" aria-label="Homepage: x-enhanced">
+  <title>Homepage: x-enhanced</title>
+  <rect width="184" height="28" rx="4" fill="#0EA5E9"/>
+  <rect width="84" height="28" rx="4" fill="#0B192E"/><path d="M84 0h6v28h-6z" fill="#0EA5E9"/>
+  <g text-anchor="middle" dominant-baseline="central" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6">
+    <text x="42.0" y="14" fill="#FFFFFF">HOMEPAGE</text>
+    <text x="134.0" y="14" fill="#FFFFFF">X-ENHANCED</text>
+  </g>
+</svg>

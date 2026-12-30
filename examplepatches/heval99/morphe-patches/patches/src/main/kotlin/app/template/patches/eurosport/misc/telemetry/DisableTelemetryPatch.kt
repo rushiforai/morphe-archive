@@ -93,7 +93,9 @@ val disableTelemetryPatch = bytecodePatch(
         } ?: throw PatchException("$COMSCORE_ANALYTICS not found")
         comscore.singleOrNull { it.name == "start" && it.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT) }
             ?.returnEarly() ?: throw PatchException("$COMSCORE_ANALYTICS.start(Context) not found")
-        comscore.filter { it.name.startsWith("notify") && !it.name.endsWith("Native") }.forEach { it.returnEarly() }
+        comscore.filter { it.name.startsWith("notify") && !it.name.endsWith("Native") }
+            .ifEmpty { throw PatchException("$COMSCORE_ANALYTICS has no notify methods") }
+            .forEach { it.returnEarly() }
 
         // 3. New Relic: the agent never starts. Its static API (recordCustomEvent, ...) works
         // without a started agent. 8.35.0 dropped New Relic entirely, so the class may be absent;

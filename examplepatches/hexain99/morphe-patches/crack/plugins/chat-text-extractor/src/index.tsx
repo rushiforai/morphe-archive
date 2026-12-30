@@ -11,14 +11,14 @@
 // event's direction and entry messages are no replies: they belong to the turn of the reply after them.
 //
 // In Crack:
-//   - EpisodeChatSettingScreen (module 7798) is a story chat's settings screen. Its rows are
-//     ChatRoomSettingItemMenu elements (module 7845) under ChatRoomSettingTitle headings (module
-//     7844), the children of one VStack, which also holds `false` or `null` in place of each row a
+//   - EpisodeChatSettingScreen (module 7765) is a story chat's settings screen. Its rows are
+//     ChatRoomSettingItemMenu elements (module 7812) under ChatRoomSettingTitle headings (module
+//     7811), the children of one VStack, which also holds `false` or `null` in place of each row a
 //     chat lacks, such as "이벤트 발생" and "미디어 자동 재생" in a story without Plot events. A chat
 //     with update information has a second VStack after it, whose row is not such an element.
 //   - The screen's route params hold chatId and characterInfo, which the row passes on to the
 //     extractor's screen.
-//   - useGetEpisodeChat(chatId) (module 7094) answers { chat } from react-query's cache; the screen
+//   - useGetEpisodeChat(chatId) (module 7092) answers { chat } from react-query's cache; the screen
 //     shows chat.title, or characterInfo.characterName for a chat without a title.
 //   - getChatMessageList (module 4986) fetches one page of /v3/chats/<chatId>/messages:
 //     { chatId, cursor, limit, sortOrder }, answering { messages, nextCursor }, newest first for "desc".
@@ -28,10 +28,10 @@
 //     message has kind "eventEntry". A direction message's content is markdown, in which the event's
 //     video and sound are image links titled "::event-video::" and "::event-audio::". When the
 //     content is empty, Crack shows event.direction.markdown instead (getEventDirectionBlocks,
-//     module 8113).
+//     module 8080).
 //   - A message can hold its direction message as directionMessage. Crack's message list shows one
 //     that is not a message of the list itself right after the message that holds it
-//     (expandDirectionGroups, module 8039).
+//     (expandDirectionGroups, module 8006).
 import {
   childrenOf,
   h,

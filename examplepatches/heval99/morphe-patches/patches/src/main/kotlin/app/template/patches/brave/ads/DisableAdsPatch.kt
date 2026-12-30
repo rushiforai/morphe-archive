@@ -12,7 +12,7 @@ import app.template.patches.shared.addInstructionsChecked
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
     description = "Hides sponsored new tab images and the Brave Rewards ads popup.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
 

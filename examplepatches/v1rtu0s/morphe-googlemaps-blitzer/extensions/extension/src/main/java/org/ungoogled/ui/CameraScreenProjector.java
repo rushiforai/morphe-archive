@@ -237,7 +237,7 @@ final class CameraScreenProjector {
         int minW = Math.round(tw * 0.55f);
         int minH = Math.round(th * 0.40f);
         View best = cachedMapSurfaceRef.get();
-        if (best == null || !best.isAttachedToWindow() || best.getVisibility() != View.VISIBLE
+        if (best == null || !best.isAttachedToWindow() || best.getVisibility() != View.VISIBLE || !best.isShown()
                 || best.getWidth() < minW || best.getHeight() < minH || best.getRootView() != decor) {
             best = findPrimaryMapSurface(decor, minW, minH);
             cachedMapSurfaceRef = new WeakReference<>(best);
@@ -252,7 +252,7 @@ final class CameraScreenProjector {
     }
 
     static View findPrimaryMapSurface(View v, int minW, int minH) {
-        if (MobileCameraOverlay.isOurOverlayView(v) || v.getVisibility() != View.VISIBLE) return null;
+        if (MobileCameraOverlay.isOurOverlayView(v) || v.getVisibility() != View.VISIBLE || !v.isShown()) return null;
         if ((v instanceof SurfaceView || v instanceof TextureView)
                 && v.getWidth() >= minW && v.getHeight() >= minH) {
             return v;

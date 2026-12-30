@@ -1,0 +1,30 @@
+# Each category's icon (a Material Design icon's name) and one-line summary, used on the home
+# page's cards and at the top of the category's page where it has no page of its own.
+
+Essentials:
+  icon: check-decagram-outline
+  summary: What Sync needs to sign in, reach Reddit, and work at all.
+Media:
+  icon: image-multiple-outline
+  summary: Loading, playing, and drawing pictures and video.
+Archives:
+  icon: archive-outline
+  summary: Brings back what Reddit or Imgur no longer serve, from third-party archives.
+Feed:
+  icon: view-agenda-outline
+  summary: What the list of posts shows, and where it keeps your place.
+Interface:
+  icon: gesture-tap
+  summary: Sync's own bars, buttons, and gestures.
+Styles:
+  icon: palette-outline
+  summary: A whole new look for Sync, chosen under Settings > Style.
+Text:
+  icon: text-box-outline
+  summary: The words of a post or a comment, and what is done to them.
+Privacy:
+  icon: shield-lock-outline
+  summary: Keeps things from being seen or handed out.
+Advanced:
+  icon: cog-outline
+  summary: Changes the build itself, such as cloning, debugging, and backups.

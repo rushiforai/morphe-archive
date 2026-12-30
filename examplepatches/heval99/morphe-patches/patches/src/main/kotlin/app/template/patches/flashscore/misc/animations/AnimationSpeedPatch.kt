@@ -10,6 +10,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_FLASHSCORE
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.requireNoBranchTargetAt
+import app.template.patches.shared.samsung.redirectCalls
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -51,7 +52,7 @@ internal val ANIMATION_FEATURES: List<HevalFeature> = listOf(
     ),
 )
 
-/** `invoke-static ValueAnimator.getDurationScale()F`, the read Compose's motion scale uses. */
+/** `invoke-static ValueAnimator.getDurationScale()F`, read by androidx's spring animations (Android 13 and newer). */
 private fun ReferenceInstruction.isDurationScaleRead(): Boolean {
     if (opcode != Opcode.INVOKE_STATIC) return false
     val call = reference as? MethodReference ?: return false
@@ -64,7 +65,7 @@ private fun ReferenceInstruction.isDurationScaleRead(): Boolean {
 val animationSpeedPatch = bytecodePatch(
     name = "Animation speed",
     description = "Adds switches to turn off or speed up animations.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLASHSCORE)
 
@@ -132,6 +133,14 @@ val animationSpeedPatch = bytecodePatch(
             }
         }
         if (redirected == 0) throw PatchException("Animation speed: no getDurationScale read was redirected")
+
+        // 3. Compose's motion scale and the Material progress indicators read the system setting instead
+        // (9 calls in 26.12.x). Until 2026-12-25 these were missed, so the switches left Compose animations as they were.
+        val settingReads = redirectCalls(
+            FLASHSCORE_ANIMATION_SPEED,
+            mapOf("Landroid/provider/Settings\$Global;" to setOf("getFloat(Landroid/content/ContentResolver;Ljava/lang/String;F)F")),
+        )
+        if (settingReads == 0) throw PatchException("Animation speed: no Settings.Global.getFloat read found")
 
         ANIMATION_FEATURES.forEach { flashscoreControls.register(it) }
     }

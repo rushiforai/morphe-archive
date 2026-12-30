@@ -36,7 +36,7 @@ private val SCREENS = listOf(
 
 /** The rows, by key, title, and what they say before the page has settled them. */
 private val ROWS = listOf(
-    Triple("sync_up_view_editing", "Customizing", "Which view's settings are below"),
+    Triple("sync_up_view_editing", "Which view to customize", "Its settings are below"),
     Triple("sync_up_view_default", "Default view", "For every feed without a view of its own"),
     Triple("sync_up_view_feed", "View for this feed", "Its own view, or the default"),
     Triple("sync_up_view_feeds", "Feeds with their own view", "Change or reset each"),

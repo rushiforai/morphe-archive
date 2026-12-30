@@ -1,3 +1,32 @@
+## [2026.12.10](https://github.com/hexain99/morphe-patches/compare/v2026.12.9...v2026.12.10) (2026-12-29)
+
+### ✨ New Features
+
+* **Crack - Quality of life:** Add a `대화 세트 숨기기` switch that hides chat sets from the mode picker and chat settings
+* **Crack - Hyperthymesia:** Add a `판단 모델로 필요한 기억부터 붙이기` switch, on at first, that puts the memories the scene needs first, among recalled and always-on ones, and replaces the linked-memory check
+
+### 🔧 Improvements
+
+* **Crack - Quality of life:** Remove the `예전 스토리 페이지로 보기` switch, since Crack no longer has the older story page
+* **Crack - Hyperthymesia:** Recall every memory above the semantic search cutoff, limited only by character budgets that double with `AI의 직전 답변에 붙이기`
+* **Crack - Hyperthymesia:** Loosen the default semantic search cutoffs of the on-device models so fewer relevant memories are missed
+* **Crack - Hyperthymesia:** Recall memories by the AI's two newest replies, and turn on `AI 답변으로도 기억 찾기` by default
+* **Crack - Hyperthymesia:** Remove the size limit on the always-on memory list, so learning keeps every fact the story needs
+* **Crack - C4 · Crack Chat arChiving Cabinet:** Shrink the plugin by about 40% by finding chat pictures with Crack's own Markdown reader, which loads faster at app start
+* **Crack - Quality of life:** Keep the story page tab swipe following your finger while the next tab loads
+
+### 🐛 Bug Fixes
+
+* **Crack - Quality of life:** Fix the unsafety badge missing from story page thumbnails
+* **Crack - Hyperthymesia:** Recall memories that messages not yet learned from mention, instead of holding them back
+* **Crack - Hyperthymesia:** Keep the memory graph still, without floating cards, and stop new memories from moving unchanged cards
+* **Crack - Hyperthymesia:** Fix the chat pausing when the learning model repeats a refused answer, by telling it why the answer was refused on the retry
+* **Crack - Quality of life:** Fix long-pressing SVG images to edit their values being missed on some servers, without sending requests to the image's server
+
+### 🚀 Updated App Support
+
+* **Crack - Pin last-known-good bundle:** Update the pinned bundle for Crack 2.2.13 to `01a2c0f9`
+
 ## [2026.12.9](https://github.com/hexain99/morphe-patches/compare/v2026.12.8...v2026.12.9) (2026-12-28)
 
 ### ✨ New Features

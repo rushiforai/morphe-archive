@@ -1,7 +1,36 @@
 {
   "NOTE": "Do NOT manually edit this file. It is generated with ./gradlew generatePatchesList for every release. Manually editing this file can break third party tools that use this file.",
-  "version": "1.23.2",
+  "version": "1.25.0",
   "patches": [
+    {
+      "name": "AMOLED Black",
+      "description": "Pure black backgrounds instead of chess.com's dark gray, in the newer and the older screens. Switch it in Showshin's Patches → Board & Look (then restart the app).",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.chess",
+          "name": "Chess.com",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#69923E",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.10.40-googleplay",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Accent color",
       "description": "Your own colour in place of chess.com's green, chosen in Showshin's Patches → Accent color: buttons, highlights, icons and text of the app.",
@@ -779,7 +808,7 @@
     },
     {
       "name": "Stockfish analysis",
-      "description": "Stockfish 19 on your phone, offline (64-bit and 32-bit ARM): best-move arrows on finished games, the analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game is being played or in puzzles. Patching downloads the official Stockfish 19 (80 MB) from Stockfish's GitHub or a mirror (DNS over HTTPS when the phone can't find github.com), or uses the archive picked in this patch's option, so it needs internet or that file.",
+      "description": "Stockfish 19 on your phone, offline (64-bit and 32-bit ARM): best-move arrows on finished games, the analysis boards, the game explorer, Game Review (in a Lichess review, on the moves Lichess didn't mark), and optionally against bots (off by default), plus an eval bar where chess.com has none of its own. Never shows in live games or puzzles. On 64-bit ARM, also bundles Stockfish 19 Lite (SmallNet, ~2 MB) — lighter and faster with matching Game Review accuracy (switch between Lite and Full in Showshin's Patches). Patching downloads the official Stockfish 19 (80 MB) from Stockfish's GitHub or a mirror (DNS over HTTPS when the phone can't find github.com), or uses the archive picked in this patch's option, so it needs internet or that file.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -857,7 +886,7 @@
     },
     {
       "name": "Unlimited Game Review",
-      "description": "Game Review lets you pick a reviewer: Chess.com, Stockfish 19 on your phone (offline, no daily limit, with the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), Lichess (online with your Lichess account), or Chessigma (in-app WebView via Chessigma's public API, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, ? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the phone marks the remaining moves Best, Excellent or Good. Finished games only; a live game on screen is never analysed. Companion patches in this bundle add Stockfish on your computer, Great (!) / Brilliant (!!) / Tricky (!?) marks, plus built-in offline Tactical Coach commentary across 10 languages. Select Unlimited Game Review from this bundle only. In-app Lichess and Chessigma WebViews do not work with root mounting.",
+      "description": "Game Review lets you pick a reviewer (and choose which sources show — picking one opens it directly): Chess.com, Stockfish 19 on your phone (offline, no daily limit, Full or built-in Lite — lighter and faster with matching review accuracy, via the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), Lichess (online with your Lichess account), or Chessigma (in-app WebView via Chessigma's public API, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, ? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the phone marks the remaining moves Best, Excellent or Good. Finished games only; a live game on screen is never analysed. Companion patches in this bundle add Stockfish on your computer, Great (!) / Brilliant (!!) / Tricky (!?) marks, plus built-in offline Tactical Coach commentary across 10 languages. Select Unlimited Game Review from this bundle only. In-app Lichess and Chessigma WebViews do not work with root mounting.",
       "default": true,
       "category": null,
       "dependencies": [

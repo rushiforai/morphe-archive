@@ -19,8 +19,10 @@ import android.widget.Switch;
  *   <li>Glass, as on iOS 26: a 64 by 28 dp pill, grey off and in the accent on, with a white
  *   capsule thumb that swells into a clear lens of glass while it's held and as it glides, bending
  *   the track under it ({@link GlassKnob}), and springs back to white once it's let go.</li>
+ *   <li>Material 3 Expressive: an outlined track whose small thumb springs over, growing and
+ *   gaining a check mark as it turns on ({@link MaterialControls}).</li>
  * </ul>
- * In both, the thumb can be dragged from side to side: let go, it settles on the nearer side and
+ * In all of them, the thumb can be dragged from side to side: let go, it settles on the nearer side and
  * the switch flips if that's the other one. A tap flips it too. Ticks when the user flips it.
  */
 public final class SpringSwitch extends View {
@@ -39,9 +41,10 @@ public final class SpringSwitch extends View {
     /** The glass style's thumb, and what's under it. */
     private final GlassKnob knob;
     private final GlassKnob.Track under = new GlassKnob.Track();
+    private final MaterialControls material;
     /** What it sits on (a card, or the On bar), which the lens shows around the track. */
     private int card;
-    /** Glass style: 0 a white thumb, 1 a clear lens (a little past 1 as it springs). */
+    /** 0 at rest, 1 held (a little past 1 as it springs): glass clears to a lens, Material's thumb grows. */
     private float lens;
     private boolean held;
     private ValueAnimator lensAnimator;
@@ -61,6 +64,7 @@ public final class SpringSwitch extends View {
         this.offColor = dark ? 0xFF85858C : 0xFFA9A9B0;
         this.dark = dark;
         this.knob = new GlassKnob(density);
+        this.material = new MaterialControls(density);
         this.card = new Fluid.Palette(dark).card;
         if (GlassKnob.needsSoftwareLayer()) setLayerType(LAYER_TYPE_SOFTWARE, null);
         rimPaint.setStyle(Paint.Style.STROKE);
@@ -100,8 +104,9 @@ public final class SpringSwitch extends View {
             return;
         }
         positionAnimator = ValueAnimator.ofFloat(position, target);
-        positionAnimator.setDuration(220);
-        positionAnimator.setInterpolator(Motion.EASE);
+        boolean springs = Fluid.controls(dark) == Fluid.MATERIAL;
+        positionAnimator.setDuration(springs ? MaterialControls.SPRING_MS : 220);
+        positionAnimator.setInterpolator(springs ? MaterialControls.SPRING : Motion.EASE);
         positionAnimator.addUpdateListener(a -> {
             position = (float) a.getAnimatedValue();
             invalidate();
@@ -113,7 +118,7 @@ public final class SpringSwitch extends View {
                 if (!held) setLens(false);
             }
         });
-        if (Fluid.glassControls()) setLens(true);
+        if (Fluid.controls(dark) == Fluid.GLASS) setLens(true);
         positionAnimator.start();
     }
 
@@ -139,7 +144,9 @@ public final class SpringSwitch extends View {
 
     /** How far the thumb travels from off to on, in pixels. */
     private float travel() {
-        if (Fluid.glassControls()) return (GLASS_W - (GLASS_H - GlassKnob.THUMB_H) - GlassKnob.THUMB_W) * density;
+        int style = Fluid.controls(dark);
+        if (style == Fluid.MATERIAL) return MaterialControls.SWITCH_TRAVEL * density;
+        if (style == Fluid.GLASS) return (GLASS_W - (GLASS_H - GlassKnob.THUMB_H) - GlassKnob.THUMB_W) * density;
         return getWidth() - 2 * (3 + 10) * density;
     }
 
@@ -212,21 +219,24 @@ public final class SpringSwitch extends View {
 
     /**
      * As if the switch itself were held, e.g. while its row is pressed: in the glass style the
-     * thumb clears to a lens. The solid style doesn't change while held.
+     * thumb clears to a lens, and Material's grows. The solid style doesn't change while held.
      */
     public void hold(boolean held) {
         this.held = held;
         boolean gliding = positionAnimator != null && positionAnimator.isRunning();
-        setLens(held || gliding);
+        // Material's thumb only grows under the finger, not while it springs over.
+        setLens(held || gliding && Fluid.controls(dark) == Fluid.GLASS);
     }
 
     private void setLens(boolean on) {
-        float target = on && Fluid.glassControls() ? 1f : 0f;
+        int style = Fluid.controls(dark);
+        float target = on && style != Fluid.SOLID ? 1f : 0f;
         if (lensAnimator != null) lensAnimator.cancel();
         if (lens == target) return;
         lensAnimator = ValueAnimator.ofFloat(lens, target);
-        lensAnimator.setDuration(on ? GlassKnob.SWELL_IN_MS : GlassKnob.SWELL_OUT_MS);
-        lensAnimator.setInterpolator(GlassKnob.SWELL);
+        lensAnimator.setDuration(style == Fluid.MATERIAL ? MaterialControls.SPRING_MS
+                : on ? GlassKnob.SWELL_IN_MS : GlassKnob.SWELL_OUT_MS);
+        lensAnimator.setInterpolator(style == Fluid.MATERIAL ? MaterialControls.SPRING : GlassKnob.SWELL);
         lensAnimator.addUpdateListener(a -> {
             lens = (float) a.getAnimatedValue();
             invalidate();
@@ -237,8 +247,10 @@ public final class SpringSwitch extends View {
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         // The glass one is iOS's 64 by 28, with room around it for the lens to swell into.
-        measuredGlass = Fluid.glassControls();
-        if (measuredGlass) {
+        measured = Fluid.controls(dark);
+        if (measured == Fluid.MATERIAL) {
+            setMeasuredDimension(Dims.dp(density, MaterialControls.SWITCH_W), Dims.dp(density, MaterialControls.SWITCH_H));
+        } else if (measured == Fluid.GLASS) {
             setMeasuredDimension(Dims.dp(density, GLASS_W + 2 * GLASS_PAD_X), Dims.dp(density, GLASS_H + 2 * GLASS_PAD_Y));
         } else {
             setMeasuredDimension(Dims.dp(density, 46), Dims.dp(density, 26));
@@ -246,17 +258,24 @@ public final class SpringSwitch extends View {
     }
 
     /** The style it was last measured for: drawn in another, it would not fit its room. */
-    private boolean measuredGlass;
+    private int measured;
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (Fluid.glassControls() != measuredGlass) {
+        MaterialControls.Colors colors = Fluid.materialColors(dark);
+        int style = colors != null ? Fluid.MATERIAL : Fluid.glassControls() ? Fluid.GLASS : Fluid.SOLID;
+        if (style != measured) {
             // The style changed since it was laid out (the bar's style picked on this page): lay it
             // out again at its new size rather than draw it, and its shadow, cut off.
             requestLayout();
             return;
         }
-        if (measuredGlass) {
+        if (colors != null) {
+            material.drawSwitch(canvas, material.resolve(colors, onColor), getWidth(), getHeight(), position, lens,
+                    Dims.isRtl(this));
+            return;
+        }
+        if (style == Fluid.GLASS) {
             drawGlass(canvas);
             return;
         }

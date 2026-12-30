@@ -29,14 +29,22 @@ import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.util.ResourceGroup
+import app.morphe.util.copyResources
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
+import java.util.logging.Logger
 
 private const val REEL_VIEWER = "Linstagram/features/stories/fragment/ReelViewerFragment;"
 private const val REEL_ITEM = "Lcom/instagram/model/reels/ReelItem;"
 private const val STORY_BUTTON_EXTENSION_CLASS = "${PATCHES_DESCRIPTOR}/story/StoryButton;"
+private val storyMenuLog = Logger.getLogger("app.crimera.patches.instagram.story.menu")
 
 private object OtherStoryMenuFingerprint : Fingerprint(
     classFingerprint = SelfStoryAddStoryButtonFingerprint,
@@ -95,6 +103,54 @@ internal object SelfStoryOnCLickStoryButtonFingerprint : Fingerprint(
     ),
 )
 
+private object NewMenuRowMethodFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Landroid/view/View\$OnClickListener;",
+        "Landroid/view/View\$OnClickListener;",
+        "Ljava/lang/String;",
+        "Ljava/lang/String;",
+        "F",
+        "I",
+        "I",
+        "Z",
+        "Z",
+        "Z",
+        "Z",
+        "Z",
+    ),
+)
+
+private object StoryMenuOptionFingerprint : Fingerprint(
+    classFingerprint = SelfStoryAddStoryButtonFingerprint,
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("Ljava/lang/String;"),
+    strings = listOf("unknown_menu_option"),
+)
+
+private object StoryMenuAnalyticsLoopFingerprint : Fingerprint(
+    classFingerprint = SelfStoryAddStoryButtonFingerprint,
+    isStatic = true,
+    returnType = "V",
+    parameters = listOf("L", "Ljava/util/List;"),
+    strings = listOf("location_story_action_sheet"),
+)
+
+private object StoryMenuQrFingerprint : Fingerprint(
+    classFingerprint = SelfStoryAddStoryButtonFingerprint,
+    returnType = "V",
+    parameters = listOf("Ljava/util/List;", "Ljava/lang/String;"),
+    strings = listOf("qr_code"),
+)
+
+private object StoryMenuRowIconFingerprint : Fingerprint(
+    classFingerprint = SelfStoryAddStoryButtonFingerprint,
+    isStatic = true,
+    returnType = "I",
+    parameters = listOf("L", "Ljava/lang/CharSequence;"),
+)
+
 private fun patchStoryDialogPlayback() {
     val pause = Fingerprint(
         definingClass = REEL_VIEWER,
@@ -134,6 +190,141 @@ private fun patchStoryDialogPlayback() {
     }
 }
 
+
+private fun patchStoryMenuIcons() {
+    val newRow = NewMenuRowMethodFingerprint.match()
+    val rowImplementation = newRow.method.implementation
+        ?: throw PatchException("Expected story menu row method implementation")
+    val rowParameterCount = newRow.method.parameterTypes.size + 1
+    val parameterStart = rowImplementation.registerCount - rowParameterCount
+    if (parameterStart <= 0) throw PatchException("Expected story menu row local registers")
+    val iconParameterRegister = parameterStart + 7
+    val iconIputMatch = rowImplementation.instructions.withIndex().firstOrNull { (_, instruction) ->
+        instruction.opcode == Opcode.IPUT &&
+            (instruction as? TwoRegisterInstruction)?.registerA == iconParameterRegister &&
+            instruction.getReference<FieldReference>()?.type == "I"
+    } ?: throw PatchException("Expected story menu row icon field")
+    val iconIputIndex = iconIputMatch.index
+    val iconIput = iconIputMatch.value
+    val iconField = iconIput.getReference<FieldReference>()
+        ?: throw PatchException("Expected story menu row icon field reference")
+    val rowRegister = (iconIput as TwoRegisterInstruction).registerB
+    if (rowRegister > 15) throw PatchException("Expected story menu row field register <= 15")
+    val titleParameterRegister = parameterStart + 4
+    val iconScratchRegister = (parameterStart - 1 downTo 0).firstOrNull { it != rowRegister }
+        ?: throw PatchException("Expected usable story menu icon scratch register")
+    val newRowCode = """
+        invoke-static/range {v$titleParameterRegister .. v$titleParameterRegister}, $STORY_BUTTON_EXTENSION_CLASS->storyMenuIcon(Ljava/lang/String;)I
+        move-result v$iconScratchRegister
+        if-eqz v$iconScratchRegister, :piko_story_icon_keep
+        iput v$iconScratchRegister, v$rowRegister, $iconField
+        :piko_story_icon_keep
+    """.trimIndent()
+
+    val titleConstructor = Fingerprint(
+        definingClass = iconField.definingClass,
+        name = "<init>",
+        returnType = "V",
+        parameters = listOf(
+            "Landroid/view/View\$OnClickListener;",
+            "Ljava/lang/String;",
+            "F",
+            "I",
+        ),
+    ).match()
+    val constructorReturn = titleConstructor.method.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+    if (constructorReturn < 0) throw PatchException("Expected story menu row constructor return")
+    val constructorImplementation = titleConstructor.method.implementation
+        ?: throw PatchException("Expected story menu row constructor implementation")
+    val constructorParameterStart = constructorImplementation.registerCount -
+        (titleConstructor.method.parameterTypes.size + 1)
+    val constructorTitleRegister = constructorParameterStart + 2
+    val constructorIconResultRegister = constructorParameterStart + 4
+    if (constructorIconResultRegister > 15 || constructorParameterStart > 15) {
+        throw PatchException("Expected story menu constructor registers <= 15")
+    }
+    val constructorCode = """
+        invoke-static/range {v$constructorTitleRegister .. v$constructorTitleRegister}, $STORY_BUTTON_EXTENSION_CLASS->storyMenuIcon(Ljava/lang/String;)I
+        move-result v$constructorIconResultRegister
+        if-eqz v$constructorIconResultRegister, :piko_story_icon_keep
+        iput v$constructorIconResultRegister, v$constructorParameterStart, $iconField
+        :piko_story_icon_keep
+    """.trimIndent()
+
+    val optionMethod = StoryMenuOptionFingerprint.match()
+    val analyticsLoop = StoryMenuAnalyticsLoopFingerprint.match()
+    val analyticsInstructions = analyticsLoop.method.implementation?.instructions?.toList()
+        ?: throw PatchException("Expected story menu analytics loop implementation")
+    val optionCallIndex = analyticsInstructions.indexOfFirst { instruction ->
+        if (instruction.opcode != Opcode.INVOKE_DIRECT && instruction.opcode != Opcode.INVOKE_VIRTUAL) return@indexOfFirst false
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            ?: return@indexOfFirst false
+        reference.definingClass == optionMethod.classDef.type &&
+            reference.name == optionMethod.method.name &&
+            reference.parameterTypes.map { it.toString() } == listOf("Ljava/lang/String;")
+    }
+    if (optionCallIndex < 0 || optionCallIndex + 1 >= analyticsInstructions.size) {
+        throw PatchException("Expected story menu option analytics call")
+    }
+    val titleRegister = analyticsInstructions[optionCallIndex].registersUsed.last()
+    val optionResultInstruction = analyticsInstructions.getOrNull(optionCallIndex + 1)
+    if (optionResultInstruction?.opcode != Opcode.MOVE_RESULT_OBJECT) {
+        throw PatchException("Expected story menu option result instruction")
+    }
+    val optionRegister = (optionResultInstruction as? OneRegisterInstruction)?.registerA
+        ?: throw PatchException("Expected story menu option result register")
+    val analyticsCode = when {
+        optionRegister == titleRegister + 1 ->
+            "invoke-static/range {v$titleRegister .. v$optionRegister}, $STORY_BUTTON_EXTENSION_CLASS->registerMenuTitle(Ljava/lang/String;Ljava/lang/String;)V"
+        titleRegister <= 15 && optionRegister <= 15 ->
+            "invoke-static {v$titleRegister, v$optionRegister}, $STORY_BUTTON_EXTENSION_CLASS->registerMenuTitle(Ljava/lang/String;Ljava/lang/String;)V"
+        else -> throw PatchException("Expected story menu option registers <= 15")
+    }
+
+    val rowIconMethod = StoryMenuRowIconFingerprint.match()
+    val rowIconImplementation = rowIconMethod.method.implementation
+        ?: throw PatchException("Expected story menu row icon method implementation")
+    val rowIconParameterStart = rowIconImplementation.registerCount - rowIconMethod.method.parameterTypes.size
+    if (rowIconParameterStart <= 0) throw PatchException("Expected story menu row icon local register")
+    val rowIconScratchRegister = rowIconParameterStart - 1
+    val rowIconCode = """
+        invoke-static/range {p1 .. p1}, $STORY_BUTTON_EXTENSION_CLASS->storyMenuIcon(Ljava/lang/CharSequence;)I
+        move-result v$rowIconScratchRegister
+        if-eqz v$rowIconScratchRegister, :piko_story_row_icon_continue
+        return v$rowIconScratchRegister
+        :piko_story_row_icon_continue
+    """.trimIndent()
+
+    val qrMethod = StoryMenuQrFingerprint.match()
+    val qrInstructions = qrMethod.method.implementation?.instructions?.toList()
+        ?: throw PatchException("Expected story menu QR method implementation")
+    val qrTitleReadIndex = qrInstructions.indexOfLast { instruction ->
+        instruction.opcode == Opcode.IGET_OBJECT &&
+            instruction.getReference<FieldReference>()?.type == "Ljava/lang/String;"
+    }
+    if (qrTitleReadIndex < 0) throw PatchException("Expected story menu QR title read")
+    val qrTitleRegister = (qrInstructions[qrTitleReadIndex] as? OneRegisterInstruction)?.registerA
+        ?: throw PatchException("Expected story menu QR title register")
+    val qrCode = "invoke-static/range {v$qrTitleRegister .. v$qrTitleRegister}, $STORY_BUTTON_EXTENSION_CLASS->registerQrMenuTitle(Ljava/lang/String;)V"
+
+    newRow.method.addInstructions(iconIputIndex + 1, newRowCode)
+    titleConstructor.method.addInstructions(constructorReturn, constructorCode)
+    analyticsLoop.method.addInstructions(optionCallIndex + 2, analyticsCode)
+    rowIconMethod.method.addInstructions(0, rowIconCode)
+    qrMethod.method.addInstructions(qrTitleReadIndex + 1, qrCode)
+    copyResources(
+        "instagram/settings",
+        ResourceGroup(
+            "drawable",
+            "piko_story_debug_icon.xml",
+            "piko_story_download_icon.xml",
+            "piko_story_edit_highlight_icon.xml",
+            "piko_story_mention_icon.xml",
+            "piko_story_remove_highlight_icon.xml",
+        ),
+    )
+}
+
 val handleStoryButtonPatch =
     patch(
         description = "This patch is used for handing button interaction on stories",
@@ -143,6 +334,11 @@ val handleStoryButtonPatch =
         execute {
 
             patchStoryDialogPlayback()
+            try {
+                patchStoryMenuIcons()
+            } catch (failure: PatchException) {
+                storyMenuLog.warning("Skipping story menu icons: ${failure.message}")
+            }
             val otherStoryMenu = OtherStoryMenuFingerprint.match()
             SelfStoryAddStoryButtonFingerprint.match().let {
                 val listIndex = it.instructionMatches.last().index

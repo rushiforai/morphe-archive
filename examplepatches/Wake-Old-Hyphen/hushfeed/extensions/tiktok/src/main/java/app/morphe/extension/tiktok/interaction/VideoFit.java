@@ -230,9 +230,16 @@ public final class VideoFit {
      * SurfaceView anywhere leaves every video cropped and stretched until a restart (#468), so
      * search gets its low bit taken off too. Whatever answer the feed's key ends up with is noted,
      * the see-through bottom bar's own 0 and Play SDR instead of HDR's (#575) included, since
-     * those hooks may run after this one.
+     * those hooks may run after this one. The slide from a search result into the opened video
+     * goes through a SurfaceView of its own too, so it's turned off the same way.
      */
     public static int videoSurfaceGate(String key, int value) {
+        if (KeepMiddle.SEAMLESS_OPEN_GATE.equals(key)) {
+            if (value == 0 || !KeepMiddle.wanted()) return value;
+            Logger.printInfo(() -> "Search results open without TikTok's overlay layer to keep the middle unstretched: "
+                    + key + " came back " + value);
+            return 0;
+        }
         if (KeepMiddle.SEARCH_SURFACE_VIEW_GATE.equals(key)) {
             if ((value & 1) == 0 || !KeepMiddle.wanted()) return value;
             Logger.printInfo(() -> "Search video drawn in the app's window to keep its middle unstretched: "
@@ -778,10 +785,32 @@ public final class VideoFit {
         watch.gave();
     }
 
-    /** Whether a switch here gave {@code view} a size of its own, worked out from the space around it. */
-    public static boolean resized(View view) {
+    /**
+     * Whether the switch on grows {@code view}'s video, at TikTok's own size, in a space of
+     * {@code width} by {@code height}. Stretch, blend and Keep the middle take a video only where
+     * its shape is close enough to the space's, so one grown in the space it has now may be left
+     * alone in a larger one (#821).
+     */
+    public static boolean growsInto(View view, int width, int height) {
+        if (!SettingsStatus.videoFitEnabled || view == null || width <= 0 || height <= 0) return false;
+        Mode mode = modeFor(view);
+        if (mode == Mode.LEAVE_ALONE) return false;
         Watch watch = WATCHES.get(view);
-        return watch != null && (watch.width != watch.videoWidth || watch.height != watch.videoHeight);
+        int videoWidth = watch != null ? watch.videoWidth : view.getWidth();
+        int videoHeight = watch != null ? watch.videoHeight : view.getHeight();
+        if (videoWidth <= 0 || videoHeight <= 0) return false;
+        int room = watch != null && watch.feed ? height - topReserve(view, mode, height) : height;
+        return room > 0 && wants(mode, videoWidth, videoHeight, width, room);
+    }
+
+    /**
+     * How tall TikTok made {@code view}'s video, where a switch here gave it a size of its own
+     * worked out from the space around it; {@code drawn} where none did.
+     */
+    public static int ownHeight(View view, int drawn) {
+        Watch watch = WATCHES.get(view);
+        return watch != null && (watch.width != watch.videoWidth || watch.height != watch.videoHeight)
+                ? watch.videoHeight : drawn;
     }
 
     private static void unwatch(View view) {

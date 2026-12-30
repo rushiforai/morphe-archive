@@ -86,6 +86,16 @@ public class ScrollHidingTest {
     }
 
     @Test
+    public void hiddenByTheFingerAListShowsItAgainAfterTheThresholdUp() {
+        final ScrollHiding hiding = new ScrollHiding(THRESHOLD);
+        assertFalse(hiding.onScroll(-40, false, false, LIMIT));
+        hiding.hide();
+        assertTrue(hiding.isHidden());
+        assertTrue(hiding.onScroll(-40, false, false, LIMIT));
+        assertFalse(hiding.onScroll(-8, false, false, LIMIT));
+    }
+
+    @Test
     public void zeroStepKeepsTheState() {
         final ScrollHiding hiding = new ScrollHiding(THRESHOLD);
         assertTrue(hiding.onScroll(100, false, false, LIMIT));

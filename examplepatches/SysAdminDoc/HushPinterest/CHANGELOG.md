@@ -21,9 +21,9 @@ Every HushPinterest release, newest first.
 * New `Board folders` switch under Pin actions puts each board's pins in a folder named after the board when you use `Download board`. Two boards with the same name get a folder each. It starts off.
 * `Download pin` on a pin with several pictures now asks whether you want the one on screen or all of them. A pin with one picture still saves on the tap.
 * `Show image size` now names the file type too: JPEG, PNG, WebP or GIF.
-* Settings are darker and denser. The main page has the logo and name in the top bar with a search button at its end, and its rows start with gray glyphs instead of colored tiles. A category page shows its name in the bar instead of a header row, the categories are plain tabs, and its rows start with their names.
+* Settings are darker and denser. The main page has the logo and name in the top bar with a search button at its end, and its rows start with gray glyphs instead of colored tiles. A category page shows its name in the bar instead of a header row, the categories are plain tabs in the same order as the main page, and its rows start with their names.
 * Search stays folded away until you tap the search button. One Back ends a search and folds the box, so the next Back leaves the page.
-* The About your account card is down to one sentence about the red !, with a See them button that opens Switches Pinterest can see. The whole note is under About > About your account.
+* The About your account card is down to one sentence about the red !, with a See them button that opens Switches Pinterest can see. Its title and sentence are the same size as the rows below it, so they're easier to read. The whole note is under About > About your account.
 * Rows Pinterest can see end in one short red line led by a red !, and the `?` is a plain gray question mark.
 * Report a problem, Export settings and Import settings at the bottom of the main page show just their names, with what each does behind its `?`. A plain line that sat alone in a box on a category page is gray text on the page now.
 * **Tooling:** The notes on why the build forces Bouncy Castle 1.87 now list all nine advisories it steps around, with GitHub's current ranges, and a fresh dependency scan finds nothing known against the 206 libraries the build resolves.

@@ -52,7 +52,7 @@ class LequipeSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "10.73.0",
+            version = "10.74.0",
             patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -135,9 +135,7 @@ class LequipeSmokeTest {
         )
 
         // ---- Disable telemetry ----
-        fun Method.strings() = instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         fun methodsWith(value: String) = classes.flatMap { c -> c.methods.filter { value in it.strings() } }
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
 
         // Step T1: Firebase switches. Every "deactivated" read is overwritten with TRUE and every adid
         // read with FALSE in the register the read landed in.
@@ -243,7 +241,7 @@ class LequipeSmokeTest {
         val pianoSenders = classDef(pianoAnchor.definingClass).methods.filter { m ->
             !AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "Ljava/lang/Object;" && "PianoAnalyticsSender" in m.strings()
         }
-        assertEquals(9, pianoSenders.size, "expected the 9 Piano send methods of 10.73.0, found ${pianoSenders.map { it.name }}")
+        assertEquals(10, pianoSenders.size, "expected the 10 Piano send methods of 10.74.0, found ${pianoSenders.map { it.name }}")
         pianoSenders.forEach { assertReturnsUnit(it, "Piano sender ${it.label()}") }
 
         // Step T4: Facebook app events.

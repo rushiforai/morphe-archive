@@ -1,10 +1,17 @@
 ## 1.1.0 (2026-11-03)
 
+In this release: 4 new patches and changes to 4 of the 4 supported apps (1 new app, 2 with patch changes, 2 with a new supported version).
+
 ### Important
-- **Breaking:** Needs Morphe Manager 2.5 or newer
+- Needs Morphe Manager 2.5 or newer. Update Morphe Manager before you update these patches
 
 ### New apps
-- **My Talking Tom:** `26.5` · Disable ads, Free purchases
+- **My Talking Tom:** `26.5` · 2 patches
+- **My Talking Tom - New patch:** Disable ads
+- **My Talking Tom - New patch:** Free purchases
+
+### Shared changes
+- New patch: Remove screenshot restriction — Remove screenshot restriction for any app
 
 ### Samsung Keyboard · 5.9
 
@@ -13,16 +20,13 @@
 
 ### Sofascore · 26.11.16
 
-**Compatibility:** `26.11.09` → `26.11.16`
+**Supported version:** `26.11.09` → `26.11.16`
 
-- **Sofascore - Added:** Hide gambling warning pop-up — Skips the responsible-gambling pop-up
+- **Sofascore - New patch:** Hide gambling warning pop-up — Skips the responsible-gambling pop-up
 - **Sofascore - Fixed:** Unwanted league content no longer appears when using QuickHide
 
 ### Compatibility updates
 - **Taskito:** `1.3.4 (build 1340)` → `1.3.4 (build 1341)`
-
-### Shared patches
-- **Added:** Remove screenshot restriction — Remove screenshot restriction for any app
 
 ### Known issues
 

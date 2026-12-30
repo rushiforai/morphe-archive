@@ -179,7 +179,9 @@ public class SavedMessagesHook {
         android.util.Log.e("piko", message);
     }
 
+    /** Carries account and message ids, so nothing is logged unless debugging is on. */
     private static void pikoDm(String message) {
+        if (!Pref.pikoDebug()) return;
         android.util.Log.i("piko-dm", message);
     }
 

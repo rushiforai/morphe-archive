@@ -24,7 +24,8 @@ final class Palette {
     int surfaceVariant, accentContainer;
     /** Descriptions and other secondary text; {@code muted} is for tertiary text only. */
     final int secondary;
-    final int background, surface, text, muted, line, outline, track;
+    int background, surface;
+    final int text, muted, line, outline;
     int accent, onAccent, ripple;
     final int warning, warningSurface, error, errorSurface, success;
 
@@ -40,7 +41,6 @@ final class Palette {
             onAccent = 0xffffffff;
             line = 0xffdcdde5;
             outline = 0xff7d7f8c;
-            track = 0xffd3d5de;
             ripple = 0x222f55c4;
             warning = 0xff6f4a00;
             warningSurface = 0xffffefc7;
@@ -59,7 +59,6 @@ final class Palette {
             onAccent = 0xff0e1b45;
             line = amoled ? 0xff2a2c34 : 0xff34363f;
             outline = 0xff8b8d9a;
-            track = 0xff3b3d47;
             ripple = 0x33a7bcff;
             warning = 0xffffcf70;
             warningSurface = amoled ? 0xff2a1f00 : 0xff352a06;
@@ -77,6 +76,7 @@ final class Palette {
      */
     Palette withDynamicAccent(Context context) {
         if (Build.VERSION.SDK_INT < 31) return this;
+        tintSurfaces(context);
         try {
             int accentNew = context.getColor(light ? android.R.color.system_accent1_600 : android.R.color.system_accent1_200);
             int onAccentNew = context.getColor(light ? android.R.color.system_accent1_0 : android.R.color.system_accent1_900);
@@ -91,6 +91,42 @@ final class Palette {
             // Keeps the fixed colours.
         }
         return this;
+    }
+
+    /** The wallpaper's neutral tones behind and on the rows, when all text stays readable. Not on AMOLED black. */
+    private void tintSurfaces(Context context) {
+        if (background == 0xff000000) return;
+        try {
+            int back = context.getColor(light ? android.R.color.system_neutral2_100 : android.R.color.system_neutral1_900);
+            if (light) back = soften(back);
+            int front = context.getColor(light ? android.R.color.system_neutral1_10 : android.R.color.system_neutral1_800);
+            int variant = light ? back : context.getColor(android.R.color.system_neutral2_700);
+            for (int color : new int[] {text, secondary, muted}) {
+                if (contrast(color, back) < 4.5 || contrast(color, front) < 4.5) return;
+            }
+            if (contrast(secondary, variant) < 4.5) return;
+            background = back;
+            surface = front;
+            surfaceVariant = variant;
+        } catch (Throwable unavailable) {
+            // Keeps the fixed colours.
+        }
+    }
+
+    /** Halfway to grey: a warm wallpaper would otherwise turn the whole light page peach. */
+    static int soften(int color) {
+        int r = (color >> 16) & 0xff, g = (color >> 8) & 0xff, b = color & 0xff;
+        int grey = (299 * r + 587 * g + 114 * b) / 1000;
+        return 0xff000000 | ((r + grey) / 2) << 16 | ((g + grey) / 2) << 8 | (b + grey) / 2;
+    }
+
+    /** The circle behind an icon of this hue, and the icon on it. */
+    int badge(int hue) {
+        return android.graphics.Color.HSVToColor(light ? new float[] {hue, 0.20f, 0.98f} : new float[] {hue, 0.55f, 0.36f});
+    }
+
+    int badgeIcon(int hue) {
+        return android.graphics.Color.HSVToColor(light ? new float[] {hue, 0.80f, 0.42f} : new float[] {hue, 0.22f, 1f});
     }
 
     /** WCAG 2.x contrast ratio of two opaque colours. */

@@ -3,6 +3,7 @@ package app.template.extension.zalo.settings;
 import android.app.Activity;
 import android.app.Fragment;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -19,7 +20,7 @@ import app.template.extension.zalo.shared.ZaloEnv;
  */
 public final class DocumentPicker extends Fragment {
     public interface Callback {
-        /** Runs on the main thread with the chosen document; not called when the user backs out. */
+        /** Runs on the main thread, once per chosen document; not called when the user backs out. */
         void picked(Uri uri);
     }
 
@@ -28,24 +29,32 @@ public final class DocumentPicker extends Fragment {
 
     private Callback callback;
     private boolean create;
+    private boolean many;
     private String name;
 
     /** Asks where to save a new {@code name} file. Returns false when there is no Activity to host the picker. */
     public static boolean create(Context context, String name, String mimeType, Callback callback) {
-        return start(context, true, name, mimeType, callback);
+        return start(context, true, false, name, mimeType, callback);
     }
 
     /** Asks for an existing file to read. Returns false when there is no Activity to host the picker. */
     public static boolean open(Context context, String mimeType, Callback callback) {
-        return start(context, false, null, mimeType, callback);
+        return start(context, false, false, null, mimeType, callback);
     }
 
-    private static boolean start(Context context, boolean create, String name, String mimeType, Callback callback) {
+    /** {@link #open} for one or more files. */
+    public static boolean openMany(Context context, String mimeType, Callback callback) {
+        return start(context, false, true, null, mimeType, callback);
+    }
+
+    private static boolean start(Context context, boolean create, boolean many, String name, String mimeType,
+            Callback callback) {
         Activity activity = ZaloEnv.activityOf(context);
         if (activity == null) return false;
         DocumentPicker fragment = new DocumentPicker();
         fragment.callback = callback;
         fragment.create = create;
+        fragment.many = many;
         fragment.name = name;
         Bundle args = new Bundle();
         args.putString("mime", mimeType);
@@ -64,6 +73,7 @@ public final class DocumentPicker extends Fragment {
         Intent intent = new Intent(create ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
         intent.setType(getArguments().getString("mime", "*/*"));
         intent.addCategory(Intent.CATEGORY_OPENABLE);
+        if (many) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         if (create && name != null) intent.putExtra(Intent.EXTRA_TITLE, name);
         try {
             startActivityForResult(intent, REQUEST);
@@ -79,7 +89,11 @@ public final class DocumentPicker extends Fragment {
         Callback target = callback;
         callback = null;
         getFragmentManager().beginTransaction().remove(this).commit();
-        if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null && target != null) {
+        if (resultCode != Activity.RESULT_OK || data == null || target == null) return;
+        ClipData chosen = data.getClipData();
+        if (many && chosen != null) {
+            for (int index = 0; index < chosen.getItemCount(); index++) target.picked(chosen.getItemAt(index).getUri());
+        } else if (data.getData() != null) {
             target.picked(data.getData());
         }
     }

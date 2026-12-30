@@ -27,14 +27,14 @@ function Find-InFiles($files, [string]$pattern) {
     return ($hits | Sort-Object -Unique)
 }
 
-# 1. Patch hooks must match the allowlist exactly.
+# 1. Patch hooks must match the strict 3-probe headless allowlist exactly.
 $raw = Get-Content -Raw -Path $patchFile
 $hooks = @([regex]::Matches($raw, 'HARPY_ENTRY->([A-Za-z0-9_]+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
-$expected = @('captureAccountManager','captureUserComponentProvider','onDmEntryWritten','onMainCreate','registerCreatePostClass','registerGraphqlClasses','registerGraphqlRepoClass','registerXChatClasses') | Sort-Object
+$expected = @('captureAccountManager','captureUserComponentProvider','onDmEntryWritten') | Sort-Object
 Report (($hooks -join ',') -eq ($expected -join ',')) "patch hooks allowlist (found: $($hooks -join ','))"
 
-# 2. Removed passive-capture installs must stay gone from the patch.
-$oldInstalls = @('installSuccessCapture','installHostCapture','installRepositoryCapture','installPostActionsCapture','installProfileUserCapture','minimalGraph','captureGraphqlRepo(','HARPY_ENTRY->onSuccess')
+# 2. Removed passive-capture and UI-trampoline installs must stay gone from the patch.
+$oldInstalls = @('installSuccessCapture','installHostCapture','installRepositoryCapture','installPostActionsCapture','installProfileUserCapture','minimalGraph','captureGraphqlRepo(','HARPY_ENTRY->onSuccess','installMainLaunch','onMainCreate','f4tRegisterHarpyCompose','registerCreatePostClass','registerGraphqlRepoClass','registerGraphqlClasses','registerXChatClasses')
 $oldHits = @()
 foreach ($pat in $oldInstalls) {
     if ($raw.Contains($pat)) { $oldHits += $pat }
@@ -65,7 +65,8 @@ $legacyPatterns = @(
     '\bperformPostAction\s*\(', '\brawPost\b', 'StockPoCProbe', '\bcaptureGraph\s*\(',
     'HarpyEntry\.(getItemsForType|getLatestItems|getLatestType|addListener|removeListener|publishItems|getListItems|setActiveListStreamId|getActiveListStreamId)',
     'HarpyEntry\.refresh', 'HarpyEntry\.loadOlder',
-    '\bgetItemsForType\s*\(', '\bpublishItems\s*\(', '\brefreshType\s*\(', '\bloadOlder\s*\('
+    '\bgetItemsForType\s*\(', '\bpublishItems\s*\(', '\brefreshType\s*\(', '\bloadOlder\s*\(',
+    'EXTRA_STOCK_HANDOFF', 'stockHandoffPending', 'pendingDeepLinkUrl', 'captureHostActivity'
 )
 $legacyHits = @()
 foreach ($pat in $legacyPatterns) {
@@ -134,6 +135,10 @@ foreach ($f in $rootFiles) {
     }
 }
 Report ($widthOffenders.Count -eq 0) "no direct widthPixels in UI root ($(($widthOffenders | Sort-Object -Unique) -join ','))"
+
+# 13. Zero MainActivity bytecode hooks in HarpyPatch.kt (manifest XML only).
+$mainActivityHookHit = $raw.Contains('Lcom/x/android/main/MainActivity;') -or ($raw -match 'mutableClassDefByOrNull\([^)]*MainActivity')
+Report (-not $mainActivityHookHit) "zero MainActivity bytecode hooks"
 
 if ($failures.Count -gt 0) {
     Write-Host "ARCHITECTURE CHECK FAILED ($($failures.Count))"

@@ -20,22 +20,9 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/tiktok/translation/CommentBatchTranslator;"
 
-@Suppress("unused")
-val commentTranslationPatch = bytecodePatch(
-    name = "Translate comments",
-    description = "Adds comment translation controls using TikTok's translation system, with selectable language exclusions.",
-    default = true,
-) {
+internal val commentCellBindingPatch = bytecodePatch {
     dependsOn(sharedExtensionPatch)
-
-    compatibleWith(*AppCompatibilities.tiktok4643())
-
     execute {
-        SettingsStatusLoadFingerprint.method.addInstruction(
-            0,
-            "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableCommentTranslation()V",
-        )
-
         BaseCommentCellBindFingerprint.method.apply {
             val instructions = implementation!!.instructions
             val candidates = instructions.withIndex().mapNotNull { (index, instruction) ->
@@ -93,6 +80,24 @@ val commentTranslationPatch = bytecodePatch(
                 """,
             )
         }
+    }
+}
+
+@Suppress("unused")
+val commentTranslationPatch = bytecodePatch(
+    name = "Translate comments",
+    description = "Adds comment translation controls using TikTok's translation system, with selectable language exclusions.",
+    default = true,
+) {
+    dependsOn(commentCellBindingPatch)
+
+    compatibleWith(*AppCompatibilities.tiktok4643())
+
+    execute {
+        SettingsStatusLoadFingerprint.method.addInstruction(
+            0,
+            "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableCommentTranslation()V",
+        )
 
         CommentListLoadedFingerprint.method.apply {
             val responseRead = implementation!!.instructions.withIndex()

@@ -38,11 +38,15 @@ final class BottomSheetImeAdjuster {
 
     private final View decor;
     private final int containerId;
+    private final int contentContainerId;
     private final int[] decorLoc = new int[2];
     private final int[] containerLoc = new int[2];
     private final Rect visibleFrame = new Rect();
     private final Map<View, ContainerMarginState> adjustedContainers = new WeakHashMap<>();
+    private final Map<View, PaddingState> adjustedSheetPadding = new WeakHashMap<>();
+    private final Map<View, ContainerMarginState> adjustedSheetMargins = new WeakHashMap<>();
     private WeakReference<View> containerRef = new WeakReference<>(null);
+    private WeakReference<View> contentRef = new WeakReference<>(null);
 
     private static final class ContainerMarginState {
         final int originalBottomMargin;
@@ -54,9 +58,43 @@ final class BottomSheetImeAdjuster {
         }
     }
 
+    private static final class PaddingState {
+        final int originalBottomPadding;
+        int appliedBottomPadding;
+
+        PaddingState(int originalBottomPadding, int appliedBottomPadding) {
+            this.originalBottomPadding = originalBottomPadding;
+            this.appliedBottomPadding = appliedBottomPadding;
+        }
+    }
+
     BottomSheetImeAdjuster(@NonNull View decor) {
         this.decor = decor;
         this.containerId = ResourceUtils.getIdentifier(ResourceType.ID, "bottom_sheet_container");
+        this.contentContainerId = ResourceUtils.getIdentifier(ResourceType.ID, "bottom_sheet_content_container");
+    }
+
+    /**
+     * Pure helper: computes the reduced bottom inset (padding or margin) when a bottom-sheet
+     * parent already stops above the system navigation bar and Instagram still subtracted the
+     * navigation bar height inside it. Only removes at most {@code systemBottomInset}.
+     */
+    static int computeTrimmedBottomInset(
+            int parentBottomInWindow,
+            int decorBottomInWindow,
+            int systemBottomInset,
+            int currentBottomInset) {
+        if (systemBottomInset <= 0 || currentBottomInset <= 0) {
+            return currentBottomInset;
+        }
+        int remainingClearance = Math.max(0, Math.min(systemBottomInset,
+                parentBottomInWindow - (decorBottomInWindow - systemBottomInset)));
+        if (remainingClearance >= systemBottomInset || currentBottomInset <= remainingClearance) {
+            return currentBottomInset;
+        }
+        int alreadyCleared = systemBottomInset - remainingClearance;
+        int excess = Math.min(alreadyCleared, currentBottomInset - remainingClearance);
+        return currentBottomInset - excess;
     }
 
     /**
@@ -79,13 +117,19 @@ final class BottomSheetImeAdjuster {
     }
 
     void update() {
-        if (containerId == 0 || !decor.isAttachedToWindow()) {
+        if (!decor.isAttachedToWindow()) {
             reset();
             return;
         }
         int imeBottom = readImeBottomInset();
         if (imeBottom <= 0) {
-            reset();
+            resetImeMargins();
+            trimDuplicateSheetBottomInset();
+            return;
+        }
+        resetSheetInsets();
+        if (containerId == 0) {
+            resetImeMargins();
             return;
         }
         View container = containerRef.get();
@@ -94,7 +138,7 @@ final class BottomSheetImeAdjuster {
             containerRef = new WeakReference<>(container);
         }
         if (container == null || !container.isAttachedToWindow() || container.getVisibility() != View.VISIBLE) {
-            reset();
+            resetImeMargins();
             return;
         }
         int systemBottom = readSystemBottomInset();
@@ -140,7 +184,89 @@ final class BottomSheetImeAdjuster {
         }
     }
 
+    private void trimDuplicateSheetBottomInset() {
+        if (contentContainerId == 0) {
+            resetSheetInsets();
+            return;
+        }
+        int systemBottom = readSystemBottomInset();
+        if (systemBottom <= 0) {
+            resetSheetInsets();
+            return;
+        }
+        View content = contentRef.get();
+        if (content == null || !content.isAttachedToWindow() || !content.isShown()) {
+            content = decor.findViewById(contentContainerId);
+            contentRef = new WeakReference<>(content);
+        }
+        if (content == null || !content.isAttachedToWindow() || !content.isShown()
+                || !(content.getParent() instanceof View)) {
+            resetSheetInsets();
+            return;
+        }
+        View parent = (View) content.getParent();
+        // BottomSheetFragment slides `parent` down via translationY, pushing its window bottom
+        // off-screen; measure the stationary sheet area container instead (matching SheetInsetFill).
+        View area = parent.getParent() instanceof View ? (View) parent.getParent() : parent;
+        decor.getLocationInWindow(decorLoc);
+        area.getLocationInWindow(containerLoc);
+        int decorBottom = decorLoc[1] + decor.getHeight();
+        int parentBottom = containerLoc[1] - Math.round(area.getTranslationY()) + area.getHeight();
+
+        // Check parent paddingBottom first (common on BottomSheetFragment's inner container).
+        PaddingState padState = adjustedSheetPadding.get(parent);
+        int basePad = (padState != null && parent.getPaddingBottom() == padState.appliedBottomPadding)
+                ? padState.originalBottomPadding
+                : parent.getPaddingBottom();
+        int trimmedPad = computeTrimmedBottomInset(parentBottom, decorBottom, systemBottom, basePad);
+        if (trimmedPad != basePad) {
+            if (padState == null || parent.getPaddingBottom() != padState.appliedBottomPadding) {
+                padState = new PaddingState(basePad, trimmedPad);
+                adjustedSheetPadding.put(parent, padState);
+            } else {
+                padState.appliedBottomPadding = trimmedPad;
+            }
+            if (parent.getPaddingBottom() != trimmedPad) {
+                parent.setPadding(
+                        parent.getPaddingLeft(),
+                        parent.getPaddingTop(),
+                        parent.getPaddingRight(),
+                        trimmedPad);
+            }
+            return;
+        }
+
+        // Otherwise check content's own bottomMargin.
+        ViewGroup.LayoutParams lp = content.getLayoutParams();
+        if (!(lp instanceof ViewGroup.MarginLayoutParams)) return;
+        ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) lp;
+        ContainerMarginState marginState = adjustedSheetMargins.get(content);
+        int currentApplied = marginState != null ? marginState.originalBottomMargin + marginState.appliedExtraMargin : Integer.MIN_VALUE;
+        int baseMargin = (marginState != null && mlp.bottomMargin == currentApplied)
+                ? marginState.originalBottomMargin
+                : mlp.bottomMargin;
+        int trimmedMargin = computeTrimmedBottomInset(parentBottom, decorBottom, systemBottom, baseMargin);
+        if (trimmedMargin != baseMargin) {
+            int delta = trimmedMargin - baseMargin;
+            if (marginState == null || mlp.bottomMargin != currentApplied) {
+                marginState = new ContainerMarginState(baseMargin, delta);
+                adjustedSheetMargins.put(content, marginState);
+            } else {
+                marginState.appliedExtraMargin = delta;
+            }
+            if (mlp.bottomMargin != trimmedMargin) {
+                mlp.bottomMargin = trimmedMargin;
+                content.setLayoutParams(mlp);
+            }
+        }
+    }
+
     void reset() {
+        resetImeMargins();
+        resetSheetInsets();
+    }
+
+    private void resetImeMargins() {
         if (adjustedContainers.isEmpty()) return;
         List<View> views = new ArrayList<>(adjustedContainers.keySet());
         for (int i = 0; i < views.size(); i++) {
@@ -158,12 +284,52 @@ final class BottomSheetImeAdjuster {
         }
     }
 
+    private void resetSheetInsets() {
+        if (!adjustedSheetPadding.isEmpty()) {
+            List<View> views = new ArrayList<>(adjustedSheetPadding.keySet());
+            for (int i = 0; i < views.size(); i++) {
+                View view = views.get(i);
+                PaddingState state = adjustedSheetPadding.remove(view);
+                if (view != null && state != null && view.getPaddingBottom() == state.appliedBottomPadding) {
+                    view.setPadding(
+                            view.getPaddingLeft(),
+                            view.getPaddingTop(),
+                            view.getPaddingRight(),
+                            state.originalBottomPadding);
+                }
+            }
+        }
+        if (!adjustedSheetMargins.isEmpty()) {
+            List<View> views = new ArrayList<>(adjustedSheetMargins.keySet());
+            for (int i = 0; i < views.size(); i++) {
+                View view = views.get(i);
+                if (view == null) {
+                    adjustedSheetMargins.remove(null);
+                    continue;
+                }
+                ViewGroup.LayoutParams lp = view.getLayoutParams();
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    restoreMargin(adjustedSheetMargins, view, (ViewGroup.MarginLayoutParams) lp);
+                } else {
+                    adjustedSheetMargins.remove(view);
+                }
+            }
+        }
+    }
+
     private void restoreContainer(@NonNull View container, @NonNull ViewGroup.MarginLayoutParams mlp) {
-        ContainerMarginState state = adjustedContainers.remove(container);
+        restoreMargin(adjustedContainers, container, mlp);
+    }
+
+    private static void restoreMargin(
+            @NonNull Map<View, ContainerMarginState> map,
+            @NonNull View view,
+            @NonNull ViewGroup.MarginLayoutParams mlp) {
+        ContainerMarginState state = map.remove(view);
         if (state == null || state.appliedExtraMargin == 0) return;
         if (mlp.bottomMargin == state.originalBottomMargin + state.appliedExtraMargin) {
             mlp.bottomMargin = state.originalBottomMargin;
-            container.setLayoutParams(mlp);
+            view.setLayoutParams(mlp);
         }
     }
 

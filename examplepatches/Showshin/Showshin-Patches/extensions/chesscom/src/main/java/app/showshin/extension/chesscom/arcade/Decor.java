@@ -36,8 +36,9 @@ final class Decor {
         String key;
         int[] squares = new int[0];
         boolean white = true;
+        boolean[] squareWhite = new boolean[0];
         int[] previous = new int[0];
-        boolean previousWhite = true;
+        boolean[] previousSquareWhite = new boolean[0];
         long changed;
     }
 
@@ -54,19 +55,44 @@ final class Decor {
         int[] current = Boolean.TRUE.equals(show) && squares instanceof Iterable ? squares((Iterable<?>) squares) : new int[0];
         String key = Arrays.toString(current);
         if (!key.equals(state.key)) {
+            char[] position = Board.position(board);
+            boolean keepMover = state.squares.length > 0 && current.length > state.squares.length
+                && containsAll(current, state.squares);
+            boolean mover = keepMover ? state.white : moverWhite(position, current);
             state.previous = state.squares;
-            state.previousWhite = state.white;
+            state.previousSquareWhite = state.squareWhite;
             state.squares = current;
-            state.white = moverWhite(Board.position(board), current);
+            state.white = mover;
+            state.squareWhite = squareColors(position, current, mover);
             state.key = key;
             state.changed = now;
         }
         float fade = Arcade.easeOutQuad((now - state.changed) / (float) Arcade.HIGHLIGHT_FADE_MS);
-        outline(canvas, state.squares, state.white, fade, flip, size);
+        outline(canvas, state.squares, state.squareWhite, fade, flip, size);
         if (fade < 1f) {
-            outline(canvas, state.previous, state.previousWhite, 1f - fade, flip, size);
+            outline(canvas, state.previous, state.previousSquareWhite, 1f - fade, flip, size);
             Arcade.animateBoards(state.changed + Arcade.HIGHLIGHT_FADE_MS);
         }
+    }
+
+    private static boolean containsAll(int[] set, int[] subset) {
+        for (int needle : subset) {
+            boolean found = false;
+            for (int value : set) if (value == needle) { found = true; break; }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    private static boolean[] squareColors(char[] position, int[] squares, boolean fallback) {
+        boolean[] colors = new boolean[squares.length];
+        for (int i = 0; i < squares.length; i++) {
+            int square = squares[i];
+            colors[i] = position != null && position[square] != 0
+                ? Character.isUpperCase(position[square])
+                : fallback;
+        }
+        return colors;
     }
 
     private static int[] squares(Iterable<?> items) {
@@ -88,12 +114,14 @@ final class Decor {
         return true;
     }
 
-    private static void outline(Canvas canvas, int[] squares, boolean white, float opacity, boolean flip, float size) {
+    private static void outline(Canvas canvas, int[] squares, boolean[] white, float opacity, boolean flip, float size) {
         if (squares.length == 0 || opacity <= 0) return;
         float width = size * Arcade.OUTLINE_RATIO;
+        int alpha = Math.round(255 * opacity);
         OUTLINE.setStrokeWidth(width);
-        OUTLINE.setColor(ArcadeLayer.accent(white, Math.round(255 * opacity)));
-        for (int square : squares) {
+        for (int i = 0; i < squares.length; i++) {
+            int square = squares[i];
+            OUTLINE.setColor(ArcadeLayer.accent(i < white.length && white[i], alpha));
             float left = Board.left(square, flip, size), top = Board.top(square, flip, size);
             canvas.drawRect(left + width / 2, top + width / 2, left + size - width / 2, top + size - width / 2, OUTLINE);
         }

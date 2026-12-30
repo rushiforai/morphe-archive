@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.instagram.ui.PatchIcons;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * A small stage with the real mascot on it: a sketch of the feed, a reel or the dark feed
@@ -101,7 +102,7 @@ final class MascotStage extends FrameLayout {
             }
         });
         setClipToOutline(true);
-        setContentDescription("Preview of your mascot");
+        setContentDescription(Tr.t("Preview of your mascot"));
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1f, 0.8f * u));
         edge.setStyle(Paint.Style.STROKE);
@@ -165,7 +166,7 @@ final class MascotStage extends FrameLayout {
 
     /** A small dark pill at the top left ("Live", "Preview"), or null for none. */
     void setChip(String text) {
-        chip.setText(text == null ? "" : text);
+        chip.setText(Tr.t(text == null ? "" : text));
         chip.setVisibility(text == null ? GONE : VISIBLE);
     }
 
@@ -218,7 +219,7 @@ final class MascotStage extends FrameLayout {
         }
         mascot.wakeFrames();
         performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-        speech.setText("Hi, I'm " + name + "!");
+        speech.setText(Tr.f("Hi, I'm %s!", name));
         speech.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
         float sw = speech.getMeasuredWidth(), sh = speech.getMeasuredHeight();

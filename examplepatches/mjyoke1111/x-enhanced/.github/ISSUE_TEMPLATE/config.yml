@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: X Enhanced Bug & Feature Discussions
+    url: https://github.com/mjyoke1111/x-enhanced/issues
+    about: Report X Enhanced (12.48–12.51) bugs, patch regressions, or feature ideas.
+  - name: All-in-One Source (MJYOKE Morphe Patches)
+    url: https://github.com/mjyoke1111/mjyoke-morphe-patches
+    about: Unified source bundling both X Enhanced and G Photos Ultimate.
+  - name: Upstream Piko issues
+    url: https://github.com/crimera/piko/issues
+    about: Upstream base patch discussions.

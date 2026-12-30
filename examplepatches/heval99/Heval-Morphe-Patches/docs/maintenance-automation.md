@@ -21,18 +21,28 @@ Two halves share one contract (the dashboard state and the status words below):
   `force_all` or `only` check apps immediately.
 - **Sources, in order:** the developer's GitHub releases (stable channel; nightly, beta and dev builds and
   wrong assets are filtered by `config.json`), the public Google Play listing, then F-Droid and the APKPure
-  version list as mirrors. Aptoide is never used. Requests are retried with backoff on 429/5xx, GitHub
+  version list as mirrors. An entry with `version_only` names versions but has no APK. Aptoide is never used. Requests are retried with backoff on 429/5xx, GitHub
   answers are cached by ETag, and a source that is rate-limited, or fails three times in a row, is skipped
   for the rest of the run. A time budget ends long runs early; the rest of the apps stay due for the next run.
 - **Classification:** a developer source decides. Mirrors alone only report (`NEWER_REPORTED`), unless
-  two agree. A mirror's version is the highest it lists (its list order is ignored); a mirror whose highest
-  build is older than the verified one is mirror lag (`UNKNOWN`), not "current". Wear builds, a different
+  two agree. A mirror's version is the highest it lists (its list order is ignored); a source whose
+  newest build is older than the verified one is `SOURCE_BEHIND`, not "current": it could not show an update.
+  A newer version stays known until the channel that named it takes it back or the target reaches it: while GitHub does not
+  answer, the Play page of the old version changes nothing. A release counts as a pre-release by GitHub's flag, its tag or
+  a title that is itself such a version, not because its title mentions a beta.
+  A pre-release of the verified version is older than it, and a build suffix that only one of the two names has cannot be
+  compared (`AMBIGUOUS`). A newer version that was seen stays reported until the target reaches it or the developer's
+  own channel takes it back; a failed check or a lagging mirror does not hide it.
+  Stored answers are judged again against today's targets on every run, without a request. Wear builds, a different
   version scheme and disagreeing sources are `AMBIGUOUS`. Excluded or frozen
   apps (`config.json` `excluded`) and any-version targets are `EXCLUDED`.
+- **Early hints:** a listing with a later update date under the same version name makes the app due at once and is shown
+  as "maybe a rebuild". A store page that could not be read is counted apart from one that names no version.
 
 | Discovery status | Meaning |
 |---|---|
-| `CURRENT` | the verified version is the newest seen |
+| `CURRENT` | the verified version is the newest seen (marked "mirror only" when no developer source says so) |
+| `SOURCE_BEHIND` | the source shows an older build than the verified one, so an update would not be seen here |
 | `NEWER_CONFIRMED` | a developer source (or two agreeing mirrors) shows a newer version |
 | `NEWER_REPORTED` | one mirror shows a newer version |
 | `AMBIGUOUS` / `UNKNOWN` | unclear, or no public answer |

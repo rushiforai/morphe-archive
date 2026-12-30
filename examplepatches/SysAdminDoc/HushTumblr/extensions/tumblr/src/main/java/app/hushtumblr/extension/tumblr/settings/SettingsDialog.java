@@ -316,7 +316,9 @@ public final class SettingsDialog extends DialogFragment {
         back.setImageDrawable(arrow);
         back.setImageTintList(ScreenColors.dimmedWhenDisabled(palette.title));
         back.setPadding(dp(12), dp(12), dp(12), dp(12));
-        back.setBackground(palette.interactive(back, palette.card, 10));
+        // A bare arrow like the search button at the bar's other end: the outlined box it sat in was
+        // the one box left in the bar. A key's focus and a pointer still ring it, a touch ripples.
+        back.setBackground(palette.bare(back, 10));
         back.setMinimumWidth(dp(48));
         back.setMinimumHeight(dp(48));
         back.setContentDescription(L10n.t(getContext(), "Back"));

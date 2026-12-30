@@ -1,12 +1,13 @@
 /*
- * GmsCore (MicroG RE) support for Google Voice.
+ * GmsCore (Morphe MicroG 8) support for Google Voice.
  *
  * Based on the GmsCore support patch of Morphe (https://github.com/MorpheApp/morphe-patches),
  * itself forked from ReVanced. GPLv3.
  *
  * Why this is needed: a patched app is signed with a different key, so real Google Play Services
- * refuses to sign it in. This patch points the app at MicroG RE (package app.revanced.android.gms)
- * instead, and tells MicroG to present the app to Google as the real, Google-signed Voice.
+ * refuses to sign it in. This patch points the app at Morphe MicroG 8 (package app.morphe.android.gms)
+ * instead, tells MicroG to present the app to Google as the real, Google-signed Voice, and ties
+ * Firebase's cached push-token version to MicroG's firstInstallTime (Morphe PR #7036).
  */
 
 package app.flip.patches.voice
@@ -15,8 +16,12 @@ import app.flip.patches.voice.Constants.COMPATIBILITY_GOOGLE_VOICE
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.patch.stringOption
@@ -28,10 +33,15 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+
+private const val MICROG_SUPPORT = "Lapp/flip/microg/MicroGSupport;"
+private const val CALL_STYLE_GUARD = "Lapp/flip/microg/CallStyleCrashGuard;"
 
 /** play-services-basement: GooglePlayServicesUtilLight.isGooglePlayServicesAvailable (checks the GMS signature). */
 internal object GooglePlayUtilityFingerprint : Fingerprint(
@@ -66,11 +76,13 @@ internal object ServiceCheckFingerprint : Fingerprint(
 @Suppress("unused")
 val gmsCoreSupportPatch = patch(
     name = "GmsCore support",
-    description = "Lets Voice sign in and get calls/texts without root by using MicroG RE " +
-        "(install it from Morphe Manager) instead of Google Play Services. Also gives the app its " +
-        "own package name, so it installs next to the original.",
+    description = "Lets Voice sign in and get calls/texts without root by using Morphe MicroG 8 " +
+        "(app.morphe.android.gms) instead of Google Play Services. Also gives the app its own " +
+        "package name, ties Firebase push tokens to MicroG's install time, and warns if MicroG 8 is missing.",
 ) {
     compatibleWith(COMPATIBILITY_GOOGLE_VOICE)
+
+    extendWith("extensions/microg.mpe")
 
     val packageNameOption = stringOption(
         key = "packageName",
@@ -170,6 +182,309 @@ val gmsCoreSupportPatch = patch(
         }
         // endregion
 
+        // region Firebase push-token cache invalidation on MicroG install/reinstall (Morphe PR #7036).
+        // Ties cached token appVersion to Morphe MicroG 8's firstInstallTime so upgrading from
+        // MicroG 7 or reinstalling MicroG 8 forces an immediate token refresh instead of waiting 7 days.
+        fun methodMatchesSignature(
+            candidate: com.android.tools.smali.dexlib2.iface.Method,
+            target: com.android.tools.smali.dexlib2.iface.Method,
+        ): Boolean =
+            candidate.name == target.name &&
+                candidate.returnType == target.returnType &&
+                candidate.parameterTypes == target.parameterTypes
+
+        val tokenClasses = linkedSetOf<String>()
+        val encodeTokenClasses = classDefByStrings("Failed to encode token: ")
+        val parseTokenClasses = classDefByStrings("Failed to parse token: ")
+        arrayOf("FirebaseMessaging", "FirebaseInstanceId").forEach { logTag ->
+            encodeTokenClasses.forEach { classDef ->
+                val edits = mutableListOf<Pair<com.android.tools.smali.dexlib2.iface.Method, Pair<Int, String>>>()
+                classDef.methods.forEach { method ->
+                    if (method.returnType != "V") return@forEach
+                    val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                    val strings = instructions.mapNotNull {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    }.toSet()
+                    if ("appVersion" !in strings || "Failed to encode token: " !in strings || logTag !in strings) {
+                        return@forEach
+                    }
+                    // Work backwards if multiple occurrences existed (typically one).
+                    for (i in instructions.indices.reversed()) {
+                        val s = ((instructions[i] as? ReferenceInstruction)?.reference as? StringReference)?.string
+                        if (s != "appVersion") continue
+                        val putIdx = (i + 1 until minOf(i + 5, instructions.size)).firstOrNull { j ->
+                            val ref = (instructions[j] as? ReferenceInstruction)?.reference as? MethodReference
+                                ?: return@firstOrNull false
+                            ref.definingClass == "Lorg/json/JSONObject;" &&
+                                ref.name == "put" &&
+                                ref.parameterTypes.size == 2 &&
+                                ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                                ref.parameterTypes[1].toString() == "Ljava/lang/Object;"
+                        } ?: continue
+                        val versionReg = when (val insn = instructions[putIdx]) {
+                            is FiveRegisterInstruction -> insn.registerE
+                            is RegisterRangeInstruction -> insn.startRegister + 2
+                            else -> continue
+                        }
+                        val smali = """
+                            invoke-static/range { v$versionReg .. v$versionReg }, $MICROG_SUPPORT->getPushTokenVersion(Ljava/lang/String;)Ljava/lang/String;
+                            move-result-object v$versionReg
+                        """.trimIndent()
+                        edits.add(method to (putIdx to smali))
+                        break
+                    }
+                }
+                if (edits.isNotEmpty()) {
+                    val mutableClass = mutableClassDefBy(classDef)
+                    edits.forEach { (target, edit) ->
+                        val mutableMethod = mutableClass.methods.firstOrNull { methodMatchesSignature(it, target) }
+                            ?: return@forEach
+                        mutableMethod.addInstructions(edit.first, edit.second)
+                    }
+                }
+            }
+
+            parseTokenClasses.forEach { classDef ->
+                classDef.methods.forEach { method ->
+                    if (!method.returnType.startsWith("L")) return@forEach
+                    val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                    val strings = instructions.mapNotNull {
+                        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
+                    }.toSet()
+                    if ("appVersion" !in strings || "Failed to parse token: " !in strings || logTag !in strings) {
+                        return@forEach
+                    }
+                    tokenClasses.add(method.returnType)
+                }
+            }
+        }
+
+        if (tokenClasses.isNotEmpty()) {
+            val tokenClassSet = tokenClasses.toSet()
+            classDefForEach { classDef ->
+                val classEdits = mutableListOf<Pair<com.android.tools.smali.dexlib2.iface.Method, List<Pair<Int, String>>>>()
+                classDef.methods.forEach { method ->
+                    val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                    val replacements = mutableListOf<Pair<Int, String>>()
+                    instructions.forEachIndexed { idx, insn ->
+                        if (insn.opcode != Opcode.SGET_WIDE) return@forEachIndexed
+                        val fieldRef = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                            ?: return@forEachIndexed
+                        if (fieldRef.definingClass !in tokenClassSet || fieldRef.type != "J") {
+                            return@forEachIndexed
+                        }
+                        val eqIdx = (idx + 1 until minOf(idx + 8, instructions.size)).firstOrNull { j ->
+                            val call = instructions[j]
+                            if (call.opcode != Opcode.INVOKE_VIRTUAL && call.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                                return@firstOrNull false
+                            }
+                            val mRef = (call as? ReferenceInstruction)?.reference as? MethodReference
+                                ?: return@firstOrNull false
+                            mRef.definingClass == "Ljava/lang/String;" &&
+                                mRef.name == "equals" &&
+                                mRef.parameterTypes.size == 1 &&
+                                mRef.parameterTypes[0].toString() == "Ljava/lang/Object;" &&
+                                mRef.returnType == "Z"
+                        } ?: return@forEachIndexed
+                        val smali = when (val eqInsn = instructions[eqIdx]) {
+                            is FiveRegisterInstruction ->
+                                "invoke-static { v${eqInsn.registerC}, v${eqInsn.registerD} }, " +
+                                    "$MICROG_SUPPORT->isPushTokenVersionCurrent(Ljava/lang/String;Ljava/lang/String;)Z"
+                            is RegisterRangeInstruction ->
+                                "invoke-static/range { v${eqInsn.startRegister} .. v${eqInsn.startRegister + 1} }, " +
+                                    "$MICROG_SUPPORT->isPushTokenVersionCurrent(Ljava/lang/String;Ljava/lang/String;)Z"
+                            else -> return@forEachIndexed
+                        }
+                        replacements.add(eqIdx to smali)
+                    }
+                    if (replacements.isNotEmpty()) {
+                        classEdits.add(method to replacements.distinctBy { it.first }.sortedByDescending { it.first })
+                    }
+                }
+                if (classEdits.isNotEmpty()) {
+                    val mutableClass = mutableClassDefBy(classDef)
+                    classEdits.forEach { (target, replacements) ->
+                        val mutableMethod = mutableClass.methods.firstOrNull { methodMatchesSignature(it, target) }
+                            ?: return@forEach
+                        replacements.forEach { (idx, smali) ->
+                            mutableMethod.replaceInstruction(idx, smali)
+                        }
+                    }
+                }
+            }
+        }
+        // endregion
+
+        // region Optional GNP / Chime request header spoofing (Morphe PR #5145).
+        // Safely no-ops if this Voice build does not contain GNP registration headers.
+        val originalSigUpper = VOICE_SIGNATURE.uppercase()
+        listOf(
+            "One of Account Name, Zwieback or API Key must be set.",
+            "One of Account representation or API Key must be set.",
+        ).forEach { marker ->
+            classDefByStrings(marker).forEach { classDef ->
+                val classEdits = mutableListOf<Pair<com.android.tools.smali.dexlib2.iface.Method, List<Pair<Int, String>>>>()
+                classDef.methods.forEach { method ->
+                    val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                    val pending = mutableListOf<Pair<Int, String>>()
+                    instructions.forEachIndexed { idx, insn ->
+                        val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: return@forEachIndexed
+                        if (ref.definingClass != "Landroid/content/Context;" ||
+                            ref.name != "getPackageName" ||
+                            ref.parameterTypes.isNotEmpty()
+                        ) {
+                            return@forEachIndexed
+                        }
+                        val movePkgIdx = idx + 1
+                        val movePkg = instructions.getOrNull(movePkgIdx) ?: return@forEachIndexed
+                        if (movePkg.opcode != Opcode.MOVE_RESULT_OBJECT) return@forEachIndexed
+                        val pkgHeaderIdx = (movePkgIdx + 1 until minOf(movePkgIdx + 5, instructions.size)).firstOrNull { j ->
+                            val m = (instructions[j] as? ReferenceInstruction)?.reference as? MethodReference
+                                ?: return@firstOrNull false
+                            m.returnType == "V" &&
+                                m.parameterTypes.size == 2 &&
+                                m.parameterTypes[1].toString() == "Ljava/lang/String;"
+                        } ?: return@forEachIndexed
+                        val certHeaderIdx = (pkgHeaderIdx + 1 until minOf(pkgHeaderIdx + 7, instructions.size)).firstOrNull { j ->
+                            val m = (instructions[j] as? ReferenceInstruction)?.reference as? MethodReference
+                                ?: return@firstOrNull false
+                            m.returnType == "V" &&
+                                m.parameterTypes.size == 2 &&
+                                m.parameterTypes[1].toString() == "Ljava/lang/String;"
+                        } ?: return@forEachIndexed
+
+                        val pkgReg = (movePkg as OneRegisterInstruction).registerA
+                        val certReg = when (val cInsn = instructions[certHeaderIdx]) {
+                            is FiveRegisterInstruction -> cInsn.registerE
+                            is RegisterRangeInstruction -> cInsn.startRegister + 2
+                            else -> return@forEachIndexed
+                        }
+                        pending.add((movePkgIdx + 1) to "const-string v$pkgReg, \"$VOICE_PACKAGE\"")
+                        pending.add(certHeaderIdx to "const-string v$certReg, \"$originalSigUpper\"")
+                    }
+                    if (pending.isNotEmpty()) {
+                        classEdits.add(method to pending.sortedByDescending { it.first })
+                    }
+                }
+                if (classEdits.isNotEmpty()) {
+                    val mutableClass = mutableClassDefBy(classDef)
+                    classEdits.forEach { (target, pending) ->
+                        val mutableMethod = mutableClass.methods.firstOrNull { methodMatchesSignature(it, target) }
+                            ?: return@forEach
+                        pending.forEach { (idx, smali) ->
+                            mutableMethod.addInstruction(idx, smali)
+                        }
+                    }
+                }
+            }
+        }
+        // endregion
+
+        // region Android 14+ CallStyle foreground-service/notification crash guard.
+        // Prevents CallForegroundService crashes when detaching ongoing CallStyle notifications
+        // without a fullScreenIntent (e.g. -4300 on ONGOING_CALL_V2) or updating them outside FGS.
+        val superMap = HashMap<String, String?>()
+        classDefForEach { classDef ->
+            superMap[classDef.type] = classDef.superclass
+        }
+        val frameworkServiceRoots = setOf(
+            "Landroid/app/Service;",
+            "Landroid/app/IntentService;",
+            "Landroid/app/job/JobService;",
+            "Landroid/service/notification/NotificationListenerService;",
+            "Landroid/telecom/ConnectionService;",
+            "Landroid/telecom/InCallService;",
+            "Landroid/service/chooser/ChooserTargetService;",
+        )
+        val serviceClasses = HashSet<String>(frameworkServiceRoots)
+        superMap.keys.forEach { type ->
+            var cur: String? = type
+            var steps = 0
+            while (cur != null && steps < 32) {
+                if (cur in frameworkServiceRoots) {
+                    serviceClasses.add(type)
+                    break
+                }
+                cur = superMap[cur]
+                steps++
+            }
+        }
+        classDefForEach { classDef ->
+            if (classDef.type.startsWith("Lapp/flip/")) return@classDefForEach
+            val classEdits = mutableListOf<Pair<com.android.tools.smali.dexlib2.iface.Method, List<Pair<Int, String>>>>()
+            classDef.methods.forEach { method ->
+                if (method.name == "startForeground" || method.name == "stopForeground" || method.name == "notify") {
+                    return@forEach
+                }
+                val instructions = method.implementation?.instructions?.toList() ?: return@forEach
+                val replacements = mutableListOf<Pair<Int, String>>()
+                instructions.forEachIndexed { idx, insn ->
+                    if (insn.opcode != Opcode.INVOKE_VIRTUAL && insn.opcode != Opcode.INVOKE_VIRTUAL_RANGE) {
+                        return@forEachIndexed
+                    }
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+                        ?: return@forEachIndexed
+                    if (ref.returnType != "V") return@forEachIndexed
+                    val params = ref.parameterTypes.joinToString("")
+                    val targetMethod = when {
+                        ref.definingClass == "Landroid/app/NotificationManager;" && ref.name == "notify" ->
+                            when (params) {
+                                "ILandroid/app/Notification;" ->
+                                    "notify(Landroid/app/NotificationManager;ILandroid/app/Notification;)V"
+                                "Ljava/lang/String;ILandroid/app/Notification;" ->
+                                    "notify(Landroid/app/NotificationManager;Ljava/lang/String;ILandroid/app/Notification;)V"
+                                else -> null
+                            }
+                        ref.definingClass in serviceClasses ->
+                            when {
+                                ref.name == "startForeground" && params == "ILandroid/app/Notification;" ->
+                                    "startForeground(Landroid/app/Service;ILandroid/app/Notification;)V"
+                                ref.name == "startForeground" && params == "ILandroid/app/Notification;I" ->
+                                    "startForeground(Landroid/app/Service;ILandroid/app/Notification;I)V"
+                                ref.name == "stopForeground" && params == "I" ->
+                                    "stopForeground(Landroid/app/Service;I)V"
+                                ref.name == "stopForeground" && params == "Z" ->
+                                    "stopForeground(Landroid/app/Service;Z)V"
+                                else -> null
+                            }
+                        else -> null
+                    } ?: return@forEachIndexed
+                    val smali = when (insn) {
+                        is FiveRegisterInstruction -> {
+                            val regs = listOf(
+                                insn.registerC,
+                                insn.registerD,
+                                insn.registerE,
+                                insn.registerF,
+                                insn.registerG,
+                            ).take(insn.registerCount).joinToString(", ") { "v$it" }
+                            "invoke-static { $regs }, $CALL_STYLE_GUARD->$targetMethod"
+                        }
+                        is RegisterRangeInstruction -> {
+                            val endReg = insn.startRegister + insn.registerCount - 1
+                            "invoke-static/range { v${insn.startRegister} .. v$endReg }, $CALL_STYLE_GUARD->$targetMethod"
+                        }
+                        else -> return@forEachIndexed
+                    }
+                    replacements.add(idx to smali)
+                }
+                if (replacements.isNotEmpty()) {
+                    classEdits.add(method to replacements.sortedByDescending { it.first })
+                }
+            }
+            if (classEdits.isNotEmpty()) {
+                val mutableClass = mutableClassDefBy(classDef)
+                classEdits.forEach { (target, replacements) ->
+                    val mutableMethod = mutableClass.methods.firstOrNull { methodMatchesSignature(it, target) }
+                        ?: return@forEach
+                    replacements.forEach { (idx, smali) ->
+                        mutableMethod.replaceInstruction(idx, smali)
+                    }
+                }
+            }
+        }
+        // endregion
+
         // region Manifest.
 
         resourceXml("AndroidManifest.xml").use { manifest ->
@@ -205,7 +520,8 @@ val gmsCoreSupportPatch = patch(
 
             val application = manifest.elements("application").first()
 
-            // MicroG RE reads these to present the app to Google as the real Voice.
+            // Morphe MicroG 8 reads these to present the app to Google as the real Voice.
+            // Do NOT emit legacy app.revanced.MICROG_PACKAGE_NAME or app.revanced.* entries.
             application.appendChild("meta-data") {
                 setAttribute("android:name", "$GMS_PACKAGE.SPOOFED_PACKAGE_NAME")
                 setAttribute("android:value", VOICE_PACKAGE)
@@ -214,16 +530,22 @@ val gmsCoreSupportPatch = patch(
                 setAttribute("android:name", "$GMS_PACKAGE.SPOOFED_PACKAGE_SIGNATURE")
                 setAttribute("android:value", VOICE_SIGNATURE)
             }
-            application.appendChild("meta-data") {
-                setAttribute("android:name", "app.revanced.MICROG_PACKAGE_NAME")
-                setAttribute("android:value", GMS_PACKAGE)
+
+            // Early-initializing MicroG 8 companion (token invalidation + missing MicroG 8 prompt).
+            application.appendChild("provider") {
+                setAttribute("android:name", "app.flip.microg.MicroGSupport")
+                setAttribute("android:authorities", "$toPackage.microgsupport")
+                setAttribute("android:exported", "false")
+                setAttribute("android:initOrder", "2147483647")
             }
 
-            // Voice targets a recent SDK, so MicroG must be listed to be visible to it.
+            // Voice targets a recent SDK, so Morphe MicroG 8 must be listed to be visible to it.
             val queries = manifest.root.children("queries").firstOrNull()
                 ?: manifest.root.insertChild(application.index, "queries")
-            listOf(GMS_PACKAGE, "com.mgoogle.android.gms").forEach { pkg ->
-                queries.appendChild("package") { setAttribute("android:name", pkg) }
+            val hasGmsQuery = queries.children("package")
+                .any { it.attribute("android:name") == GMS_PACKAGE }
+            if (!hasGmsQuery) {
+                queries.appendChild("package") { setAttribute("android:name", GMS_PACKAGE) }
             }
         }
 
@@ -231,7 +553,7 @@ val gmsCoreSupportPatch = patch(
     }
 }
 
-/** Permissions, intent actions and provider authorities of GMS that MicroG RE has under its own prefix. */
+/** Permissions, intent actions and provider authorities of GMS that Morphe MicroG 8 has under its own prefix. */
 internal object GmsConstants {
     val PERMISSIONS = setOf(
         "com.google.android.c2dm.permission.RECEIVE",

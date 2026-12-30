@@ -52,6 +52,24 @@ final class SavedBuilds {
         return list;
     }
 
+    /** The ones {@code format} reads, newest first. */
+    static List<Build> all(BuildCode format) {
+        List<Build> list = all();
+        for (int i = list.size() - 1; i >= 0; i--) if (!list.get(i).code.startsWith(format.prefix)) list.remove(i);
+        return list;
+    }
+
+    /** The letter after SS21 tells the glass's codes from the Expressive ones. */
+    private static boolean sameKind(String a, String b) {
+        return a.startsWith(BuildCode.EXPRESSIVE.prefix) == b.startsWith(BuildCode.EXPRESSIVE.prefix);
+    }
+
+    private static int count(List<Build> list, String code) {
+        int n = 0;
+        for (Build b : list) if (sameKind(b.code, code)) n++;
+        return n;
+    }
+
     /** The saved build with this code, or null. */
     static Build withCode(String code) {
         for (Build b : all()) if (b.code.equals(code)) return b;
@@ -68,7 +86,12 @@ final class SavedBuilds {
         list.add(0, added);
         List<Build> out = new ArrayList<>();
         out.add(added);
-        while (list.size() > MAX) out.add(1, list.remove(list.size() - 1));
+        // Each garage has room for its own.
+        while (count(list, code) > MAX) {
+            int oldest = list.size() - 1;
+            while (!sameKind(list.get(oldest).code, code)) oldest--;
+            out.add(1, list.remove(oldest));
+        }
         store(list);
         return out;
     }

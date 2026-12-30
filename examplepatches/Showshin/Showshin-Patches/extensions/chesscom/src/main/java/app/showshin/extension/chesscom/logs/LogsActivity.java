@@ -31,12 +31,12 @@ public final class LogsActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(UiKit.BG);
-        getWindow().setNavigationBarColor(UiKit.BG);
+        getWindow().setStatusBarColor(UiKit.bg());
+        getWindow().setNavigationBarColor(UiKit.bg());
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(UiKit.BG);
+        root.setBackgroundColor(UiKit.bg());
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);

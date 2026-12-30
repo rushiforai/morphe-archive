@@ -1,3 +1,7 @@
+// Based on d0nj/morphe-patches (GPL-3.0), https://github.com/d0nj/morphe-patches:
+// patches/src/main/kotlin/app/d0nj/patches/niagara/BreezyWeatherLongPressPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored, checked instruction helpers.
+
 package app.template.patches.niagara.weather
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction

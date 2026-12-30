@@ -189,7 +189,9 @@ public class ButtonPref extends Preference {
                 || key.equals("piko_pref_add_emoji")
                 || key.equals("piko_pref_delete_emoji")
                 || key.equals("view_hidden_chats")
-                || key.equals("view_deleted_messages")));
+                || key.equals("view_deleted_messages")
+                || key.equals("piko_glass_open_garage")
+                || key.equals("piko_glass_open_studio")));
     }
 
     private static boolean hasPressedHighlight(String key) {

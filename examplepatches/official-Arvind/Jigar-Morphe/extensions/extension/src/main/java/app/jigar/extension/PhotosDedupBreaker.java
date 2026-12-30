@@ -1,6 +1,9 @@
 /*
  * Adapted from Akash-Sriram/morphe-google-photos (GPL-3.0), extensions/.../toolkit/DedupBreaker.java at v1.20.0.
- * Changes for Jigar Morphe: package and class name, this note. The container logic is unchanged.
+ * Changes for Loki Patches: package and class name, this note. The container logic is unchanged.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Modified for Jigar Morphe, 2026-12-18: package name and this note. The container logic is unchanged.
  */
 
 package app.jigar.extension;

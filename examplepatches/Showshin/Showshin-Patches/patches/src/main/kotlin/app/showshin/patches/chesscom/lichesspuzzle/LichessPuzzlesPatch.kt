@@ -187,16 +187,54 @@ val lichessPuzzlesPatch = bytecodePatch(
                 method.parameterTypes.map(CharSequence::toString) ==
                 listOf(PUZZLE_SETTINGS, "Lcom/chess/coach/Coach;", MODE, "Lapp/rive/RiveFileSource;")
         } == true
-        // 4.10.40 moved the settings state to r$n0 and grew the hub state (g0) to 19 parameters.
+        // 4.10.40+ moved the settings state to r$n0 and grew the hub state to 19 parameters
+        // (g0/k0/j0 on build 280190, h0/l0/k0 on build 280191). Resolve hub state and PathUserStats
+        // dynamically by their toString() markers so R8 renumbering across hotfixes keeps working.
+        fun findByToString(pkgPrefix: String, marker: String): String? {
+            var found: String? = null
+            classDefForEach { classDef ->
+                if (found != null || !classDef.type.startsWith(pkgPrefix)) return@classDefForEach
+                if (classDef.methods.any { m ->
+                        m.name == "toString" && m.implementation?.instructions?.any { ins ->
+                            ((ins as? ReferenceInstruction)?.reference as? StringReference)?.string?.contains(marker) == true
+                        } == true
+                    }
+                ) found = classDef.type
+            }
+            return found
+        }
+        val hubPath41040 = findByToString("Lcom/chess/features/puzzles/home/ui/", "PathUiModel(tierList=")
+        var hubState41040: String? = null
+        var hubUser41040: String? = null
+        var hubArity41040 = 19
+        var hubPathIndex41040 = 7
+        var hubUserIndex41040 = 6
+        if (hubPath41040 != null) {
+            classDefForEach { classDef ->
+                if (hubState41040 != null || !classDef.type.startsWith("Lcom/chess/features/puzzles/home/ui/")) return@classDefForEach
+                val ctor = classDef.methods.firstOrNull { method ->
+                    method.name == "<init>" && method.parameterTypes.size >= 18 &&
+                        method.parameterTypes.any { it.toString() == hubPath41040 }
+                } ?: return@classDefForEach
+                val params = ctor.parameterTypes.map(CharSequence::toString)
+                val pIdx = params.indexOf(hubPath41040)
+                if (pIdx > 0) {
+                    hubState41040 = classDef.type
+                    hubUser41040 = params[pIdx - 1]
+                    hubArity41040 = params.size
+                    hubPathIndex41040 = pIdx
+                    hubUserIndex41040 = pIdx - 1
+                }
+            }
+        }
         val v41040 = classDefByOrNull(SETTINGS_LOADED_41040)?.methods?.any { method ->
             method.name == "<init>" &&
                 method.parameterTypes.map(CharSequence::toString) ==
                 listOf(PUZZLE_SETTINGS, "Lcom/chess/coach/Coach;", MODE, "Lapp/rive/RiveFileSource;")
-        } == true && classDefByOrNull(HUB_STATE_41040)?.methods?.any { method ->
-            method.name == "<init>" && method.parameterTypes.size == 19 &&
-                method.parameterTypes[6].toString() == HUB_USER_41040 &&
-                method.parameterTypes[7].toString() == HUB_PATH_41040
-        } == true
+        } == true && hubState41040 != null
+        val pathStats41040 = if (v41040) {
+            findByToString("Lcom/chess/features/path/ui/", "PathUserStats(xp=") ?: PATH_STATS_41040
+        } else PATH_STATS_41040
         val classicStateType = when {
             v41040 -> CLASSIC_STATE_41040
             v41031 -> CLASSIC_STATE_41031
@@ -218,7 +256,7 @@ val lichessPuzzlesPatch = bytecodePatch(
         val solutionType = if (v41040 || v41031 || v41027) SOLUTION_41027 else SOLUTION
         val ratingStatsType = if (v41040 || v41031 || v41027) RATING_STATS_41027 else RATING_STATS
         val pathStatsType = when {
-            v41040 -> PATH_STATS_41040
+            v41040 -> pathStats41040
             v41031 -> PATH_STATS_41031
             v41029 -> PATH_STATS_41029
             v41028 -> PATH_STATS_41028
@@ -524,7 +562,10 @@ val lichessPuzzlesPatch = bytecodePatch(
         }
         when {
             v41040 ->
-                hookHubState(HUB_STATE_41040, HUB_PATH_41040, HUB_USER_41040, arity = 19, pathIndex = 7, userIndex = 6)
+                hookHubState(
+                    hubState41040!!, hubPath41040!!, hubUser41040!!,
+                    arity = hubArity41040, pathIndex = hubPathIndex41040, userIndex = hubUserIndex41040,
+                )
             v41029 ->
                 hookHubState(HUB_STATE_41029, HUB_PATH_41029, HUB_USER_41029, arity = 17, pathIndex = 7, userIndex = 6)
             v41028 ->

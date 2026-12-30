@@ -1,14 +1,13 @@
 // The pictures a chat's messages show: finding their addresses, and downloading them as data URLs.
 //
 // The reader in the archive looks a picture up by its address, which it finds in the message with
-// the same steps and the same version of marked. So what counts as a picture, and how its address
-// is written, must stay as the userscript has it.
-import { lexer, walkTokens } from 'marked';
+// the same steps and its own marked. So what counts as a picture, and how its address is written,
+// must stay as the userscript has it.
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { fromBytes, nativeBinary, toBytes } from '../../lib/binary.ts';
 import { timeoutSignal } from '../../lib/timeout.ts';
-import { text } from '../../lib/util.ts';
 import { forumCopy, isForumImage } from './forum.ts';
+import { referenceFinder } from './markdown.ts';
 import { staticSvg } from './svg.ts';
 
 const TIMEOUT_MS = 28_000;
@@ -124,20 +123,17 @@ export function imagesIn(messages: ReadonlyArray<string>): Array<string> {
       found.add(address);
     }
   };
+  const referencesIn = referenceFinder();
   for (const raw of messages) {
     if (!/!\[|<img\b|https?:\/\//i.test(raw)) {
       continue;
     }
     const source = asMarkdown(raw);
-    void walkTokens(lexer(source, { gfm: true, breaks: true }), (token) => {
-      if (token.type === 'image') {
-        add(text(token.href));
-      } else if (token.type === 'link' && isImageLink(text(token.href))) {
-        if (!token.tokens?.some((inner) => inner.type === 'image')) {
-          add(text(token.href));
-        }
+    for (const { type, address } of referencesIn(source)) {
+      if (type === 'image' || isImageLink(address)) {
+        add(address);
       }
-    });
+    }
     // A line that is only a picture's address, which Markdown does not always read as a link.
     let fence = '';
     for (const line of source.split('\n').map((each) => each.trim())) {

@@ -62,6 +62,24 @@ class BbcSubscriptionPromptsTest {
             val literal = stub.implementation!!.instructions.first() as NarrowLiteralInstruction
             assertEquals(if (enabled) 1 else 0, literal.narrowLiteral, method)
         }
+        val originalConstructors = dexClass(apk, "Lcom/reactnativecommunity/webview/RNCWebView;").methods
+            .filter { it.name == "<init>" }
+        val patchedConstructors = dexClass(output, "Lcom/reactnativecommunity/webview/RNCWebView;").methods
+            .filter { it.name == "<init>" }
+        for (original in originalConstructors) {
+            val patched = patchedConstructors.single { it.parameterTypes == original.parameterTypes }
+                .implementation!!.instructions.toList()
+            val hook = "$LIVE_EXTENSION->onViewCreated(Landroid/webkit/WebView;)V"
+            val hooks = patched.filter { (it as? ReferenceInstruction)?.reference?.toString() == hook }
+            val instructions = original.implementation!!.instructions.toList()
+            assertEquals(instructions.count { it.opcode == Opcode.RETURN_VOID }, hooks.size)
+            assertEquals(
+                instructions.map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() },
+                patched.filterNot { it in hooks }
+                    .map { it.opcode to (it as? ReferenceInstruction)?.reference?.toString() },
+                "Existing WebView constructor behavior changed",
+            )
+        }
         for ((type, method, hook) in listOf(
             Triple("Lcom/reactnativecommunity/webview/RNCWebViewClient;", "onPageStarted", "onPageStarted"),
             Triple("Lcom/reactnativecommunity/webview/RNCWebChromeClient;", "onProgressChanged", "onProgressChanged"),
@@ -450,6 +468,30 @@ class BbcSubscriptionPromptsTest {
         )) assertFalse(BbcTrackingPolicy.shouldBlock(true, false, url), url)
         assertFalse(BbcTrackingPolicy.isContentPage(null))
         assertFalse(BbcTrackingPolicy.shouldBlock(true, false, null))
+    }
+
+    @Test
+    fun `privacy policy theme scope is separate from News and Sport tracking scope`() {
+        for (url in listOf(
+            "https://www.bbc.com/pages/privacy-policy",
+            "https://bbc.co.uk/pages/privacy-policy/",
+            "https://WWW.BBC.COM:443/pages/privacy-policy#rights",
+            "https://bbc.com./pages/privacy-policy",
+        )) {
+            assertTrue(BbcTrackingPolicy.isPrivacyPolicyPage(url), url)
+            assertFalse(BbcTrackingPolicy.isContentPage(url), url)
+        }
+        for (url in listOf(
+            "http://www.bbc.com/pages/privacy-policy",
+            "https://account.bbc.com/pages/privacy-policy",
+            "https://bbc.com.attacker.test/pages/privacy-policy",
+            "https://www.bbc.com:8443/pages/privacy-policy",
+            "https://www.bbc.com/pages/privacy-policy-extra",
+            "https://www.bbc.com/pages/privacy-policy/account",
+            "https://www.bbc.com/account", "https://www.bbc.com/news",
+            "invalid url", "",
+        )) assertFalse(BbcTrackingPolicy.isPrivacyPolicyPage(url), url)
+        assertFalse(BbcTrackingPolicy.isPrivacyPolicyPage(null))
     }
 
     private fun assertPrivacyBytecode(output: File, selection: Set<String>) {

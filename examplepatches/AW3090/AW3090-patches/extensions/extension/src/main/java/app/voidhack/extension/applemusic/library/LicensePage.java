@@ -1,7 +1,7 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
-import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -42,7 +42,7 @@ final class LicensePage extends SettingsPage {
                     if (dialog.isShowing()) showDocument(blocks);
                 });
             } catch (IOException error) {
-                Log.w("AW3090 Patches", "Could not read " + document.asset, error);
+                PatchLog.w("AW3090 Patches", "Could not read " + document.asset, error);
                 activity.runOnUiThread(() -> {
                     if (dialog.isShowing()) createScrollBody().addView(text(label(activity, "license_error"), 16, false, secondary));
                 });

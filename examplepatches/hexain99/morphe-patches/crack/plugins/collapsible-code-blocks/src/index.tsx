@@ -10,21 +10,21 @@
 //     reach it through MessageCodeBlock, which reads it from its module on each render. Story chats
 //     reach it through Markdown's primitives, crackPrimitives (module 4244), an object that copies it
 //     into its `CodeBlock` when its module loads. A story chat's messages draw Markdown through
-//     PlotMarkdown (module 8169), and a Plot event's direction message through PlotDirectionMessage
-//     (module 8143).
-//   - EpisodeChatMessageProvider (module 8144) wraps the parts of a story chat's message group:
-//     EpisodeChatMessage, EpisodeChatMessageFooter and EpisodeChatDirectionVideo (module 8142) each
+//     PlotMarkdown (module 8136), and a Plot event's direction message through PlotDirectionMessage
+//     (module 8110).
+//   - EpisodeChatMessageProvider (module 8111) wraps the parts of a story chat's message group:
+//     EpisodeChatMessage, EpisodeChatMessageFooter and EpisodeChatDirectionVideo (module 8109) each
 //     render one, so a group can have several. Its `messageGroup` holds the group's messages, which
 //     share a role, and `isMostRecentMessage` is true for the newest group, the player's too. A
 //     direction message that follows a reply is drawn inside a provider that is given the reply's group
 //     and the reply's `isMostRecentMessage`; when it is the newest group, that reply counts as the
 //     newest. While the newest group is the player's, the newest reply is looked up in the messages
 //     Crack's list draws, `[getChatMessageListV2, { chatId, sortOrder }]` in its react-query cache.
-//   - V2AssistantMessageContent (module 7140) draws a reply group of a character chat. `isFirstGroup`
+//   - V2AssistantMessageContent (module 7138) draws a reply group of a character chat. `isFirstGroup`
 //     is true for the newest group in either sort order, the player's too. useCharacterChatLogic (module
-//     6995) gives the chat's groups. A reply being written has the role "streaming" and no ID.
-//   - ChatDefaultSettingScreen (module 7847) is 채팅방 설정, a plain function. 전체 설정 is its last
-//     group of ChatRoomSettingItemMenu rows (module 7845); a row with type "arrow" shows an optional
+//     6993) gives the chat's groups. A reply being written has the role "streaming" and no ID.
+//   - ChatDefaultSettingScreen (module 7814) is 채팅방 설정, a plain function. 전체 설정 is its last
+//     group of ChatRoomSettingItemMenu rows (module 7812); a row with type "arrow" shows an optional
 //     rightElement beside its chevron and calls onPress when pressed, as its own 미디어 자동 재생
 //     row does.
 import type { QueryClient } from '@tanstack/react-query';
@@ -151,7 +151,7 @@ interface MessageGroupProps {
   messageGroup?: ReadonlyArray<Message>;
 }
 
-/** What useEpisodeChatDataState (module 7092) gives, as far as the plugin reads it. */
+/** What useEpisodeChatDataState (module 7090) gives, as far as the plugin reads it. */
 interface StoryChat {
   chatId: string;
   sortOrder: string;

@@ -9,6 +9,7 @@ import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.hevalReturnEarly
 import app.template.patches.shared.hevalcontrols.hevalReturnNull
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.eventHeadFlag
@@ -39,6 +40,7 @@ val hideBettingContentPatch = sofascoreControls.featurePatch(
     name = "Hide betting content",
     description = "Hides odds and betting content.",
     default = false,
+    dependencies = setOf(previewPicturesPatch("sofascore", "hide_betting_content")),
 ) {
     // Validate every site before the first edit.
     val oddsEnabled = OddsEnabledFingerprint.method

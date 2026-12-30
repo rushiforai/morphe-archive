@@ -1,3 +1,4 @@
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
@@ -7,8 +8,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -94,7 +93,6 @@ class AiScoreSmokeTest {
         val wrapperParameters = wrapper.parameterTypes.map(CharSequence::toString)
 
         // Disable ads / Disable telemetry targets, found in the unpatched dex the way the patches do.
-        fun Method.strings() = instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         val adManager = originalClasses.single { cls -> cls.methods.any { "mDisplayAds" in it.strings() } }
         val adGate = adManager.methods.single { m ->
             m.returnType == "Z" && m.parameterTypes.isEmpty() && m.instructions().any {
@@ -104,13 +102,13 @@ class AiScoreSmokeTest {
         }
         val houseAdFactory = adManager.methods.single { m ->
             val p = m.parameterTypes.map(CharSequence::toString)
-            p.size == 4 && p[0] == "J" && p[2] == "Ljava/lang/Boolean;" && p[3] == "I" && m.returnType.startsWith("L")
+            !AccessFlags.STATIC.isSet(m.accessFlags) && p.size == 3 && p[0] == "J" && p[1].startsWith("L") && p[2] == "I" && m.returnType.startsWith("L")
         }
         val funnelClass = originalClasses.single { cls -> cls.methods.any { "FirebaseLogEvent" in it.strings() } }
         val funnel = funnelClass.methods.single { "FirebaseLogEvent" in it.strings() }
 
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.3.3",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.3.5",
             patchNames = setOf("Enable Premium", "Spoof signature", "Disable ads", "Disable telemetry"), allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = patched.associateBy { it.type }
@@ -153,8 +151,6 @@ class AiScoreSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_crashlytics_collection_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

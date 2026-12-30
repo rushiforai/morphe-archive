@@ -31,9 +31,10 @@ final class UserscriptShortcut {
         try {
             ShortcutManager manager = context.getSystemService(ShortcutManager.class);
             if (manager == null) return;
-            Intent intent = new Intent(context, UserscriptManagerActivity.class)
-                    .setAction(Intent.ACTION_VIEW)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            Intent intent = ScreenHost.intent(context, UserscriptManagerActivity.class);
+            // A shortcut needs an action; a hosted start already carries its own.
+            if (intent.getAction() == null) intent.setAction(Intent.ACTION_VIEW);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             ShortcutInfo shortcut = new ShortcutInfo.Builder(context, SHORTCUT_ID)
                     .setShortLabel("Userscripts")
                     .setLongLabel("Open userscript manager")

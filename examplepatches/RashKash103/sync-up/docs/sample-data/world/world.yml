@@ -1,0 +1,429 @@
+# The made-up Reddit the documentation's screenshots are taken in. Every name here is invented:
+# no real post, user, or subreddit may be added. Pictures are drawn by the proxy from `picture:`
+# (a scene and a seed), so there is nothing to license or store.
+#
+# Ages are given as hours before now, so a screenshot always reads "2h", whenever it is taken.
+
+subreddits:
+  SampleTrails:
+    title: Trails and the views from them
+    description: Photos from walks, hikes, and climbs.
+    rules: ["Photos must be your own", "Name the trail or the area", "No drone shots of wildlife"]
+    wiki:
+      index: |
+        # Welcome to SampleTrails
+
+        A place for photos from walks, hikes, and climbs, and for the stories behind them.
+
+        ## Before you post
+
+        * Say where the photo was taken, as near as you are happy to.
+        * Tell us how long the walk was and how hard it felt.
+        * Leave the drone at home near nesting birds.
+
+        ## Popular routes
+
+        * The north ridge loop, about four hours
+        * Hut to hut in four days
+        * The tarn and back, an easy afternoon
+    subscribers: 184211
+    color: "#3D7A5C"
+    icon: {scene: mountains, seed: 4}
+    banner: {scene: mountains, seed: 9}
+  HomeBakingLab:
+    title: Bread, cakes, and everything that rises
+    description: Bakes, recipes, and questions about crumb.
+    subscribers: 92877
+    color: "#C77B30"
+    icon: {scene: bread, seed: 2}
+    banner: {scene: bread, seed: 5}
+  PixelGardens:
+    title: Small gardens, big plans
+    flairs: [":seedling: Progress", "Help", ":tomato: Harvest :tomato:", "Tips & Tricks", ":sun: :drop: Watering"]
+    description: Balconies, allotments, and window boxes.
+    subscribers: 51340
+    color: "#5E8C31"
+    icon: {scene: garden, seed: 3}
+    banner: {scene: garden, seed: 8}
+  TinkerBench:
+    title: Things built on a desk
+    description: Electronics, small builds, and repairs.
+    subscribers: 263055
+    color: "#4A5BA8"
+    icon: {scene: circuit, seed: 1}
+    banner: {scene: circuit, seed: 7}
+
+  SampleClips:
+    title: Short clips and photo sets
+    description: Videos and galleries, mostly of weather.
+    subscribers: 30112
+    color: "#7A4FA3"
+    icon: {scene: mountains, seed: 13}
+    banner: {scene: mountains, seed: 14}
+
+users:
+  sample_hiker: {karma: 15230, age_days: 1840}
+  sample_baker: {karma: 4410, age_days: 920}
+  sample_gardener: {karma: 860, age_days: 310}
+  sample_tinkerer: {karma: 30544, age_days: 2650}
+  sample_reader: {karma: 120, age_days: 45}
+  sample_wanderer: {karma: 2075, age_days: 760}
+  sample_viajera: {karma: 930, age_days: 410}
+  # Has hidden their posts and comments, so Reddit lists nothing; only the archive has them.
+  sample_quiet: {karma: 5120, age_days: 1300, hidden: true}
+
+posts:
+  - id: smp001
+    subreddit: SampleTrails
+    author: sample_hiker
+    title: Sunrise from the ridge after a cold night up top
+    picture: {scene: mountains, seed: 11}
+    score: 2841
+    hours: 3
+    flair: Photo
+    comments:
+      - {id: c001, author: sample_reader, body: "That light on the far peaks is unreal. How long was the climb?", score: 212, hours: 2, replies: [
+          {id: c002, author: sample_hiker, body: "About four hours from the car park, most of it in the dark.", score: 140, hours: 2},
+        ]}
+      - {id: c003, author: sample_tinkerer, body: "Saving this one for my wallpaper.", score: 98, hours: 1}
+      - id: c006
+        author: sample_reader
+        score: 41
+        hours: 1
+        body: "Found the route on two sites: [the trail guide](https://example.com/trail-guide) and [the weather notes](https://example.org/ridge-weather)."
+  - id: smp002
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: "Third try at a country loaf: finally an open crumb"
+    picture: {scene: bread, seed: 21}
+    score: 1203
+    hours: 5
+    flair: Bread
+    comments:
+      - id: c007
+        author: sample_reader
+        score: 77
+        hours: 3
+        body: "Mine came out like this the first time:"
+        picture: {scene: bread, seed: 55}
+      - {id: c004, author: sample_gardener, body: "What hydration did you go with?", score: 64, hours: 4, replies: [
+          {id: c005, author: sample_baker, body: "75%, with a long cold proof overnight.", score: 51, hours: 4},
+        ]}
+  - id: smp003
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: Turned an old radio into a tiny weather display
+    picture: {scene: circuit, seed: 31}
+    score: 3377
+    hours: 8
+    flair: Build
+  - id: smp004
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: Balcony tomatoes, week twelve
+    picture: {scene: garden, seed: 41}
+    score: 642
+    hours: 11
+  - id: smp005
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: Why does my sourdough spread instead of rising?
+    text: |
+      Following [this method](https://example.org/sourdough) to the letter, and every loaf
+      comes out *flat*. My starter doubles reliably and I bake straight from the fridge.
+
+      Any ideas what to change first?
+    suggested_sort: new
+    score: 188
+    hours: 14
+    flair: Question
+  - id: smp006
+    subreddit: SampleTrails
+    author: sample_reader
+    title: First time above the tree line
+    picture: {scene: mountains, seed: 51}
+    comments:
+      - {id: c010, author: sample_reader, score: 140, hours: 17, removed: true,
+         body: "Which trail did you take up? The north ridge was closed last week."}
+      - {id: c011, author: sample_hiker, score: 52, hours: 16,
+         body: "Beautiful light. The valley below looks like it's full of fog."}
+    score: 921
+    hours: 19
+  - id: smp007
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: "Guide: soldering surface-mount parts with a hot plate"
+    link: https://example.com/hot-plate-guide
+    thumb: {scene: circuit, seed: 4}
+    text: |
+      Wrote this up after a few people asked. The hot plate I used is the one from
+      https://example.org/parts, and the full write-up is at the link above.
+    score: 1554
+    hours: 26
+    flair: Guide
+  - id: smp008
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: What's eating my basil? Small holes in every leaf
+    picture: {scene: garden, seed: 61}
+    score: 97
+    hours: 30
+    flair: Help
+  - id: smp009
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: "A year of the allotment, one photo a season"
+    gallery:
+      - {scene: garden, seed: 71}
+      - {scene: garden, seed: 72}
+      - {scene: garden, seed: 73}
+      - {scene: garden, seed: 74}
+    score: 1840
+    hours: 6
+    flair: Progress
+  - id: smp010
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: The weather display cycling through its screens
+    gif: {scene: circuit, seed: 81}
+    score: 760
+    hours: 9
+  - id: smp011
+    subreddit: SampleTrails
+    author: sample_hiker
+    title: Timelapse of the cloud inversion rolling in
+    video: {scene: hood, seed: 1, seconds: 7, clip: hood}
+    score: 2210
+    hours: 12
+  - id: smp012
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: The ending of the bake-off final (don't open until you've watched it)
+    picture: {scene: bread, seed: 101}
+    spoiler: true
+    score: 330
+    hours: 15
+  - id: smp013
+    subreddit: SampleTrails
+    author: sample_reader
+    title: Cold-water swim at the tarn (NSFW for the language in the video)
+    picture: {scene: mountains, seed: 111}
+    nsfw: true
+    score: 412
+    hours: 17
+  - id: smp014
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: Which flour do you use for everyday bread?
+    poll:
+      options: ["Strong white", "Wholemeal", "A mix of both", "Spelt"]
+      votes: [182, 64, 211, 23]
+      closes_in_hours: 50
+    score: 95
+    hours: 20
+  - id: smp015
+    subreddit: SampleClips
+    author: sample_hiker
+    title: Fog pouring over the pass at dawn
+    video: {scene: arcus, seed: 1, seconds: 27, clip: arcus}
+    score: 1320
+    hours: 1
+  - id: smp017
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: A second and a half of the hot plate warming up
+    video: {scene: hood, seed: 1, seconds: 1.5, clip: hood}
+    score: 64
+    hours: 40
+  - id: smp018
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: The first bench I ever built, from years ago
+    picture: {scene: gone, seed: 1}
+    score: 40
+    hours: 60
+  - id: smp019
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: Sketched the cabin we're building a weather station for
+    picture: {scene: sketch, seed: 1}
+    score: 52
+    hours: 50
+  - id: smp020
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: How the weather display keeps time
+    text: |
+      ^(Short version: it asks the station once a minute.)
+
+      The clock drifts about two seconds a day without a time source[^(\[1\])](https://example.org/clock-drift),
+      so it checks in every night[^(\[2\])](https://example.org/ntp) and corrects itself.
+    score: 88
+    hours: 70
+  - id: smp021
+    subreddit: HomeBakingLab
+    author: sample_baker
+    title: Not bread, but this window box year is worth a look
+    crosspost_of: smp009
+    score: 120
+    hours: 12
+  - id: smp022
+    subreddit: PixelGardens
+    author: sample_gardener
+    title: "Daily puzzle: name the plant from one leaf"
+    text: |
+      Today's leaf is from something that grows on most balconies. Three guesses each!
+
+      This post contains content not supported on old Reddit. [Click here to view the full post](https://sh.reddit.com/r/PixelGardens/comments/smp022)
+    score: 61
+    hours: 6
+  - id: smp023
+    subreddit: SampleTrails
+    author: sample_wanderer
+    title: Hut to hut in four days, with the weather on our side
+    picture: {scene: mountains, seed: 23}
+    score: 312
+    hours: 40
+    comments:
+      - id: c020
+        author: sample_wanderer
+        score: 58
+        hours: 39
+        body: "Die zweite Hütte war die schönste. Wir haben dort einen Tag länger geblieben, nur wegen der Aussicht."
+        replies:
+          - id: c021
+            author: sample_viajera
+            score: 21
+            hours: 38
+            body: "¡Qué envidia! ¿Hace falta reservar las cabañas con mucha antelación?"
+      - id: c022
+        author: sample_reader
+        score: 17
+        hours: 37
+        body: "Adding this route to the list for next summer."
+  - id: smp024
+    subreddit: SampleClips
+    author: sample_tinkerer
+    title: Asked an image generator for a cabin by the lake at dusk
+    picture: {scene: generated, seed: 0}
+    score: 96
+    hours: 46
+  - id: smp025
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: Found the drawing my weather station's wind gauge is copied from, in an old encyclopedia
+    picture: {scene: engraving, seed: 0}
+    score: 74
+    hours: 47
+  - id: smp026
+    subreddit: TinkerBench
+    author: sample_tinkerer
+    title: The icon the weather display shows for a few clouds
+    picture: {scene: icon, seed: 0}
+    score: 58
+    hours: 48
+  - id: smp016
+    subreddit: SampleClips
+    author: sample_gardener
+    title: The same window box, through the year
+    gallery:
+      - {scene: garden, seed: 131}
+      - {scene: garden, seed: 132}
+      - {scene: garden, seed: 133}
+    score: 870
+    hours: 2
+    comments:
+      - id: c008
+        author: sample_reader
+        score: 33
+        hours: 1
+        body: "Mine flickers like this when the sun comes through:"
+        gif: {scene: garden, seed: 140}
+      - id: c009
+        author: sample_hiker
+        score: 21
+        hours: 1
+        body: "Filmed the view from the pass on the way down:"
+        video: hood
+
+# What the stand-in for a translation service answers for each line it is asked about. A line not
+# here comes back as it went.
+translations:
+  "Die zweite Hütte war die schönste. Wir haben dort einen Tag länger geblieben, nur wegen der Aussicht.": "The second hut was the most beautiful. We stayed there a day longer, just for the view."
+  "¡Qué envidia! ¿Hace falta reservar las cabañas con mucha antelación?": "So jealous! Do you need to book the huts far in advance?"
+
+# What the stand-in for a Shitter instance (an X mirror, at mirror.example) answers. Handles are
+# as invented as the rest.
+x:
+  accounts:
+    sample_skywatch: {name: Sample Skywatch, color: "#2E6FB0"}
+    sample_ridgeline: {name: Ridgeline Notes, color: "#3D7A5C"}
+    sample_fieldcook: {name: Field Cook, color: "#C77B30"}
+  posts:
+    "1800000000000000001":
+      author: sample_skywatch
+      hours: 5
+      text: "Cloud inversion over the valley this morning. Worth the 5am start.\n\nShot from the north ridge, looking back toward town."
+      picture: {scene: mountains, seed: 31}
+      replies: 14
+      reposts: 210
+      likes: 1840
+      views: 48210
+      thread:
+        - author: sample_ridgeline
+          hours: 4
+          text: "That layer sat there until nearly ten. Best one this year."
+          likes: 96
+        - author: sample_fieldcook
+          hours: 3
+          text: "Saving this for the next time someone asks why I get up early on weekends."
+          likes: 41
+
+# What the stand-in for a Kittygram instance (an Instagram mirror, at kitty.example) answers.
+instagram:
+  accounts:
+    sample_greenhouse: {color: "#5E8C31"}
+    sample_potter: {color: "#8D6E63"}
+    sample_balcony: {color: "#C77B30"}
+  posts:
+    SAMPLEPOST1:
+      author: sample_greenhouse
+      hours: 7
+      caption: "The first sunflower of the year opened on the balcony this morning. Three weeks later than last year, and twice the size."
+      picture: {scene: garden, seed: 8}
+      likes: 3120
+      comments:
+        - {author: sample_potter, text: "Those look perfect. Which variety?", likes: 18, hours: 6}
+        - {author: sample_balcony, text: "Twice the size on a balcony is a win. Mine have not opened yet.", likes: 9, hours: 5}
+
+# What Project Arctic Shift recorded of profiles Reddit no longer lists. Never in a feed.
+archive:
+  - id: smq001
+    subreddit: SampleTrails
+    author: sample_quiet
+    title: The red rock overlook, an hour before the heat
+    picture: {scene: mountains, seed: 52}
+    score: 640
+    hours: 30
+  - id: smq002
+    subreddit: HomeBakingLab
+    author: sample_quiet
+    title: Rye starter, day five. Is this enough rise?
+    picture: {scene: bread, seed: 44}
+    score: 211
+    hours: 60
+  - id: smq003
+    subreddit: TinkerBench
+    author: sample_quiet
+    title: Swapped the clock radio's dial lamp for a warm white LED
+    picture: {scene: circuit, seed: 19}
+    score: 158
+    hours: 90
+  # Kept off sample_hiker's own profile by its author, though it is still at its link.
+  - id: smq004
+    subreddit: SampleTrails
+    author: sample_hiker
+    title: Packing list for a night above the tree line
+    text: "Bag rated to minus five, a spare pair of socks in a dry bag, and twice the water you think."
+    score: 433
+    hours: 1

@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -105,6 +106,7 @@ final class RamblerAppRuleDialogs {
         searchInput.setHint(RamblerText.get(activity, R.string.rambler_app_picker_search_hint));
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        RamblerUiKit.styleInput(activity, searchInput);
         root.addView(searchInput, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -168,22 +170,31 @@ final class RamblerAppRuleDialogs {
             }
 
             for (RamblerCustomInstructionRules.AppEntry entry : filtered) {
+                boolean isChosen = selected.contains(entry.packageName);
                 LinearLayout row = new LinearLayout(activity);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(activity, 4), dp(activity, 8), dp(activity, 4), dp(activity, 8));
+                row.setPadding(dp(activity, 8), dp(activity, 8), dp(activity, 10), dp(activity, 8));
+                row.setBackground(RamblerWaveformDialogs.tileBackground(activity, isChosen));
                 row.setClickable(true);
                 row.setFocusable(true);
 
                 CheckBox checkBox = new CheckBox(activity);
-                checkBox.setChecked(selected.contains(entry.packageName));
+                checkBox.setChecked(isChosen);
                 checkBox.setClickable(false);
                 checkBox.setFocusable(false);
                 row.addView(checkBox);
 
+                ImageView appIcon = RamblerAppIconCache.createIconView(
+                        activity, entry.packageName, entry.label, 32);
+                LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(
+                        dp(activity, 32), dp(activity, 32));
+                iconLp.leftMargin = dp(activity, 4);
+                row.addView(appIcon, iconLp);
+
                 LinearLayout textCol = new LinearLayout(activity);
                 textCol.setOrientation(LinearLayout.VERTICAL);
-                textCol.setPadding(dp(activity, 8), 0, 0, 0);
+                textCol.setPadding(dp(activity, 10), 0, 0, 0);
 
                 TextView labelView = new TextView(activity);
                 labelView.setText(entry.label);
@@ -209,11 +220,14 @@ final class RamblerAppRuleDialogs {
                         selected.remove(entry.packageName);
                     }
                     checkBox.setChecked(nowChecked);
+                    row.setBackground(RamblerWaveformDialogs.tileBackground(activity, nowChecked));
                     countLabel.setText(RamblerText.quantity(
                             activity, R.plurals.rambler_apps_count_selected, selected.size(), selected.size()));
                 });
-                listContainer.addView(row, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                rowLp.bottomMargin = dp(activity, 5);
+                listContainer.addView(row, rowLp);
             }
         };
 
@@ -255,7 +269,7 @@ final class RamblerAppRuleDialogs {
                 }));
             }
         });
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showRuleEditorDialog(
@@ -288,8 +302,11 @@ final class RamblerAppRuleDialogs {
         nameInput.setText(existing != null
                 ? existing.name
                 : (prefillName == null ? "" : prefillName));
-        container.addView(nameInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        RamblerUiKit.styleInput(activity, nameInput);
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        nameLp.topMargin = dp(activity, 5);
+        container.addView(nameInput, nameLp);
 
         TextView appsLabel = makeFieldLabel(
                 activity, RamblerText.get(activity, R.string.rambler_app_rule_apps_label), pal);
@@ -298,17 +315,30 @@ final class RamblerAppRuleDialogs {
         appsLabelParams.topMargin = dp(activity, 12);
         container.addView(appsLabel, appsLabelParams);
 
+        LinearLayout appsPickerBox = new LinearLayout(activity);
+        appsPickerBox.setOrientation(LinearLayout.VERTICAL);
+        appsPickerBox.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
+        appsPickerBox.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
+        appsPickerBox.setClickable(true);
+        appsPickerBox.setFocusable(true);
+
         TextView appsPickerRow = new TextView(activity);
-        appsPickerRow.setPadding(dp(activity, 12), dp(activity, 11), dp(activity, 12), dp(activity, 11));
-        appsPickerRow.setBackground(RamblerWaveformDialogs.tileBackground(activity, false));
         appsPickerRow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         appsPickerRow.setTextColor(pal.primary);
-        appsPickerRow.setClickable(true);
-        appsPickerRow.setFocusable(true);
+        appsPickerBox.addView(appsPickerRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout appsIconsHolder = new LinearLayout(activity);
+        appsIconsHolder.setOrientation(LinearLayout.HORIZONTAL);
+        appsPickerBox.addView(appsIconsHolder, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         Runnable updateAppsLabel = () -> {
+            appsIconsHolder.removeAllViews();
             if (chosenPackages.isEmpty()) {
                 appsPickerRow.setText(RamblerText.get(activity, R.string.rambler_app_rule_apps_empty));
                 appsPickerRow.setTextColor(pal.accent);
+                appsIconsHolder.setVisibility(View.GONE);
             } else {
                 appsPickerRow.setText(RamblerText.quantity(
                         activity,
@@ -318,10 +348,21 @@ final class RamblerAppRuleDialogs {
                         RamblerCustomInstructionRules.formatPackageList(
                                 activity, chosenPackages, labelMap, 5)));
                 appsPickerRow.setTextColor(pal.primary);
+                LinearLayout strip = RamblerAppIconCache.createIconStrip(
+                        activity, new ArrayList<String>(chosenPackages), labelMap, 5, 22);
+                if (strip != null) {
+                    LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    sLp.topMargin = dp(activity, 7);
+                    appsIconsHolder.addView(strip, sLp);
+                    appsIconsHolder.setVisibility(View.VISIBLE);
+                } else {
+                    appsIconsHolder.setVisibility(View.GONE);
+                }
             }
         };
         updateAppsLabel.run();
-        appsPickerRow.setOnClickListener(v -> showAppPickerDialog(
+        appsPickerBox.setOnClickListener(v -> showAppPickerDialog(
                 activity,
                 RamblerText.get(activity, R.string.rambler_app_rule_apps_picker_title),
                 RamblerText.get(activity, R.string.rambler_app_rule_apps_picker_subtitle),
@@ -334,8 +375,8 @@ final class RamblerAppRuleDialogs {
                 }));
         LinearLayout.LayoutParams appsRowParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        appsRowParams.topMargin = dp(activity, 4);
-        container.addView(appsPickerRow, appsRowParams);
+        appsRowParams.topMargin = dp(activity, 5);
+        container.addView(appsPickerBox, appsRowParams);
 
         TextView instrLabel = makeFieldLabel(
                 activity, RamblerText.get(activity, R.string.rambler_app_rule_instr_label), pal);
@@ -351,11 +392,15 @@ final class RamblerAppRuleDialogs {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         instrInput.setMinLines(3);
         instrInput.setMaxLines(8);
+        instrInput.setGravity(Gravity.TOP | Gravity.START);
         instrInput.setText(existing != null
                 ? existing.instruction
                 : (prefillInstruction == null ? "" : prefillInstruction));
-        container.addView(instrInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        RamblerUiKit.styleInput(activity, instrInput);
+        LinearLayout.LayoutParams instrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        instrLp.topMargin = dp(activity, 5);
+        container.addView(instrInput, instrLp);
 
         List<RamblerUiKit.TemplateChip> ruleTemplates = new ArrayList<RamblerUiKit.TemplateChip>();
         ruleTemplates.add(new RamblerUiKit.TemplateChip(
@@ -434,15 +479,15 @@ final class RamblerAppRuleDialogs {
             }
         });
 
-        CheckBox combineBox = new CheckBox(activity);
-        combineBox.setText(RamblerText.get(activity, R.string.rambler_app_rule_combine_checkbox));
-        combineBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        combineBox.setTextColor(pal.secondary);
-        combineBox.setChecked(existing != null && existing.combineWithDefault);
+        RamblerUiKit.DialogSwitchRow combineBox = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_app_rule_combine_checkbox),
+                existing != null && existing.combineWithDefault,
+                null);
         LinearLayout.LayoutParams combineParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        combineParams.topMargin = dp(activity, 8);
-        container.addView(combineBox, combineParams);
+        combineParams.topMargin = dp(activity, 10);
+        container.addView(combineBox.view, combineParams);
 
         TextView overridesHeader = makeFieldLabel(
                 activity, RamblerText.get(activity, R.string.rambler_app_rule_overrides_header), pal);
@@ -539,7 +584,7 @@ final class RamblerAppRuleDialogs {
                 });
             }
         });
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showLocaleRuleEditorDialog(
@@ -565,8 +610,11 @@ final class RamblerAppRuleDialogs {
         tagInput.setSingleLine(true);
         tagInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         tagInput.setText(existing != null ? existing.localeTag : "");
-        container.addView(tagInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        RamblerUiKit.styleInput(activity, tagInput);
+        LinearLayout.LayoutParams tagLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tagLp.topMargin = dp(activity, 5);
+        container.addView(tagInput, tagLp);
 
         TextView pickLocaleRow = new TextView(activity);
         pickLocaleRow.setPadding(dp(activity, 12), dp(activity, 9), dp(activity, 12), dp(activity, 9));
@@ -609,9 +657,13 @@ final class RamblerAppRuleDialogs {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         instrInput.setMinLines(3);
         instrInput.setMaxLines(8);
+        instrInput.setGravity(Gravity.TOP | Gravity.START);
         instrInput.setText(existing != null ? existing.instruction : "");
-        container.addView(instrInput, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        RamblerUiKit.styleInput(activity, instrInput);
+        LinearLayout.LayoutParams locInstrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        locInstrLp.topMargin = dp(activity, 5);
+        container.addView(instrInput, locInstrLp);
 
         List<RamblerUiKit.TemplateChip> localeTemplates = new ArrayList<RamblerUiKit.TemplateChip>();
         localeTemplates.add(new RamblerUiKit.TemplateChip(
@@ -698,15 +750,15 @@ final class RamblerAppRuleDialogs {
         tagInput.addTextChangedListener(localeSyncWatcher);
         instrInput.addTextChangedListener(localeSyncWatcher);
 
-        CheckBox enabledBox = new CheckBox(activity);
-        enabledBox.setText(RamblerText.get(activity, R.string.rambler_locale_rule_enable_checkbox));
-        enabledBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        enabledBox.setTextColor(pal.secondary);
-        enabledBox.setChecked(existing == null || existing.enabled);
+        RamblerUiKit.DialogSwitchRow enabledBox = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_locale_rule_enable_checkbox),
+                existing == null || existing.enabled,
+                null);
         LinearLayout.LayoutParams enabledParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        enabledParams.topMargin = dp(activity, 8);
-        container.addView(enabledBox, enabledParams);
+        enabledParams.topMargin = dp(activity, 10);
+        container.addView(enabledBox.view, enabledParams);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle(RamblerText.get(
@@ -753,7 +805,7 @@ final class RamblerAppRuleDialogs {
                 });
             }
         });
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     private static void showCommonLocalePicker(
@@ -776,7 +828,7 @@ final class RamblerAppRuleDialogs {
             String label = RamblerCustomInstructionRules.formatLocaleDisplayLabel(activity, tag);
             labels[i] = label.equalsIgnoreCase(tag) ? tag : (label + " (" + tag + ")");
         }
-        new AlertDialog.Builder(activity)
+        AlertDialog pickerDialog = new AlertDialog.Builder(activity)
                 .setTitle(RamblerText.get(activity, R.string.rambler_locale_rule_picker_title))
                 .setItems(labels, (ignored, which) -> {
                     if (which >= 0 && which < tagList.size()) {
@@ -784,7 +836,8 @@ final class RamblerAppRuleDialogs {
                     }
                 })
                 .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(pickerDialog);
     }
 
     private static View makeTriStateRow(
@@ -842,10 +895,11 @@ final class RamblerAppRuleDialogs {
         input.setHint(RamblerText.get(activity, R.string.rambler_app_picker_manual_hint));
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        RamblerUiKit.styleInput(activity, input);
         box.addView(input, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        new AlertDialog.Builder(activity)
+        AlertDialog manualDialog = new AlertDialog.Builder(activity)
                 .setTitle(RamblerText.get(activity, R.string.rambler_app_picker_manual_title))
                 .setView(box)
                 .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_add), (ignored, which) -> {
@@ -855,7 +909,8 @@ final class RamblerAppRuleDialogs {
                     }
                 })
                 .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(manualDialog);
     }
 
     private static boolean shouldAutoFillRuleName(

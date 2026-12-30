@@ -15,6 +15,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.AccessFlags
 
 // Only the manual read action needs the message cursor carried by this parameter.
 internal var chatMenuThreadInfoParameter: Int? = null
@@ -32,13 +33,20 @@ internal val chatMenuActionPatch = patch {
             val context = classDef.fields.single { it.type == contextType }
             val session = classDef.fields.single { it.type == USER_SESSION_CLASS }
             method.apply {
-                val button = parameters.indices.single { parameters[it].type == buttonType } + 1
-                val key = parameters.indices.single { parameters[it].type == keyType } + 1
+                val isStatic = AccessFlags.STATIC.isSet(accessFlags)
+                val paramOffset = if (isStatic) 0 else 1
+                val receiver = if (isStatic) {
+                    "p${parameters.indices.single { parameters[it].type == classDef.type }}"
+                } else {
+                    "p0"
+                }
+                val button = parameters.indices.single { parameters[it].type == buttonType } + paramOffset
+                val key = parameters.indices.single { parameters[it].type == keyType } + paramOffset
                 val threadInfo = chatMenuThreadInfoParameter?.let { "move-object/from16 v4, p$it" } ?: "const/4 v4, 0x0"
                 addInstructions(
                     0,
                     """
-                    move-object/from16 v0, p0
+                    move-object/from16 v0, $receiver
                     iget-object v1, v0, $context
                     iget-object v2, v0, $session
                     move-object/from16 v3, p$button

@@ -84,6 +84,19 @@ public final class LiveGlassHero extends FrameLayout implements Changes {
         return new LiveGlassHero(activity);
     }
 
+    /** The bar's shadow and glow reach out of the page's sides: nothing up to the page's list may cut them. */
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        ViewGroup v = this;
+        for (int i = 0; i < 3; i++) {
+            v.setClipChildren(false);
+            v.setClipToPadding(false);
+            if (!(v.getParent() instanceof ViewGroup)) return;
+            v = (ViewGroup) v.getParent();
+        }
+    }
+
     @Override
     public void changed(Setting setting) {
         // The stage restyles itself from the stored settings; the screen gives a small nudge.

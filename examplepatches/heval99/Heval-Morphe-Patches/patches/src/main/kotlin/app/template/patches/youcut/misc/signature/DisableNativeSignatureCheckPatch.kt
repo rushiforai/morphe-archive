@@ -40,7 +40,7 @@ private fun ByteArray.indexOfSequence(sequence: ByteArray, start: Int = 0): Int 
 @Suppress("unused")
 val disableNativeSignatureCheckPatch = rawResourcePatch(
     name = "Disable native signature check",
-    description = "Skips the native check that kills the app when it is re-signed.",
+    description = "Stops the video engine from closing the patched app. Keep this on.",
 ) {
     compatibleWith(COMPATIBILITY_YOUCUT)
 

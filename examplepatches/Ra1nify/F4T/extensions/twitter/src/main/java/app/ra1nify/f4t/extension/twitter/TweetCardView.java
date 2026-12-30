@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.ra1nify.f4t.extension.twitter.backend.BackendTypes;
+import app.ra1nify.f4t.extension.twitter.backend.HarpyBackend;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -1171,6 +1172,14 @@ final class TweetCardView extends LinearLayout {
                 false);
     }
 
+    private void showPollVoteFailedToast() {
+        android.app.Activity activity = findActivity();
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        HarpyToast.show(activity, theme,
+                HarpyI18n.t("tweet.poll_vote_failed", "couldn't submit vote"),
+                false);
+    }
+
     private void postToUi(Runnable task) {
         android.app.Activity activity = findActivity();
         if (activity != null) {
@@ -1491,13 +1500,21 @@ final class TweetCardView extends LinearLayout {
     private View buildPoll(final TweetModel.Poll poll) {
         LinearLayout container = new LinearLayout(getContext());
         container.setOrientation(VERTICAL);
+        populatePoll(container, poll);
+        return container;
+    }
 
+    private void populatePoll(final LinearLayout container, final TweetModel.Poll poll) {
+        container.removeAllViews();
+        final TweetModel boundModel = model;
+        final long boundTweetId = boundModel != null ? boundModel.tweetId : 0L;
         boolean showResults = poll.showResults();
         long total = poll.totalVotes();
         long maxVotes = poll.maxVotes();
 
         for (int i = 0; i < poll.choices.size(); i++) {
-            TweetModel.PollChoice choice = poll.choices.get(i);
+            final int choiceIndex = i;
+            final TweetModel.PollChoice choice = poll.choices.get(i);
             int percent = total > 0 ? (int) Math.round(choice.votes * 100.0 / total) : 0;
             boolean isWinner = showResults && maxVotes > 0 && choice.votes == maxVotes;
             boolean isSelected = i == poll.selectedIndex;
@@ -1506,6 +1523,10 @@ final class TweetCardView extends LinearLayout {
             if (showResults) {
                 GradientDrawable trackBg = new GradientDrawable();
                 trackBg.setColor(HarpyTheme.withAlpha(theme.text, 0x0D));
+                if (isSelected) {
+                    trackBg.setStroke(Math.max(1, dp(1)),
+                            HarpyTheme.withAlpha(theme.primary, 0x80));
+                }
                 trackBg.setCornerRadius(dp(8));
                 row.setBackground(trackBg);
 
@@ -1567,11 +1588,21 @@ final class TweetCardView extends LinearLayout {
                 label.setEllipsize(TextUtils.TruncateAt.END);
                 label.setPadding(dp(12), 0, dp(12), 0);
                 row.addView(label, new FrameLayout.LayoutParams(-1, -1));
+                HarpyA11y.button(row, choice.label);
 
                 row.setOnClickListener(new OnClickListener() {
                     @Override
                     public void onClick(View v) {
-                        NavIntents.openTweet(getContext(), model);
+                        if (poll.selectedIndex >= 0 || poll.ended) return;
+                        boolean canVote = poll.cardUri != null && !poll.cardUri.isEmpty()
+                                && boundTweetId > 0L
+                                && HarpyBackend.isReady()
+                                && HarpyBackend.get().tweets() != null;
+                        if (!canVote) {
+                            NavIntents.openTweet(getContext(), boundModel);
+                            return;
+                        }
+                        submitPollVote(container, boundModel, boundTweetId, poll, choiceIndex);
                     }
                 });
             }
@@ -1603,7 +1634,60 @@ final class TweetCardView extends LinearLayout {
         }
         TextView footer = smallText(meta.toString(), theme.subtext, 12);
         container.addView(footer, marginParams(2, 8, 0, 0));
-        return container;
+    }
+
+    private void submitPollVote(final LinearLayout container,
+                                final TweetModel boundModel,
+                                final long tweetId,
+                                final TweetModel.Poll poll,
+                                final int choiceIndex) {
+        if (choiceIndex < 0 || choiceIndex >= poll.choices.size()) return;
+        final int prevSelected = poll.selectedIndex;
+        final TweetModel.PollChoice oldChoice = poll.choices.get(choiceIndex);
+        poll.selectedIndex = choiceIndex;
+        poll.choices.set(choiceIndex,
+                new TweetModel.PollChoice(oldChoice.label, oldChoice.votes + 1L));
+        populatePoll(container, poll);
+
+        final String cardUri = poll.cardUri;
+        final String cardName = poll.cardName != null ? poll.cardName : "";
+        HarpyBackend.get().tweets().votePoll(tweetId, cardUri, cardName, choiceIndex,
+                new BackendTypes.Callback<Boolean>() {
+                    @Override
+                    public void onSuccess(final Boolean ok) {
+                        if (Boolean.TRUE.equals(ok)) return;
+                        rollbackPollVote(container, boundModel, poll,
+                                choiceIndex, prevSelected, oldChoice);
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        rollbackPollVote(container, boundModel, poll,
+                                choiceIndex, prevSelected, oldChoice);
+                    }
+                });
+    }
+
+    private void rollbackPollVote(final LinearLayout container,
+                                  final TweetModel boundModel,
+                                  final TweetModel.Poll poll,
+                                  final int choiceIndex,
+                                  final int prevSelected,
+                                  final TweetModel.PollChoice oldChoice) {
+        postToUi(new Runnable() {
+            @Override
+            public void run() {
+                if (choiceIndex >= 0 && choiceIndex < poll.choices.size()) {
+                    poll.choices.set(choiceIndex, oldChoice);
+                }
+                poll.selectedIndex = prevSelected;
+                if (model == boundModel && boundModel.poll == poll
+                        && container.isAttachedToWindow()) {
+                    populatePoll(container, poll);
+                }
+                showPollVoteFailedToast();
+            }
+        });
     }
 
     private TextView text(String value, int color, int sp) {

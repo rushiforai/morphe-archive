@@ -180,6 +180,8 @@ internal const val T_LEAGUE_TABLE = "Lcom/fotmob/models/LeagueTable;"
 internal const val T_TABLE = "Lcom/fotmob/models/Table;"
 internal const val T_LEAGUE_MATCHES = "Lcom/fotmob/models/LeagueMatches;"
 internal const val T_LIVE_MATCHES = "Lcom/fotmob/models/LiveMatches;"
+internal const val T_LOCALIZED_NAME = "Lcom/fotmob/models/LocalizedName;"
+internal const val T_VENUE = "Lcom/fotmob/models/Venue;"
 private const val SEARCH = "Lcom/fotmob/models/search/"
 private const val T_LOCALIZATION_MAP = "Lcom/fotmob/models/LocalizationMap;"
 private const val T_FIFA_COUNTRIES = "Lcom/fotmob/models/FIFACountries;"
@@ -252,16 +254,19 @@ internal fun leagueParentId(league: ClassDef, id: FieldReference): FieldReferenc
         ?: throw PatchException("${league.type}: ${candidates.size} parent id getters (iget X; if-lez; return X; iget id; return), expected one")
 }
 
-/** The fields the Hide countries / Hide competitions filters read. */
+/** The fields and getters the list filters read (countries, competitions, competition types and names, finished matches). */
 internal fun resolveFilterFields(source: ModelSource): ResolvedNames {
     val names = ResolvedNames()
     val match = source.cls(T_MATCH)
     names.put("Match.HomeTeam", toStringField(match, ",homeTeam:", source), T_TEAM)
     names.put("Match.AwayTeam", toStringField(match, ",awayTeam:", source), T_TEAM)
+    names.put("Match.StatusOfMatch", match.fieldOfType(T_MATCH_STATUS))
+    names.put("Match.matchDate", toStringField(match, ",matchDateEx:", source), "Ljava/util/Date;")
     names.requireDistinct("Match")
 
     val team = source.cls(T_TEAM)
     names.put("Team.id", toStringField(team, "', ID=", source), "I")
+    names.put("Team.gender", toStringField(team, ", gender=", source), "Ljava/lang/String;")
 
     val league = source.cls(T_LEAGUE)
     val leagueId = toStringField(league, "League(id:", source)
@@ -269,10 +274,17 @@ internal fun resolveFilterFields(source: ModelSource): ResolvedNames {
     names.put("League.parentId", leagueParentId(league, leagueId), "I")
     val rawCountryCode = toStringField(league, ",countryCode:", source)
     names.put("League.rawCountryCode", rawCountryCode, "Ljava/lang/String;")
-    names.put("League.nameNoLocalization", toStringField(league, ",name:", source), "Ljava/lang/String;")
+    val name = toStringField(league, ",name:", source)
+    names.put("League.nameNoLocalization", name, "Ljava/lang/String;")
+    names.put("League.female", toStringField(league, ",female:", source), "Z")
+    val shown = shownNames(league)
+    names.put("League.parentName", shown.otherThan(name).stock, "Ljava/lang/String;")
     names.put("League.countryName", leagueCountryName(source, league, rawCountryCode), "Ljava/lang/String;")
     names.put("League.isSuggested", leagueIsSuggested(league), "Z")
     names.requireDistinct("League")
+    names["League.shownName"] = shown.of(name).getter.name
+    names["League.shownParentName"] = shown.otherThan(name).getter.name
+    names["LocalizedName.shown"] = shown.of(name).localized.name
 
     val leagueMatches = source.cls(T_LEAGUE_MATCHES)
     names.put("LeagueMatches.league", leagueMatches.fieldOfType(T_LEAGUE))
@@ -289,15 +301,178 @@ internal fun resolveFilterFields(source: ModelSource): ResolvedNames {
         names.put("$hit.nameAndId", toStringField(cls, ", nameAndId=", source), "Ljava/lang/String;")
         names.put("$hit.payload", toStringField(cls, ", payload=", source))
     }
+    names.put("LeagueSuggestion.translatedName", toStringField(source.cls("${SEARCH}LeagueSuggestion;"), ", translatedName=", source), T_LOCALIZED_NAME)
+    names.put("TeamSuggestion.translatedLeagueName", toStringField(source.cls("${SEARCH}TeamSuggestion;"), ", translatedLeagueName=", source), T_LOCALIZED_NAME)
     names.put("MatchSuggestion.payload", toStringField(source.cls("${SEARCH}MatchSuggestion;"), ", payload=", source))
     names.put("LeagueSuggestionPayload.countryCode", source.cls("${SEARCH}LeagueSuggestionPayload;").fieldOfType("Ljava/lang/String;"))
     names.put("TeamSuggestionPayload.leagueId", toStringField(source.cls("${SEARCH}TeamSuggestionPayload;"), ", leagueId=", source), "Ljava/lang/String;")
+    names.put("TeamSuggestionPayload.leagueName", toStringField(source.cls("${SEARCH}TeamSuggestionPayload;"), "TeamSuggestionPayload(leagueName=", source), "Ljava/lang/String;")
+    names.requireDistinct("TeamSuggestionPayload")
     val matchPayload = source.cls("${SEARCH}MatchSuggestionPayload;")
     names.put("MatchSuggestionPayload.leagueId", toStringField(matchPayload, ", leagueId=", source), "Ljava/lang/String;")
     names.put("MatchSuggestionPayload.homeTeamId", toStringField(matchPayload, ", homeTeamId=", source), "Ljava/lang/String;")
     names.put("MatchSuggestionPayload.awayTeamId", toStringField(matchPayload, ", awayTeamId=", source), "Ljava/lang/String;")
+    names.put("MatchSuggestionPayload.leagueName", toStringField(matchPayload, ", leagueName=", source), "Ljava/lang/String;")
+    names.put("MatchSuggestionPayload.translatedLeagueName", toStringField(matchPayload, ", translatedLeagueName=", source), T_LOCALIZED_NAME)
     names.requireDistinct("MatchSuggestionPayload")
     return names
+}
+
+/** The fields and getters "Copy match details" reads (2026-12-24). */
+internal fun resolveCopyNames(source: ModelSource): ResolvedNames {
+    val names = ResolvedNames()
+    val match = source.cls(T_MATCH)
+    names.put("Match.id", toStringField(match, "Match(id:", source), "Ljava/lang/String;")
+    names.put("Match.HomeTeam", toStringField(match, ",homeTeam:", source), T_TEAM)
+    names.put("Match.AwayTeam", toStringField(match, ",awayTeam:", source), T_TEAM)
+    names.put("Match.homeScore", toStringField(match, ",homeScore:", source), "I")
+    names.put("Match.awayScore", toStringField(match, ",awayScore:", source), "I")
+    names.put("Match.league", match.fieldOfType(T_LEAGUE))
+    names.put("Match.StatusOfMatch", match.fieldOfType(T_MATCH_STATUS))
+    names.put("Match.matchDate", toStringField(match, ",matchDateEx:", source), "Ljava/util/Date;")
+    names.put("Match.venue", match.fieldOfType(T_VENUE))
+    names.requireDistinct("Match")
+    names.put("Venue.name", toStringField(source.cls(T_VENUE), "Venue(name=", source), "Ljava/lang/String;")
+    val league = source.cls(T_LEAGUE)
+    names["League.shownName"] = shownNames(league).of(toStringField(league, ",name:", source)).getter.name
+    names["Team.shownName"] = teamShownName(source.cls(T_TEAM), toStringField(source.cls(T_TEAM), "Team{Name='", source)).name
+    return names
+}
+
+private const val T_STAT_COLOURS = "Lcom/fotmob/android/feature/match/model/MatchTeamColors;"
+private const val T_NUMBER_FORMAT = "Ljava/text/NumberFormat;"
+private const val T_NUMBER = "Ljava/lang/Number;"
+private const val T_LIST = "Ljava/util/List;"
+
+/** The one class whose toString starts with [label] (outlined or not, the label is a string of that method). */
+private fun ModelSource.classWithToString(label: String): ClassDef {
+    val found = mutableListOf<ClassDef>()
+    eachClass { cls ->
+        val names = cls.methods.any { method ->
+            method.name == "toString" && method.parameterTypes.isEmpty() && method.implementation?.instructions?.any {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == label
+            } == true
+        }
+        if (names) found += cls
+    }
+    return found.singleOrNull() ?: throw PatchException("${found.size} classes with the toString \"$label\", expected one")
+}
+
+/**
+ * The fields of [owner] that its only constructor starting with the parameters [types] fills from them, in their order
+ * (each parameter is stored directly).
+ */
+internal fun constructorFields(owner: ClassDef, types: List<String>): List<FieldReference> {
+    val constructor = owner.methods.singleOrNull {
+        it.name == "<init>" && it.parameterTypes.take(types.size).map(CharSequence::toString) == types
+    } ?: throw PatchException("${owner.type}: no single constructor that starts with $types")
+    if (types.any { it == "J" || it == "D" }) throw PatchException("${owner.type}: wide parameters are not supported")
+    val code = constructor.implementation!!
+    val first = code.registerCount - constructor.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    return types.indices.map { parameter ->
+        code.instructions.filter {
+            it.opcode.key().startsWith("IPUT") && (it as TwoRegisterInstruction).registerA == first + parameter
+        }.map { (it as ReferenceInstruction).reference as FieldReference }.singleOrNull()
+            ?.takeIf { it.definingClass == owner.type && it.type == types[parameter] }
+            ?: throw PatchException("${owner.type}: the constructor's parameter $parameter is not stored in one field")
+    }
+}
+
+/**
+ * What "Copy match statistics" reads (2026-12-26): a match's id, teams, score and status, and the rows of the Stats tab.
+ * Three row classes keep their toString; the possession row has none and is the one row class with two floats, a number
+ * format and the teams' colours, whose constructor takes title, home and away in that order.
+ */
+internal fun resolveStatisticsNames(source: ModelSource): ResolvedNames {
+    val names = ResolvedNames()
+    val copied = resolveCopyNames(source)
+    for (key in listOf("Match.id", "Match.HomeTeam", "Match.AwayTeam", "Match.homeScore", "Match.awayScore", "Match.StatusOfMatch", "Team.shownName")) {
+        names[key] = copied.getValue(key)
+    }
+    fun type(key: String, cls: ClassDef) {
+        names["$key.class"] = cls.type.removeSurrounding("L", ";").replace('/', '.')
+    }
+
+    val row = source.classWithToString("StatItem(statTitle=")
+    type("StatRow", row)
+    names.put("StatRow.title", toStringField(row, "StatItem(statTitle=", source), "I")
+    names.put("StatRow.home", toStringField(row, ", homeTeamStat=", source), T_NUMBER)
+    names.put("StatRow.away", toStringField(row, ", awayTeamStat=", source), T_NUMBER)
+    names.put("StatRow.format", row.fieldOfType(T_NUMBER_FORMAT))
+    names.put("StatRow.words", row.fieldOfType("Lkotlin/jvm/functions/Function1;"))
+    names.requireDistinct("StatRow")
+
+    val pair = source.classWithToString("MultiValueStatItem(statTitle=")
+    type("PairRow", pair)
+    names.put("PairRow.title", toStringField(pair, "MultiValueStatItem(statTitle=", source), "I")
+    names.put("PairRow.home", toStringField(pair, ", homeTeamValues=", source), T_LIST)
+    names.put("PairRow.away", toStringField(pair, ", awayTeamValues=", source), T_LIST)
+    names.requireDistinct("PairRow")
+    names["PairRow.text"] = pair.methods.filter {
+        it.returnType == "Ljava/lang/String;" && it.parameterTypes.map(CharSequence::toString) == listOf(T_LIST) && !AccessFlags.STATIC.isSet(it.accessFlags)
+    }.singleOrNull()?.name ?: throw PatchException("${pair.type}: no single (List)String, the text of its values")
+
+    val possession = mutableListOf<ClassDef>()
+    source.eachClass { cls ->
+        if (cls.superclass == row.superclass) {
+            val types = cls.instanceFields().map { it.type }
+            if (types.count { it == "F" } == 2 && types.count { it == "I" } == 1 && T_NUMBER_FORMAT in types && T_STAT_COLOURS in types) possession += cls
+        }
+    }
+    val share = possession.singleOrNull() ?: throw PatchException("${possession.size} possession rows, expected one")
+    type("PossessionRow", share)
+    val (title, home, away, format) = constructorFields(share, listOf("I", "F", "F", T_NUMBER_FORMAT))
+    names.put("PossessionRow.title", title)
+    names.put("PossessionRow.home", home)
+    names.put("PossessionRow.away", away)
+    names.put("PossessionRow.format", format)
+    names.requireDistinct("PossessionRow")
+
+    val header = source.classWithToString("GenericCardHeaderItem(text=")
+    type("HeaderRow", header)
+    names.put("HeaderRow.text", toStringField(header, "GenericCardHeaderItem(text=", source), "Ljava/lang/String;")
+    names.put("HeaderRow.id", header.fieldOfType("Ljava/lang/Integer;"))
+    return names
+}
+
+/** A getter that answers with a LocalizedName's text and else with the [stock] name: [localized] is what it asks the LocalizedName. */
+internal class ShownName(val getter: Method, val stock: FieldReference, val localized: MethodReference)
+
+private fun List<ShownName>.of(name: FieldReference) = single { it.stock.name == name.name }
+private fun List<ShownName>.otherThan(name: FieldReference) = single { it.stock.name != name.name }
+
+/**
+ * League's two such getters: of its own name and of its parent's. Each is an instance ()String that reads one
+ * String and one LocalizedName field of League and asks that LocalizedName for its text (the country name getter
+ * reads two Strings). Both must ask it the same way.
+ */
+internal fun shownNames(league: ClassDef): List<ShownName> {
+    val found = league.methods.filter {
+        it.returnType == "Ljava/lang/String;" && it.parameterTypes.isEmpty() && !AccessFlags.STATIC.isSet(it.accessFlags)
+    }.mapNotNull { method ->
+        val references = method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference }?.toList() ?: return@mapNotNull null
+        val fields = references.filterIsInstance<FieldReference>().filter { it.definingClass == league.type }.distinctBy { it.name }
+        val asked = references.filterIsInstance<MethodReference>().filter { it.definingClass == T_LOCALIZED_NAME }.distinctBy { it.name }
+        if (fields.map { it.type }.sorted() != listOf(T_LOCALIZED_NAME, "Ljava/lang/String;").sorted() || asked.size != 1) return@mapNotNull null
+        ShownName(method, fields.single { it.type == "Ljava/lang/String;" }, asked.single())
+    }
+    if (found.size != 2 || found[0].stock.name == found[1].stock.name || found[0].localized.name != found[1].localized.name) {
+        throw PatchException("${league.type}: expected a shown name getter for the league and one for its parent, got ${
+            found.map { "${it.getter.name}(${it.stock.name}, ${it.localized.name})" }
+        }")
+    }
+    return found
+}
+
+/** Team's (boolean short, boolean markWomen)String: the only instance method of that shape, and it falls back to [name]. */
+internal fun teamShownName(team: ClassDef, name: FieldReference): Method {
+    val found = team.methods.filter {
+        it.returnType == "Ljava/lang/String;" && it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z") &&
+            !AccessFlags.STATIC.isSet(it.accessFlags)
+    }
+    return found.singleOrNull()?.takeIf { method ->
+        method.implementation?.instructions?.any { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == name.name } == true
+    } ?: throw PatchException("${team.type}: ${found.size} (ZZ)String getters, expected one that reads the name")
 }
 
 /**

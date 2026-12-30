@@ -35,8 +35,8 @@ private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.stores
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = PATCH,
-    description = "Disables the app's usage tracking (Tracking2, Brain), INFOnline audience " +
-        "measurement, app monitoring and Sentry crash reporting. Push notifications keep working.",
+    description = "Turns off usage tracking, audience measurement and crash reporting. " +
+        "The app's own crash log switch then stays off.",
 ) {
     compatibleWith(COMPATIBILITY_MAILCOM)
 

@@ -652,7 +652,8 @@ public final class ThemeRealtimeUiGuard {
                 // host loses focus, with one follow-up for asynchronous sheet inflation.
                 if (android.os.Build.VERSION.SDK_INT < 29 || ThemeNativeTargets.hasChat(root)) return;
                 String name = owner.getClass().getName();
-                if (!name.endsWith(".SplashActivity") && !name.endsWith(".DetailActivity")) return;
+                if (!name.endsWith(".SplashActivity") && !name.endsWith(".MainActivity")
+                        && !name.endsWith(".DetailActivity")) return;
                 root.post(this::styleDialogs);
                 root.postDelayed(this::styleDialogs, 360L);
                 root.postDelayed(this::styleDialogs, 900L);

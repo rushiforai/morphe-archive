@@ -13,6 +13,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Taking away what a mirrored post cannot do, in both of the shapes Sync's menus come in.
@@ -494,8 +495,7 @@ public final class MirroredMenus {
     @Nullable
     private static View sheetOf(View root) {
         try {
-            int id = root.getResources().getIdentifier(
-                    THE_SHEET, "id", root.getContext().getPackageName());
+            int id = Ids.id(THE_SHEET);
             if (id != 0) {
                 View found = root.getRootView().findViewById(id);
                 if (found != null) {

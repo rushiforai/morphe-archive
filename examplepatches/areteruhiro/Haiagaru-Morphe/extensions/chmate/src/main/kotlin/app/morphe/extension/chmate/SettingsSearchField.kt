@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -30,6 +31,11 @@ internal fun SettingsSearchField(value: String, onValueChange: (String) -> Unit,
                 visualTransformation = VisualTransformation.None, interactionSource = interaction,
                 placeholder = { Text(placeholder, style = MaterialTheme.typography.bodyLarge) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, Modifier.size(18.dp)) },
+                trailingIcon = if (value.isEmpty()) null else {
+                    { IconButton(onClick = { onValueChange("") }) {
+                        Icon(Icons.Filled.Close, "検索文字をクリア")
+                    } }
+                },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 container = { OutlinedTextFieldDefaults.Container(true, false, interaction,
                     shape = RoundedCornerShape(24.dp)) })

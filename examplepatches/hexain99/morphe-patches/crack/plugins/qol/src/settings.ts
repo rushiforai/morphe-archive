@@ -16,19 +16,19 @@ export type Feature =
   | 'unsafetyBadge'
   | 'thumbnailPreview'
   | 'swipeTabs'
-  | 'oldStoryPage'
   | 'newWorksTab'
   | 'dailyAttendance'
   | 'modelStatus'
+  | 'hideChatSets'
   | 'svgParams'
   | 'composerGuard'
   | 'scrolledPress'
   | 'seasonalIcons';
 
 const OFF_AT_FIRST: ReadonlySet<Feature> = new Set<Feature>([
-  'oldStoryPage',
   'newWorksTab',
   'dailyAttendance',
+  'hideChatSets',
 ]);
 
 /** What the user turned on or off, also features this version does not know. */

@@ -140,8 +140,6 @@
 .canvas.nocap { padding-top: 4px; } /* the Off / On labels now sit at the top: a little room so a first frame never cuts them */
 .canvas .cap { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: calc(11.5px * var(--tx, 1)); color: #ddd; }
 .canvas .cap b { color: #fff; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.canvas .cap .st { flex: none; font-size: calc(10.5px * var(--tx, 1)); font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #2b2b2b; }
-.canvas .cap .st.on { background: rgba(144,216,137,.2); color: var(--m-success); }
 .canvas:has(> .foot:not(:empty)) { padding-bottom: 28px; }
 .canvas .foot { position: absolute; bottom: 8px; left: 10px; right: 10px; text-align: center; font-size: calc(11.5px * var(--tx, 1)); color: #ccc; }
 .zones { position: absolute; inset: 0; pointer-events: none; z-index: 29; transition: opacity .6s ease-in-out; } /* ZONE_FADE_MS */

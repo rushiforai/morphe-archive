@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.52.3",
+  "version": "1.53.0",
   "patches": [
     {
       "name": "Last Extract | Fix Return-to-Base & Sweep Crash",
@@ -812,6 +812,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -887,6 +894,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -913,6 +927,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,
@@ -941,6 +962,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -967,6 +995,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,
@@ -995,6 +1030,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1021,6 +1063,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,
@@ -1049,6 +1098,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1075,6 +1131,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,
@@ -1158,6 +1221,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1213,6 +1283,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1239,6 +1316,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,
@@ -1267,6 +1351,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1294,6 +1385,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1320,6 +1418,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,
@@ -1367,6 +1472,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1393,6 +1505,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,
@@ -1421,6 +1540,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "29.0.0",
               "versionCodes": null,
               "isExperimental": true,
@@ -1447,6 +1573,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "29.1.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "29.0.0",
               "versionCodes": null,

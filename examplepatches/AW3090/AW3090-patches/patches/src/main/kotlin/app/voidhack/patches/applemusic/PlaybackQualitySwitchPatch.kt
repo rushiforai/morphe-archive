@@ -120,6 +120,7 @@ val playbackQualitySwitchPatch = bytecodePatch(
     description = "Choose Dolby Atmos, Apple’s binaural mix or the highest available stereo quality in the Now Playing Audio Quality sheet. Streams an alternate format when needed and keeps downloads available offline.",
     default = false,
 ) {
+    dependsOn(recordApplied("Playback quality switch"))
     category("Audio & Playback")
 
     dependsOn(binauralStreamsPatch)
@@ -343,6 +344,7 @@ val binauralPlaybackPatch = bytecodePatch(
     description = "Adds the Now Playing quality switch and automatic binaural streaming for headphones and optional speakers on Android 13 or later.",
     default = false,
 ) {
+    dependsOn(recordApplied("Binaural playback"))
     category("Audio & Playback")
 
     dependsOn(playbackQualitySwitchPatch, appleMusicSettingsPatch)

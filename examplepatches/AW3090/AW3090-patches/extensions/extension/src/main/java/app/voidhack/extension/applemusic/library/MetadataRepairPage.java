@@ -52,7 +52,7 @@ final class MetadataRepairPage {
     MetadataRepairPage(Activity activity, String title, Runnable back) {
         this.activity = activity;
         background = color("background_color"); primary = color("label_color");
-        secondary = color("secondary_label_color"); accent = color("key_color");
+        secondary = color("secondary_label_color"); accent = app.voidhack.extension.applemusic.appearance.MaterialYouAccent.custom(activity, color("key_color"));
         fill = color("tertiary_fill_color"); separator = color("separator_color");
         regular = activity.getResources().getFont(id("font", "regular"));
         semibold = activity.getResources().getFont(id("font", "semibold"));

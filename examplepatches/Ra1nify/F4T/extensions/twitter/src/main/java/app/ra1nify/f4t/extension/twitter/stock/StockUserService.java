@@ -10,9 +10,13 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 
 final class StockUserService implements BackendServices.UserService {
 
@@ -657,5 +661,51 @@ final class StockUserService implements BackendServices.UserService {
         final long uid = env.getActiveUserId();
         StockHarpyBackend.runRestFormPost(uid, REMOVE_PROFILE_BANNER_URL,
                 new HashMap<String, String>(), callback);
+    }
+
+    @Override
+    public void fetchProfileAnalytics(
+            final int windowDays,
+            final BackendTypes.Callback<BackendTypes.ProfileAnalyticsResult> callback) {
+        final long uid = env.getActiveUserId();
+        final int days = Math.max(1, windowDays);
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    SimpleDateFormat fmt = new SimpleDateFormat(
+                            "yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US);
+                    fmt.setTimeZone(TimeZone.getTimeZone("UTC"));
+                    long nowMs = System.currentTimeMillis();
+                    long fromMs = nowMs - (days * 86400000L);
+                    String toTime = fmt.format(new Date(nowMs));
+                    String fromTime = fmt.format(new Date(fromMs));
+                    JSONArray metrics = new JSONArray();
+                    metrics.put("Impressions");
+                    JSONObject vars = new JSONObject();
+                    vars.put("rest_id", String.valueOf(uid));
+                    vars.put("requested_metrics", metrics);
+                    vars.put("to_time", toTime);
+                    vars.put("from_time", fromTime);
+                    StockHttpJsonEngine.HttpJsonResult res =
+                            StockHttpJsonEngine.executeGraphqlPostRead(
+                                    uid, "profileAnalytics", vars);
+                    if (!res.ok || StockHarpyBackend.hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback,
+                                StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    BackendTypes.ProfileAnalyticsResult parsed =
+                            TwitterJsonParser.parseProfileAnalytics(
+                                    res.json, String.valueOf(uid), days);
+                    StockHttpJsonEngine.postSuccess(callback, parsed);
+                } catch (Throwable t) {
+                    Log.w(StockHarpyBackend.TAG, "fetchProfileAnalytics failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                    t.getMessage()));
+                }
+            }
+        });
     }
 }

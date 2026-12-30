@@ -74,6 +74,10 @@ val disableTelemetryPatch = bytecodePatch(
         FirebaseAnalyticsLogEventFingerprint.method.returnEarly()
         FirebaseAnalyticsLogEventFingerprint.classDef.methods
             .filter { it.name in ANALYTICS_IDENTITY_METHODS && it.returnType == "V" && it.implementation != null }
+            .also { found ->
+                val missing = ANALYTICS_IDENTITY_METHODS - found.map { it.name }.toSet()
+                if (missing.isNotEmpty()) throw PatchException("FirebaseAnalytics has no concrete $missing")
+            }
             .forEach { it.returnEarly() }
         MeasurementSdkLogEventFingerprint.method.returnEarly()
 

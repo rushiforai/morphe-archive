@@ -3,7 +3,7 @@
 // as far as the plugins use it; they were read from Crack's bundle (module 2725), which has
 // no types of its own. Components fall back to the light theme without Crack's theme provider.
 import type { ResolvedIcon } from '@master/icons/runtime';
-import { crackExport } from './modules.ts';
+import { crackExport, defines } from './modules.ts';
 import { createContext, h, native, useContext } from './react.ts';
 import type Clipboard from '@react-native-clipboard/clipboard';
 import type {
@@ -212,6 +212,22 @@ type MasterShapes = Record<
   'Path' | 'Circle' | 'Rect' | 'Ellipse',
   Component<Record<string, unknown>>
 >;
+
+interface CrackImage {
+  clearDiskCache(): Promise<unknown>;
+  clearMemoryCache(): Promise<unknown>;
+  /** The absolute path of the file that keeps the image downloaded from an address, or null. */
+  getCachePathAsync(url: string): Promise<string | null>;
+}
+
+/** Told by its cache from the `Image` of other modules, such as react-native-svg's. */
+const definesCrackImage = defines<{ Image: CrackImage }>({
+  Image: (value) => isRecord(value) && 'clearDiskCache' in value,
+});
+
+/** Crack's image component, or undefined when it cannot be found. */
+export const crackImage = (): CrackImage | undefined =>
+  palace.modules.lookupModule(definesCrackImage)[0]?.Image;
 
 const svgModule = <Exports>() =>
   palace.modules.lookupModule(palace.modules.withProps<Exports>('Svg', 'Path', 'SvgXml'))[0];
@@ -591,7 +607,7 @@ export function findStepSlider(): StepSlider | undefined {
 }
 
 /**
- * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5461),
+ * Crack's bottom sheet: @gorhom/bottom-sheet with Crack's `ThemedBottomSheetModal` (module 5460),
  * a sheet in the `card` color over a backdrop, drawn above every screen.
  */
 export interface BottomSheet {

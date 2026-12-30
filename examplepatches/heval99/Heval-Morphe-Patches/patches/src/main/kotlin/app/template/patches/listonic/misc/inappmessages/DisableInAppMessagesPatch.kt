@@ -1,3 +1,7 @@
+// Based on JoFSlash/morphe-patches (GPL-3.0), https://github.com/JoFSlash/morphe-patches:
+// patches/src/main/kotlin/app/jofslash/patches/listonic/prompts/HidePromptsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored on 9.27.1, a patch of its own.
+
 package app.template.patches.listonic.misc.inappmessages
 
 import app.morphe.patcher.Fingerprint

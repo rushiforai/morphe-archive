@@ -8,6 +8,7 @@ import android.graphics.Shader;
 import android.view.View;
 
 import app.southstar21.extension.instagram.settings.Setting;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Headers for the menu's pages that aren't a patch's: Report a bug and Crash logs.
@@ -212,7 +213,7 @@ public final class PageHeroes {
                     text.setTextSize(15f);
                     text.setTypeface(MEDIUM);
                     text.setColor(ink);
-                    c.drawText("Instagram closed", rect.right + 12f, top + 32f, text);
+                    c.drawText(Tr.t("Instagram closed"), rect.right + 12f, top + 32f, text);
                     paint.setColor(withAlpha(ink, 0.18f));
                     rect.set(cx - cw / 2f + 16f, top + 66f, cx + cw / 2f - 40f, top + 74f);
                     c.drawRoundRect(rect, 4f, 4f, paint);
@@ -377,7 +378,7 @@ public final class PageHeroes {
                 float size = 30f * (1f + 0.16f * pulse);
                 icon(c, "heart", cx, cy + 82f, size, color, 2.4f, 1f);
             } else {
-                String n = stopped + (stopped == 1 ? " part stopped" : " parts stopped");
+                String n = Tr.n(stopped, "1 part stopped", "%s parts stopped");
                 say(c, n, cx, cy + 92f, 15f, color, true);
             }
         }

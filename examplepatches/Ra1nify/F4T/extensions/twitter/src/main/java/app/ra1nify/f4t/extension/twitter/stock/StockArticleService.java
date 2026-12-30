@@ -111,6 +111,87 @@ final class StockArticleService implements BackendServices.ArticleService {
         return state;
     }
 
+    private JSONObject buildRichDraftJsContentState(List<BackendTypes.ArticleBlock> blocks)
+            throws Exception {
+        JSONObject state = new JSONObject();
+        JSONArray outBlocks = new JSONArray();
+        JSONArray entityMap = new JSONArray();
+        int count = blocks != null ? blocks.size() : 0;
+        for (int i = 0; i < count; i++) {
+            BackendTypes.ArticleBlock src = blocks.get(i);
+            String key = (src != null && src.key != null && !src.key.isEmpty())
+                    ? src.key : ("b" + (i + 1));
+            String type = (src != null && src.type != null && !src.type.isEmpty())
+                    ? src.type : "unstyled";
+            String text = (src != null && src.text != null) ? src.text : "";
+
+            JSONArray inlineStyleRanges = new JSONArray();
+            if (src != null && src.inlineStyles != null) {
+                for (int j = 0; j < src.inlineStyles.size(); j++) {
+                    BackendTypes.ArticleInlineStyleRange r = src.inlineStyles.get(j);
+                    if (r == null || r.length <= 0 || r.style == null || r.style.isEmpty()) {
+                        continue;
+                    }
+                    JSONObject styleObj = new JSONObject();
+                    styleObj.put("offset", r.offset);
+                    styleObj.put("length", r.length);
+                    styleObj.put("style", r.style);
+                    inlineStyleRanges.put(styleObj);
+                }
+            }
+
+            JSONArray entityRanges = new JSONArray();
+            if (src != null && src.links != null) {
+                for (int j = 0; j < src.links.size(); j++) {
+                    BackendTypes.ArticleLinkRange link = src.links.get(j);
+                    if (link == null || link.length <= 0
+                            || link.url == null || link.url.trim().isEmpty()) {
+                        continue;
+                    }
+                    int entityKey = entityMap.length();
+                    JSONObject rangeObj = new JSONObject();
+                    rangeObj.put("key", entityKey);
+                    rangeObj.put("offset", link.offset);
+                    rangeObj.put("length", link.length);
+                    entityRanges.put(rangeObj);
+
+                    JSONObject dataObj = new JSONObject();
+                    dataObj.put("url", link.url.trim());
+                    JSONObject valueObj = new JSONObject();
+                    valueObj.put("type", "LINK");
+                    valueObj.put("mutability", "Mutable");
+                    valueObj.put("data", dataObj);
+                    JSONObject entryObj = new JSONObject();
+                    // 12.53.0 DraftJsEntityMapInput.key is String while entity_ranges.key is Int.
+                    entryObj.put("key", String.valueOf(entityKey));
+                    entryObj.put("value", valueObj);
+                    entityMap.put(entryObj);
+                }
+            }
+
+            // 12.53.0 DraftJsBlockInput omits "data".
+            JSONObject block = new JSONObject();
+            block.put("key", key);
+            block.put("type", type);
+            block.put("text", text);
+            block.put("inline_style_ranges", inlineStyleRanges);
+            block.put("entity_ranges", entityRanges);
+            outBlocks.put(block);
+        }
+        if (outBlocks.length() == 0) {
+            JSONObject empty = new JSONObject();
+            empty.put("key", "b1");
+            empty.put("type", "unstyled");
+            empty.put("text", "");
+            empty.put("inline_style_ranges", new JSONArray());
+            empty.put("entity_ranges", new JSONArray());
+            outBlocks.put(empty);
+        }
+        state.put("blocks", outBlocks);
+        state.put("entity_map", entityMap);
+        return state;
+    }
+
     @Override
     public void createDraft(final String title, final List<String> blockTypes,
                             final List<String> blockTexts, final String coverMediaId,
@@ -332,6 +413,78 @@ final class StockArticleService implements BackendServices.ArticleService {
                     }
                     StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
                 } catch (Throwable t) {
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    @Override
+    public void createDraftRich(
+            final String title, final List<BackendTypes.ArticleBlock> blocks,
+            final String coverMediaId,
+            final BackendTypes.Callback<BackendTypes.ArticleEntityItem> callback) {
+        final long uid = env.getActiveUserId();
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject vars = new JSONObject();
+                    vars.put("title", title != null ? title : "");
+                    vars.put("content_state", buildRichDraftJsContentState(blocks));
+                    if (coverMediaId != null && !coverMediaId.trim().isEmpty()) {
+                        JSONObject cover = new JSONObject();
+                        cover.put("media_category", "TweetImage");
+                        cover.put("media_id", coverMediaId.trim());
+                        vars.put("cover_media", cover);
+                    } else {
+                        vars.put("cover_media", JSONObject.NULL);
+                    }
+                    StockHttpJsonEngine.HttpJsonResult res =
+                            StockHttpJsonEngine.executeGraphqlPost(uid, "articleCreateDraft", vars);
+                    if (!res.ok || StockHarpyBackend.hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    BackendTypes.ArticleEntityItem item = TwitterJsonParser.parseSingleArticle(res.json);
+                    if (item == null) {
+                        item = new BackendTypes.ArticleEntityItem();
+                        String rid = StockHarpyBackend.findFirstStringByKey(res.json, "rest_id", 0);
+                        item.restId = rid != null ? rid : "";
+                        item.title = title != null ? title : "";
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, item);
+                } catch (Throwable t) {
+                    Log.w(StockHarpyBackend.TAG, "createDraftRich article failed", t);
+                    StockHttpJsonEngine.postError(callback,
+                            BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
+                }
+            }
+        });
+    }
+
+    @Override
+    public void updateContentRich(final String articleId,
+                                  final List<BackendTypes.ArticleBlock> blocks,
+                                  final BackendTypes.Callback<Boolean> callback) {
+        final long uid = env.getActiveUserId();
+        StockHttpJsonEngine.runBackground(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONObject vars = new JSONObject();
+                    vars.put("article_entity", articleId != null ? articleId : "");
+                    vars.put("content_state", buildRichDraftJsContentState(blocks));
+                    StockHttpJsonEngine.HttpJsonResult res =
+                            StockHttpJsonEngine.executeGraphqlPost(uid, "articleUpdateContent", vars);
+                    if (!res.ok || StockHarpyBackend.hasGraphqlErrors(res.json)) {
+                        StockHttpJsonEngine.postError(callback, StockHttpJsonEngine.toBackendError(res));
+                        return;
+                    }
+                    StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                } catch (Throwable t) {
+                    Log.w(StockHarpyBackend.TAG, "updateContentRich article failed", t);
                     StockHttpJsonEngine.postError(callback,
                             BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, t.getMessage()));
                 }

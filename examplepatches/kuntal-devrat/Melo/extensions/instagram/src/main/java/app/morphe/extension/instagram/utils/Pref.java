@@ -134,8 +134,16 @@ public class Pref {
         return SharedPref.getBooleanPref(Settings.ENABLE_MARK_CHAT_AS_READ) && SettingsStatus.markChatAsRead;
     }
 
+    public static boolean keepChatsReadLocally() {
+        return SharedPref.getBooleanPref(Settings.KEEP_CHATS_READ_LOCALLY) && SettingsStatus.keepChatsReadLocally;
+    }
+
     public static boolean markAsReadAfterReply() {
         return SharedPref.getBooleanPref(Settings.MARK_AS_READ_AFTER_REPLY) && SettingsStatus.markAsReadAfterReply;
+    }
+
+    public static boolean shouldSkipSeenImmediately() {
+        return viewDmAnonymously() && !keepChatsReadLocally();
     }
 
     // Return false = call the message seen api.

@@ -55,11 +55,11 @@ Morphe Manager reads [`patches-bundle.json`](patches-bundle.json) from `main`, s
 ## Patches
 
 <!-- PATCHES_START -->
-Currently **`22` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v1.9.0** (`main`)
+Currently **`19` patches** across **1 package** — full details and options in [**`PATCHES.md`**](PATCHES.md). · **v2.0.0** (`main`)
 
 | # | App | Patches | Versions | Package |
 |---:|---|---:|---|---|
-| 1 | [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 22 | `8.3.0.1032258758`, `8.0.0.1011730683` (stable)<br><sub>+ 9 experimental (`8.1`–`8.4`)</sub> | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
+| 1 | [**Google Photos**](PATCHES.md#google-photos-comgoogleandroidappsphotos) | 19 | `8.3.0.1032258758`, `8.0.0.1011730683` (stable)<br><sub>+ 9 experimental (`8.1`–`8.4`)</sub> | [`com.google.android.apps.photos`](https://play.google.com/store/apps/details?id=com.google.android.apps.photos) |
 <!-- PATCHES_END -->
 
 ## What changed in this repository

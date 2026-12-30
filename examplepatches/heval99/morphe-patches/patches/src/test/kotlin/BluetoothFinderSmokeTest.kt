@@ -1,7 +1,3 @@
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -15,12 +11,6 @@ class BluetoothFinderSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.stringRef(): String? =
-        ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
-    private fun Instruction.typeRef(): String? =
-        ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
 
     @Test
     fun `Disable ads stops the MobileAds init listener from loading the banner and interstitial`() {

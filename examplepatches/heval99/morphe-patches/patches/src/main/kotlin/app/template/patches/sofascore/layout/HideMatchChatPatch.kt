@@ -10,6 +10,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
@@ -69,6 +70,7 @@ val hideMatchChatPatch = sofascoreControls.featurePatch(
     name = "Hide match chat",
     description = "Hides the Chat button on match and league pages.",
     default = false,
+    dependencies = setOf(previewPicturesPatch("sofascore", "hide_match_chat")),
 ) {
     // The chat button is the ExtendedFloatingActionButton with the id floating_action_button, the
     // only button with that id in the app's layouts (match, league, historical league and

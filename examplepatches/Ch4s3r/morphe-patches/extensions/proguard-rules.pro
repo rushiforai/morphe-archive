@@ -8,6 +8,9 @@
 # Keep everything except the Kotlin standard library, which R8 then trims to what extension code
 # uses. Listing only your extension packages here would also shrink other libraries, but a package
 # missing from that list is removed without any build error.
--keep class !kotlin.**,!kotlinx.**,** {
+-keep class !kotlin.**,!kotlinx.**,!com.google.protobuf.**,** {
     *;
 }
+
+# Only the parts of the protobuf runtime that generated storage classes use are bundled.
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }

@@ -9,7 +9,7 @@ val removeLicenseCheckPatch = bytecodePatch(
     description = "Skips the Play license check so the app starts on installs outside Google Play.",
     default = true
 ) {
-    compatibleWith(COMPATIBILITY_WATERMINDER)
+    compatibleWith(COMPATIBILITY_WATERMINDER.excluding(WATERMINDER_5_12))
 
     execute {
         PairipLicenseCheckFingerprint.method.addInstructions(

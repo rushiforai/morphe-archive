@@ -23,8 +23,10 @@ class VideoGrayscaleFixturesTest {
     @Test fun `the feed, reused player and search choose the hooked texture holders on the declared host`() {
         Fixtures.forEachDeclared { apk ->
             val config = "Lcom/ss/android/ugc/aweme/video/simkit/PlayerGlobalConfigImpl;"
-            val names = videoTextures.map { it.holder }.toSet() + setOf(config, "LX/077z;", "LX/0heM;",
-                "LX/08gV;", "LX/0Nrq;", "LX/0OxA;", "LX/0PAT;", "LX/1O58;", "LX/0BHx;", "LX/0CfX;", "LX/1MCf;")
+            val controller = "Lcom/ss/android/ugc/aweme/feed/controller/PlayerController;"
+            val names = videoTextures.map { it.holder }.toSet() + setOf(config, "LX/077z;",
+                "LX/08gV;", "LX/0Nrq;", "LX/0OxA;", "LX/0PAT;", "LX/1O58;", "LX/0BHx;", "LX/0CfX;", "LX/1MCf;",
+                "LX/0SF3;", "LX/08z3;", controller)
             val dex = Fixtures.dexContainer(apk, Opcodes.getDefault())
             val classes = dex.dexEntryNames.asSequence()
                 .flatMap { dex.getEntry(it)!!.dexFile.classes.asSequence() }
@@ -34,20 +36,29 @@ class VideoGrayscaleFixturesTest {
             fun calls(owner: String, method: String) = body(owner, method).mapNotNull {
                 it.getReference<MethodReference>()?.let { call -> call.definingClass + "->" + call.name }
             }
-            for ((owner, key) in mapOf("LX/077z;" to "player_enable_surface_surfaceview",
-                "LX/0heM;" to "search_player_surface_view")) {
-                assertTrue(body(owner, "LIZ").any { it.getReference<StringReference>()?.string == key })
-                assertTrue("Lbv4/m;->LJIIJJI" in calls(owner, "LIZ"))
-            }
+            assertTrue(body("LX/077z;", "LIZ").any { it.getReference<StringReference>()?.string == "player_enable_surface_surfaceview" })
+            assertTrue("Lnv4/m;->LJIIJJI" in calls("LX/077z;", "LIZ"))
             assertTrue("LX/077z;->LIZ" in calls(config, "isUseSurfaceView"))
             assertTrue("$config->isUseSurfaceView" in calls(config, "isUseSurfaceControl"))
             assertTrue("LX/08gV;->LIZLLL" in calls("LX/08gV;", "LIZIZ"))
             assertTrue(calls("LX/08gV;", "LIZLLL").containsAll(listOf("LX/0ClP;-><init>", "LX/1SGe;-><init>")))
             assertTrue("Lcom/ss/android/ugc/aweme/simkit/impl/player/TextureViewHolder;-><init>" in
                 calls("LX/0Nrq;", "LIZJ"))
-            assertTrue("LX/0heM;->LIZ" in calls("LX/0OxA;", "<init>"))
+            // 48.3.3's search view asked search_player_surface_view first. 48.4.2's makes its
+            // TextureView without asking anything.
+            assertTrue(calls("LX/0OxA;", "<init>").none { it.startsWith("Lnv4/m;->") })
             assertTrue(body("LX/0OxA;", "<init>").any {
                 it.opcode == Opcode.NEW_INSTANCE && it.getReference<TypeReference>()?.type == "LX/0BHx;"
+            })
+            // Opening a playing result can slide its video in on a SurfaceView laid over the screen,
+            // behind search_detail_seamless_transition_v1 (an App AB int the hooked getter reads),
+            // and only an opened video on a SurfaceView takes that layer over.
+            assertTrue(body("LX/0SF3;", "LIZ").any { it.getReference<StringReference>()?.string == "search_detail_seamless_transition_v1" })
+            assertTrue("Lnv4/m;->LJIIJJI" in calls("LX/0SF3;", "LIZ"))
+            assertTrue(calls("LX/0PAT;", "LJIIJJI").containsAll(listOf("LX/0SF3;->LIZ", "LX/08z3;-><init>")))
+            assertEquals("Landroid/view/SurfaceView;", classes.getValue("LX/08z3;").superclass)
+            assertTrue(body(controller, "c").any {
+                it.opcode == Opcode.INSTANCE_OF && it.getReference<TypeReference>()?.type == "Landroid/view/SurfaceView;"
             })
             assertTrue("LX/08gV;->LJ" in calls("LX/0PAT;", "<init>"))
             assertTrue("LX/08gV;->LJ" in calls("LX/1O58;", "<init>"))

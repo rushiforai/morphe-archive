@@ -1936,8 +1936,11 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     /** Export settings and Import settings: the backup page's file actions, a tap from the main page. */
     private void addExportImport(PreferenceScreen screen) {
         Context context = getActivity();
+        // What each does goes behind its "?", the way Report a problem's does.
         SettingsMenuPreference export = new SettingsMenuPreference(context, "Export settings",
-                "", SettingsMenuPreference.Icon.BACKUP, preference -> {
+                "Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. "
+                        + "They cover all the accounts in this PineDrama app.",
+                SettingsMenuPreference.Icon.BACKUP, preference -> {
                     if (!SettingsBackupPreference.start(this, true)) openSection(Section.BACKUP);
                     return true;
                 });
@@ -1948,7 +1951,9 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         screen.addPreference(export);
         exportRow = export;
         SettingsMenuPreference restore = new SettingsMenuPreference(context, "Import settings",
-                "", SettingsMenuPreference.Icon.DOWNLOADS, preference -> {
+                "Choose a settings file. Its settings apply to all the accounts in this PineDrama app, "
+                        + "and your current ones are kept for Undo.",
+                SettingsMenuPreference.Icon.DOWNLOADS, preference -> {
                     if (!SettingsBackupPreference.start(this, false)) openSection(Section.BACKUP);
                     return true;
                 });

@@ -4,6 +4,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -33,6 +34,7 @@ class BusinessCalendarSmokeTest {
 
     @Test
     fun `Business Calendar patches disable ads, telemetry and the rating prompt and unlock Pro`() {
+        assertEquals(true, app.template.patches.bizcal.misc.whatsnew.hideWhatsNewPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/bizcal/base.apk")
 
@@ -45,7 +47,7 @@ class BusinessCalendarSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "2.56.0",
-            patchNames = setOf("Disable ads", "Disable telemetry", "Unlock Pro", "Disable rating prompts"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Unlock Pro", "Disable rating prompts", "Hide What's new"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val byType = classes.associateBy { it.type }
@@ -186,5 +188,19 @@ class BusinessCalendarSmokeTest {
         check((rateUsGate[gateCall + 1] as OneRegisterInstruction).registerA == (rateUsGate[gateCall + 2] as OneRegisterInstruction).registerA) {
             "RateUsDialogFragment.showDialog(Activity) branches on a different register than the gate result"
         }
+
+        // --- Hide What's new ---
+
+        // Only the start asks this question; Settings and Help still open the screen themselves.
+        val changelogUtil = "Lcom/appgenix/bizcal/ui/changelog/ChangelogUtil;"
+        assertAnswersFalse("ChangelogUtil.shouldShowChangelog(Context)", classOf(changelogUtil).method("shouldShowChangelog", listOf(CONTEXT)))
+        fun callers(owner: String, name: String) = classes.filter { c ->
+            c.type != owner && c.methods.any { m -> m.instructions().any { it.methodRef()?.let { r -> r.definingClass == owner && r.name == name } == true } }
+        }.map { it.type }.toSet()
+        check(callers(changelogUtil, "shouldShowChangelog") == setOf("Lcom/appgenix/bizcal/ui/MainActivity;")) {
+            "shouldShowChangelog is asked by ${callers(changelogUtil, "shouldShowChangelog")}"
+        }
+        val menus = callers("Lcom/appgenix/bizcal/ui/changelog/ChangelogActivity;", "showChangelog").map { it.substringAfterLast('/') }
+        check(menus.containsAll(listOf("SettingsFragment;", "BaseHelpFragment;"))) { "What's new is opened by $menus only" }
     }
 }

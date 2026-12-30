@@ -37,7 +37,7 @@ def run_one(name, bundle):
 def main(part, total):
     metadata = json.loads(Path("bundle/patches-list.json").read_text())
     own = sorted(p["name"] for p in metadata["patches"])
-    if len(set(own)) != 37 or len(own) != 37 or not 0 <= part < total:
+    if len(set(own)) != 43 or len(own) != 43 or not 0 <= part < total:
         raise ValueError("Invalid catalog or shard")
     targets = [(name, "bundle/blueit.mpp") for name in own]
     targets += [(name, "morphe-extra-patches.mpp") for name in

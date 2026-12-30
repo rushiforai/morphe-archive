@@ -137,7 +137,7 @@ class LinkApprover @Keep constructor() : Binder() {
     }
 
     companion object {
-        private const val NAME = "tw.pamogug.manager.links"
+        private const val NAME = "tw.pamogug.app.links"
         private const val APPROVE = FIRST_CALL_TRANSACTION
         /** What Shizuku sends when the service is no longer needed. */
         private const val DESTROY = 16777115

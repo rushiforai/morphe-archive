@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a problem with X Enhanced packaging or a patch on X 12.48–12.51
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not paste personal data, tokens, or full logs with device identifiers.
+  - type: input
+    id: x-version
+    attributes:
+      label: X version
+      placeholder: 12.51.0-prod.01
+    validations:
+      required: true
+  - type: input
+    id: bundle-version
+    attributes:
+      label: X Enhanced bundle version
+      placeholder: 4.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, expected vs actual behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Optional. Remove personal information first.

@@ -4,34 +4,127 @@ import "./list-fit.js"; // runs first: the files keep their old order (tools/esm
 import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
-import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, prefValues, state, LS_STATE, defaults,
-  isHideKey, rowOf, parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES,
-  toggleHTML } from "./core.js";
-import { SCREEN_TOP, LAYOUT, RELATED, MISC_GROUP, NEXT_TO, SAME_SLOT } from "./list-layout.js";
+import {
+  A,
+  CAT,
+  I,
+  LS_STATE,
+  NEW_TAG,
+  PREF,
+  ROW_TOGGLES,
+  SECTIONS,
+  cleanBroken,
+  cleanOf,
+  defaults,
+  design,
+  esc,
+  isHideKey,
+  isNewKey,
+  parentsOk,
+  prefValues,
+  rowOf,
+  section,
+  selected,
+  shownTitle,
+  state,
+  stateWord,
+  title,
+  toggleHTML,
+} from "./core.js";
+import { LAYOUT, MISC_GROUP, NEXT_TO, RELATED, SAME_SLOT, SCREEN_TOP } from "./list-layout.js";
 import { OFF_LIST } from "./stories/version.js";
-import { sbColor, inkOn } from "./stories/sponsorblock.js";
+import { inkOn, sbColor } from "./stories/sponsorblock.js";
 import { MEMBERS } from "./demos/more.js";
-import { DIRECT_PARENT, KIDS, PARENT_OF, kidVisible, underMain, mainSwitch, sectionOf,
-  placeLabel } from "./stories/members.js";
-import { cardOf, listNote, fitLinesSoon, listSeen, listQuiet, growTrim, growRoom, fitCards,
-  paintList } from "./list.js";
-import { sumHtml, DYN_SUMMARY, summaryFor } from "./list-words.js";
-import { fmtSum, pickControl, controlFor, isListBox, listItems, inlineSwOf, listNames,
-  wwToggle } from "./list-controls.js";
-import { shortNeed, partLine, needText, editorRuleUnmet, blockerOf, availKeys, borrowedParent } from "./list-needs.js";
-import { ACTION_ROWS, isNote, NOTE_CARD, pickable, actionFor, LINK_PAGES, TAP_LINK, linkFor } from "./list-dialogs.js";
-import { deepKidPill, peeking, kidBtnHTML, kidLock, compactWord, KIDWORD_MIN, PART_WORDS, endWord, kidTitle, dropWord,
-  withWord, areaRowTitle, FAMILY, AREA_OVER, AREA_WIDE, AREA_BOX, areaWordOf, gatherAreas, areaCard, fitLines,
-  titleWords, titleReflowAll } from "./list-fit.js";
-import { fitOpts, GLIDE_REDUCED, toggleGlide, lockedFromAfar, hideLocked, BAND_PILL, bandAttrs, applyFolds, isOut,
-  shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx,
-  offScreen, carryUnlocks } from "./list-glide.js";
-import { withLock, stripUnlock } from "./list-lock.js";
+import {
+  DIRECT_PARENT,
+  KIDS,
+  PARENT_OF,
+  kidVisible,
+  mainSwitch,
+  placeLabel,
+  sectionOf,
+  underMain,
+} from "./stories/members.js";
+import {
+  cardOf,
+  fitCards,
+  fitLinesSoon,
+  growRoom,
+  growTrim,
+  listNote,
+  listQuiet,
+  listSeen,
+  paintList,
+} from "./list.js";
+import { DYN_SUMMARY, sumHtml, summaryFor } from "./list-words.js";
+import {
+  controlFor,
+  fmtSum,
+  inlineSwOf,
+  isListBox,
+  listItems,
+  listNames,
+  pickControl,
+  wwToggle,
+} from "./list-controls.js";
+import { availKeys, blockerOf, borrowedParent, editorRuleUnmet, needText, partLine, shortNeed } from "./list-needs.js";
+import { ACTION_ROWS, LINK_PAGES, NOTE_CARD, TAP_LINK, actionFor, isNote, linkFor, pickable } from "./list-dialogs.js";
+import {
+  AREA_BOX,
+  AREA_OVER,
+  AREA_WIDE,
+  FAMILY,
+  KIDWORD_MIN,
+  PART_WORDS,
+  areaCard,
+  areaRowTitle,
+  areaWordOf,
+  compactWord,
+  deepKidPill,
+  dropWord,
+  endWord,
+  fitLines,
+  gatherAreas,
+  kidBtnHTML,
+  kidLock,
+  kidTitle,
+  peeking,
+  titleReflowAll,
+  titleWords,
+  withWord,
+} from "./list-fit.js";
+import {
+  BAND_PILL,
+  GLIDE_REDUCED,
+  GLIDE_WAIT_MAX,
+  ULK_MS,
+  applyFolds,
+  bandAttrs,
+  carryUnlocks,
+  fitOpts,
+  foldAway,
+  glidesBusy,
+  hideLocked,
+  holdsCard,
+  isOut,
+  lockedFromAfar,
+  mergeZonePreview,
+  offScreen,
+  relockFx,
+  shownHeads,
+  syncGroups,
+  syncHeads,
+  toggleGlide,
+  unlockBatch,
+  unlockFx,
+  unlocking,
+} from "./list-glide.js";
+import { stripUnlock, withLock } from "./list-lock.js";
 import { pinDrawn } from "./list-pin.js";
 import { readyClear } from "./ready.js";
-import { searching, renderSearch } from "./list-search.js";
+import { renderSearch, searching } from "./list-search.js";
 import { afterBusy, fitSums } from "./interactions.js";
-import { SIZE_MS, sizeAnim } from "./select.js";
+import { SIZE_MS, sizeAnim, sizeSnap } from "./select.js";
 
 // the title a row shows in the list: shortened in a two-column family, the family's word added to its parent
 function rowTitle(k) {
@@ -496,7 +589,7 @@ function notesFirst(list, keep = []) {
 // unfold, then their doors open) backwards. Held for ULK_MS from the redraw that locked them; one more redraw then
 // folds them as before.
 const relockHold = new Map(); // setting -> until when its row stays drawn
-let relockRedraw = 0;
+let relockRedraw = 0, relockFolds = 0; // the redraw to come; until when the sub-settings that locked fold
 const relockHeld = k => (relockHold.get(k) || 0) > performance.now();
 function holdRelocks(m) {
   if (lastVis.sec !== section) { relockHold.clear(); relockQuiet.clear(); relockWoke.clear(); return; }
@@ -530,12 +623,199 @@ function relockFold(waited = false) {
     b.classList.remove("open"); lastOpen.delete(P); b.closest(".unit")?.querySelector(`[data-row="${P}"] .kidbtn`)?.setAttribute("aria-expanded", "false"); shut = true;
   });
   if (list && list.querySelector(".gunit.going")) shut = true; // (a card of its own folding away: drawn anew mid-fold it was gone at once)
-  if (shut) relockRedraw = setTimeout(() => { relockRedraw = 0; if (!searching) renderList(); }, KID_TURN_MS + 30);
+  if (shut) { relockFolds = now + KID_TURN_MS; relockRedraw = setTimeout(relockDraw, KID_TURN_MS + 30); }
+  else relockDraw();
+}
+// (waits as afterGlides does, for whatever was tapped meanwhile: its glide or fold jumped to the end. relockRedraw stays
+// set, so a next lock can still take the redraw over)
+function relockDraw(t0 = performance.now()) {
+  relockRedraw = 0; if (searching) return;
+  if (glidesBusy() && performance.now() - t0 < GLIDE_WAIT_MAX) relockRedraw = setTimeout(relockDraw, 80, t0);
   else renderList();
 }
 // (.hide hides a sub-setting only inside its parent's fold: on its own, as in the New tab, the card is on screen)
 const rowHid = r => r.matches(".kids .row.hide");
 const relockQuiet = new Map(), relockWoke = new Set(); // setting -> until when its lock is closing; settings whose lock just shut
+// What the list shows before it is drawn anew, for the steps after the drawing to carry on from (settle...).
+// (two tests of the same screen, on purpose: out of a search the list holds results, while what was drawn of the screen is still known)
+function readList(list, wantOpen) {
+  // sub-options that are about to fold away keep their old look (no locks popping in) while they
+  // close; the new state is swapped in once they are out of sight
+  // (a second render during the fold, e.g. from the selection that follows the toggle, keeps them too)
+  const closingOld = new Map(), now0 = performance.now();
+  if (lastVis.sec !== section) foldingKids.clear();
+  foldingKids.forEach((v, grp) => { if (v.until > now0 && !wantOpen.has(grp)) closingOld.set(grp, v.old); else foldingKids.delete(grp); });
+  if (lastVis.sec === section) list.querySelectorAll(".kids.open").forEach(b => { if (!wantOpen.has(b.dataset.kidsOf)) { const old = b.querySelector(".kin").innerHTML, btn = kidBtnHTML(list.querySelector(`[data-row="${b.dataset.kidsOf}"] .kidbtn`)); closingOld.set(b.dataset.kidsOf, old); foldingKids.set(b.dataset.kidsOf, { old, btn, until: now0 + 320 }); } });
+  // a lock pill that stays a lock pill through the redraw (its locked sub-settings shown or hidden again by a tap
+  // on it) keeps its old look for a frame, so its change eases like the count pill of a parent that is on
+  const kidWas = new Map(); if (lastVis.sec === section) list.querySelectorAll("[data-row] .kidbtn.kidoff[data-kidpeek]").forEach(x => kidWas.set(x.dataset.kidpeek, [x.getAttribute("aria-expanded"), getComputedStyle(x).opacity]));
+  // switches keep their old position for a frame so the change slides instead of snapping
+  // (only of the same screen: another screen's cards are thrown away, and reading their sizes laid them out once more)
+  const shownHere = list.dataset.view === section;
+  const swWas = new Map(); if (shownHere) list.querySelectorAll("[data-sw], [data-lch]").forEach(x => swWas.set(swKey(x), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]));
+  // groups caught mid-fold by this render: their new box carries on from the height it had
+  const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = b.getBoundingClientRect().height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
+  // a locked card caught folding away (syncLocked, by the tap that also changed something) carries on from its height too
+  const midGone = new Map(); if (shownHere && lastGone.sec === section) list.querySelectorAll(".gunit.going").forEach(b => { sizeSnap(b); if (!b._sizeFrom) return; const k = (b.dataset.row ? b : b.firstElementChild).dataset.row; midGone.set(k, b._sizeFrom); lastGone.keys.delete(k); });
+  // descriptions that were unfolded stay unfolded through the redraw, without playing the unfold again
+  // (one caught mid-unfold, e.g. by the switch tap that selected its card, carries on from its height)
+  // a sub-option that folds away inside a group that stays open keeps its old look while it folds:
+  // drawn in its new state it showed a lock and its "Needs ..." line, grew, then shrank
+  const oldKidRows = new Map(); if (shownHere) list.querySelectorAll(".kids .row:not(.hide)").forEach(r => oldKidRows.set(r.dataset.row, r.outerHTML));
+  const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, e.getBoundingClientRect().height]));
+  // and one just let go (this tap selected another card) still folds: its card drawn new carries on from there (it was short at once)
+  const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, e.getBoundingClientRect().height]); });
+  const headsWere = shownHere ? shownHeads(list) : null;
+  const onesWere = new Set(); if (shownHere) list.querySelectorAll(".shared[data-area] > .kin.fit1").forEach(b => onesWere.add(b.parentElement.dataset.area));
+  // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
+  // height and the two fade where they were, instead of the card snapping shorter
+  const lockedWas = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
+  // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
+  const quietWas = new Map(); relockWoke.forEach(k => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && r.offsetHeight) quietWas.set(k, r.offsetHeight); });
+  const unlockedWas = new Map(); if (shownHere) list.querySelectorAll(".row[data-row]:not(.dis, .under)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
+  // a group's notice and the places of toggles in two columns, for the changes eased below
+  const notesWere = new Map(), duoWere = shownHere ? duoPlaces(list) : null;
+  if (shownHere) list.querySelectorAll(".kids.open[data-kids-of]").forEach(b => notesWere.set(b.dataset.kidsOf, b.querySelector(":scope > .kin > .kidnote:not(.sizing)")));
+  const textsWere = shownHere ? rowTexts(list) : null;
+  // cards whose lock may come or go keep where their title's words were (titleReflowAll)
+  const titlesWere = new Map(); if (shownHere) list.querySelectorAll(".row.dis[data-row], .row[data-row]:has(> .txt > .ttl.tfit)").forEach(r => { const w = titleWords(r); if (w) titlesWere.set(r.dataset.row, w); });
+  return { now0, closingOld, kidWas, swWas, midFold, midGone, oldKidRows, wasOpen, folding, headsWere, onesWere, lockedWas, quietWas, unlockedWas, notesWere, duoWere, textsWere, titlesWere };
+}
+// (those off the screen are at their new place already: Original / Morphe glided every toggle of the list, 18 on Feed;
+// and those not drawn yet, below it)
+const unseen = e => !!e.closest(".growwait") || offScreen(e);
+function settleMidFolds(list, { midFold }) {
+  midFold.forEach((h, grp) => {
+    const box = list.querySelector(`[data-kids-of="${grp}"]`), left = (foldingKids.get(grp)?.until ?? 0) - performance.now(); if (!box || left < 30) return;
+    box.classList.remove("open");
+    box.animate([{ height: h + "px", gridTemplateRows: "1fr" }, { height: "0px", gridTemplateRows: "1fr" }], { duration: left, easing: "cubic-bezier(.2,0,0,1)" });
+  });
+}
+function settleSwitches(list, { swWas }) {
+  const swMoved = [...list.querySelectorAll("[data-sw], [data-lch]")].map(x => [x, swWas.get(swKey(x)), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]])
+    .filter(([x, was, now]) => was && was[0] !== now[0] && !unseen(x));
+  swMoved.forEach(([x, was, now]) => {
+    const put = v => { x.setAttribute("aria-checked", v[0]); if (v[1]) x.dataset.at = v[1]; else delete x.dataset.at; if (v[2]) x.dataset.tone = v[2]; else delete x.dataset.tone; };
+    toggleGlide(x, was, now, put); // a switch or the two-way toggle: the thumb glides like every other choice
+  });
+}
+function settleFolds(list, { closingOld, kidWas, now0 }) {
+  closingOld.forEach((old, grp) => {
+    // the parent's sub-options pill keeps its count until the fold is over, then turns into the
+    // lock pill: switching it at once drew the lock mid-fold. It fades in to its own resting opacity (the
+    // lock pill is dimmed): fading to full and dropping to the dim value made it flash
+    const fold = foldingKids.get(grp), nb = list.querySelector(`[data-row="${grp}"] .kidbtn`);
+    // (a lock pill that stays one never leaves: swapped out and faded in from nothing it flashed;
+    // it eases between its two looks below, see kidWas)
+    if (fold && fold.btn && nb && nb.outerHTML !== fold.btn && !(nb.matches(".kidoff") && /class="kidbtn kidoff"/.test(fold.btn))) {
+      const fresh = nb.outerHTML; nb.outerHTML = fold.btn;
+      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ "--op": 0 }, { "--op": getComputedStyle(n).opacity }], { duration: GLIDE_REDUCED.matches ? 0 : 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
+    }
+    const kin = list.querySelector(`[data-kids-of="${grp}"] > .kin`); if (!kin) return;
+    // (taken clean: a card that stayed through this redraw may still wear an unlock that is playing)
+    const now = kin.cloneNode(true); stripUnlock(now); const fresh = now.innerHTML; kin.innerHTML = old; stripUnlock(kin);
+    kin.querySelectorAll(".row").forEach(r => r.classList.remove("sel", "attn", "nudge"));
+    const left = Math.max(0, (foldingKids.get(grp)?.until ?? now0) - performance.now());
+    setTimeout(() => { if (kin.isConnected && !kin.parentElement.classList.contains("open")) kin.innerHTML = fresh; }, left + 20);
+  });
+  list.querySelectorAll("[data-row] .kidbtn.kidoff[data-kidpeek]").forEach(x => {
+    const was = kidWas.get(x.dataset.kidpeek), now = x.getAttribute("aria-expanded"); if (!was || was[0] === now) return;
+    // the icon turns through its own transition (old state for one style pass), the pill's strength eases with it
+    x.setAttribute("aria-expanded", was[0]); void getComputedStyle(x.querySelector("svg") || x).transform; x.setAttribute("aria-expanded", now);
+    x.animate([{ "--op": was[1] }, { "--op": getComputedStyle(x).opacity }], { duration: GLIDE_REDUCED.matches ? 0 : KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
+  });
+}
+function settleSums(list, { wasOpen, folding }, visibleFresh) {
+  const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => { const k = e.closest(".row").dataset.row, f = folding.get(k); if (f && f[0] !== e) wasOpen.set(k, f[1]); return wasOpen.has(k); });
+  keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });
+  listQuiet(() => fitSums(visibleFresh, new Set(keepOpen)));
+  // the unfold carries on once the redraw and everything after it is done (two frames on), so it
+  // doesn't start inside that busy stretch and skip its first frames
+  if (keepOpen.length) { void list.offsetHeight; afterBusy(() => keepOpen.forEach(e => { e.style.transition = ""; e.style.maxHeight = ""; })); }
+}
+function settleKids(list, { oldKidRows }, wantOpen, isOpen, drawnNow) {
+  // animate sub-option groups and rows from their previous state to the new one
+  void list.offsetHeight;
+  const sameSec = lastVis.sec === section;
+  const nowVis = new Set();
+  list.querySelectorAll(".kids .row").forEach(r => {
+    const k = r.dataset.row, vis = !r.classList.contains("hide"), box = r.closest(".kids"), grp = box.dataset.kidsOf;
+    if (vis) nowVis.add(k);
+    if (!sameSec) return;
+    const was = lastVis.keys.has(k);
+    if (was && !vis) {
+      // keep it on screen while it folds away, then hide it
+      r.classList.remove("hide");
+      if (wantOpen.has(grp) && lastOpen.has(grp) && oldKidRows.has(k)) { const t = document.createElement("div"); t.innerHTML = oldKidRows.get(k); const o = t.firstElementChild; o.classList.remove("sel", "attn", "nudge"); stripUnlock(o); r.replaceWith(o); r = o; }
+      if (wantOpen.has(grp) && lastOpen.has(grp)) { const an = sizeAnim(r, false); const end = () => { r.classList.add("hide"); r.getAnimations().forEach(a => a.cancel()); }; if (an) an.onfinish = end; else end(); }
+      else setTimeout(() => r.classList.add("hide"), 300);
+    } else if (!was && vis && lastOpen.has(grp) && wantOpen.has(grp)) sizeAnim(r, true);
+  });
+  // (a card just drawn takes the open state into the markup it is kept by: the next draw writes it open from the
+  // start, and the card is the same one, not drawn new)
+  // (card opens hitch): a screen drawn new (another screen, a card opened) had its open sub-options
+  // unfold from nothing, 280 ms of the list changing height at every frame while the card grew out of the menu
+  // (layout and a repaint of the whole list each frame; Watch page from 1900 to 3600 px). A new screen shows them
+  // open at once; only a change on the same screen unfolds them.
+  const still = [];
+  list.querySelectorAll(".kids").forEach(e => {
+    const k = e.dataset.kidsOf, on = wantOpen.has(k);
+    if (!sameSec && on !== e.classList.contains("open")) { e.style.transition = "none"; still.push(e); }
+    e.classList.toggle("open", on);
+    const c = cardOf(e); if (c && drawnNow.has(c)) c.__src = c.__src.replace(`<div class="kids ${isOpen(k) ? "open" : ""}" data-kids-of="${k}"`, `<div class="kids ${on ? "open" : ""}" data-kids-of="${k}"`);
+  });
+  if (still.length) { void list.offsetHeight; still.forEach(e => (e.style.transition = "")); } // (in place before the transition comes back)
+  lastOpen = wantOpen; lastVis = { sec: section, keys: nowVis };
+}
+function settleGone(list, { headsWere, midGone }, goneNow) {
+  // locked settings that came or went fold in and out like sub-options
+  if (lastGone.sec === section) {
+    list.querySelectorAll(".row[data-row]").forEach(r => {
+      const k = r.dataset.row, box = r.closest(".gunit") || r;
+      if (lastGone.keys.has(k) && !goneNow.has(k)) sizeAnim(box, true);
+      else if (!lastGone.keys.has(k) && goneNow.has(k)) {
+        box.classList.add("going"); if (midGone.has(k)) box._sizeFrom = midGone.get(k);
+        // a card that locks again closes its lock first, then folds away: the unlock (unfold, then the doors open) backwards
+        const relock = lastDis.sec === section && !lastDis.keys.has(k) && PREF[k] && !parentsOk(k) && !unseen(r);
+        if (relock) { box.classList.remove("gone"); if (relockFx(r)) { setTimeout(() => { if (box.isConnected && box.classList.contains("going")) foldAway(box, () => syncGroups(list)); }, ULK_MS); return; } }
+        foldAway(box, () => syncGroups(list));
+      }
+    });
+    syncGroups(list);
+    syncHeads(list, headsWere);
+  }
+  lastGone = { sec: section, keys: goneNow };
+}
+function settleLocks(list, { lockedWas, quietWas, unlockedWas, notesWere }) {
+  // rows that just became available on this screen get the unlock animation
+  // read from the settings, not the drawn rows: a sub-option folding away keeps its unlocked look
+  // while it folds, and read from the DOM it never counted as locked, so it unlocked only once
+  const dis = new Set([...list.querySelectorAll(".row[data-row]:not(.under)")].map(r => r.dataset.row).filter(k => PREF[k] && !parentsOk(k)));
+  if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !rowHid(r) && !r.closest(".growwait")) unlockFx(r); } }); });
+  else unlocking.clear();
+  // rows that just lost their parent's go-ahead lock again: the unlock played backwards
+  // (every card read first, then every card written: read card by card between the writes, a dozen sub-settings locking at
+  // once laid the page out a dozen more times per tap, Niconico comments tapped quickly)
+  const relocks = lastDis.sec !== section ? [] : [...dis].filter(k => !lastDis.keys.has(k)).map(k => list.querySelector(`.row.dis[data-row="${k}"]`))
+    .filter(r => r && !rowHid(r) && !isOut(r.closest(".gunit") || r)).map(r => ({ r, k: r.dataset.row, seen: !unseen(r), h1: r.offsetHeight }));
+  const woke = [...relockWoke].map(k => [list.querySelector(`.row.dis[data-row="${k}"]`), quietWas.get(k)])
+    .filter(([r, h0]) => r && h0 && !rowHid(r) && !isOut(r.closest(".gunit") || r)).map(([r, h0]) => [r, h0, r.offsetHeight]);
+  relocks.forEach(({ r, k, seen, h1 }) => { if (seen) relockFx(r, true); const h0 = unlockedWas.get(k); if (h0 && !relockQuiet.has(k)) relockMorph(r, h0, h1); });
+  // a lock just shut: its line and Take me come in now, the card easing to its locked height
+  woke.forEach(([r, h0, h1]) => relockMorph(r, h0, h1, true));
+  // and a group's notice, held back the same way, unfolds, or folds away
+  // (only one on screen: each lays the list out twice, on a tap that unlocks a whole screen; all read before the first moves)
+  [...notesWere].map(([par, was]) => { const kin = list.querySelector(`.kids.open[data-kids-of="${par}"] > .kin`), now = kin?.querySelector(":scope > .kidnote"); return [kin, was, now, kin && !was !== !now && !offScreen(now || kin)]; }).forEach(([kin, was, now, turn]) => {
+    if (!turn) return;
+    if (now) sizeAnim(now, true);
+    else { const old = was.cloneNode(true); old.inert = true; kin.prepend(old); const an = sizeAnim(old, false); if (an) an.onfinish = () => old.remove(); else old.remove(); }
+  });
+  lastDis = { sec: section, keys: dis };
+  // (all heights read first, then every card written: read card by card after the last one's writes, each read made the
+  // browser lay the whole list out again, 19 times for Settings button unlocking YouTube's entries)
+  const morphs = []; lockedWas.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]:not(.dis)`); if (r) morphs.push([r, w, r.offsetHeight]); });
+  morphs.forEach(([r, w, h1]) => unlockMorph(r, w, h1));
+}
 function renderList() {
   if (searching) return renderSearch();
   if (lastVis.sec === section) readyClear(); // (something changed: the screens drawn ahead may show it too)
@@ -582,43 +862,7 @@ function renderList() {
     else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
   }
   const list = $("list");
-  // sub-options that are about to fold away keep their old look (no locks popping in) while they
-  // close; the new state is swapped in once they are out of sight
-  // (a second render during the fold, e.g. from the selection that follows the toggle, keeps them too)
-  const closingOld = new Map(), now0 = performance.now();
-  if (lastVis.sec !== section) foldingKids.clear();
-  foldingKids.forEach((v, grp) => { if (v.until > now0 && !wantOpen.has(grp)) closingOld.set(grp, v.old); else foldingKids.delete(grp); });
-  if (lastVis.sec === section) list.querySelectorAll(".kids.open").forEach(b => { if (!wantOpen.has(b.dataset.kidsOf)) { const old = b.querySelector(".kin").innerHTML, btn = kidBtnHTML(list.querySelector(`[data-row="${b.dataset.kidsOf}"] .kidbtn`)); closingOld.set(b.dataset.kidsOf, old); foldingKids.set(b.dataset.kidsOf, { old, btn, until: now0 + 320 }); } });
-  // a lock pill that stays a lock pill through the redraw (its locked sub-settings shown or hidden again by a tap
-  // on it) keeps its old look for a frame, so its change eases like the count pill of a parent that is on
-  const kidWas = new Map(); if (lastVis.sec === section) list.querySelectorAll("[data-row] .kidbtn.kidoff[data-kidpeek]").forEach(x => kidWas.set(x.dataset.kidpeek, [x.getAttribute("aria-expanded"), getComputedStyle(x).opacity]));
-  // switches keep their old position for a frame so the change slides instead of snapping
-  // (only of the same screen: another screen's cards are thrown away, and reading their sizes laid them out once more)
-  const shownHere = list.dataset.view === section;
-  const swWas = new Map(); if (shownHere) list.querySelectorAll("[data-sw], [data-lch]").forEach(x => swWas.set(swKey(x), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]));
-  // groups caught mid-fold by this render: their new box carries on from the height it had
-  const midFold = new Map(); if (foldingKids.size) list.querySelectorAll(".kids:not(.open)").forEach(b => { const h = b.getBoundingClientRect().height; if (h > .5 && foldingKids.has(b.dataset.kidsOf)) midFold.set(b.dataset.kidsOf, h); });
-  // descriptions that were unfolded stay unfolded through the redraw, without playing the unfold again
-  // (one caught mid-unfold, e.g. by the switch tap that selected its card, carries on from its height)
-  // a sub-option that folds away inside a group that stays open keeps its old look while it folds:
-  // drawn in its new state it showed a lock and its "Needs ..." line, grew, then shrank
-  const oldKidRows = new Map(); if (shownHere) list.querySelectorAll(".kids .row:not(.hide)").forEach(r => oldKidRows.set(r.dataset.row, r.outerHTML));
-  const wasOpen = new Map([...list.querySelectorAll(".row > .txt > .sum.open")].map(e => [e.closest(".row").dataset.row, e.getBoundingClientRect().height]));
-  // and one just let go (this tap selected another card) still folds: its card drawn new carries on from there (it was short at once)
-  const folding = new Map(); if (shownHere) list.querySelectorAll(".row > .txt > .sum.long:not(.open)").forEach(e => { if (e.getAnimations().length) folding.set(e.closest(".row").dataset.row, [e, e.getBoundingClientRect().height]); });
-  const headsWere = list.dataset.view === section ? shownHeads(list) : null;
-  // a locked card that unlocks loses its "Take me there" and its "needs ..." line: the card eases to its new
-  // height and the two fade where they were, instead of the card snapping shorter
-  const lockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row]").forEach(r => { const sd = r.querySelector(":scope > .side"); if (!sd || !r.offsetHeight || sd.offsetParent !== r) return; lockedWas.set(r.dataset.row, { h: r.offsetHeight, side: sd.cloneNode(true), x: sd.offsetLeft, y: sd.offsetTop, w: sd.offsetWidth }); });
-  // and the reverse: an unlocked card that locks again eases to its locked height, its "needs ..." column fading in
-  const quietWas = new Map(); relockWoke.forEach(k => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && r.offsetHeight) quietWas.set(k, r.offsetHeight); });
-  const unlockedWas = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row[data-row]:not(.dis, .under)").forEach(r => { const k = r.dataset.row; if (PREF[k] && !parentsOk(k) && r.offsetHeight) unlockedWas.set(k, r.offsetHeight); });
-  // a group's notice and the places of toggles in two columns, for the changes eased below
-  const notesWere = new Map(), duoWere = shownHere ? duoPlaces(list) : null;
-  if (shownHere) list.querySelectorAll(".kids.open[data-kids-of]").forEach(b => notesWere.set(b.dataset.kidsOf, b.querySelector(":scope > .kin > .kidnote:not(.sizing)")));
-  const textsWere = list.dataset.view === section ? rowTexts(list) : null;
-  // cards whose lock may come or go keep where their title's words were (titleReflowAll)
-  const titlesWere = new Map(); if (list.dataset.view === section) list.querySelectorAll(".row.dis[data-row], .row[data-row]:has(> .txt > .ttl.tfit)").forEach(r => { const w = titleWords(r); if (w) titlesWere.set(r.dataset.row, w); });
+  const was = readList(list, wantOpen), { headsWere, onesWere, duoWere, textsWere, titlesWere } = was;
   // an info note leaves its group: the cards before and after it stay groups of their own (isNote)
   for (let i = parts.length - 1; i >= 0; i--) {
     const g = parts[i]; if (!Array.isArray(g) || !g.some(c => NOTE_CARD.test(c))) continue;
@@ -635,130 +879,24 @@ function renderList() {
   // Hidden cards are fitted by growShow at their real width. Reading
   // their pill and description sizes now would only measure zeroes.
   const visibleFresh = fresh.filter(n => !n.closest(".growwait"));
-  const goneNow = listQuiet(() => { fitOpts(visibleFresh); if (headsWere) fitCards(visibleFresh); else fitLines(list); return hideLocked(list); });
+  // (locked cards are hidden before the fit, but for those about to fold away: one nobody sees kept its box in two
+  // columns, the names cut. A box one to a line stays so while they fold, drawn anew too: it went to two and back)
+  const goneNow = listQuiet(() => {
+    fitOpts(visibleFresh); const gone = hideLocked(list); if (!headsWere) { fitLines(list); return gone; }
+    const folds = [...list.querySelectorAll(".gunit.gone")].filter(b => !lastGone.keys.has((b.dataset.row ? b : b.firstElementChild).dataset.row));
+    folds.forEach(b => { b.classList.remove("gone"); if (onesWere.has(b.parentElement.parentElement.dataset.area)) b.parentElement.classList.add("one", "fit1"); }); fitCards(visibleFresh); folds.forEach(b => b.classList.add("gone"));
+    return gone;
+  });
   if (headsWere) fitLinesSoon();
   growTrim(list); growRoom();
-  midFold.forEach((h, grp) => {
-    const box = list.querySelector(`[data-kids-of="${grp}"]`), left = (foldingKids.get(grp)?.until ?? 0) - performance.now(); if (!box || left < 30) return;
-    box.classList.remove("open");
-    box.animate([{ height: h + "px", gridTemplateRows: "1fr" }, { height: "0px", gridTemplateRows: "1fr" }], { duration: left, easing: "cubic-bezier(.2,0,0,1)" });
-  });
-  // (those off the screen are at their new place already: Original / Morphe glided every toggle of the list, 18 on Feed;
-  // and those not drawn yet, below it)
-  const unseen = e => !!e.closest(".growwait") || offScreen(e);
-  const swMoved = [...list.querySelectorAll("[data-sw], [data-lch]")].map(x => [x, swWas.get(swKey(x)), [x.getAttribute("aria-checked"), x.dataset.at, x.dataset.tone]])
-    .filter(([x, was, now]) => was && was[0] !== now[0] && !unseen(x));
-  swMoved.forEach(([x, was, now]) => {
-    const put = v => { x.setAttribute("aria-checked", v[0]); if (v[1]) x.dataset.at = v[1]; else delete x.dataset.at; if (v[2]) x.dataset.tone = v[2]; else delete x.dataset.tone; };
-    toggleGlide(x, was, now, put); // a switch or the two-way toggle: the thumb glides like every other choice
-  });
-  closingOld.forEach((old, grp) => {
-    // the parent's sub-options pill keeps its count until the fold is over, then turns into the
-    // lock pill: switching it at once drew the lock mid-fold. It fades in to its own resting opacity (the
-    // lock pill is dimmed): fading to full and dropping to the dim value made it flash
-    const fold = foldingKids.get(grp), nb = list.querySelector(`[data-row="${grp}"] .kidbtn`);
-    // (a lock pill that stays one never leaves: swapped out and faded in from nothing it flashed;
-    // it eases between its two looks below, see kidWas)
-    if (fold && fold.btn && nb && nb.outerHTML !== fold.btn && !(nb.matches(".kidoff") && /class="kidbtn kidoff"/.test(fold.btn))) {
-      const fresh = nb.outerHTML; nb.outerHTML = fold.btn;
-      setTimeout(() => { const cur = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (cur && !list.querySelector(`[data-kids-of="${grp}"]`)?.classList.contains("open")) { cur.outerHTML = fresh; const n = list.querySelector(`[data-row="${grp}"] .kidbtn`); if (n) n.animate([{ "--op": 0 }, { "--op": getComputedStyle(n).opacity }], { duration: 160 }); } }, Math.max(0, fold.until - performance.now()) + 20);
-    }
-    const kin = list.querySelector(`[data-kids-of="${grp}"] > .kin`); if (!kin) return;
-    // (taken clean: a card that stayed through this redraw may still wear an unlock that is playing)
-    const now = kin.cloneNode(true); stripUnlock(now); const fresh = now.innerHTML; kin.innerHTML = old; stripUnlock(kin);
-    kin.querySelectorAll(".row").forEach(r => r.classList.remove("sel", "attn", "nudge"));
-    const left = Math.max(0, (foldingKids.get(grp)?.until ?? now0) - performance.now());
-    setTimeout(() => { if (kin.isConnected && !kin.parentElement.classList.contains("open")) kin.innerHTML = fresh; }, left + 20);
-  });
-  list.querySelectorAll("[data-row] .kidbtn.kidoff[data-kidpeek]").forEach(x => {
-    const was = kidWas.get(x.dataset.kidpeek), now = x.getAttribute("aria-expanded"); if (!was || was[0] === now) return;
-    // the icon turns through its own transition (old state for one style pass), the pill's strength eases with it
-    x.setAttribute("aria-expanded", was[0]); void getComputedStyle(x.querySelector("svg") || x).transform; x.setAttribute("aria-expanded", now);
-    x.animate([{ "--op": was[1] }, { "--op": getComputedStyle(x).opacity }], { duration: KID_TURN_MS, easing: "cubic-bezier(.2,0,0,1)" });
-  });
-  const keepOpen = [...list.querySelectorAll(".row > .txt > .sum")].filter(e => { const k = e.closest(".row").dataset.row, f = folding.get(k); if (f && f[0] !== e) wasOpen.set(k, f[1]); return wasOpen.has(k); });
-  keepOpen.forEach(e => { e.style.transition = "none"; e.style.maxHeight = wasOpen.get(e.closest(".row").dataset.row) + "px"; });
-  listQuiet(() => fitSums(visibleFresh, new Set(keepOpen)));
-  // the unfold carries on once the redraw and everything after it is done (two frames on), so it
-  // doesn't start inside that busy stretch and skip its first frames
-  if (keepOpen.length) { void list.offsetHeight; afterBusy(() => keepOpen.forEach(e => { e.style.transition = ""; e.style.maxHeight = ""; })); }
-  // animate sub-option groups and rows from their previous state to the new one
-  void list.offsetHeight;
-  const sameSec = lastVis.sec === section;
-  const nowVis = new Set();
-  list.querySelectorAll(".kids .row").forEach(r => {
-    const k = r.dataset.row, vis = !r.classList.contains("hide"), box = r.closest(".kids"), grp = box.dataset.kidsOf;
-    if (vis) nowVis.add(k);
-    if (!sameSec) return;
-    const was = lastVis.keys.has(k);
-    if (was && !vis) {
-      // keep it on screen while it folds away, then hide it
-      r.classList.remove("hide");
-      if (wantOpen.has(grp) && lastOpen.has(grp) && oldKidRows.has(k)) { const t = document.createElement("div"); t.innerHTML = oldKidRows.get(k); const o = t.firstElementChild; o.classList.remove("sel", "attn", "nudge"); stripUnlock(o); r.replaceWith(o); r = o; }
-      if (wantOpen.has(grp) && lastOpen.has(grp)) { const an = sizeAnim(r, false); const end = () => { r.classList.add("hide"); r.getAnimations().forEach(a => a.cancel()); }; if (an) an.onfinish = end; else end(); }
-      else setTimeout(() => r.classList.add("hide"), 300);
-    } else if (!was && vis && lastOpen.has(grp) && wantOpen.has(grp)) sizeAnim(r, true);
-  });
-  // (a card just drawn takes the open state into the markup it is kept by: the next draw writes it open from the
-  // start, and the card is the same one, not drawn new)
-  // (card opens hitch): a screen drawn new (another screen, a card opened) had its open sub-options
-  // unfold from nothing, 280 ms of the list changing height at every frame while the card grew out of the menu
-  // (layout and a repaint of the whole list each frame; Watch page from 1900 to 3600 px). A new screen shows them
-  // open at once; only a change on the same screen unfolds them.
-  const drawnNow = new Set(fresh), still = [];
-  list.querySelectorAll(".kids").forEach(e => {
-    const k = e.dataset.kidsOf, on = wantOpen.has(k);
-    if (!sameSec && on !== e.classList.contains("open")) { e.style.transition = "none"; still.push(e); }
-    e.classList.toggle("open", on);
-    const c = cardOf(e); if (c && drawnNow.has(c)) c.__src = c.__src.replace(`<div class="kids ${isOpen(k) ? "open" : ""}" data-kids-of="${k}"`, `<div class="kids ${on ? "open" : ""}" data-kids-of="${k}"`);
-  });
-  if (still.length) { void list.offsetHeight; still.forEach(e => (e.style.transition = "")); } // (in place before the transition comes back)
-  lastOpen = wantOpen; lastVis = { sec: section, keys: nowVis };
-  // locked settings that came or went fold in and out like sub-options
-  if (lastGone.sec === section) {
-    list.querySelectorAll(".row[data-row]").forEach(r => {
-      const k = r.dataset.row, box = r.closest(".gunit") || r;
-      if (lastGone.keys.has(k) && !goneNow.has(k)) sizeAnim(box, true);
-      else if (!lastGone.keys.has(k) && goneNow.has(k)) {
-        box.classList.add("going");
-        // a card that locks again closes its lock first, then folds away: the unlock (unfold, then the doors open) backwards
-        const relock = lastDis.sec === section && !lastDis.keys.has(k) && PREF[k] && !parentsOk(k) && !unseen(r);
-        if (relock) { box.classList.remove("gone"); if (relockFx(r)) { setTimeout(() => { if (box.isConnected && box.classList.contains("going")) foldAway(box, () => syncGroups(list)); }, ULK_MS); return; } }
-        foldAway(box, () => syncGroups(list));
-      }
-    });
-    syncGroups(list);
-    syncHeads(list, headsWere);
-  }
-  lastGone = { sec: section, keys: goneNow };
-  // rows that just became available on this screen get the unlock animation
-  // read from the settings, not the drawn rows: a sub-option folding away keeps its unlocked look
-  // while it folds, and read from the DOM it never counted as locked, so it unlocked only once
-  const dis = new Set([...list.querySelectorAll(".row[data-row]:not(.under)")].map(r => r.dataset.row).filter(k => PREF[k] && !parentsOk(k)));
-  if (lastDis.sec === section) unlockBatch(() => { carryUnlocks(list); lastDis.keys.forEach(k => { if (!dis.has(k)) { const r = list.querySelector(`[data-row="${k}"]`); if (r && !r.dataset.ulk && !rowHid(r) && !r.closest(".growwait")) unlockFx(r); } }); });
-  else unlocking.clear();
-  // rows that just lost their parent's go-ahead lock again: the unlock played backwards
-  // (every card read first, then every card written: read card by card between the writes, a dozen sub-settings locking at
-  // once laid the page out a dozen more times per tap, Niconico comments tapped quickly)
-  const relocks = lastDis.sec !== section ? [] : [...dis].filter(k => !lastDis.keys.has(k)).map(k => list.querySelector(`.row.dis[data-row="${k}"]`))
-    .filter(r => r && !rowHid(r) && !isOut(r.closest(".gunit") || r)).map(r => ({ r, k: r.dataset.row, seen: !unseen(r), h1: r.offsetHeight }));
-  const woke = [...relockWoke].map(k => [list.querySelector(`.row.dis[data-row="${k}"]`), quietWas.get(k)])
-    .filter(([r, h0]) => r && h0 && !rowHid(r) && !isOut(r.closest(".gunit") || r)).map(([r, h0]) => [r, h0, r.offsetHeight]);
-  relocks.forEach(({ r, k, seen, h1 }) => { if (seen) relockFx(r, true); const h0 = unlockedWas.get(k); if (h0 && !relockQuiet.has(k)) relockMorph(r, h0, h1); });
-  // a lock just shut: its line and Take me come in now, the card easing to its locked height
-  woke.forEach(([r, h0, h1]) => relockMorph(r, h0, h1, true));
-  // and a group's notice, held back the same way, unfolds, or folds away
-  // (only one on screen: each lays the list out twice, on a tap that unlocks a whole screen; all read before the first moves)
-  [...notesWere].map(([par, was]) => { const kin = list.querySelector(`.kids.open[data-kids-of="${par}"] > .kin`), now = kin?.querySelector(":scope > .kidnote"); return [kin, was, now, kin && !was !== !now && !offScreen(now || kin)]; }).forEach(([kin, was, now, turn]) => {
-    if (!turn) return;
-    if (now) sizeAnim(now, true);
-    else { const old = was.cloneNode(true); old.inert = true; kin.prepend(old); const an = sizeAnim(old, false); if (an) an.onfinish = () => old.remove(); else old.remove(); }
-  });
-  lastDis = { sec: section, keys: dis };
-  // (all heights read first, then every card written: read card by card after the last one's writes, each read made the
-  // browser lay the whole list out again, 19 times for Settings button unlocking YouTube's entries)
-  const morphs = []; lockedWas.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]:not(.dis)`); if (r) morphs.push([r, w, r.offsetHeight]); });
-  morphs.forEach(([r, w, h1]) => unlockMorph(r, w, h1));
+  settleMidFolds(list, was);
+  settleSwitches(list, was);
+  settleFolds(list, was);
+  settleSums(list, was, visibleFresh);
+  const drawnNow = new Set(fresh);
+  settleKids(list, was, wantOpen, isOpen, drawnNow);
+  settleGone(list, was, goneNow);
+  settleLocks(list, was);
   const reflows = []; titlesWere.forEach((w, k) => { const r = list.querySelector(`.row[data-row="${k}"]`); if (r && !rowHid(r)) reflows.push([r, w]); });
   titleReflowAll(reflows);
   if (duoWere) duoGlide(list, duoWere);
@@ -799,7 +937,7 @@ function duoGlide(list, were) {
 }
 // the unlocking card: height from the locked card's to its own, the old side column fading in place
 function unlockMorph(r, w, h1 = r.offsetHeight) {
-  if (!h1) return;
+  if (!h1 || GLIDE_REDUCED.matches) return;
   const ghost = w.side; ghost.classList.add("sidefade"); ghost.querySelectorAll("button").forEach(b => { b.disabled = true; b.tabIndex = -1; });
   ghost.style.cssText = `position:absolute;left:${w.x}px;top:${w.y}px;width:${w.w}px;margin:0;pointer-events:none;z-index:3`;
   r.appendChild(ghost);
@@ -810,7 +948,7 @@ function unlockMorph(r, w, h1 = r.offsetHeight) {
 // side column coming in where it sits, both in the part of ULK_MS where unlockMorph ran, mirrored)
 // (after: the lock has already shut, holdRelocks: only its line and Take me come in, at once)
 function relockMorph(r, h0, h1 = r.offsetHeight, after = false) {
-  if (!h1) return;
+  if (!h1 || GLIDE_REDUCED.matches) return;
   const ease = "cubic-bezier(.4,0,.2,1)", wait = after ? 0 : 1;
   // (the line sits under the title now, .txt > .need3: Dec 11; it came in at once, mid-fold)
   const line = r.querySelector(":scope > .txt > .need3");
@@ -831,7 +969,7 @@ function syncLocked(k) {
   const before = shownHeads(list); let changed = false;
   list.querySelectorAll(".gunit").forEach(box => {
     const row = box.classList.contains("row") ? box : box.querySelector(":scope > .row"); if (!row) return;
-    const want = row.dataset.row === k || !row.classList.contains("dis") || lockedFromAfar(row.dataset.row), out = isOut(box);
+    const want = row.dataset.row === k || holdsCard(box, k) || !row.classList.contains("dis") || lockedFromAfar(row.dataset.row), out = isOut(box);
     if (want && out) {
       box.getAnimations().forEach(a => a.cancel()); box.classList.remove("gone", "going"); lastGone.keys.delete(row.dataset.row); changed = true;
       syncGroups(list); fitOpts(box); listQuiet(() => fitLines(box)); sizeAnim(box, true);
@@ -844,46 +982,153 @@ function syncLocked(k) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { rowHTML, lockedByParent, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, setPeekPar, folded,
-  collapsed, keepFold, foldsBack, byPlaceOf, smallScreen, relockRedraw, rowHid, renderList, duoGoing, duoPlaces,
-  duoGlide, drawnState, syncLocked };
-expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
-  titleTwins: () => titleTwins, titleTwinsOf: () => titleTwinsOf, twinTitled: () => twinTitled,
-  OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS, GROUP_MIN: () => GROUP_MIN,
-  parentNeed: () => parentNeed, lockedByParent: () => lockedByParent, listsKey: () => listsKey,
-  groupLocked: () => groupLocked, groupNotice: () => groupNotice, subTwins: () => subTwins,
-  subTwinsOf: () => subTwinsOf, subTwin: () => subTwin, PLACE_WORDS: () => PLACE_WORDS, barePlace: () => barePlace,
-  placeContext: () => placeContext, overRaw: () => overRaw, overMemo: () => overMemo, overMemoOf: () => overMemoOf,
-  overOf: () => overOf, overFor: () => overFor, SHARE_WORD: () => SHARE_WORD, shareWords: () => shareWords,
-  shareCards: () => shareCards, ttlHTML: () => ttlHTML, posCache: () => posCache, stagePositions: () => stagePositions,
-  byPosition: () => byPosition, relate: () => relate, keepTogether: () => keepTogether, condMemo: () => condMemo,
-  condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
-  lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
-  foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
-  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, FOLDS_KEY: () => FOLDS_KEY,
-  keptFolds: () => keptFolds, collapsed: () => collapsed, folded: () => folded, keepFold: () => keepFold,
-  foldsBack: () => foldsBack, byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan,
-  markUnder: () => markUnder, planNew: () => planNew, smallScreen: () => smallScreen, capNew: () => capNew,
-  planList: () => planList, KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf, keyWords: () => keyWords,
-  relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys, noteEntry: () => noteEntry,
-  mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
-  relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
-  relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet, relockWoke: () => relockWoke,
-  renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead, duoGoing: () => duoGoing, duoId: () => duoId,
-  duoPlaces: () => duoPlaces, duoGlide: () => duoGlide, unlockMorph: () => unlockMorph, relockMorph: () => relockMorph,
-  lastGone: () => lastGone, drawnState: () => drawnState, syncLocked: () => syncLocked },
-  { rowTitle: v => (rowTitle = v), rowHTML: v => (rowHTML = v), titleTwins: v => (titleTwins = v),
-  titleTwinsOf: v => (titleTwinsOf = v), groupNotice: v => (groupNotice = v), subTwins: v => (subTwins = v),
-  subTwinsOf: v => (subTwinsOf = v), overMemoOf: v => (overMemoOf = v), SHARE_WORD: v => (SHARE_WORD = v),
-  shareWords: v => (shareWords = v), shareCards: v => (shareCards = v), ttlHTML: v => (ttlHTML = v),
-  posCache: v => (posCache = v), stagePositions: v => (stagePositions = v), byPosition: v => (byPosition = v),
-  relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
-  lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
-  lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
-  keepFold: v => (keepFold = v), foldsBack: v => (foldsBack = v), mainPlan: v => (mainPlan = v),
-  markUnder: v => (markUnder = v), planNew: v => (planNew = v), capNew: v => (capNew = v),
-  planList: v => (planList = v), relatedness: v => (relatedness = v), mergeRest: v => (mergeRest = v),
-  notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v), holdRelocks: v => (holdRelocks = v),
-  relockFold: v => (relockFold = v), renderList: v => (renderList = v), duoGlide: v => (duoGlide = v),
-  unlockMorph: v => (unlockMorph = v), relockMorph: v => (relockMorph = v), lastGone: v => (lastGone = v),
-  drawnState: v => (drawnState = v), syncLocked: v => (syncLocked = v) });
+export {
+  byPlaceOf,
+  collapsed,
+  drawnState,
+  duoGlide,
+  duoGoing,
+  duoPlaces,
+  folded,
+  foldsBack,
+  keepFold,
+  lastOpen,
+  lockedByParent,
+  overOf,
+  peekKid,
+  peekPar,
+  pickedFiles,
+  relockFolds,
+  relockRedraw,
+  renderList,
+  rowHTML,
+  rowHid,
+  setPeekKid,
+  setPeekPar,
+  smallScreen,
+  syncLocked,
+};
+expose({
+  DUO: () => DUO,
+  FOLDS_KEY: () => FOLDS_KEY,
+  GROUP_MIN: () => GROUP_MIN,
+  KEY_SKIP: () => KEY_SKIP,
+  KID_TURN_MS: () => KID_TURN_MS,
+  OVER_AWAY: () => OVER_AWAY,
+  PLACE_WORDS: () => PLACE_WORDS,
+  REL_MIN: () => REL_MIN,
+  SB_SAYS: () => SB_SAYS,
+  SB_SUM: () => SB_SUM,
+  SHARE_WORD: () => SHARE_WORD,
+  alike: () => alike,
+  barePlace: () => barePlace,
+  byPlaceOf: () => byPlaceOf,
+  byPosition: () => byPosition,
+  capNew: () => capNew,
+  collapsed: () => collapsed,
+  condMemo: () => condMemo,
+  condOf: () => condOf,
+  drawnState: () => drawnState,
+  duoGlide: () => duoGlide,
+  duoGoing: () => duoGoing,
+  duoId: () => duoId,
+  duoPlaces: () => duoPlaces,
+  duoRead: () => duoRead,
+  entryKeys: () => entryKeys,
+  folded: () => folded,
+  foldingKids: () => foldingKids,
+  foldsBack: () => foldsBack,
+  groupLocked: () => groupLocked,
+  groupNotice: () => groupNotice,
+  holdRelocks: () => holdRelocks,
+  keepFold: () => keepFold,
+  keepTogether: () => keepTogether,
+  keptFolds: () => keptFolds,
+  keyWords: () => keyWords,
+  keyWordsOf: () => keyWordsOf,
+  lastDis: () => lastDis,
+  lastGone: () => lastGone,
+  lastOpen: () => lastOpen,
+  lastVis: () => lastVis,
+  listsKey: () => listsKey,
+  lockedByParent: () => lockedByParent,
+  lresetHTML: () => lresetHTML,
+  mainPlan: () => mainPlan,
+  markUnder: () => markUnder,
+  mergeRest: () => mergeRest,
+  noteEntry: () => noteEntry,
+  notesFirst: () => notesFirst,
+  overFor: () => overFor,
+  overMemo: () => overMemo,
+  overMemoOf: () => overMemoOf,
+  overOf: () => overOf,
+  overRaw: () => overRaw,
+  parentNeed: () => parentNeed,
+  peekKid: () => peekKid,
+  peekPar: () => peekPar,
+  pickedFiles: () => pickedFiles,
+  placeContext: () => placeContext,
+  placeDependents: () => placeDependents,
+  planList: () => planList,
+  planNew: () => planNew,
+  posCache: () => posCache,
+  readList: () => readList,
+  relate: () => relate,
+  relatedness: () => relatedness,
+  relockDraw: () => relockDraw,
+  relockFold: () => relockFold,
+  relockFolds: () => relockFolds,
+  relockHeld: () => relockHeld,
+  relockHold: () => relockHold,
+  relockMorph: () => relockMorph,
+  relockQuiet: () => relockQuiet,
+  relockRedraw: () => relockRedraw,
+  relockWoke: () => relockWoke,
+  renderList: () => renderList,
+  rowHTML: () => rowHTML,
+  rowHid: () => rowHid,
+  rowTitle: () => rowTitle,
+  setPeekKid: () => setPeekKid,
+  setPeekPar: () => setPeekPar,
+  settleFolds: () => settleFolds,
+  settleGone: () => settleGone,
+  settleKids: () => settleKids,
+  settleLocks: () => settleLocks,
+  settleMidFolds: () => settleMidFolds,
+  settleSums: () => settleSums,
+  settleSwitches: () => settleSwitches,
+  shareCards: () => shareCards,
+  shareWords: () => shareWords,
+  smallScreen: () => smallScreen,
+  soleList: () => soleList,
+  stagePositions: () => stagePositions,
+  subTwin: () => subTwin,
+  subTwins: () => subTwins,
+  subTwinsOf: () => subTwinsOf,
+  swKey: () => swKey,
+  syncLocked: () => syncLocked,
+  titleTwins: () => titleTwins,
+  titleTwinsOf: () => titleTwinsOf,
+  ttlHTML: () => ttlHTML,
+  twinTitled: () => twinTitled,
+  underNeed: () => underNeed,
+  unlockMorph: () => unlockMorph,
+  unseen: () => unseen,
+}, {
+  SHARE_WORD: v => (SHARE_WORD = v),
+  lastDis: v => (lastDis = v),
+  lastGone: v => (lastGone = v),
+  lastOpen: v => (lastOpen = v),
+  lastVis: v => (lastVis = v),
+  overMemoOf: v => (overMemoOf = v),
+  peekKid: v => (peekKid = v),
+  peekPar: v => (peekPar = v),
+  posCache: v => (posCache = v),
+  relockFolds: v => (relockFolds = v),
+  relockRedraw: v => (relockRedraw = v),
+  renderList: v => (renderList = v),
+  subTwins: v => (subTwins = v),
+  subTwinsOf: v => (subTwinsOf = v),
+  titleTwins: v => (titleTwins = v),
+  titleTwinsOf: v => (titleTwinsOf = v),
+});

@@ -3,7 +3,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,9 +21,6 @@ class StructuredSmokeTest {
     lateinit var workDir: File
 
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.strings() = implementation?.instructions?.mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }.orEmpty()
 
     private fun Method.isProMapper() = returnType.startsWith("L") &&
         parameterTypes.map(CharSequence::toString) == listOf(CUSTOMER_INFO) &&
@@ -46,8 +42,8 @@ class StructuredSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.1.2",
-            versionCode = 41044,
+            version = "4.1.3",
+            versionCode = 41046,
             patchNames = setOf("Enable Premium", "Disable license check", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

@@ -1,7 +1,7 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
-import android.util.Log;
 
 import java.lang.ref.WeakReference;
 
@@ -39,7 +39,7 @@ public final class RecommendationRow {
         } catch (ReflectiveOperationException | RuntimeException e) {
             recommendations = history = null;
             owner.clear();
-            Log.w("MusicLibrary", "Library sections unavailable", e);
+            PatchLog.w("MusicLibrary", "Library sections unavailable", e);
         }
     }
 

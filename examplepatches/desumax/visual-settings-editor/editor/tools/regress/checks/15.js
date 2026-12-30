@@ -60,7 +60,7 @@ module.exports = [
   }),
   on("the-live-shorts-and-miniplayer-bars-follow-the-navigation-settings", SAID + "the Shorts and Miniplayer tabs' live previews drew a fixed navigation bar.", async p => {
     const r = await p.evaluate(() => { const n = tab => { setSection(tab); const t = document.createElement("template"); t.innerHTML = SCENES[tab]();
-        const bar = t.content.querySelector('[data-part~="morphe_hide_home_button"]'); return bar ? bar.querySelectorAll("svg").length : -1; };
+        const bar = t.content.querySelector('[data-part~="morphe_hide_home_button"]'); return bar ? bar.querySelectorAll("svg, .av").length : -1; }; // (the You tab is an account picture)
       const a = [n("shorts"), n("miniplayer")]; setPref("morphe_hide_home_button", true); setPref("morphe_show_watch_later_button", true); setPref("morphe_hide_subscriptions_button", true);
       return [...a, n("shorts"), n("miniplayer")]; });
     ok(r[0] === 5 && r[1] === 5 && r[2] === 4 && r[3] === 4, `five buttons at the defaults; Home and Subscriptions hidden and Watch later added leaves four (Shorts, Miniplayer, then again): ${r}`);

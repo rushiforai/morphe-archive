@@ -748,6 +748,10 @@ public final class RamblerWritingToolsByokClient {
                 RamblerWritingToolsPrompts.extractLastTagContent(live, "CONVERSATION_HISTORY"));
         String prevInstructions = trimOrEmpty(
                 RamblerWritingToolsPrompts.extractLastTagContent(live, "PREVIOUS_INSTRUCTIONS"));
+        if (instruction.length() > RamblerWritingToolsPrompts.LONG_INSTRUCTION_LENGTH) {
+            // Using a long prompt again would otherwise send it once more for each earlier use.
+            prevInstructions = prevInstructions.replace(instruction, "").trim();
+        }
         String prevDrafts = trimOrEmpty(
                 RamblerWritingToolsPrompts.extractLastTagContent(live, "PREVIOUS_AI_DRAFTS"));
         String savedInfo = trimOrEmpty(

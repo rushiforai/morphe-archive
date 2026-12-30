@@ -160,6 +160,21 @@ public class StorageMigrationTest {
     }
 
     @Test
+    public void whoIsNewIsDecidedOnce() {
+        TestPreferences.install();
+        android.content.pm.PackageInfo info = new android.content.pm.PackageInfo();
+        info.firstInstallTime = 1_000_000;
+        info.lastUpdateTime = 1_000_000;
+        // No application to ask yet: nothing is stored, so it's asked again later.
+        assertNull(Settings.decideOnce("test_new", Settings::freshInstall));
+        assertFalse(TestPreferences.state().contains("test_new"));
+        assertTrue(Settings.decideOnce("test_new", () -> Settings.neverUpdated(info)));
+        info.lastUpdateTime = 9_000_000;
+        assertTrue(Settings.decideOnce("test_new", () -> Settings.neverUpdated(info)));
+        assertFalse(Settings.decideOnce("test_had_it", () -> Settings.neverUpdated(info)));
+    }
+
+    @Test
     public void resetLeavesBookkeepingAndTheSignInAlone() {
         TestPreferences main = TestPreferences.install();
         BooleanSetting setting = new BooleanSetting("test_switch", "Test", null, false, false);

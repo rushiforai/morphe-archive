@@ -96,6 +96,11 @@ public final class GlassConfig {
     private GlassConfig() {
     }
 
+    /** Whether the bar is drawn solid because Android has no blur: never, it only runs where there is one. */
+    static boolean drawsSolid(int sdk) {
+        return false;
+    }
+
     /** The first id that was found (non-zero), else 0. */
     public static int firstFound(int... ids) {
         if (ids == null) return 0;

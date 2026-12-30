@@ -47,6 +47,11 @@ public final class GlassSheets {
     private static void watchRows(View sheet, float density) {
         android.view.ViewTreeObserver observer = sheet.getViewTreeObserver();
         observer.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            private final int[] where = new int[2];
+            private final android.graphics.Rect seen = new android.graphics.Rect();
+            /** Where the sheet was and how big when its outline was last worked out. */
+            private int outlinedFor;
+
             @Override
             public boolean onPreDraw() {
                 if (!sheet.isAttachedToWindow()) {
@@ -58,8 +63,17 @@ public final class GlassSheets {
                     app.morphe.extension.syncforreddit.ui.sheet.ActionNames.oneLine(sheet);
                     fitWords(sheet, 8);
                     // The sheet slides as it is dragged or scrolled open, which moves where the
-                    // screen cuts it off.
-                    sheet.invalidateOutline();
+                    // screen cuts it off. Only then, though: asking for the outline again
+                    // redraws the sheet, so asked every frame an open sheet never stopped drawing.
+                    sheet.getLocationOnScreen(where);
+                    sheet.getWindowVisibleDisplayFrame(seen);
+                    int now = java.util.Arrays.hashCode(new int[] {where[0], where[1],
+                            sheet.getWidth(), sheet.getHeight(), seen.bottom,
+                            paddedFoot(sheet), paddedSide(sheet)});
+                    if (now != outlinedFor) {
+                        outlinedFor = now;
+                        sheet.invalidateOutline();
+                    }
                 } catch (Throwable ex) {
                     sheet.getViewTreeObserver().removeOnPreDrawListener(this);
                 }

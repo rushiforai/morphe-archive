@@ -18,7 +18,7 @@ import android.widget.TextView;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /** Pieces shared by the pages of the backup vault. */
-final class VaultViews {
+public final class VaultViews {
     private VaultViews() { }
 
     /** All is well: the state, a usable network. */
@@ -27,13 +27,13 @@ final class VaultViews {
     }
 
     /** Shows a {@link ZaloUi#page} over the whole screen. */
-    static void showPage(Dialog page) {
+    public static void showPage(Dialog page) {
         page.show();
         page.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
     /** Swaps the scrolling list of a {@link ZaloUi#page} for a plain column. */
-    static LinearLayout replaceBody(Dialog page) {
+    public static LinearLayout replaceBody(Dialog page) {
         View scroll = (View) page.findViewById(android.R.id.content).findViewWithTag("nezumi-list").getParent();
         ViewGroup screen = (ViewGroup) scroll.getParent();
         screen.removeView(scroll);
@@ -60,7 +60,7 @@ final class VaultViews {
         return params;
     }
 
-    static FrameLayout.LayoutParams fill() {
+    public static FrameLayout.LayoutParams fill() {
         return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 

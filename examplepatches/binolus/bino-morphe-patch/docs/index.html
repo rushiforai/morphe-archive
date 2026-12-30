@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bino Morphe Patch - Open-Source Android Morphe Patches &amp; MicroG-RE Support</title>
+  <meta name="description" content="Open-source Kotlin Morphe patches for Android apps: unlock premium, remove paywalls and ads, disable analytics, and restore Google login via MicroG-RE.">
+  <meta name="keywords" content="Bino Morphe Patch, Morphe Manager, Morphe patches, Android patches, MicroG-RE, Kotlin Morphe, Badminton 27 patch, Warung Life Simulator patch, Yoga for Weight Loss patch, Lose Weight App for Men patch, open source">
+  <meta name="author" content="binolus">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://binolus.loc.cc/bino-morphe-patch/">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://binolus.loc.cc/bino-morphe-patch/">
+  <meta property="og:title" content="Bino Morphe Patch - Open-Source Android Morphe Patches">
+  <meta property="og:description" content="Custom Kotlin Morphe patches for Android apps: remove paywalls and ads, unlock premium, disable analytics, and sign in via MicroG-RE.">
+  <meta property="og:image" content="https://binolus.loc.cc/og-image.jpg">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Bino Morphe Patch - Open-Source Android Morphe Patches">
+  <meta name="twitter:description" content="Custom Kotlin Morphe patches for Android apps with MicroG-RE Google login support. GPL-3.0 open source.">
+  <meta name="twitter:image" content="https://binolus.loc.cc/og-image.jpg">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Bino Morphe Patch",
+    "operatingSystem": "Android",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "1.0.14",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "url": "https://binolus.loc.cc/bino-morphe-patch/",
+    "downloadUrl": "https://github.com/binolus/bino-morphe-patch/releases/latest",
+    "codeRepository": "https://github.com/binolus/bino-morphe-patch",
+    "description": "Open-source Kotlin Morphe patches for supported Android apps to remove paywalls and ads, unlock premium features, disable telemetry, and enable Google login via MicroG-RE.",
+    "author": {
+      "@type": "Person",
+      "name": "binolus",
+      "url": "https://binolus.loc.cc/"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --canvas: #F4F5F7;
+      --surface: #FFFFFF;
+      --panel: #EBEEF2;
+      --ink: #12161C;
+      --ink-sec: #4A5463;
+      --ink-tert: #5F6B7C;
+      --divider: #E1E5EC;
+      --border: #C7CFD9;
+      --accent: #9A5B00;
+      --accent-hover: #7A4700;
+      --accent-tint: #FEF3C7;
+      --on-accent: #FFFFFF;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --max-w: 1020px;
+    }
+
+    [data-theme="dark"] {
+      --canvas: #111317;
+      --surface: #1A1E24;
+      --panel: #232830;
+      --ink: #F3F5F8;
+      --ink-sec: #A7B1C0;
+      --ink-tert: #8794A6;
+      --divider: #2A303B;
+      --border: #38404F;
+      --accent: #FFC533;
+      --accent-hover: #FFD466;
+      --accent-tint: #33270F;
+      --on-accent: #111317;
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { margin: 0; background: var(--canvas); color: var(--ink); overflow-x: hidden; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .container { max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--surface); border-bottom: 1px solid var(--divider);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; min-height: 60px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--ink); font-weight: 700; font-size: 16px;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-badge {
+      font-size: 12px; font-weight: 600; padding: 2px 8px;
+      border-radius: var(--radius-pill); background: var(--accent-tint); color: var(--accent);
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+    .ctrl-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill);
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .ctrl-btn:hover { background: var(--panel); text-decoration: none; }
+
+    .hero { padding: 44px 0 32px; }
+    .eyebrow {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+    }
+    h1 { margin: 0 0 14px; font-size: clamp(28px, 4.4vw, 42px); line-height: 1.15; letter-spacing: -0.025em; max-width: 820px; }
+    .lead { margin: 0 0 24px; font-size: 16px; color: var(--ink-sec); max-width: 720px; }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+    .btn-primary, .btn-secondary {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 48px; padding: 0 22px; border-radius: var(--radius-pill);
+      font-size: 15px; font-weight: 600; text-decoration: none;
+      transition: background 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: var(--on-accent); border: 1px solid transparent; }
+    .btn-primary:hover { background: var(--accent-hover); text-decoration: none; }
+    .btn-secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: var(--panel); text-decoration: none; }
+
+    .spec-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 680px; }
+    .spec-well { background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-md); padding: 12px 14px; }
+    .spec-label { display: block; font-size: 12px; color: var(--ink-tert); margin-bottom: 2px; }
+    .spec-value { font-size: 15px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    section { padding: 24px 0; }
+    .section-kicker {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--ink-tert); margin: 0 0 6px;
+    }
+    h2 { margin: 0 0 16px; font-size: 24px; line-height: 1.25; letter-spacing: -0.02em; }
+
+    .card { background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-lg); padding: 20px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .feature-card h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+    .feature-card p { margin: 0; font-size: 14px; color: var(--ink-sec); }
+
+    .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--divider); border-radius: var(--radius-lg); }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 14px; }
+    th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--divider); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    th { font-size: 13px; font-weight: 700; color: var(--ink-sec); background: var(--panel); }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    ol.steps, ul.notes-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; font-size: 14px; color: var(--ink-sec); }
+    ol.steps strong, ul.notes-list strong { color: var(--ink); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; padding: 2px 6px; border-radius: 6px;
+      background: var(--panel); color: var(--ink);
+    }
+
+    footer {
+      margin-top: 28px; border-top: 1px solid var(--divider);
+      background: var(--surface); padding: 24px 0 36px; font-size: 13px; color: var(--ink-sec);
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+
+    @media (max-width: 780px) {
+      .hero { padding: 28px 0 24px; }
+      .feature-grid, .two-col { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .spec-strip { grid-template-columns: 1fr; }
+      .ctrl-btn { padding: 0 10px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <span>Bino Morphe Patch</span>
+        <span class="brand-badge" id="version-badge">v1.0.14</span>
+      </a>
+      <div class="topbar-actions">
+        <button type="button" class="ctrl-btn" id="lang-toggle" aria-label="Switch language">ID</button>
+        <button type="button" class="ctrl-btn" id="theme-toggle" aria-label="Toggle dark theme">Dark</button>
+        <a class="ctrl-btn" href="https://github.com/binolus/bino-morphe-patch" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow" data-en="Android · Kotlin · Morphe Manager · GPL-3.0" data-id="Android · Kotlin · Morphe Manager · GPL-3.0">
+          Android · Kotlin · Morphe Manager · GPL-3.0
+        </div>
+        <h1 data-en="Custom Open-Source Morphe Patches for Android Apps" data-id="Kumpulan Patch Morphe Open Source untuk Aplikasi Android">
+          Custom Open-Source Morphe Patches for Android Apps
+        </h1>
+        <p class="lead"
+           data-en="One maintained Kotlin repository for all custom Morphe patches by binolus. Remove paywalls and ads, unlock premium features, disable telemetry, and sign in with Google via MicroG-RE directly through Morphe Manager."
+           data-id="Satu repositori Kotlin terawat untuk semua patch Morphe buatan binolus. Hapus paywall dan iklan, buka fitur premium, matikan analitik, serta login Google lewat MicroG-RE langsung melalui Morphe Manager.">
+          One maintained Kotlin repository for all custom Morphe patches by binolus. Remove paywalls and ads, unlock premium features, disable telemetry, and sign in with Google via MicroG-RE directly through Morphe Manager.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn-primary" href="https://morphe.software/add-source?github=binolus/bino-morphe-patch" rel="noopener"
+             data-en="Add Source to Morphe Manager" data-id="Tambah Sumber ke Morphe Manager">Add Source to Morphe Manager</a>
+          <a class="btn-secondary" id="download-btn" href="https://github.com/binolus/bino-morphe-patch/releases/latest" rel="noopener"
+             data-en="Download .mpp (v1.0.14)" data-id="Unduh .mpp (v1.0.14)">Download .mpp (v1.0.14)</a>
+          <a class="btn-secondary" href="https://github.com/binolus/bino-morphe-patch" rel="noopener"
+             data-en="View Source on GitHub" data-id="Lihat Kode di GitHub">View Source on GitHub</a>
+        </div>
+
+        <div class="spec-strip">
+          <div class="spec-well">
+            <span class="spec-label" data-en="Supported Apps" data-id="Aplikasi Didukung">Supported Apps</span>
+            <span class="spec-value">4 Apps</span>
+          </div>
+          <div class="spec-well">
+            <span class="spec-label" data-en="Bundle Format" data-id="Format Bundel">Bundle Format</span>
+            <span class="spec-value">.mpp (DEX)</span>
+          </div>
+          <div class="spec-well">
+            <span class="spec-label" data-en="License" data-id="Lisensi">License</span>
+            <span class="spec-value">GPL-3.0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <p class="section-kicker" data-en="Catalog" data-id="Katalog">Catalog</p>
+        <h2 data-en="Supported Apps &amp; Patches" data-id="Aplikasi &amp; Patch yang Didukung">Supported Apps &amp; Patches</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-en="App" data-id="Aplikasi">App</th>
+                <th data-en="Package" data-id="Paket">Package</th>
+                <th data-en="Target Version" data-id="Versi Target">Target Version</th>
+                <th data-en="Patches Included" data-id="Patch Tersedia">Patches Included</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Badminton 27</strong></td>
+                <td><code>com.projecthibiya.badminton</code></td>
+                <td>1.2.1 (XAPK)</td>
+                <td data-en="Remove paywall and ads; Google login via MicroG-RE" data-id="Hapus paywall dan iklan; login Google via MicroG-RE">Remove paywall and ads; Google login via MicroG-RE</td>
+              </tr>
+              <tr>
+                <td><strong>Yoga for Weight Loss</strong></td>
+                <td><code>yogaworkout.dailyyoga.go.weightloss.loseweight</code></td>
+                <td>1.10.8 (APK)</td>
+                <td data-en="Unlock Premium; Bypass certificate &amp; native signature checks; Google login via MicroG-RE" data-id="Buka Premium; lewati cek sertifikat &amp; signature native; login Google via MicroG-RE">Unlock Premium; Bypass certificate &amp; native signature checks; Google login via MicroG-RE</td>
+              </tr>
+              <tr>
+                <td><strong>Lose Weight App for Men</strong></td>
+                <td><code>menloseweight.loseweightappformen.weightlossformen</code></td>
+                <td>2.4.45 (XAPK)</td>
+                <td data-en="Unlock Premium; Bypass certificate &amp; native signature checks; Google login via MicroG-RE" data-id="Buka Premium; lewati cek sertifikat &amp; signature native; login Google via MicroG-RE">Unlock Premium; Bypass certificate &amp; native signature checks; Google login via MicroG-RE</td>
+              </tr>
+              <tr>
+                <td><strong>Warung Life Simulator</strong></td>
+                <td><code>com.neopawstudio.warunglife</code></td>
+                <td>2.0 (APK)</td>
+                <td data-en="Clone app; Instant ad rewards; Legendary fish chance; Google login via MicroG-RE; Disable analytics; Skip intro; Warga Peduli status (local)" data-id="Kloning aplikasi; hadiah iklan instan; peluang ikan legendaris; login Google via MicroG-RE; matikan analitik; lewati intro; status Warga Peduli (lokal)">Clone app; Instant ad rewards; Legendary fish chance; Google login via MicroG-RE; Disable analytics; Skip intro; Warga Peduli status (local)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <p class="section-kicker" data-en="Highlights" data-id="Keunggulan">Highlights</p>
+        <h2 data-en="Built for Clean Patching" data-id="Dirancang untuk Patch yang Bersih">Built for Clean Patching</h2>
+        <div class="feature-grid">
+          <article class="card feature-card">
+            <h3 data-en="One-Tap Morphe Manager Source" data-id="Sumber Satu Ketuk di Morphe Manager">One-Tap Morphe Manager Source</h3>
+            <p data-en="Subscribe directly to github.com/binolus/bino-morphe-patch in Morphe Manager so new .mpp releases appear automatically." data-id="Tambahkan github.com/binolus/bino-morphe-patch di Morphe Manager agar rilis .mpp terbaru selalu terdeteksi otomatis.">Subscribe directly to github.com/binolus/bino-morphe-patch in Morphe Manager so new .mpp releases appear automatically.</p>
+          </article>
+          <article class="card feature-card">
+            <h3 data-en="MicroG-RE Google Sign-In" data-id="Login Google lewat MicroG-RE">MicroG-RE Google Sign-In</h3>
+            <p data-en="Supports both app.revanced.android.gms and app.morphe.android.gms packages so cloud saves and sign-in keep working on non-root devices." data-id="Mendukung paket app.revanced.android.gms maupun app.morphe.android.gms agar cloud save dan login tetap berjalan di perangkat non-root.">Supports both app.revanced.android.gms and app.morphe.android.gms packages so cloud saves and sign-in keep working on non-root devices.</p>
+          </article>
+          <article class="card feature-card">
+            <h3 data-en="Privacy &amp; Telemetry Removal" data-id="Privasi &amp; Penghapusan Telemetri">Privacy &amp; Telemetry Removal</h3>
+            <p data-en="Optional patches disable analytics, crash reporting, and Play Integrity checks while keeping local functionality intact." data-id="Patch privasi mematikan analitik, pelaporan crash, dan cek Play Integrity sambil menjaga fungsi lokal tetap normal.">Optional patches disable analytics, crash reporting, and Play Integrity checks while keeping local functionality intact.</p>
+          </article>
+          <article class="card feature-card">
+            <h3 data-en="Reproducible Open-Source Build" data-id="Build Open Source yang Bisa Diaudit">Reproducible Open-Source Build</h3>
+            <p data-en="Every patch is readable Kotlin code compiled with ./gradlew buildAndroid. Base APKs are never bundled or redistributed." data-id="Setiap patch berupa kode Kotlin terbuka yang bisa dibangun ulang lewat ./gradlew buildAndroid. APK asli tidak pernah dibundel.">Every patch is readable Kotlin code compiled with ./gradlew buildAndroid. Base APKs are never bundled or redistributed.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="two-col">
+          <div class="card">
+            <p class="section-kicker" data-en="Setup" data-id="Pemasangan">Setup</p>
+            <h2 data-en="How to Use" data-id="Cara Memakai">How to Use</h2>
+            <ol class="steps">
+              <li data-en="Install Morphe Manager and MicroG-RE on your Android phone." data-id="Pasang Morphe Manager dan MicroG-RE di ponsel Android kamu.">Install Morphe Manager and MicroG-RE on your Android phone.</li>
+              <li data-en="Tap Add Source to Morphe Manager above (or import the latest .mpp file from GitHub Releases)." data-id="Ketuk Tambah Sumber ke Morphe Manager di atas (atau impor file .mpp terbaru dari GitHub Releases).">Tap Add Source to Morphe Manager above (or import the latest .mpp file from GitHub Releases).</li>
+              <li data-en="Select the matching target APK or XAPK version, choose your patches, and install." data-id="Pilih APK atau XAPK dengan versi target yang cocok, pilih patch yang diinginkan, lalu pasang.">Select the matching target APK or XAPK version, choose your patches, and install.</li>
+            </ol>
+          </div>
+          <div class="card">
+            <p class="section-kicker" data-en="Notes" data-id="Catatan">Notes</p>
+            <h2 data-en="Important Details" data-id="Hal Penting">Important Details</h2>
+            <ul class="notes-list">
+              <li data-en="No base APKs included: always supply your own unmodified APK/XAPK matching the listed target version." data-id="Tanpa APK bawaan: selalu gunakan file APK/XAPK asli yang sesuai dengan versi target di tabel.">No base APKs included: always supply your own unmodified APK/XAPK matching the listed target version.</li>
+              <li data-en="Split APK manual install: if installing outside Morphe Manager, re-sign every split with the same keystore." data-id="Instal manual Split APK: jika memasang di luar Morphe Manager, tanda tangani ulang seluruh split dengan keystore yang sama.">Split APK manual install: if installing outside Morphe Manager, re-sign every split with the same keystore.</li>
+              <li><code>./gradlew buildAndroid</code> <span data-en="builds patches-*.mpp with classes.dex from source." data-id="membangun patches-*.mpp beserta classes.dex dari kode sumber.">builds patches-*.mpp with classes.dex from source.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong style="color:var(--ink);">Bino Morphe Patch</strong> ·
+        <span data-en="Open-source Kotlin Morphe patches by binolus. Licensed under GPL-3.0." data-id="Patch Morphe Kotlin open source buatan binolus. Lisensi GPL-3.0.">
+          Open-source Kotlin Morphe patches by binolus. Licensed under GPL-3.0.
+        </span>
+      </div>
+      <div class="footer-links">
+        <a href="https://binolus.loc.cc/" rel="noopener">binolus.loc.cc</a>
+        <a href="https://github.com/binolus/bino-morphe-patch" rel="noopener">GitHub</a>
+        <a href="https://github.com/binolus/bino-morphe-patch/releases" rel="noopener">Releases</a>
+        <a href="https://github.com/binolus/bino-morphe-patch/blob/main/LICENSE" rel="noopener">GPL-3.0</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var lang = (navigator.language || "").toLowerCase().startsWith("id") ? "id" : "en";
+      var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      var latestTag = "v1.0.14";
+
+      var langBtn = document.getElementById("lang-toggle");
+      var themeBtn = document.getElementById("theme-toggle");
+      var dlBtn = document.getElementById("download-btn");
+      var verBadge = document.getElementById("version-badge");
+
+      function updateDownloadText() {
+        dlBtn.textContent = lang === "id" ? ("Unduh .mpp (" + latestTag + ")") : ("Download .mpp (" + latestTag + ")");
+        verBadge.textContent = latestTag;
+      }
+
+      function applyLang() {
+        document.documentElement.lang = lang;
+        document.querySelectorAll("[data-en][data-id]").forEach(function (el) {
+          el.textContent = el.getAttribute("data-" + lang);
+        });
+        langBtn.textContent = lang === "id" ? "EN" : "ID";
+        updateDownloadText();
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        themeBtn.textContent = dark ? (lang === "id" ? "Terang" : "Light") : (lang === "id" ? "Gelap" : "Dark");
+      }
+
+      langBtn.addEventListener("click", function () {
+        lang = lang === "id" ? "en" : "id";
+        applyLang();
+        applyTheme();
+      });
+
+      themeBtn.addEventListener("click", function () {
+        dark = !dark;
+        applyTheme();
+      });
+
+      applyLang();
+      applyTheme();
+
+      fetch("https://api.github.com/repos/binolus/bino-morphe-patch/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (data) {
+          if (!data || !data.tag_name) return;
+          latestTag = data.tag_name;
+          var mpp = Array.isArray(data.assets) ? data.assets.find(function (a) { return /\.mpp$/i.test(a.name || ""); }) : null;
+          if (mpp && mpp.browser_download_url) {
+            dlBtn.href = mpp.browser_download_url;
+          } else if (data.html_url) {
+            dlBtn.href = data.html_url;
+          }
+          updateDownloadText();
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

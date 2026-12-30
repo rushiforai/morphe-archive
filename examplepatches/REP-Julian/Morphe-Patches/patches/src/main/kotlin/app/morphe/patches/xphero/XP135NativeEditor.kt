@@ -566,6 +566,124 @@ internal object XP135NativeEditor {
         }
     }
 
+    // Verified against XP Hero 29.1.0 arm64-v8a libil2cpp.so (file offsets == VA - 0x4000).
+    private const val ORIGINAL_SHA_29_1_ARM64 =
+        "cd51f7f879e1bd29244fdcdfc971ff93631f42098907ac2d1b75dd048db8c6e0"
+    private const val EXPECTED_SIZE_29_1_ARM64 = 96_479_760
+
+    private const val TRAIT_OFFSET_29_1_ARM64 = 0x2B8949C
+    private const val HERO_UNLOCK_CONSUME_OFFSET_29_1_ARM64 = 0x2E46020
+    private const val TOMB_OFFSET_29_1_ARM64 = 0x2F04754
+    private const val RETURN_QUANTITY_OFFSET_29_1_ARM64 = 0x2A9ABF4
+    private const val RETURN_ITEM_OFFSET_29_1_ARM64 = 0x2A9AC0C
+    private const val RETURN_NO_PASS_OFFSET_29_1_ARM64 = 0x2A9AB60
+    private const val RETURN_INACTIVE_PASS_OFFSET_29_1_ARM64 = 0x2A9AB6C
+    private const val INSTANT_RETURN_COUNT_OFFSET_29_1_ARM64 = 0x2A98830
+    private const val RETURN_FREE_CONSUME_GUARD_OFFSET_29_1_ARM64 = 0x2A9B9F0
+
+    private val STAR_TEMPORARY_SHARD_PATCHES_29_1_ARM64 = listOf(
+        Triple(0x2E3ABCC,
+            byteArrayOf(0xD7.toByte(), 0x12, 0x40, 0xF9.toByte()),
+            byteArrayOf(0x37, 0x00, 0x80.toByte(), 0xD2.toByte())),
+        Triple(0x2E3ABE4,
+            byteArrayOf(0x38, 0x19, 0x00, 0x94.toByte()),
+            byteArrayOf(0x41, 0x34, 0x00, 0x94.toByte())),
+        Triple(0x2E3ABE8,
+            byteArrayOf(0x60, 0x1E, 0x00, 0x36),
+            byteArrayOf(0x1F, 0x20, 0x03, 0xD5.toByte())),
+        Triple(0x2E3ABF0,
+            byteArrayOf(0xD3.toByte(), 0x12, 0x40, 0xF9.toByte()),
+            byteArrayOf(0x33, 0x00, 0x80.toByte(), 0xD2.toByte())),
+    )
+
+    private val SKIP_ADS_PATCHES_29_1_ARM64 = listOf(
+        // AdsHelper.Banner.Load / Show -> ret
+        Triple(0x2675DCC, hexBytes("fe0f1df8"), RET_VOID),
+        Triple(0x2675F2C, hexBytes("fe0f1ef8"), RET_VOID),
+        // AdsHelper.Interstitial.get_IsOnSkippedCheat / get_HasNoAds -> true
+        Triple(0x2676288, hexBytes("fe4fbfa9b3ac01b0"), RET_TRUE),
+        Triple(0x2676334, hexBytes("fe0f1ef8f44f01a9"), RET_TRUE),
+        // AdsHelper.RewardedVideo.get_IsOnSkippedCheat / get_IsAdReady -> true
+        Triple(0x2677A20, hexBytes("fe4fbfa9b3ac0190"), RET_TRUE),
+        Triple(0x2677ACC, hexBytes("fe0f1ef8f44f01a9"), RET_TRUE),
+    )
+
+    private fun verify291Arm64Native(input: ByteArray) {
+        require(input.size == EXPECTED_SIZE_29_1_ARM64) {
+            "Unsupported XP Hero 29.1.0 ARM64 library length"
+        }
+        require(equalAt(input, TOMB_OFFSET_29_1_ARM64 - 8, TOMB_NEIGHBORS)) {
+            "Unexpected XP Hero 29.1.0 ARM64 Heroes' Tomb instructions"
+        }
+        require(equalAt(input, HERO_UNLOCK_CONSUME_OFFSET_29_1_ARM64 - 4, HERO_UNLOCK_COMPARE)) {
+            "Unexpected XP Hero 29.1.0 ARM64 zero-piece guard comparison"
+        }
+        val normalized = input.copyOf()
+        val choices = listOf(
+            Triple(TRAIT_OFFSET_29_1_ARM64, ORIGINAL_TRAIT_27_2_ARM64, FREE_TRAIT),
+            Triple(HERO_UNLOCK_CONSUME_OFFSET_29_1_ARM64, ORIGINAL_HERO_UNLOCK_27, ZERO_HERO_UNLOCK_27),
+            Triple(TOMB_OFFSET_29_1_ARM64, ORIGINAL_TOMB, FREE_TOMB),
+            Triple(RETURN_ITEM_OFFSET_29_1_ARM64, ORIGINAL_RETURN_ITEM, FREE_RETURN_ITEM),
+            Triple(RETURN_NO_PASS_OFFSET_29_1_ARM64,
+                ORIGINAL_RETURN_NO_PASS_27_2_ARM64, FREE_RETURN_NO_PASS),
+            Triple(RETURN_INACTIVE_PASS_OFFSET_29_1_ARM64,
+                ORIGINAL_RETURN_INACTIVE_PASS_27_2_ARM64, FREE_RETURN_INACTIVE_PASS),
+            Triple(RETURN_FREE_CONSUME_GUARD_OFFSET_29_1_ARM64,
+                ORIGINAL_RETURN_FREE_CONSUME_GUARD_27_2_ARM64, INSTANT_RETURN_FREE_CONSUME_GUARD),
+        ) + STAR_TEMPORARY_SHARD_PATCHES_29_1_ARM64 + SKIP_ADS_PATCHES_29_1_ARM64
+        for ((offset, original, changed) in choices) {
+            require(equalAt(input, offset, original) || equalAt(input, offset, changed)) {
+                "Unsupported XP Hero 29.1.0 ARM64 native instruction at 0x" + offset.toString(16)
+            }
+            original.copyInto(normalized, offset)
+        }
+        val qtyCode = instruction(input, RETURN_QUANTITY_OFFSET_29_1_ARM64)
+        val knownQty = (qtyCode and 0xFFE0001F.toInt()) == 0xD2800013.toInt() &&
+            ((qtyCode ushr 5) and 0xFFFF) in 10..5000
+        require(equalAt(input, RETURN_QUANTITY_OFFSET_29_1_ARM64, ORIGINAL_RETURN_QUANTITY) || knownQty) {
+            "Unsupported XP Hero 29.1.0 ARM64 Return daily quantity instruction"
+        }
+        ORIGINAL_RETURN_QUANTITY.copyInto(normalized, RETURN_QUANTITY_OFFSET_29_1_ARM64)
+        val cntCode = instruction(input, INSTANT_RETURN_COUNT_OFFSET_29_1_ARM64)
+        val knownCnt = (cntCode and 0xFFE0001F.toInt()) == 0x52800000 &&
+            ((cntCode ushr 5) and 0xFFFF) in 10..5000 &&
+            equalAt(input, INSTANT_RETURN_COUNT_OFFSET_29_1_ARM64 + 4, INSTANT_RETURN_COUNT_RET)
+        require(equalAt(input, INSTANT_RETURN_COUNT_OFFSET_29_1_ARM64, ORIGINAL_RETURN_COUNT_ENTRY) || knownCnt) {
+            "Unsupported XP Hero 29.1.0 ARM64 free Return count function"
+        }
+        ORIGINAL_RETURN_COUNT_ENTRY.copyInto(normalized, INSTANT_RETURN_COUNT_OFFSET_29_1_ARM64)
+        val sha = MessageDigest.getInstance("SHA-256").digest(normalized)
+            .joinToString("") { "%02x".format(it) }
+        require(sha == ORIGINAL_SHA_29_1_ARM64) {
+            "Unexpected XP Hero 29.1.0 ARM64 code; refusing native edits"
+        }
+    }
+
+    private fun freeHeroesTombRefills291Arm64(input: ByteArray, freeReturnDaily: Int): ByteArray {
+        verify291Arm64Native(input)
+        return input.copyOf().also { result ->
+            FREE_TOMB.copyInto(result, TOMB_OFFSET_29_1_ARM64)
+            replaceInstruction(result, RETURN_QUANTITY_OFFSET_29_1_ARM64,
+                0xD2800013.toInt() or (freeReturnDaily shl 5))
+            FREE_RETURN_ITEM.copyInto(result, RETURN_ITEM_OFFSET_29_1_ARM64)
+            FREE_RETURN_NO_PASS.copyInto(result, RETURN_NO_PASS_OFFSET_29_1_ARM64)
+            FREE_RETURN_INACTIVE_PASS.copyInto(result, RETURN_INACTIVE_PASS_OFFSET_29_1_ARM64)
+            replaceInstruction(result, INSTANT_RETURN_COUNT_OFFSET_29_1_ARM64,
+                0x52800000 or (freeReturnDaily shl 5))
+            INSTANT_RETURN_COUNT_RET.copyInto(result, INSTANT_RETURN_COUNT_OFFSET_29_1_ARM64 + 4)
+            INSTANT_RETURN_FREE_CONSUME_GUARD.copyInto(result, RETURN_FREE_CONSUME_GUARD_OFFSET_29_1_ARM64)
+        }
+    }
+
+    private fun freeHeroStarUpgrades291Arm64(input: ByteArray): ByteArray {
+        verify291Arm64Native(input)
+        return input.copyOf().also { out ->
+            for ((offset, _, modified) in STAR_TEMPORARY_SHARD_PATCHES_29_1_ARM64) {
+                modified.copyInto(out, offset)
+            }
+        }
+    }
+
     // Verified against XP Hero 29.0.0 armeabi-v7a libil2cpp.so (ELF32 ARM, file offset == VA).
     private const val ORIGINAL_SHA_29_ARM32 =
         "32fc7467d98c6362dcda6a1aa101b9693ac645b7e89b52c333f399bbc9d2da1e"
@@ -928,10 +1046,35 @@ internal object XP135NativeEditor {
     }
 
     /**
+     * Select native libil2cpp.so files to patch.
+     * For XP Hero 29.1.0 (ARM64-verified), if a universal XAPK also bundles an
+     * unverified armeabi-v7a split alongside the verified arm64-v8a binary,
+     * patch arm64-v8a instead of failing on the unsupported 32-bit split.
+     * 32-bit-only builds without arm64-v8a still fail closed during verification.
+     */
+    fun selectNativeLibraries(arm64: java.io.File, arm32: java.io.File): List<java.io.File> {
+        val natives = listOf(arm64, arm32).filter { it.isFile }
+        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
+        if (arm64.isFile && arm64.length() == EXPECTED_SIZE_29_1_ARM64.toLong() &&
+            arm32.isFile && arm32.length() != EXPECTED_SIZE_29_ARM32.toLong() &&
+            arm32.length() != EXPECTED_SIZE_27_2_ARM32.toLong()
+        ) {
+            return listOf(arm64)
+        }
+        return natives
+    }
+
+    /**
      * Let the normal hero-unlock purchase flow treat a zero-piece
      * consumption as success, without changing positive piece spending.
      */
     fun allowZeroPieceHeroUnlock(input: ByteArray): ByteArray {
+        if (input.size == EXPECTED_SIZE_29_1_ARM64) {
+            verify291Arm64Native(input)
+            return input.copyOf().also {
+                ZERO_HERO_UNLOCK_27.copyInto(it, HERO_UNLOCK_CONSUME_OFFSET_29_1_ARM64)
+            }
+        }
         if (input.size == EXPECTED_SIZE_29_ARM64) {
             verify29Arm64Native(input)
             return input.copyOf().also {
@@ -974,6 +1117,7 @@ internal object XP135NativeEditor {
      * callsite and consume it through the original successful one-shard path.
      */
     fun freeHeroStarUpgrades(input: ByteArray): ByteArray {
+        if (input.size == EXPECTED_SIZE_29_1_ARM64) return freeHeroStarUpgrades291Arm64(input)
         if (input.size == EXPECTED_SIZE_29_ARM64) return freeHeroStarUpgrades29Arm64(input)
         if (input.size == EXPECTED_SIZE_29_ARM32) return freeHeroStarUpgrades29Arm32(input)
         if (input.size == EXPECTED_SIZE_27_2_ARM64) return freeHeroStarUpgrades272Arm64(input)
@@ -993,6 +1137,10 @@ internal object XP135NativeEditor {
     }
 
     fun freeTraitRerolls(input: ByteArray): ByteArray {
+        if (input.size == EXPECTED_SIZE_29_1_ARM64) {
+            verify291Arm64Native(input)
+            return input.copyOf().also { FREE_TRAIT.copyInto(it, TRAIT_OFFSET_29_1_ARM64) }
+        }
         if (input.size == EXPECTED_SIZE_29_ARM64) {
             verify29Arm64Native(input)
             return input.copyOf().also { FREE_TRAIT.copyInto(it, TRAIT_OFFSET_29_ARM64) }
@@ -1019,6 +1167,7 @@ internal object XP135NativeEditor {
 
     fun freeHeroesTombRefills(input: ByteArray, freeReturnDaily: Int): ByteArray {
         require(freeReturnDaily in 10..5000) { "Invalid daily free Return ticket count" }
+        if (input.size == EXPECTED_SIZE_29_1_ARM64) return freeHeroesTombRefills291Arm64(input, freeReturnDaily)
         if (input.size == EXPECTED_SIZE_29_ARM64) return freeHeroesTombRefills29Arm64(input, freeReturnDaily)
         if (input.size == EXPECTED_SIZE_29_ARM32) return freeHeroesTombRefills29Arm32(input, freeReturnDaily)
         if (input.size == EXPECTED_SIZE_27_2_ARM64) return freeHeroesTombRefills272Arm64(input, freeReturnDaily)
@@ -1041,6 +1190,14 @@ internal object XP135NativeEditor {
     }
 
     fun skipAllAds29Arm64(input: ByteArray): ByteArray {
+        if (input.size == EXPECTED_SIZE_29_1_ARM64) {
+            verify291Arm64Native(input)
+            return input.copyOf().also { result ->
+                for ((offset, _, patched) in SKIP_ADS_PATCHES_29_1_ARM64) {
+                    patched.copyInto(result, offset)
+                }
+            }
+        }
         verify29Arm64Native(input)
         return input.copyOf().also { result ->
             for ((offset, _, patched) in SKIP_ADS_PATCHES_29_ARM64) {

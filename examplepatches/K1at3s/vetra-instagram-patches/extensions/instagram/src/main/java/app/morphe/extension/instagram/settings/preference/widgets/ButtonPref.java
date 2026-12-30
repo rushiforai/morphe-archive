@@ -26,6 +26,7 @@ import app.morphe.extension.instagram.patches.devFlags.RecommendedFlags;
 import app.morphe.extension.instagram.constants.UI;
 import app.morphe.extension.instagram.utils.InstaUtils;
 import app.morphe.extension.instagram.patches.focusLock.FocusLockDialogs;
+import app.morphe.extension.instagram.patches.Links;
 import app.morphe.extension.instagram.patches.dm.HiddenChats;
 import app.morphe.extension.instagram.patches.dm.SavedMessagesHook;
 
@@ -116,6 +117,9 @@ public class ButtonPref extends Preference {
                         ActivityHook.launchActivity(context,
                                 app.morphe.extension.instagram.patches.instants.InstantsVaultActivity.class);
 
+                    } else if (key.equals("piko_open_instagram_links")) {
+                        Links.openLinkSettings(context);
+
                     } else if (key.equals("view_hidden_chats")) {
                         HiddenChats.open((Activity) context);
 
@@ -188,6 +192,7 @@ public class ButtonPref extends Preference {
                 || key.equals("piko_pref_delete_font")
                 || key.equals("piko_pref_add_emoji")
                 || key.equals("piko_pref_delete_emoji")
+                || key.equals("piko_open_instagram_links")
                 || key.equals("view_hidden_chats")
                 || key.equals("view_deleted_messages")));
     }

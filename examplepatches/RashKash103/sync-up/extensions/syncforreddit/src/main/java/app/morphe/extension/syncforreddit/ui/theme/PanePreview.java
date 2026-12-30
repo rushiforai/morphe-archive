@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Lets Theme management's preview show the theme as a tablet in two panes draws it, as well as
@@ -623,7 +624,7 @@ public final class PanePreview {
 
     @Nullable
     private static View byName(View root, String name) {
-        int id = root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
+        int id = Ids.id(name);
         return id == 0 ? null : root.findViewById(id);
     }
 

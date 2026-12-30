@@ -275,4 +275,24 @@ object Constants {
             AppTarget(version = "2.2.38.12583", isExperimental = true, minSdk = 21),
         ),
     )
+
+    /*
+     * Vianet (Vianet Communications, Nepal).
+     *
+     * packageName is the APK manifest package. The Google Play listing uses the
+     * same ID: com.app.vianet.
+     *
+     * The APK declares versionName 3.2.3 (versionCode 214), minSdkVersion 23 and
+     * targetSdkVersion 37 (recon.json). AppTarget only carries minSdk; targetSdk
+     * is kept in the recon notes.
+     * Distributed as an XAPK split set (base + arm64_v8a + en + hdpi + zh).
+     */
+    val COMPATIBILITY_VIANET = Compatibility(
+        name = "Vianet",
+        packageName = "com.app.vianet",
+        apkFileType = ApkFileType.XAPK,
+        targets = listOf(
+            AppTarget(version = "3.2.3", minSdk = 23),
+        ),
+    )
 }

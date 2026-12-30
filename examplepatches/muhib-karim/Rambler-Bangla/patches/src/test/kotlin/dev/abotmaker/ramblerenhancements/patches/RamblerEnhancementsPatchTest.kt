@@ -195,6 +195,30 @@ class RamblerEnhancementsPatchTest {
     }
 
     @Test
+    fun helperMethodAcceptsTryCatchMetadataAlreadyAssembledByNewerPatcher() {
+        val body = """
+            :start
+            const/4 v0, 0x0
+            :end
+            return-void
+            .catch Ljava/lang/Throwable; {:start .. :end} :failed
+            :failed
+            move-exception v0
+            throw v0
+        """.trimIndent()
+        val method = dexMethod("Lcom/example/Host;", "safeRefresh", smali = body)
+        val impl = method.implementation!!
+        if (impl.tryBlocks.isEmpty()) {
+            impl.addCatch("Ljava/lang/Throwable;", impl.newLabelForIndex(0), impl.newLabelForIndex(1), impl.newLabelForIndex(2))
+        }
+        assertEquals(1, impl.tryBlocks.size)
+
+        method.retainHelperExceptionMetadata(body)
+
+        assertEquals(1, impl.tryBlocks.size)
+    }
+
+    @Test
     fun flagHookInsertionTargetsFirstPostLoopSnapshotCheckBeforeBranchReusesV0() {
         val insns = listOf(agetObjInsn(8, 8, 7), ifEqzInsn(8, 4), const4Insn(5, 1), ifEqzInsn(0, 10), igetBoolInsn(0, 10, dexFieldRef("Loki;", "e", "Z")), ifEqzInsn(0, 4), nopInsn())
         assertEquals(3, RamblerDynamicResolver.findPostLoopSnapshotCheckIndex(insns, arrayLoadIndex = 0, equalsIndex = 6, snapshotReg = 0))

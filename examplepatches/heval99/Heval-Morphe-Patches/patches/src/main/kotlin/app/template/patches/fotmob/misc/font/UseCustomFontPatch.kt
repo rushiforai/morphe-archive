@@ -93,7 +93,7 @@ private fun Element.attributesNamed(local: String) = (0 until attributes.length)
 @Suppress("unused")
 val useCustomFontPatch = resourcePatch(
     name = "Use custom font",
-    description = "Replaces FotMob's font with TTF or OTF files you choose.",
+    description = "Replaces FotMob's font with TTF or OTF files you choose. Use system font wins while it is on.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)

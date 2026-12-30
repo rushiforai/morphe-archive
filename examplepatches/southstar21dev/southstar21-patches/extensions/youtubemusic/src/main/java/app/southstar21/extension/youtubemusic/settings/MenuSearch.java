@@ -17,6 +17,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.community.CommunityPatch;
+import app.southstar21.extension.shared.community.Reports;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.SpringSwitch;
@@ -24,6 +26,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import app.southstar21.extension.shared.settings.Tr;
+import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
 
 /** The menu's search over every setting, and its page of results. */
 @SuppressWarnings("deprecation")
@@ -84,7 +88,9 @@ final class MenuSearch {
         }
     }
 
-    static final String RESTART_KEY = "app_restart", RESET_ALL_KEY = "app_reset_all";
+    static final String RESTART_KEY = "app_restart", RESET_ALL_KEY = "app_reset_all",
+            ABOUT_KEY = "app_about", COMMUNITY_KEY = "app_community", BUG_KEY = "app_bug", SUGGEST_KEY = "app_suggest",
+            REPORTS_KEY = "app_reports";
     static final String COMPAT_KEY = "app_compatibility";
     static final String RESTART_TITLE = "Restart YouTube Music", RESET_ALL_TITLE = "Reset all settings";
 
@@ -110,6 +116,16 @@ final class MenuSearch {
             }
         }
         hits.add(new Hit(null, "App", Patches.MENU_BUTTON_SETTING));
+        hits.add(new Hit(null, "Performance", Performance.LIGHTER_MENU));
+        if (CommunityPatch.isIncluded()) {
+            if (LiquidGlassNavBarPatch.isIncluded()) {
+                hits.add(new Hit(COMMUNITY_KEY, MenuHome.COMMUNITY, MenuHome.THEMES, "people"));
+            }
+            hits.add(new Hit(BUG_KEY, MenuHome.BUG, MenuHome.BUG_LINE, "bug"));
+            hits.add(new Hit(SUGGEST_KEY, MenuHome.SUGGEST, MenuHome.SUGGEST_LINE, "light"));
+            hits.add(new Hit(REPORTS_KEY, Reports.TITLE, Reports.LINE, "message"));
+        }
+        hits.add(new Hit(ABOUT_KEY, AboutPage.TITLE, AboutPage.LINE, "info"));
         hits.add(new Hit(RESTART_KEY, RESTART_TITLE, "Puts changes that wait for a restart into effect.", "restart"));
         if (!Patches.included().isEmpty()) {
             hits.add(new Hit(RESET_ALL_KEY, RESET_ALL_TITLE, "Every patch back to its defaults.", "reset"));
@@ -137,7 +153,7 @@ final class MenuSearch {
         EditText field = new EditText(activity);
         field.setBackground(null);
         field.setSingleLine(true);
-        field.setHint("Search settings");
+        field.setHint(Tr.t("Search settings"));
         field.setHintTextColor(p.sub);
         field.setTextColor(p.text);
         field.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
@@ -157,7 +173,7 @@ final class MenuSearch {
         ImageView x = new ImageView(activity);
         x.setImageDrawable(PatchIcons.line("close", p.sub, density, 18, 2.2f));
         clear.addView(x, new FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
-        clear.setContentDescription("Clear");
+        clear.setContentDescription(Tr.t("Clear search"));
         // Cleared, the field is ready for the next words: focused, the keyboard up.
         clear.setOnClickListener(v -> {
             field.setText("");
@@ -220,8 +236,8 @@ final class MenuSearch {
         List<Hit> all = searchIndex();
         if (q.isEmpty()) {
             int patches = Patches.included().size();
-            results.addView(menu.home.homeFootnote("Search the " + settingCount(all) + " settings of your " + patches
-                    + (patches == 1 ? " patch" : " patches") + " by their name, what they do, or words in their help."));
+            results.addView(menu.home.homeFootnote(Tr.f("Search %1$s of your %2$s by their name, what they do, or words in their help.",
+                    Tr.n(settingCount(all), "the 1 setting", "the %s settings"), Tr.n(patches, "1 patch", "%s patches"))));
             return;
         }
         // Name matches first, then what it does, then its help, then its patch's name (or its
@@ -233,11 +249,11 @@ final class MenuSearch {
                 String text = pass == 0 ? hit.title : pass == 1 ? hit.summary
                         : pass == 2 ? hit.help : hit.patch == null ? null
                         : hit.patch.managerName == null ? hit.patch.title : hit.patch.title + "\n" + hit.patch.managerName;
-                if (text != null && text.toLowerCase(java.util.Locale.ROOT).contains(q)) found.add(hit);
+                if (has(text, q)) found.add(hit);
             }
         }
         if (found.isEmpty()) {
-            results.addView(menu.home.homeFootnote("No setting matches “" + query.trim() + "”."));
+            results.addView(menu.home.homeFootnote(Tr.f("No setting matches “%s”.", query.trim())));
             return;
         }
         Map<String, List<Hit>> byPatch = new LinkedHashMap<>();
@@ -259,8 +275,8 @@ final class MenuSearch {
             }
             results.addView(card);
         }
-        results.addView(menu.home.homeFootnote((found.size() == 1 ? "1 setting matches" : found.size() + " settings match")
-                + (anySwitch ? ". A switch flips right here; tap a row to open where it lives." : ". Tap one to open where it lives.")));
+        results.addView(menu.home.homeFootnote(Tr.n(found.size(), "1 setting matches", "%s settings match") + ". "
+                + Tr.t(anySwitch ? "A switch flips right here; tap a row to open where it lives." : "Tap one to open where it lives.")));
     }
 
     /** Whether a result's switch can flip right in the list: a plain switch that can be used now. */
@@ -287,32 +303,44 @@ final class MenuSearch {
 
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
-        TextView title = Fluid.text(activity, hit.title, 17, p.text, Fluid.REGULAR);
-        title.setText(highlight(hit.title, q));
-        labels.addView(title);
+        String shownTitle = Tr.t(hit.title);
+        TextView title = Fluid.text(activity, shownTitle, 17, p.text, Fluid.REGULAR);
+        title.setText(highlight(shownTitle, q));
+        if (s != null && s.badge != null) {
+            LinearLayout titleRow = new LinearLayout(activity);
+            titleRow.setGravity(Gravity.CENTER_VERTICAL);
+            titleRow.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            badgeLp.setMarginStart(dp(8));
+            titleRow.addView(Fluid.badge(activity, p, s.badge), badgeLp);
+            labels.addView(titleRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        } else {
+            labels.addView(title);
+        }
         // The group, unless the title already says it ("Fade" over "Fade in" adds nothing): then the patch.
         boolean groupAdds = hit.group != null && !hit.title.toLowerCase(java.util.Locale.ROOT)
                 .contains(hit.group.toLowerCase(java.util.Locale.ROOT));
-        String where = groupAdds ? hit.group : hit.patch != null ? hit.patch.title : "App";
+        String where = Tr.t(groupAdds ? hit.group : hit.patch != null ? hit.patch.title : "App");
         TextView path = Fluid.text(activity, where, 12, p.accentInk, Fluid.BOLD);
         path.setText(highlight(where, q));
         path.setSingleLine(true);
         path.setEllipsize(TextUtils.TruncateAt.END);
         path.setPadding(0, dp(4), 0, 0);
         labels.addView(path);
-        String lowerTitle = hit.title.toLowerCase(java.util.Locale.ROOT);
-        String summary = hit.summary == null ? "" : hit.summary;
+        String summary = hit.summary == null ? "" : Tr.t(hit.summary);
         String about;
-        if (!lowerTitle.contains(q) && !summary.toLowerCase(java.util.Locale.ROOT).contains(q) && hit.help != null
-                && hit.help.toLowerCase(java.util.Locale.ROOT).contains(q)) {
-            about = "In its help: " + snippet(hit.help, q);
+        if (!has(hit.title, q) && !has(hit.summary, q) && has(hit.help, q)) {
+            about = Tr.f("In its help: %s", snippet(Tr.t(hit.help), q));
         } else {
             about = summary;
         }
         if (s != null && s.shownWhen != null && !s.shownWhen.get()) {
-            about += (about.isEmpty() ? "" : " ") + "Shows when " + s.shownWhen.title + " is on.";
+            about += (about.isEmpty() ? "" : " ") + Tr.f("Shows when %s is on.", Tr.t(s.shownWhen.title));
         } else if (s != null && s.shownWith != null && !s.isShown()) {
-            about += (about.isEmpty() ? "" : " ") + "Shows when " + s.shownWithWords + ".";
+            about += (about.isEmpty() ? "" : " ") + Tr.f("Shows when %s.", Tr.t(s.shownWithWords));
         }
         if (!about.isEmpty()) {
             TextView sub = Fluid.text(activity, about, 13, p.sub, Typeface.DEFAULT);
@@ -332,7 +360,7 @@ final class MenuSearch {
             BooleanSetting setting = (BooleanSetting) s;
             SpringSwitch toggle = new SpringSwitch(activity, dark, p.accent);
             toggle.setChecked(setting.get(), false);
-            toggle.setContentDescription(s.title);
+            toggle.setContentDescription(Tr.t(s.title));
             toggle.setListener(checked -> {
                 setting.set(checked, activity);
                 menu.restart.trackChange(setting, !checked, checked);
@@ -368,9 +396,24 @@ final class MenuSearch {
     }
 
     /** {@code text} with each place {@code q} appears in it tinted. */
+    /**
+     * Whether {@code text} (English, as the code has it) has {@code q} in it, in the menu's language or in
+     * English, each lowercased by its own language's rules.
+     */
+    private static boolean has(String text, String q) {
+        if (text == null) return false;
+        java.util.Locale l = Tr.locale();
+        return Tr.t(text).toLowerCase(l).contains(q.toLowerCase(l))
+                || text.toLowerCase(java.util.Locale.ROOT).contains(q.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** {@code text} (already in the menu's language) with each place {@code q} appears in it tinted. */
     private CharSequence highlight(String text, String q) {
         android.text.SpannableString span = new android.text.SpannableString(text);
-        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        java.util.Locale l = Tr.locale();
+        String lower = text.toLowerCase(l);
+        q = q.toLowerCase(l);
+        if (lower.length() != text.length()) return span;
         for (int at = lower.indexOf(q); at >= 0 && !q.isEmpty(); at = lower.indexOf(q, at + q.length())) {
             span.setSpan(new android.text.style.BackgroundColorSpan((pal().accent & 0x00FFFFFF) | 0x66000000),
                     at, at + q.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -382,7 +425,7 @@ final class MenuSearch {
 
     /** A few words of {@code text} around where {@code q} appears. */
     private static String snippet(String text, String q) {
-        int at = text.toLowerCase(java.util.Locale.ROOT).indexOf(q);
+        int at = text.toLowerCase(Tr.locale()).indexOf(q.toLowerCase(Tr.locale()));
         if (at < 0) return text;
         int start = Math.max(0, text.lastIndexOf(' ', Math.max(0, at - 24)) + 1);
         int end = Math.min(text.length(), at + q.length() + 40);

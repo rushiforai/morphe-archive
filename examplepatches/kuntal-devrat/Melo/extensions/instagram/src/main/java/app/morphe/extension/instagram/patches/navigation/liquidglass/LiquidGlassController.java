@@ -66,7 +66,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     /** How much taller than Instagram's the pill was made when the padding was last applied. */
     private int appliedGrow = -1;
     /** The side padding and nav clearance of Instagram's that padding was last applied with. */
-    private int keptPadLeft = -1, keptPadRight = -1, keptNavExtra = -1;
+    private int keptPadLeft = -1, keptPadRight = -1, keptPadBottom = -1, keptNavExtra = -1;
     /** The NavbarStyle version the shadow was last applied for. */
     private int appliedStyleVersion = -1;
     /** The sizes and margins the padding was last applied for. */
@@ -76,8 +76,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     /** This pre-draw changed a size or margin, so the frame about to be drawn is stale. */
     private boolean relaidOut;
     private int skippedFrames;
+    private int relaidStreak;
     private boolean barWasShown = true;
     private static final int MAX_SKIPPED_FRAMES = 1;
+    private static final int MAX_RELAID_STREAK = 6;
     /** The selected tab last frame, to notice a page switch. */
     private View lastTab;
     /** After a page switch, the videos under the bar aren't copied for this long. */
@@ -440,7 +442,11 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 sampleSoon();
             }
             // A size or margin changed: the frames after it may still move things.
-            if (relaidOut && !preview) forceFrames(WAKE_FRAMES);
+            if (!preview) {
+                if (relaidOut) relaidStreak++;
+                else relaidStreak = 0;
+                if (relaidOut && relaidStreak <= MAX_RELAID_STREAK) forceFrames(WAKE_FRAMES);
+            }
         } catch (Throwable t) {
             bar.getViewTreeObserver().removeOnPreDrawListener(this);
             android.util.Log.e(LiquidGlassNavBar.TAG, "Disabling liquid glass", t);
@@ -450,7 +456,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         // new layout is in. The cap keeps a fight with Instagram from stalling drawing.
         // A preview has no video to blank: it draws every frame, which keeps a slider being
         // dragged in step with the finger.
-        if (relaidOut && !preview && skippedFrames < MAX_SKIPPED_FRAMES) {
+        if (relaidOut && !preview && relaidStreak <= MAX_RELAID_STREAK && skippedFrames < MAX_SKIPPED_FRAMES) {
             skippedFrames++;
             return false;
         }
@@ -724,17 +730,18 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         // A height we didn't set is Instagram's own: the base everything is added to.
         if (lp != null && lp.height > 0 && lp.height != appliedHeight) baseHeight = lp.height;
         int navClearance = navBarClearance();
-        int navExtra = Math.max(0, navClearance - basePadBottom);
-        int effectivePadBottom = basePadBottom + navExtra;
+        int effectivePadBottom = bottomPadding(basePadBottom, navClearance);
+        int navExtra = Math.max(0, effectivePadBottom - basePadBottom);
 
         int tallest = tallestTabHeight();
         int contentBase = tallest > 0 ? tallest + basePadTop
                 : (baseHeight > 0 ? Math.max(dp(48), baseHeight - basePadBottom) : dp(48));
         int grow = Math.max(0, dp(style.heightDp) - contentBase);
         // The padding centers the tabs inside the pill and clears the system nav bar when needed.
-        if (grow != appliedGrow || navExtra != keptNavExtra) {
+        if (grow != appliedGrow || navExtra != keptNavExtra || effectivePadBottom != keptPadBottom) {
             appliedGrow = grow;
             keptNavExtra = navExtra;
+            keptPadBottom = effectivePadBottom;
             appliedForWidth = -1;
         }
         int padLeft = sidePadding(basePadLeft, true);
@@ -804,6 +811,22 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         bar.getLocationInWindow(location);
         int edge = left ? location[0] : bar.getRootView().getWidth() - (location[0] + bar.getWidth());
         return Math.min(base, Math.max(0, inset - edge));
+    }
+
+    /**
+     * How much bottom padding to keep for the system navigation bar.
+     * Mirrors {@link #sidePadding(int, boolean)}: when the bar's parent already stops above
+     * a 3-button nav bar, drop Instagram's redundant bottom nav-bar inset so the pill sits
+     * cleanly above the bar and Reels / Friends Reels regain that vertical space.
+     */
+    private int bottomPadding(int base, int navClearance) {
+        if (preview) return Math.max(0, base);
+        android.view.WindowInsets insets = bar.getRootWindowInsets();
+        ViewGroup parent = (ViewGroup) bar.getParent();
+        if (insets == null || parent == null || parent.getHeight() == 0) {
+            return Math.max(0, base);
+        }
+        return navClearance;
     }
 
     /**

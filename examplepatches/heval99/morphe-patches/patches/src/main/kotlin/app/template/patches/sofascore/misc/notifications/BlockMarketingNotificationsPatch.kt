@@ -18,6 +18,11 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -39,12 +44,12 @@ internal val BLOCK_PROMO_ALERTS = HevalFeature(
     description = "Blocks promotional push alerts and offer reminders.",
     category = SofascoreControlsCategory.POPUPS,
     icon = "bell",
-    dependencies = listOf(FEATURE),
 )
 
 private const val PROMO_ALERTS_CLASS = "Lapp/template/extension/sofascore/PromoAlerts;"
 private const val REMOTE_MESSAGE = "Lcom/google/firebase/messaging/RemoteMessage;"
 private const val BUNDLE = "Landroid/os/Bundle;"
+private const val DIALOG_FRAGMENT = "Landroidx/fragment/app/DialogFragment;"
 
 // The local "special offer ends soon" reminder (a manifest receiver, so its name is kept): onReceive
 // posts the Pro upgrade notification.
@@ -127,6 +132,24 @@ private fun BytecodePatchContext.keepGone(type: String): () -> Unit {
     }
 }
 
+/**
+ * The name R8 gave DialogFragment.dismiss(): the method that only calls dismissInternal(false, false).
+ * dismissAllowingStateLoss() passes true first, so it needs a second constant.
+ */
+private fun BytecodePatchContext.dismissName(): String {
+    val matches = classDefBy(DIALOG_FRAGMENT).methods.filter { method ->
+        if (method.returnType != "V" || method.parameterTypes.isNotEmpty() || !AccessFlags.PUBLIC.isSet(method.accessFlags)) return@filter false
+        val code = method.implementation?.instructions?.toList() ?: return@filter false
+        if (code.map { it.opcode } != listOf(Opcode.CONST_4, Opcode.INVOKE_VIRTUAL, Opcode.RETURN_VOID)) return@filter false
+        val no = (code[0] as OneRegisterInstruction).registerA
+        val call = code[1] as FiveRegisterInstruction
+        val target = (code[1] as ReferenceInstruction).reference as MethodReference
+        (code[0] as NarrowLiteralInstruction).narrowLiteral == 0 && call.registerD == no && call.registerE == no &&
+            target.definingClass == DIALOG_FRAGMENT && target.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z")
+    }
+    return matches.singleOrNull()?.name ?: throw PatchException("$DIALOG_FRAGMENT has ${matches.size} dismiss() candidates, expected one")
+}
+
 // A Heval Controls feature: on by default, like the always-on patch it replaced.
 @Suppress("unused")
 val blockMarketingNotificationsPatch = sofascoreControls.featurePatch(
@@ -151,7 +174,7 @@ val blockMarketingNotificationsPatch = sofascoreControls.featurePatch(
     // Dismiss the sheet as soon as it is created instead of populating it, so the promotional
     // content never renders.
     val dismissEarly = """
-        invoke-virtual {p0}, Landroidx/fragment/app/DialogFragment;->dismiss()V
+        invoke-virtual {p0}, $DIALOG_FRAGMENT->${dismissName()}()V
         return-void
     """.trimIndent()
     promotionModal.addHevalGate(FEATURE) { dismissEarly }

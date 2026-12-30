@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Lokesh Sparrow
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Modified for Jigar Morphe, 2026-12-18 (see NOTICE).
 
 """Refresh the app index in the README and the per-app pages from patches-list.json + apps.json.
 

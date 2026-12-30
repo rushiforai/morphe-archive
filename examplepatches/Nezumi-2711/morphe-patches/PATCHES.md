@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.1.0** (`main`) · **64 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.2.0-dev.1** (`dev`) · **66 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -16,10 +16,10 @@
 | **Block telemetry** | Adds a setting to stop Zalo's usage tracking and Crashlytics crash reports. On by default. Always removes the two advertising ID permissions. |
 | **Bug log** | Adds a local log of errors, crashes and ANRs, named by patch, that can be exported and shared with the developer. |
 | **Bypass conversation protection** | Allows screenshots, screen recording, forwarding, copying and saving media in protected conversations. |
-| **Call recording** | Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings. |
+| **Call recording** | Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings. Each chat's info lists its recordings, and a call's message has a play button for them. |
 | **Chat File Keeper** | Experimental. Backs up chat media and files, encrypted, to your own S3 server and shows them again after Zalo deletes them. Requires S3 setup. |
 | **Chat heads instead of Android bubbles** | Uses Zalo's overlay chat heads instead of native Android bubbles on Android 11 and newer. |
-| **Chat reaction picker** | Enables the chat reaction picker without the matching subscription package. |
+| **Chat reaction picker** | Enables the chat reaction picker without the matching subscription package, and lets you choose the default reaction. |
 | **Clone package** | Installs an ARM64 Zalo clone alongside the original with a custom package and app name. Separate accounts are required.<br><sub>Options: Clone package name, Clone app name</sub> |
 | **Collapse chat header buttons** | Hides chat toolbar buttons behind a ⋮ button to show more of the conversation name. |
 | **Confirm before calling** | Asks for confirmation before starting a voice, video or group call, so a mis-tap does not ring anyone. |
@@ -50,12 +50,13 @@
 | **Hide update prompts** | Hides Zalo's new version notification and red dots, and stops it from installing a Google Play update at startup. Updating from Zalo's About page still works. |
 | **High quality voice messages** | Adds a setting to record voice messages at 44.1 kHz and 128 kbps. Off by default. |
 | **Improve camera capture quality** | Fixes overexposed or blurry photos from Zalo's in-app camera by taking real full-resolution photos and prioritising quality over shutter speed. |
+| **Install APK files from chats** | Opens Android's installer when you tap an APK file in a chat, instead of asking to save the file first. Adds the permission to request app installs. |
 | **Keep recalled messages** | Keeps received messages and locally available photos after the sender recalls them, and shows them faded. |
 | **Liquid glass navigation bar** | Turns the main-screen tab bar into a floating glass pill that content scrolls behind. |
 | **Lock chats** | Locks individual chats behind your fingerprint or screen lock, with a Lock chat row in chat info. Locked chats stay open until you leave Zalo. |
 | **Mark as read from notifications** | Adds Mark as read to chat, reaction and missed call notifications, and Mark all as read when several conversations have notifications. |
 | **Message input lines** | Changes how many lines the chat message input shows before scrolling. |
-| **Modern UI** | Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden. Each part can be turned off. |
+| **Modern UI** | Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off. |
 | **Mute @All notifications** | Blocks @All and forced notifications in muted group chats, configurable per group in the group options. |
 | **Native signature fix** | Allows Zalo 26.12.01 ARM64 to start after patching and re-signing. ARMv7 is not supported. |
 | **Notification keyword filter** | Hides notifications that contain one of your keywords, set in Nezumi Settings. Messages that mention you are still notified. |
@@ -66,6 +67,7 @@
 | **Replace Google services via microG** | Uses microG for Google Drive photo backup. Requires microG 7 or newer. |
 | **Rich text formatting** | Adds a formatting toolbar to the message composer for bold, italic, underline, size, color and lists, shown in the Zalo app and Zalo Web. |
 | **Save media** | Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos. |
+| **Schedule messages** | Sends text, files, photos and videos at a chosen time, once or repeating, also with Zalo closed. Text and files are in the composer's more menu; for photos and videos, hold the Send button. The phone must be on and online. |
 | **Send long text as file** | Sends a long text typed in a 1-1 or group chat as a .txt file instead of splitting it into many messages, and raises the input limit to 100000 characters. |
 | **Send photos in original quality** | Unlocks Zalo's original-photo quality option and selects it by default, keeping the normal quality picker. |
 | **Send videos in high quality** | Adds a setting to send chat videos at up to 1080p, 8 Mbps and 60 fps. Longer videos get a lower bitrate to stay within Zalo's size limit. Off by default. |

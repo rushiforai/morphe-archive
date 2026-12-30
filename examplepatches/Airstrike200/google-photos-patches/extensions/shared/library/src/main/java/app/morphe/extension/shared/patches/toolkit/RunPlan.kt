@@ -15,6 +15,11 @@ internal data class RunPlan(
     val small: List<Entry>,
     /** Items whose re-upload check or trash had not finished, to be checked again. */
     val verifying: List<Entry>,
+    /**
+     * Copies saved but never handed over for their upload, because the last run ended in between.
+     * Left out, their originals would go on using storage without a word.
+     */
+    val unsent: List<Entry>,
 ) {
     companion object {
         private val RESUMED_BY_VERIFIER = setOf(Kind.VERIFYING, Kind.CARRYING, Kind.TRASHING)
@@ -35,7 +40,17 @@ internal data class RunPlan(
                 large = toDownload.filter { it.isLarge }.sortedByDescending { it.estimatedBytes() },
                 small = toDownload.filterNot { it.isLarge },
                 verifying = verifying,
+                unsent = if (deleteFromCloudAfter) entries.filter(::isUnsent) else emptyList(),
             )
         }
+
+        private fun isUnsent(entry: Entry): Boolean =
+            entry.kind() == Kind.PUBLISHED && mayReupload(entry, entry.bytesDownloaded)
+
+        /** Whether the saved copy of [savedBytes] stands for its original once it is uploaded. */
+        @JvmStatic
+        fun mayReupload(entry: Entry, savedBytes: Long): Boolean =
+            entry.awaitsReupload() &&
+                ItemPipelinePolicy.copyIsComplete(savedBytes, entry.item.sizeBytes)
     }
 }

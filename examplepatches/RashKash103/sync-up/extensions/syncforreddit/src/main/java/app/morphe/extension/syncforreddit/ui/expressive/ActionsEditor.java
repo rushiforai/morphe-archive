@@ -109,7 +109,21 @@ public final class ActionsEditor {
         } catch (Throwable ex) {
             Logger.printInfo(() -> "expressive: could not open the actions editor: " + ex);
         }
-        if (!taken) popup.e();
+        if (!taken) {
+            syncsMenuAt = android.os.SystemClock.uptimeMillis();
+            popup.e();
+        }
+    }
+
+    /** When Sync's own pop-up menu was last shown in place of the editor. */
+    private static long syncsMenuAt = -1;
+
+    /**
+     * @return Whether Sync's own pop-up menu was shown at or after a moment: a dropdown's
+     * Choose actions hands the tap on, and the pop-up then takes focus from it.
+     */
+    static boolean syncsMenuSince(long since) {
+        return syncsMenuAt >= since;
     }
 
     /** One of the menu's switches: the item Sync made for it, and the action it is about. */

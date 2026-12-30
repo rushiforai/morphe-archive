@@ -21,6 +21,8 @@ import app.morphe.extension.BuildConfig;
 public final class Credits {
     private static final String AUTHOR = "https://github.com/RashKash103";
     private static final String REPOSITORY = "https://github.com/RashKash103/sync-up";
+    /** The documentation site, published from this repository's docs. */
+    public static final String DOCUMENTATION = "https://rashkash103.github.io/sync-up/";
 
     private Credits() {}
 
@@ -34,11 +36,14 @@ public final class Credits {
             return;
         }
         try {
+            // The Sync Up screen's own row, which holds none of the credits.
+            opens(screen, "sync_up_documentation_page", DOCUMENTATION);
             if (screen.y("sync_up_version") == null) {
                 return;
             }
             opens(screen, "sync_up_credit", AUTHOR);
             opens(screen, "sync_up_repository", REPOSITORY);
+            opens(screen, "sync_up_documentation", DOCUMENTATION);
             opens(screen, "sync_up_version",
                     REPOSITORY + "/releases/tag/v" + BuildConfig.BUNDLE_VERSION);
         } catch (Exception ex) {

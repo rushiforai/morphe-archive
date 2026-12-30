@@ -1,7 +1,7 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
-import android.util.Log;
 
 import com.atilika.kuromoji.dict.CharacterDefinitions;
 import com.atilika.kuromoji.dict.ConnectionCosts;
@@ -58,7 +58,7 @@ final class KuromojiDictionary {
                 }
                 tokenizer = load(cached);
             } catch (IOException e) {
-                Log.w(TAG, "Could not load the cached Japanese lyric dictionary", e);
+                PatchLog.w(TAG, "Could not load the cached Japanese lyric dictionary", e);
                 removeFile(cached);
             }
             return tokenizer;
@@ -148,7 +148,7 @@ final class KuromojiDictionary {
     }
 
     private static void removeFile(File file) {
-        if (file.exists() && !file.delete()) Log.w(TAG, "Could not remove unused Japanese dictionary data");
+        if (file.exists() && !file.delete()) PatchLog.w(TAG, "Could not remove unused Japanese dictionary data");
     }
 
     @SuppressWarnings("unchecked")

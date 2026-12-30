@@ -1,7 +1,7 @@
 # Filtering comments and posts
 
-Sync Up adds comment filters to Sync's own **Settings → Filters** screen, and teaches Sync's post
-keyword filter two new tricks. Nothing is filtered until you add a rule or set a score limit.
+Sync Up adds comment filters to Sync's own **Settings → Filters** screen, and gives Sync's post
+keyword filter two new kinds of rule. Nothing is filtered until you add a rule or set a score limit.
 
 ## Comment keyword filters
 
@@ -41,7 +41,7 @@ A comment whose score Reddit is still hiding is never filtered by score.
 
 ## What a filtered comment looks like
 
-**How a filtered comment is shown** decides between two things:
+**How a filtered comment is shown** offers two choices:
 
 - **As [filtered] under its author.** The comment keeps its place and its replies, the way Sync's
   own user filter shows one.

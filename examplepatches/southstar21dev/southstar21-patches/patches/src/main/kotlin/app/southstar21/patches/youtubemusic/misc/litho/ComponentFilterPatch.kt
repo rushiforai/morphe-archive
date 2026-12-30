@@ -2,9 +2,9 @@ package app.southstar21.patches.youtubemusic.misc.litho
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.smali.ExternalLabel
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicSharedExtensionPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -42,10 +42,11 @@ val youTubeMusicComponentFilterPatch = bytecodePatch {
             } else {
                 "iget-object v$buffer, v$buffer, $emptyField\nmove-object/from16 v$returned, v$buffer"
             }
+            // Branches jump right to the return, so it's replaced in place: they run this too.
+            replaceInstruction(returnIndex, "move-object/from16 v$context, p2")
             addInstructions(
-                returnIndex,
+                returnIndex + 1,
                 """
-                    move-object/from16 v$context, p2
                     move-object/from16 v$buffer, p1
                     invoke-static { v$context, v$buffer }, $FILTER_CLASS->mayHide(Ljava/lang/Object;Ljava/lang/Object;)Z
                     move-result v$buffer
@@ -70,8 +71,9 @@ val youTubeMusicComponentFilterPatch = bytecodePatch {
                     invoke-static { v$buffer }, $emptyBuilder
                     move-result-object v$buffer
                     $setEmpty
+                    :keep
+                    return-object v$returned
                 """,
-                ExternalLabel("keep", instructions[returnIndex]),
             )
         }
     }

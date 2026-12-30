@@ -86,4 +86,15 @@ public class SpoilerFreeFactsTest {
     public void teamWidgetScoreIsKeptWithoutAMatch() {
         assertEquals("3", SpoilerFree.maskScoreInTeamWidget("3", null));
     }
+
+    @Test
+    public void formLineSearchAndPreviousMatchAreKeptWithoutAMark() {
+        assertEquals("2 - 1", SpoilerFree.maskScoreInLists("2 - 1", null));
+        assertNull(SpoilerFree.matchInTeamWidget(null));
+        assertNull(SpoilerFree.scoreInSearch(null, "1", "47", null));
+        // No settings engine here: whether the match is marked is unknown, so its score stays.
+        Integer score = 2;
+        assertSame(score, SpoilerFree.scoreInSearch(score, "1", "47", null));
+        assertSame(score, SpoilerFree.scoreInSearch(score, null, "not a number", null));
+    }
 }

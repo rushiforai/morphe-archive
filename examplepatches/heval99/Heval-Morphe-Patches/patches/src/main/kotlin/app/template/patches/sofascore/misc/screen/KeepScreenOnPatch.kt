@@ -43,7 +43,7 @@ val keepScreenOnPatch = sofascoreControls.featurePatch(
     KEEP_SCREEN_ON,
     name = "Keep screen on",
     description = "Keeps the screen on while a match page is open.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_SCREEN_CALM)
 

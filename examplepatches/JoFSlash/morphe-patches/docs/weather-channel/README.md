@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 4 patches. Supported The Weather Channel versions: 16.33.0.
+Version 1.19.1, 4 patches. Supported The Weather Channel versions: 16.33.0.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

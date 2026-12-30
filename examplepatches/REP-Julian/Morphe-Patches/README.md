@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/banner.svg?v=1.52.3" alt="REP-Julian Morphe Patches" width="100%"/>
+<img src=".github/banner.svg?v=1.53.0" alt="REP-Julian Morphe Patches" width="100%"/>
 
 <br/><br/>
 
@@ -16,7 +16,7 @@
 
 ## <img src=".github/icons/patches-icon.svg" width="28" align="absmiddle" alt=""/> Patches list
 
-> [v1.52.3](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **47 patches** · [Full details](PATCHES.md)
+> [v1.53.0](https://github.com/REP-Julian/Morphe-Patches/releases/latest) · `main` · **47 patches** · [Full details](PATCHES.md)
 
 ### Featured apps
 
@@ -53,7 +53,7 @@
       <br/>
       <a href="PATCHES.md#xp-hero"><b>XP Hero</b></a>
       <br/>
-      <sub><code>v29.0.0</code> · XAPK</sub>
+      <sub><code>v29.1.0</code> · XAPK</sub>
       <br/>
       <sub>19 patches</sub>
     </td>

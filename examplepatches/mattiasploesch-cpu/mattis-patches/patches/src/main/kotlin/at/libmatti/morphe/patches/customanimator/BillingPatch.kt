@@ -6,9 +6,9 @@ import at.libmatti.morphe.patches.shared.Constants.COMPATIBILITY_CUSTOMANIMATOR
 
 
 @Suppress("unused")
-val billingAnalysisPatch = patch(
-    name = "Billing analysis",
-    description = "Identifies the purchase status validation method.",
+val premiumPatch = patch(
+    name = "Get Premium",
+    description = "Get's the user premium in the app",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_CUSTOMANIMATOR)

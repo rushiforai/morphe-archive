@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v2.2.0** (`main`) · **212 patches** across **14 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.5.0** (`main`) · **202 patches** across **15 apps** · back to [README](README.md)
 
 ---
 
@@ -180,64 +180,34 @@
 
 | Patch | Details |
 |---|---|
-| **Block AnalyticsSDK hooks** | Blocks AnalyticsSDK hook calls by default.. |
-| **Block SDK report uploads** | Blocks SDK report/crash upload calls by default.. |
+| **Block AnalyticsSDK hooks** | Blocks AnalyticsSDK activity notification tracking calls. |
+| **Block CPU and memory telemetry** | Stops scheduled CPU and memory usage telemetry collection. |
+| **Block Fabric/Crashlytics SDK** | Prevents Fabric and Crashlytics initialization and event reporting. |
+| **Block Java exception and crash handlers** | Prevents exception reporting handlers from installing and transmitting crashes. |
+| **Block SDK report uploads** | Blocks SDK report and cold start upload transmissions. |
+| **Block file observer registration** | Stops MobaFileObserver from tracking app asset modifications. |
 | **Block in-app update manager** | Blocks in-app update manager prompts by default.. |
+| **Block location collection** | Stops GoogleLocationUtil from requesting device location. |
+| **Block logcat collection** | Stops exception and crash reporters from draining logcat. |
 | **Block notification report callbacks** | Blocks notification report callbacks by default.. |
+| **Block screenshot listener** | Prevents ScreenshotListener from registering screenshot callbacks. |
+| **Bypass emulator and root detection** | Forces root and emulator detection checks to return false when enabled. |
+| **Bypass native library verification** | Forces dynamic library verification checks to succeed. |
 | **Disable Firebase Analytics collection** | Forces Firebase Analytics collection off when the app turns it on. |
 | **Disable Firebase Analytics event logging** | Drops events sent to Firebase Analytics. |
 | **Disable ads and promos** | Disables ad/promo SDK surfaces by default where supported.. |
-| **Disable fog of war** | Enables no-fog toggle by default in the in-game settings.. |
 | **Disable in-app update prompt** | Stops the in-app update check from reporting an available update. |
 | **Disable vibration feedback** | Disables in-game vibration feedback by default.. |
 | **Enable SSL pinning bypass toggle** | Enables SSL pinning bypass toggle by default for debugging/network testing.. |
-| **Enable aim assist** | Enables aim assist toggle by default in the in-game settings.. |
-| **Enable anti-AFK keep alive** | Enables anti-AFK keep-alive toggle by default in the in-game settings.. |
-| **Enable anti-cheat report block** | Enables anti-cheat report blocking toggle by default in the in-game settings.. |
-| **Enable attack speed boost** | Enables attack speed boost toggle by default in the in-game settings.. |
-| **Enable auto basic attack** | Enables auto basic attack toggle by default in the in-game settings.. |
-| **Enable auto enemy lock** | Enables auto-aim/auto-lock assist toggle by default in the in-game settings.. |
-| **Enable auto recall low HP** | Enables auto-recall-on-low-HP toggle by default in the in-game settings.. |
-| **Enable auto skill** | Enables auto-skill toggle by default in the in-game settings.. |
-| **Enable camera zoom out** | Enables camera zoom-out toggle by default in the in-game settings.. |
-| **Enable damage boost** | Enables damage boost toggle by default in the in-game settings.. |
-| **Enable drone view camera** | Enables the drone/wide camera view toggle by default in the in-game settings.. |
-| **Enable enemy defense zero** | Enables enemy defense-zero toggle by default in the in-game settings.. |
-| **Enable expanded map view** | Enables expanded map view and wide camera settings by default for full-map awareness.. |
-| **Enable fast recall** | Enables fast recall toggle by default in the in-game settings.. |
-| **Enable fast respawn** | Enables fast respawn toggle by default in the in-game settings.. |
-| **Enable fast skill cast** | Enables fast skill cast toggle by default in the in-game settings.. |
-| **Enable god mode** | Enables god-mode toggle by default in the in-game settings.. |
-| **Enable high in-game camera view** | Enables high/expanded in-game camera view by default for better battlefield visibility.. |
-| **Enable hitbox extend** | Enables hitbox/range extend toggle by default in the in-game settings.. |
-| **Enable magic damage boost** | Enables magic damage boost toggle by default in the in-game settings.. |
-| **Enable map hack wide view** | Enables the wide map reveal/map hack toggle by default in the in-game settings.. |
-| **Enable move speed boost** | Enables movement speed boost toggle by default in the in-game settings.. |
 | **Enable native profile A (no fog/cull)** | Enables native gameplay profile A (no fog/no cull static offsets) by default.. |
 | **Enable native profile B (120 FPS cap)** | Enables native gameplay profile B (force 120 FPS cap static offset) by default.. |
-| **Enable no mana cost** | Enables no mana/energy cost toggle by default in the in-game settings.. |
-| **Enable no skill cooldown** | Enables no-cooldown toggle by default in the in-game settings.. |
-| **Enable physical damage boost** | Enables physical damage boost toggle by default in the in-game settings.. |
-| **Enable radar/map reveal** | Enables radar map reveal toggle by default in the in-game settings.. |
-| **Enable super regen** | Enables super HP/mana regen toggle by default in the in-game settings.. |
-| **Enable unlock FPS levels** | Enables FPS unlock toggle by default in the in-game settings.. |
-| **Enable unlock skins/heroes client-side** | Enables client-side skin/hero unlock toggle by default in the in-game settings.. |
-| **Enable wallhack vision** | Enables wallhack/see-through toggle by default in the in-game settings.. |
 | **Force 120 FPS profile** | Enables the 120 FPS native profile toggle by default.. |
-| **Hide grass vision block** | Enables hide-grass toggle by default in the in-game settings.. |
 | **Hide nickname locally** | Hides your nickname locally in the in-game UI by default.. |
 | **In-game patch settings** | Adds an in-game button that opens switches for the client-side patches. |
 | **Keep screen on during matches** | Keeps the screen awake during gameplay to prevent idle dimming.. |
 | **Real-time FPS overlay** | Shows a real-time FPS counter overlay on screen during gameplay. |
 | **Show FPS overlay** | Enables FPS overlay toggle by default in the in-game settings.. |
-| **Show all player icons on minimap** | Enables minimap/entity icon visibility so player icons remain visible including hidden/brush states when offsets are supplied.. |
-| **Show enemy HP ESP** | Enables enemy HP/health display toggle by default in the in-game settings.. |
-| **Show enemy cooldowns** | Enables enemy cooldown display toggle by default in the in-game settings.. |
-| **Show enemy heroes on map** | Enables enemy hero visibility toggle by default in the in-game settings.. |
-| **Show enemy outline ESP** | Enables enemy outline ESP toggle by default in the in-game settings.. |
-| **Show hero icons ESP** | Enables hero icon/minimap ESP toggle by default in the in-game settings.. |
-| **Show monster/jungle ESP** | Enables monster and jungle ESP toggle by default in the in-game settings.. |
-| **Show tower range vision** | Enables tower range vision toggle by default in the in-game settings.. |
+| **Spoof device identifiers** | Returns mock values for Android ID, MAC address and device identifiers. |
 | **Unlock highest display refresh rate** | Selects the highest supported display refresh rate instead of capping it to the in-game FPS setting. |
 
 ---
@@ -339,5 +309,34 @@
 | **Disable QFX OneSignal identity tracking** | No-ops OneSignal login and logout calls to reduce cross-session identity linkage. |
 | **Disable QFX advertising ID** | Spoofs the Google Advertising ID and enables limit-ad-tracking to reduce ad tracking and attribution fingerprinting. |
 | **Disable QFX app backup** | Disables Android app backup in the manifest to reduce local data extraction surface. |
+
+---
+
+## Vianet (com.app.vianet)
+
+**Supported versions:** `3.2.3`
+
+| Patch | Details |
+|---|---|
+| **Bypass Vianet TLS certificate pinning** | Skips the OkHttp certificate pinner check so pinned hosts are accepted without validating the configured pins. Server-side TLS is unaffected. |
+| **Bypass forced Vianet in-app update** | Short-circuits the Play Core update callback and calls the app's normal completion handler directly so Splash resumes into the app instead of blocking on a forced update. |
+| **Disable Vianet Crashlytics registrar** | Returns an empty component list from the Crashlytics registrar so crash reporting services are not registered. |
+| **Disable Vianet Firebase Analytics screen tracking** | Skips Firebase Analytics screen reporting calls so screen transitions are not reported to analytics. |
+| **Disable Vianet GA4 event logging** | Drops events sent through the AppMeasurement event sink so GA4 analytics events are not logged locally. |
+| **Disable Vianet KYC update prompt flag** | Makes the login user model report that no KYC update is required, suppressing the client KYC prompt. Server-side KYC enforcement is unchanged. |
+| **Fake Vianet package order status for UI** | Makes IPTV and package-renew response status getters return "0" so the client UI shows the success branch. UI-only: it does not provision packages, IPTV, or billing state on the server. |
+| **Fallback to app after Vianet update cancel or failure** | Forces the cancelled and failed in-app update result paths to the normal app-completion handler instead of calling finishAffinity, so dismissing the update still enters the app. |
+| **Harden Vianet WebView settings** | Disables scripted pop-up windows, universal file-URL access, and file access on the Vianet WebView while leaving JavaScript and DOM storage enabled. |
+| **Ignore Vianet token-expired redirect** | Skips the LoginActivity launch in MainScreenActivity when the expired-token path runs. UI-only: server requests still require a valid session token. |
+| **Redirect Vianet API base URL** | Rewrites the Retrofit base URL to http://10.0.2.2:8080/ so API requests target a local proxy host. |
+| **Remove Vianet Authorization header** | Skips adding the Authorization header in the bearer auth interceptor so authenticated requests are sent without a token. |
+| **Remove Vianet ad services permissions** | Removes the ad-services advertising ID and attribution permissions from the manifest. |
+| **Remove Vianet platform header** | Skips adding the platform header in the request interceptor. The content-type header and request body are unchanged. |
+| **Route Vianet deep-link targets to NotificationActivity** | Forces every non-empty target_page deep link to match the Notification route so Splash opens NotificationActivity instead of falling back to MainActivity. |
+| **Suppress Vianet FCM push notifications** | Skips the FCM message handler so incoming push messages are not turned into system notifications. |
+| **Suppress Vianet FCM token registration** | Skips the new-token callback so the Firebase messaging token is not sent to the app backend. |
+| **Suppress Vianet dashboard notices** | Replaces the six server-driven dashboard notice messages with an empty string when the adapter binds them. UI-only: server data is unchanged. |
+| **Suppress Vianet router restart dialog** | Returns from the default dashboard click path before the router-restart "Attention" dialog is built. Other click cases and server-side router controls are unchanged. |
+| **Unexport Vianet NotificationActivity** | Sets NotificationActivity exported to false in the manifest so external apps cannot launch it with forged extras. In-app notification launches keep working. |
 
 ---

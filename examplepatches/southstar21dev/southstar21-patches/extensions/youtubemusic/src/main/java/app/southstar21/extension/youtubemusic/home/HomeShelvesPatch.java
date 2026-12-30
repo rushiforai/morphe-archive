@@ -111,7 +111,8 @@ public final class HomeShelvesPatch {
             StringBuilder builder = (StringBuilder) path;
             int length = builder.length();
             if (length == 0) {
-                boolean titles = !Settings.hiddenShelves().isEmpty() && onHome(componentContext);
+                boolean titles = (!Settings.hiddenShelves().isEmpty() || Settings.hideYourDownloads())
+                        && onHome(componentContext);
                 return ask(state, titles, titles || Settings.hideSpeedDial());
             }
             // A header is one of a shelf's parts ("<shelf>|<hash>|CellType|"), or of a grid
@@ -166,6 +167,10 @@ public final class HomeShelvesPatch {
             // The "Turn on Smart downloads" banner in Your downloads.
             if (start.contains(BANNER)) return Settings.hideSmartDownloads() && contains(data, SMART_DOWNLOADS_PROMO);
             if (!home) return false;
+            // Your downloads by its own name, whatever its title is in the phone's language.
+            if (start.contains(DOWNLOADS)) {
+                if (Settings.hideYourDownloads()) return true;
+            }
             for (String title : Settings.hiddenShelves()) {
                 if (hasTitle(data, title)) return true;
             }

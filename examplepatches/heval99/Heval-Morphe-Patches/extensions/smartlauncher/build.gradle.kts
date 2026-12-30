@@ -13,6 +13,10 @@ configurations.configureEach {
 }
 
 dependencies {
-    // JVM unit test of the title-hold gesture: .\gradlew :extensions:smartlauncher:testDebugUnitTest
+    // HevalSettings. compileOnly: one copy of the core, from hevalcontrols.mpe.
+    compileOnly(project(":extensions:hevalcontrols:core"))
+
+    // JVM unit tests of the title-hold gesture, the lock rules and the locked menu: .\gradlew :extensions:smartlauncher:testDebugUnitTest
+    testImplementation(project(":extensions:hevalcontrols:core"))
     testImplementation(libs.junit)
 }

@@ -71,12 +71,71 @@ public final class ZBoardKeyboardRuntime {
     private static final int KIND_MENU_PILL = 1024;
     private static final int KIND_SELECTABLE_CIRCLE = 2048;
     private static final int KIND_EXPRESSION_TAB = 4096;
+    private static final int KIND_AI_PILL = 8192;
+    private static final int KIND_AI_PRIMARY_BTN = 16384;
+    private static final int KIND_AI_TEXT = 32768;
+    private static final int KIND_AI_BOTTOM_SQUIRCLE = 65536;
 
     private static final WeakHashMap<View, SessionState> SESSIONS = new WeakHashMap<>();
     private static final WeakHashMap<View, ViewTreeObserver.OnGlobalLayoutListener> PANEL_HOOKS = new WeakHashMap<>();
     private static WeakReference<SessionState> activeSessionRef;
     private static WeakReference<InputMethodService> sActiveServiceRef;
     private static EditorInfo sActiveEditorInfo;
+
+    public static boolean isPointInSpacebar(float rawX, float rawY) {
+        SessionState state = activeSessionRef != null ? activeSessionRef.get() : null;
+        if (state == null || state.hiding) return false;
+        View sb = state.spacebarView != null ? state.spacebarView.get() : null;
+        if (sb == null || !sb.isAttachedToWindow() || sb.getVisibility() != View.VISIBLE) {
+            sb = null;
+            for (int i = 0, n = state.targets.size(); i < n; i++) {
+                TaggedTarget t = state.targets.get(i);
+                if (t.kind == KIND_SPACE_KEY) {
+                    View cand = t.view.get();
+                    if (cand != null && cand.isAttachedToWindow() && cand.getVisibility() == View.VISIBLE) {
+                        sb = cand;
+                        state.spacebarView = new WeakReference<>(cand);
+                        break;
+                    }
+                }
+            }
+        }
+        if (sb == null || sb.getWidth() <= 0 || sb.getHeight() <= 0) return false;
+        int[] loc = new int[2];
+        sb.getLocationOnScreen(loc);
+        return rawX >= loc[0] && rawX <= loc[0] + sb.getWidth()
+                && rawY >= loc[1] && rawY <= loc[1] + sb.getHeight();
+    }
+
+    public static View getActiveMicView() {
+        SessionState state = activeSessionRef != null ? activeSessionRef.get() : null;
+        if (state == null) return null;
+        ImageView mic = state.micIconCanary != null ? state.micIconCanary.get() : null;
+        if (mic != null && mic.isAttachedToWindow() && mic.getVisibility() == View.VISIBLE) {
+            return mic;
+        }
+        return null;
+    }
+
+    public static View getActiveHeaderArea() {
+        SessionState state = activeSessionRef != null ? activeSessionRef.get() : null;
+        if (state == null || state.hiding) return null;
+        View hdr = state.mainHeaderArea != null ? state.mainHeaderArea.get() : null;
+        if (hdr != null && hdr.isAttachedToWindow()) {
+            return hdr;
+        }
+        return null;
+    }
+
+    public static View getActiveInputView() {
+        SessionState state = activeSessionRef != null ? activeSessionRef.get() : null;
+        if (state == null) return null;
+        View iv = state.observedInputView;
+        if (iv != null && iv.isAttachedToWindow()) {
+            return iv;
+        }
+        return null;
+    }
 
     public static void forceRefreshActiveSession() {
         try {
@@ -107,6 +166,8 @@ public final class ZBoardKeyboardRuntime {
             if (service != null) {
                 ensureEmojiFastAccessEnabled(service);
             }
+            // Reset transient blur failures on every fresh keyboard open/resume so blur never locks opaque.
+            ZBoardBlurController.resetBlurFailures();
             // Re-bind the active skin/blur session when Gboard recycles or re-inflates views
             // without unnecessarily clearing shader caches on every text-field focus.
             SessionState state = activeSessionRef != null ? activeSessionRef.get() : null;
@@ -134,9 +195,13 @@ public final class ZBoardKeyboardRuntime {
         sActiveEditorInfo = null;
         sActiveServiceRef = null;
         DampedSpringEngine.get().resetAll();
+        com.zboard.extension.rambler.ZBoardRamblerOverlay.hide();
         try {
             SessionState state = activeSessionRef != null ? activeSessionRef.get() : null;
             if (state != null) {
+                state.hiding = true;
+                state.blurController.clearWindowSwitchTransition();
+                detachPreDraw(state);
                 View hdr = state.mainHeaderArea != null ? state.mainHeaderArea.get() : null;
                 if (hdr instanceof ViewGroup vg) {
                     ZBoardCalculatorStripController.hideIfPresent(vg);
@@ -389,6 +454,7 @@ public final class ZBoardKeyboardRuntime {
     public static void onInputViewAttached(View inputView) {
         try {
             if (inputView == null) return;
+            ZBoardBlurController.resetBlurFailures();
             ensureEmojiFastAccessEnabled(inputView.getContext());
             SessionState state = getOrCreateSession(inputView);
             activeSessionRef = new WeakReference<>(state);
@@ -496,6 +562,7 @@ public final class ZBoardKeyboardRuntime {
         try {
             if (inputView == null) return;
             DampedSpringEngine.get().resetAll();
+            com.zboard.extension.rambler.ZBoardRamblerOverlay.hide();
             SessionState state = SESSIONS.remove(inputView);
             if (state != null) {
                 teardownSession(inputView, state);
@@ -519,6 +586,7 @@ public final class ZBoardKeyboardRuntime {
                 applyIfReady(inputView, state);
             } else {
                 DampedSpringEngine.get().resetAll();
+                com.zboard.extension.rambler.ZBoardRamblerOverlay.hide();
                 SessionState state = SESSIONS.get(inputView);
                 if (state != null) {
                     detachPreDraw(state);
@@ -605,16 +673,26 @@ public final class ZBoardKeyboardRuntime {
             };
             ViewTreeObserver.OnGlobalLayoutListener globalLayout = () -> {
                 if (!state.hiding && inputView.isAttachedToWindow() && inputView.getVisibility() == View.VISIBLE) {
-                    long now = android.os.SystemClock.uptimeMillis();
                     View curRoot = state.keyboardRoot != null ? state.keyboardRoot.get() : null;
+                    int bodySig = computeBodyIdentitySignature(state);
+                    boolean pageSwapped = bodySig != state.lastBodyIdentitySignature;
                     boolean rootOrDimChanged = curRoot == null || !curRoot.isAttachedToWindow()
                             || curRoot.getWidth() != state.appliedRootW
                             || curRoot.getHeight() != state.appliedRootH;
-                    // Throttle same-size global layout dirty marks to avoid 60-120fps tree walks while typing,
-                    // while still catching ?123/symbols swaps promptly.
-                    if (rootOrDimChanged || (now - state.lastGlobalLayoutDirtyMs) >= 180L) {
-                        state.lastGlobalLayoutDirtyMs = now;
+                    if (pageSwapped || rootOrDimChanged) {
+                        state.lastBodyIdentitySignature = bodySig;
                         state.structureDirty = true;
+                        // Apply synchronously on ABC <-> ?123/symbols swaps so keys never flash stock for a frame.
+                        try {
+                            applyIfReady(inputView, state);
+                        } catch (Throwable ignored) {
+                        }
+                    } else {
+                        long now = android.os.SystemClock.uptimeMillis();
+                        if ((now - state.lastGlobalLayoutDirtyMs) >= 320L) {
+                            state.lastGlobalLayoutDirtyMs = now;
+                            state.structureDirty = true;
+                        }
                     }
                 }
             };
@@ -754,11 +832,21 @@ public final class ZBoardKeyboardRuntime {
         state.blurController.apply(inputView, root, isDocked, cfg, palette, density);
 
         // 2. Discover & style inner surfaces, keycaps, toolbar pills, Enter button, Toolbox menu, icons & font
+        int prevBodySig = state.lastBodyIdentitySignature;
+        boolean rediscovered = false;
         if (state.structureDirty || canaryStale || cachedRoot != root) {
             discoverTargets(inputView, root, state);
             state.structureDirty = false;
+            rediscovered = true;
         }
         applyTargets(root, state, cfg, palette, density);
+
+        int nextBodySig = computeBodyIdentitySignature(state);
+        // Trigger smooth 0.5s fade-blur transition ONLY on actual keyboard window/panel swaps
+        // (ABC <-> ?123 <-> Symbols <-> Emoji <-> Toolbox <-> Writing Tools), never on idle frames.
+        if (state.wasApplied && rediscovered && prevBodySig != 0 && nextBodySig != 0 && prevBodySig != nextBodySig) {
+            state.blurController.triggerWindowSwitchTransition(root, state.bodyAreas, cfg, palette);
+        }
 
         state.keyboardRoot = new WeakReference<>(root);
         state.appliedConfigVersion = cfg.version;
@@ -770,7 +858,28 @@ public final class ZBoardKeyboardRuntime {
         state.appliedFontScalePct = cfg.keyFontScalePct;
         state.appliedRootW = root.getWidth();
         state.appliedRootH = root.getHeight();
+        state.lastBodyIdentitySignature = nextBodySig;
         state.wasApplied = true;
+    }
+
+    private static int computeBodyIdentitySignature(SessionState state) {
+        int h = 17;
+        for (int i = 0, n = state.bodyAreas.size(); i < n; i++) {
+            View b = state.bodyAreas.get(i).get();
+            if (b == null || b.getVisibility() != View.VISIBLE) continue;
+            h = 31 * h + System.identityHashCode(b);
+            if (b instanceof ViewGroup vg) {
+                int c = vg.getChildCount();
+                h = 31 * h + c;
+                for (int j = 0; j < c; j++) {
+                    View ch = vg.getChildAt(j);
+                    if (ch != null && ch.getVisibility() == View.VISIBLE) {
+                        h = 31 * h + System.identityHashCode(ch);
+                    }
+                }
+            }
+        }
+        return h;
     }
 
     private static void discoverTargets(View inputView, View root, SessionState state) {
@@ -842,6 +951,11 @@ public final class ZBoardKeyboardRuntime {
                 collectTargets(group.getChildAt(i), keyboardRoot, state);
             }
         }
+        // Fallback match for Writing Tools "Use this" button (0x7f0b0458) even if its tag changes on recycle
+        if (view.getId() == 0x7f0b0458 && view.getClass().getName().endsWith("MaterialButton")) {
+            state.targets.add(new TaggedTarget(view, ".writing-tools-replace-button", KIND_AI_PRIMARY_BTN));
+            return;
+        }
         Object rawTag = view.getTag();
         if (rawTag instanceof String tag) {
             if (tag.contains(".keyboard-header-area") && view.getHeight() > 0 && view.getHeight() < 480) {
@@ -858,7 +972,8 @@ public final class ZBoardKeyboardRuntime {
                 }
                 boolean isKeyContainer = (kind & (KIND_LETTER_KEY | KIND_MODIFIER_KEY | KIND_SPACE_KEY
                         | KIND_ACTION_KEY | KIND_CIRCLE_PILL | KIND_CHIP
-                        | KIND_SELECTABLE_CIRCLE | KIND_EXPRESSION_TAB)) != 0;
+                        | KIND_SELECTABLE_CIRCLE | KIND_EXPRESSION_TAB
+                        | KIND_AI_PILL | KIND_AI_PRIMARY_BTN | KIND_AI_BOTTOM_SQUIRCLE)) != 0;
                 if (isKeyContainer && hasKeyDescendant(state.targets, startIndex)) {
                     if (view.getBackground() != null) {
                         state.wrapperClearTargets.add(new WeakReference<>(view));
@@ -871,7 +986,8 @@ public final class ZBoardKeyboardRuntime {
                 }
                 boolean isNonActionKey = (kind & (KIND_LETTER_KEY | KIND_MODIFIER_KEY | KIND_SPACE_KEY
                         | KIND_CIRCLE_PILL | KIND_CHIP
-                        | KIND_SELECTABLE_CIRCLE | KIND_EXPRESSION_TAB)) != 0;
+                        | KIND_SELECTABLE_CIRCLE | KIND_EXPRESSION_TAB
+                        | KIND_AI_PILL | KIND_AI_PRIMARY_BTN | KIND_AI_BOTTOM_SQUIRCLE)) != 0;
                 if (isNonActionKey && isSoftKeyWrapper(view) && view.getBackground() == null) {
                     return;
                 }
@@ -922,7 +1038,8 @@ public final class ZBoardKeyboardRuntime {
     private static boolean hasKeyDescendant(List<TaggedTarget> list, int fromIndex) {
         int mask = KIND_LETTER_KEY | KIND_MODIFIER_KEY | KIND_SPACE_KEY
                 | KIND_ACTION_KEY | KIND_CIRCLE_PILL | KIND_CHIP
-                | KIND_SELECTABLE_CIRCLE | KIND_EXPRESSION_TAB;
+                | KIND_SELECTABLE_CIRCLE | KIND_EXPRESSION_TAB
+                | KIND_AI_PILL | KIND_AI_PRIMARY_BTN | KIND_AI_BOTTOM_SQUIRCLE;
         for (int i = fromIndex, n = list.size(); i < n; i++) {
             if ((list.get(i).kind & mask) != 0) return true;
         }
@@ -962,6 +1079,48 @@ public final class ZBoardKeyboardRuntime {
             return KIND_SURFACE;
         }
 
+        // AI Writer / Writing Tools primary CTA buttons ("Use this" / Replace).
+        // Keep ALL AI Writer / Writing Tools checks BEFORE ".icon.for-access-point-icon." because
+        // Gboard's style_0x7f15118b puts ".icon.for-access-point-icon." on Writing Tools style cards!
+        if (tag.contains(".writing-tools-replace-button")
+                || tag.contains(".writing-tools-replace-and-report-button")) {
+            return KIND_AI_PRIMARY_BTN;
+        }
+
+        // AI Writer bottom style squircle cards (Proofread, Rephrase, Professional, Friendly, etc.)
+        // covers res/Sk-.xml (style_0x7f15118f), res/Jn2.xml (style_0x7f15118c), and
+        // res/fic.xml / res/Kus.xml (.jarvis-keyboard-bottom-button).
+        if ((tag.contains(".writing-tools-style-item")
+                && !tag.contains(".writing-tools-style-item-v2"))
+                || (tag.contains(".jarvis-keyboard-bottom-button")
+                    && !tag.contains(".jarvis-keyboard-bottom-button-text"))) {
+            return KIND_AI_BOTTOM_SQUIRCLE;
+        }
+
+        // AI Writer / Writing Tools frosted glass pills, v2 horizontal buttons, show-more & prompt input.
+        // NOTE: Do NOT match .jarvis-instruction-placeholder-border (that is a full-width loading/result
+        // frame — giving it an opaque fill obscures the AI output!).
+        if (tag.contains(".writing-tools-style-item-v2")
+                || tag.equals(".writing-tools-show-more")
+                || tag.startsWith(".writing-tools-show-more.")
+                || tag.contains(".jarvis-instruction-suggestion-item")
+                || tag.contains(".jarvis-prompt-pop-up-menu-item")
+                || tag.contains(".jarvis-prompt-edit-text-holder")
+                || tag.contains(".jarvis-prompt-search-box")
+                || tag.contains(".jarvis-prompt-notice-popup-button")) {
+            return KIND_AI_PILL;
+        }
+
+        // AI Writer result / input text & action icons contrast guard
+        if (tag.contains(".jarvis-prompt_result-text")
+                || tag.contains(".writing-tools-search-input-text")
+                || tag.contains(".jarvis-hint-icon")
+                || tag.contains(".jarvis-prompt-more-button-icon")
+                || tag.contains(".jarvis_prompt-function-icon")
+                || tag.contains(".jarvis_prompt-shortcut-icon")) {
+            return KIND_AI_TEXT;
+        }
+
         // Top toolbar circular buttons, back buttons, mic pills, and one-handed side controls.
         if (tag.equals(".access-point-menu-icon")
                 || tag.startsWith(".access-point-menu-icon.")
@@ -980,6 +1139,9 @@ public final class ZBoardKeyboardRuntime {
                 || tag.startsWith(".nav_back_key.")
                 || tag.equals(".writing-tools-back-button")
                 || tag.startsWith(".writing-tools-back-button.")
+                || tag.equals(".jarvis-prompt-more-button")
+                || tag.startsWith(".jarvis-prompt-more-button.")
+                || tag.contains(".jarvis_prompt-action-icon-background")
                 || hasToken(tag, ".side-frame-button")) {
             return KIND_CIRCLE_PILL;
         }
@@ -1050,7 +1212,9 @@ public final class ZBoardKeyboardRuntime {
                 || tag.startsWith(".candidates-area")
                 || tag.equals(".navbar.for-expression-footer")
                 || tag.startsWith(".navbar.for-expression-footer.")
-                || tag.equals(".bg.expression-keyboard-background");
+                || tag.equals(".bg.expression-keyboard-background")
+                || tag.contains(".jarvis-prompt-content-holder")
+                || tag.contains(".writing-tools-scan-view-holder");
     }
 
     private static boolean hasToken(String tag, String token) {
@@ -1092,6 +1256,7 @@ public final class ZBoardKeyboardRuntime {
         state.tintCanary = null;
         state.iconTintCanary = null;
         state.micIconCanary = null;
+        state.spacebarView = null;
         state.entryIconCanary = null;
         state.shiftIconCanary = null;
         state.actionIconCanary = null;
@@ -1178,23 +1343,12 @@ public final class ZBoardKeyboardRuntime {
                     break;
 
                 case KIND_SPACE_KEY:
+                    state.spacebarView = new WeakReference<>(v);
                     applyGlassKey(v, CouiGlassKeyDrawable.ROLE_SPACE,
                             palette.spaceKeyFill, palette.modifierActivatedFill,
-                            keyRadiusPx, keyLine, keyGlow, cfg.spacebarWaveformEnabled, palette, density, state);
+                            keyRadiusPx, keyLine, keyGlow, cfg.spacebarWaveformEnabled && cfg.zRamblerEnabled, palette, density, state);
                     styleKeyContent(v, true, forceTextColors, lettersUppercase, cfg, keyTypeface,
                             palette.secondaryText, palette.secondaryText, density, state);
-                    if (com.zboard.extension.gms.ZBoardGmsBridge.isPatchEnabled(v.getContext())) {
-                        v.setLongClickable(true);
-                        v.setOnLongClickListener(space -> {
-                            space.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-                            boolean launched = com.zboard.extension.gms.ZBoardGmsBridge.launchGemini(space.getContext());
-                            if (!launched) {
-                                android.widget.Toast.makeText(space.getContext(),
-                                        "Gemini app not found", android.widget.Toast.LENGTH_SHORT).show();
-                            }
-                            return true;
-                        });
-                    }
                     break;
 
                 case KIND_CIRCLE_PILL: {
@@ -1211,10 +1365,13 @@ public final class ZBoardKeyboardRuntime {
                     if (pillTarget instanceof ImageView stickyImg
                             && t.tag.startsWith(".background-icon.for-sticky-mic")
                             && stickyImg.getDrawable() != null) {
+                        com.zboard.extension.rambler.ZBoardRamblerRuntime.registerMicButton(pillTarget);
                         if (!state.replacedImageDrawables.containsKey(stickyImg)) {
                             state.replacedImageDrawables.put(stickyImg, stickyImg.getDrawable());
                         }
                         stickyImg.setImageDrawable(null);
+                    } else if (t.tag.contains("mic") || t.tag.contains("voice")) {
+                        com.zboard.extension.rambler.ZBoardRamblerRuntime.registerMicButton(pillTarget);
                     }
                     applyGlassKey(pillTarget, CouiGlassKeyDrawable.ROLE_CIRCLE_PILL,
                             palette.circlePillFill, palette.modifierActivatedFill,
@@ -1299,6 +1456,92 @@ public final class ZBoardKeyboardRuntime {
                             palette.primaryText, palette.secondaryText, density, state);
                     break;
 
+                case KIND_AI_PILL: {
+                    boolean isSearchBox = t.tag.contains("edit-text-holder")
+                            || t.tag.contains("search-box");
+                    boolean isStyleItem = t.tag.contains("writing-tools-style-item")
+                            || t.tag.contains("writing-tools-show-more");
+                    clearRedundantForeground(v, state);
+                    if (!isSearchBox && !isStyleItem) {
+                        clearAllBackgroundAndForegroundForChildren(v, state);
+                    }
+                    if (isStyleItem) {
+                        // Horizontal v2 style pills (res/35c.xml, res/bRr.xml, res/7OD.xml).
+                        if (v.getAlpha() < 0.99f) {
+                            v.setAlpha(1.0f);
+                        }
+                        if (v.getWidth() > 0 && v.getHeight() > 0) {
+                            boolean active = isAiSquircleSelected(v);
+                            com.zboard.extension.nativecore.ZBoardNativeCore.computeAiSquircleColors(
+                                    palette.enterAccent, palette.chipFill, palette.dark, active, state.aiColorBuf);
+                            int itemFill = state.aiColorBuf[0];
+                            int itemFg = state.aiColorBuf[1];
+                            int itemIcon = state.aiColorBuf[3];
+                            float r = Math.max(keyRadiusPx * 1.25f, 16f * density);
+                            applyGlassKey(v, CouiGlassKeyDrawable.ROLE_CHIP,
+                                    itemFill, active ? itemFill : palette.modifierActivatedFill,
+                                    r, keyLine * (active ? 1.4f : 1.0f), keyGlow,
+                                    false, palette, density, state);
+                            clearMaterialButtonBgTint(v, state);
+                            applyMaterialButtonChrome(v, itemIcon);
+                            forceAiWhiteTextAndIcons(v, itemFg, itemIcon, keyTypeface, state);
+                            break;
+                        }
+                        styleAiStyleItemContent(v, keyTypeface, palette, state);
+                        break;
+                    }
+                    float aiRadius = isSearchBox ? Math.max(keyRadiusPx, 18f * density) : 999f;
+                    int aiFill = isSearchBox ? palette.modifierKeyFill : palette.chipFill;
+                    applyGlassKey(v, CouiGlassKeyDrawable.ROLE_CHIP,
+                            aiFill, palette.modifierActivatedFill,
+                            aiRadius, keyLine * 1.05f, keyGlow * 0.95f, false, palette, density, state);
+                    applyMaterialButtonChrome(v, palette.primaryText);
+                    styleKeyContent(v, false, true, lettersUppercase, cfg, keyTypeface,
+                            palette.primaryText, palette.secondaryText, density, state);
+                    break;
+                }
+
+                case KIND_AI_BOTTOM_SQUIRCLE:
+                    applyAiBottomSquircle(v, keyRadiusPx, keyLine, keyGlow, keyTypeface, palette, density, state);
+                    break;
+
+                case KIND_AI_PRIMARY_BTN: {
+                    clearRedundantForeground(v, state);
+                    clearAllBackgroundAndForegroundForChildren(v, state);
+                    clearMaterialButtonBgTint(v, state);
+                    if (v.getAlpha() < 0.99f) {
+                        v.setAlpha(1.0f);
+                    }
+                    com.zboard.extension.nativecore.ZBoardNativeCore.computeAiSquircleColors(
+                            palette.enterAccent, palette.letterKeyFill, palette.dark, true, state.aiColorBuf);
+                    int ctaFill = state.aiColorBuf[0];
+                    int ctaFg = state.aiColorBuf[1];
+                    int ctaIcon = state.aiColorBuf[3];
+                    applyGlassKey(v, CouiGlassKeyDrawable.ROLE_CHIP,
+                            ctaFill, ctaFill,
+                            999f, actionLine, keyGlow * 0.6f, false, palette, density, state);
+                    clearMaterialButtonBgTint(v, state);
+                    applyMaterialButtonChrome(v, ctaIcon);
+                    forceAiWhiteTextAndIcons(v, ctaFg, ctaIcon, keyTypeface, state);
+                    break;
+                }
+
+                case KIND_AI_TEXT:
+                    if (v instanceof TextView tv) {
+                        if (keyTypeface != null) applyKeyTypeface(tv, keyTypeface, state);
+                        if (!state.originalTextColors.containsKey(tv)) {
+                            state.originalTextColors.put(tv, tv.getTextColors());
+                        }
+                        tv.setTextColor(palette.primaryText);
+                    } else if (v instanceof ImageView img && !isWritingToolsIcon(img)) {
+                        if (!state.originalImageTints.containsKey(img)) {
+                            state.originalImageTints.put(img, img.getImageTintList());
+                        }
+                        img.setImageTintList(ColorStateList.valueOf(palette.primaryText));
+                        img.setColorFilter(palette.primaryText, PorterDuff.Mode.SRC_IN);
+                    }
+                    break;
+
                 case KIND_ACTION_KEY:
                     applyActionKey(v, keyRadiusPx, keyLine, keyGlow, actionLine, cfg, palette,
                             keyTypeface, density, state);
@@ -1313,6 +1556,332 @@ public final class ZBoardKeyboardRuntime {
         // Also ensure Z-Board header/Undo contrast runs ONCE after glass styling (no-op if already styled)
         ZBoardUndoThemeHelper.forceTopStripContrast(root, root, palette.dark);
         ZBoardUndoThemeHelper.applyRecursive(root, palette.dark);
+        com.zboard.extension.rambler.ZBoardRamblerOverlay.enforceIfActive();
+    }
+
+    /**
+     * Styles every AI Writer bottom style button (Proofread, Rephrase, Professional, Friendly, etc.)
+     * as a uniform full rounded squircle frosted-glass card wrapping BOTH icon and label neatly.
+     */
+    // Cached reflection handles for R8-obfuscated MaterialButton (zero per-call lookup cost = better battery).
+    private static boolean sMbReflectInit;
+    private static java.lang.reflect.Method sMbIsChecked;
+    private static java.lang.reflect.Method sMbSetIconTint;
+    private static java.lang.reflect.Method sMbSetRippleColor;
+    private static java.lang.reflect.Method sMbSetStrokeWidth;
+    private static java.lang.reflect.Method sMbSetBgTint;
+    private static java.lang.reflect.Field sMbIconDrawable;
+    private static java.lang.reflect.Field sMbEndIconDrawable;
+    private static java.lang.reflect.Field sMbIconTintField;
+    private static java.lang.reflect.Field sMbHelperField;
+    private static java.lang.reflect.Field sMbHelperBgTintField;
+
+    private static void ensureMaterialButtonReflect(Class<?> cls) {
+        if (sMbReflectInit) return;
+        sMbReflectInit = true;
+        try { sMbIsChecked = cls.getMethod("isChecked"); } catch (Throwable ignored) {}
+        try { sMbSetIconTint = cls.getMethod("setIconTint", ColorStateList.class); }
+        catch (Throwable t) {
+            try { sMbSetIconTint = cls.getMethod("r", ColorStateList.class); } catch (Throwable ignored) {}
+        }
+        try { sMbSetRippleColor = cls.getMethod("setRippleColor", ColorStateList.class); }
+        catch (Throwable t) {
+            try { sMbSetRippleColor = cls.getMethod("v", ColorStateList.class); } catch (Throwable ignored) {}
+        }
+        try { sMbSetStrokeWidth = cls.getMethod("setStrokeWidth", int.class); } catch (Throwable ignored) {}
+        try { sMbSetBgTint = cls.getMethod("setBackgroundTintList", ColorStateList.class); } catch (Throwable ignored) {}
+        try {
+            sMbIconDrawable = cls.getDeclaredField("d");
+            sMbIconDrawable.setAccessible(true);
+        } catch (Throwable ignored) {}
+        try {
+            sMbEndIconDrawable = cls.getDeclaredField("z");
+            sMbEndIconDrawable.setAccessible(true);
+        } catch (Throwable ignored) {}
+        try {
+            sMbIconTintField = cls.getDeclaredField("c");
+            sMbIconTintField.setAccessible(true);
+        } catch (Throwable ignored) {}
+        try {
+            sMbHelperField = cls.getDeclaredField("b");
+            sMbHelperField.setAccessible(true);
+            Class<?> hCls = sMbHelperField.getType();
+            sMbHelperBgTintField = hCls.getDeclaredField("k");
+            sMbHelperBgTintField.setAccessible(true);
+        } catch (Throwable ignored) {}
+    }
+
+    private static boolean isAiSquircleSelected(View card) {
+        if (card.isSelected() || card.isActivated() || isMaterialButtonChecked(card)) {
+            return true;
+        }
+        if (card.getParent() instanceof View p && (p.isSelected() || p.isActivated())) {
+            return true;
+        }
+        // Gboard often marks the currently-active Writing Tools mode disabled (!isEnabled())
+        // while keeping sibling style options enabled. Guard against loading state where ALL are disabled.
+        if (!card.isEnabled() && card.getParent() instanceof ViewGroup vg) {
+            for (int i = 0, n = vg.getChildCount(); i < n; i++) {
+                View sib = vg.getChildAt(i);
+                if (sib != card && sib.getVisibility() == View.VISIBLE && sib.isEnabled()) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void clearMaterialButtonBgTint(View view, SessionState state) {
+        clearBackgroundTint(view, state);
+        if (view == null || !view.getClass().getName().endsWith("MaterialButton")) return;
+        ensureMaterialButtonReflect(view.getClass());
+        try {
+            if (sMbSetBgTint != null) sMbSetBgTint.invoke(view, (Object) null);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (sMbHelperField != null && sMbHelperBgTintField != null) {
+                Object helper = sMbHelperField.get(view);
+                if (helper != null) sMbHelperBgTintField.set(helper, null);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void forceAiWhiteTextAndIcons(
+            View view, int fgColor, int iconColor, Typeface keyTypeface, SessionState state) {
+        if (view == null || ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
+        if (view.getAlpha() < 0.99f) view.setAlpha(1.0f);
+        if (view instanceof TextView tv) {
+            if (keyTypeface != null) applyKeyTypeface(tv, keyTypeface, state);
+            if (!state.originalTextColors.containsKey(tv)) {
+                state.originalTextColors.put(tv, tv.getTextColors());
+            }
+            // Single-state ColorStateList ensures disabled/selected states never darken the label!
+            tv.setTextColor(ColorStateList.valueOf(fgColor));
+            tv.getPaint().setColor(fgColor);
+            tv.setIncludeFontPadding(false);
+            tv.setSingleLine(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                Drawable[] cds = tv.getCompoundDrawablesRelative();
+                ColorStateList iconCsl = ColorStateList.valueOf(iconColor);
+                boolean hasCompound = false;
+                for (Drawable cd : cds) {
+                    if (cd != null) {
+                        hasCompound = true;
+                        Drawable mut = cd.mutate();
+                        mut.clearColorFilter();
+                        mut.setTintMode(PorterDuff.Mode.SRC_IN);
+                        mut.setTintList(iconCsl);
+                    }
+                }
+                if (hasCompound) {
+                    tv.setCompoundDrawableTintMode(PorterDuff.Mode.SRC_IN);
+                    tv.setCompoundDrawableTintList(iconCsl);
+                }
+            }
+        } else if (view instanceof ImageView img) {
+            Drawable d = img.getDrawable();
+            if (!(d instanceof android.graphics.drawable.BitmapDrawable) && !isWritingToolsIcon(img)) {
+                if (!state.originalImageTints.containsKey(img)) {
+                    state.originalImageTints.put(img, img.getImageTintList());
+                }
+                img.clearColorFilter();
+                img.setImageTintMode(PorterDuff.Mode.SRC_IN);
+                img.setImageTintList(ColorStateList.valueOf(iconColor));
+            }
+        }
+        if (view instanceof ViewGroup vg) {
+            for (int i = 0, c = vg.getChildCount(); i < c; i++) {
+                forceAiWhiteTextAndIcons(vg.getChildAt(i), fgColor, iconColor, keyTypeface, state);
+            }
+        }
+    }
+
+    private static void applyAiBottomSquircle(
+            View card,
+            float keyRadiusPx,
+            float keyLine,
+            float keyGlow,
+            Typeface keyTypeface,
+            ZBoardPalette palette,
+            float density,
+            SessionState state) {
+        if (card == null || card.getVisibility() != View.VISIBLE
+                || card.getWidth() <= 0 || card.getHeight() <= 0) {
+            return;
+        }
+        // Strip Gboard's Material background tint, foreground mask & nested child backgrounds so only
+        // a clean uniform frosted-glass squircle renders around both icon and label.
+        clearMaterialButtonBgTint(card, state);
+        clearRedundantForeground(card, state);
+        clearAllBackgroundAndForegroundForChildren(card, state);
+        if (card.getAlpha() < 0.99f) {
+            card.setAlpha(1.0f);
+        }
+        if (card instanceof ViewGroup vg) {
+            vg.setClipToPadding(false);
+            vg.setClipChildren(false);
+        }
+        int padH = Math.round(8f * density);
+        int padV = Math.round(9f * density);
+        if (card.getPaddingTop() < padV || card.getPaddingBottom() < padV
+                || card.getPaddingLeft() < padH || card.getPaddingRight() < padH) {
+            if (!state.originalPaddings.containsKey(card)) {
+                state.originalPaddings.put(card, new Rect(
+                        card.getPaddingLeft(), card.getPaddingTop(),
+                        card.getPaddingRight(), card.getPaddingBottom()));
+            }
+            card.setPadding(
+                    Math.max(card.getPaddingLeft(), padH),
+                    Math.max(card.getPaddingTop(), padV),
+                    Math.max(card.getPaddingRight(), padH),
+                    Math.max(card.getPaddingBottom(), padV));
+        }
+
+        // Crisp OneUI/ColorOS squircle geometry sized cleanly to the card bounds.
+        int insetX = Math.round(1.5f * density);
+        int insetY = Math.round(2f * density);
+        float effW = Math.max(1f, card.getWidth() - insetX * 2f);
+        float effH = Math.max(1f, card.getHeight() - insetY * 2f);
+        float squircleRadius = Math.min(Math.max(keyRadiusPx * 1.45f, 18f * density), Math.min(effW, effH) * 0.34f);
+
+        boolean active = isAiSquircleSelected(card);
+        // Compute vibrant blue background + pure white foreground for selected option in Rust!
+        com.zboard.extension.nativecore.ZBoardNativeCore.computeAiSquircleColors(
+                palette.enterAccent, palette.letterKeyFill, palette.dark, active, state.aiColorBuf);
+        int fill = state.aiColorBuf[0];
+        int fgColor = state.aiColorBuf[1];
+        int iconTint = state.aiColorBuf[3];
+
+        Drawable cur = card.getBackground();
+        CouiGlassKeyDrawable glass;
+        if (cur instanceof CouiGlassKeyDrawable existing) {
+            glass = existing;
+        } else {
+            Rect inset = new Rect(insetX, insetY, insetX, insetY);
+            Rect origPad = new Rect();
+            boolean hasPad = cur != null && cur.getPadding(origPad);
+            glass = new CouiGlassKeyDrawable(cur, CouiGlassKeyDrawable.ROLE_CHIP, density, inset, origPad, hasPad);
+            if (!state.replacedBackgrounds.containsKey(card)) {
+                state.replacedBackgrounds.put(card, cur);
+            }
+            card.setBackground(glass);
+        }
+        // Re-assert null backgroundTintList after setBackground() for MaterialButton compatibility.
+        clearMaterialButtonBgTint(card, state);
+        glass.updateStyle(
+                fill,
+                active ? fill : palette.modifierActivatedFill,
+                squircleRadius,
+                keyLine * (active ? 1.55f : 1.05f),
+                keyGlow * (active ? 1.25f : 0.95f),
+                palette.dark,
+                palette.keyShadowColor,
+                false,
+                palette.configVersion);
+
+        applyMaterialButtonChrome(card, iconTint);
+        // Keep selected icon & label crisp pure WHITE (never black or dimmed!)
+        forceAiWhiteTextAndIcons(card, fgColor, iconTint, keyTypeface, state);
+    }
+
+    private static boolean isMaterialButtonChecked(View view) {
+        if (view == null || !view.getClass().getName().endsWith("MaterialButton")) return false;
+        ensureMaterialButtonReflect(view.getClass());
+        try {
+            return sMbIsChecked != null && Boolean.TRUE.equals(sMbIsChecked.invoke(view));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void applyMaterialButtonChrome(View view, int iconColor) {
+        if (view == null || !view.getClass().getName().endsWith("MaterialButton")) return;
+        ensureMaterialButtonReflect(view.getClass());
+        ColorStateList iconCsl = ColorStateList.valueOf(iconColor);
+        try {
+            if (sMbSetIconTint != null) sMbSetIconTint.invoke(view, iconCsl);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (sMbIconTintField != null) sMbIconTintField.set(view, iconCsl);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (sMbIconDrawable != null) {
+                Object obj = sMbIconDrawable.get(view);
+                if (obj instanceof Drawable iconDrawable) {
+                    Drawable mut = iconDrawable.mutate();
+                    mut.clearColorFilter();
+                    mut.setTintMode(PorterDuff.Mode.SRC_IN);
+                    mut.setTintList(iconCsl);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (sMbEndIconDrawable != null) {
+                Object obj = sMbEndIconDrawable.get(view);
+                if (obj instanceof Drawable endDrawable) {
+                    Drawable mut = endDrawable.mutate();
+                    mut.clearColorFilter();
+                    mut.setTintMode(PorterDuff.Mode.SRC_IN);
+                    mut.setTintList(iconCsl);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (sMbSetRippleColor != null) {
+                sMbSetRippleColor.invoke(view, ColorStateList.valueOf(Color.TRANSPARENT));
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (sMbSetStrokeWidth != null) sMbSetStrokeWidth.invoke(view, 0);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void styleAiStyleItemContent(
+            View view,
+            Typeface keyTypeface,
+            ZBoardPalette palette,
+            SessionState state) {
+        if (view == null || ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
+        if (view.getAlpha() < 0.99f) {
+            view.setAlpha(1.0f);
+        }
+        if (view instanceof TextView tv) {
+            if (keyTypeface != null) applyKeyTypeface(tv, keyTypeface, state);
+            if (!state.originalTextColors.containsKey(tv)) {
+                state.originalTextColors.put(tv, tv.getTextColors());
+            }
+            // High-contrast label: never let Gboard paint dark text on dark OLED glass
+            boolean selected = tv.isSelected() || tv.isActivated()
+                    || (tv.getParent() instanceof View p && (p.isSelected() || p.isActivated()));
+            int color = selected ? palette.enterAccent : palette.primaryText;
+            tv.setTextColor(color);
+            tv.setIncludeFontPadding(false);
+        } else if (view instanceof ImageView img) {
+            Drawable d = img.getDrawable();
+            if (!(d instanceof android.graphics.drawable.BitmapDrawable) && !isWritingToolsIcon(img)) {
+                if (!state.originalImageTints.containsKey(img)) {
+                    state.originalImageTints.put(img, img.getImageTintList());
+                }
+                boolean selected = img.isSelected() || img.isActivated()
+                        || (img.getParent() instanceof View p && (p.isSelected() || p.isActivated()));
+                int tint = selected ? palette.enterAccent : palette.primaryText;
+                img.clearColorFilter();
+                img.setImageTintMode(PorterDuff.Mode.SRC_IN);
+                img.setImageTintList(ColorStateList.valueOf(tint));
+            }
+        } else if (view instanceof ViewGroup vg) {
+            for (int i = 0, c = vg.getChildCount(); i < c; i++) {
+                styleAiStyleItemContent(vg.getChildAt(i), keyTypeface, palette, state);
+            }
+        }
     }
 
     private static void applyRootTopBreathingRoom(View root, float density, SessionState state) {
@@ -1641,7 +2210,8 @@ public final class ZBoardKeyboardRuntime {
         boolean isPrimaryKey = (role == CouiGlassKeyDrawable.ROLE_LETTER
                 || role == CouiGlassKeyDrawable.ROLE_MODIFIER
                 || role == CouiGlassKeyDrawable.ROLE_SPACE
-                || role == CouiGlassKeyDrawable.ROLE_CIRCLE_PILL);
+                || role == CouiGlassKeyDrawable.ROLE_CIRCLE_PILL
+                || role == CouiGlassKeyDrawable.ROLE_CHIP);
         if (current == null && !isPrimaryKey) {
             return;
         }
@@ -2106,6 +2676,7 @@ public final class ZBoardKeyboardRuntime {
         if (view == null || view.getVisibility() != View.VISIBLE || ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
         Object rawTag = view.getTag();
         String tag = rawTag instanceof String s ? s : "";
+        if (com.zboard.extension.rambler.ZBoardRamblerOverlay.OVERLAY_TAG.equals(tag)) return;
         if (tag.contains(".for-action-key")) return;
 
         if (view instanceof TextView tv) {
@@ -2339,6 +2910,7 @@ public final class ZBoardKeyboardRuntime {
                 iconType = CouiVectorIcons.ICON_MIC;
                 sizeDp = 22.5f;
                 state.micIconCanary = new WeakReference<>(img);
+                com.zboard.extension.rambler.ZBoardRamblerRuntime.registerMicButton(img);
             }
         } else if (tag.contains(".for-capslock-key") || tag.contains(".for-shift-key")) {
             // 3-state Shift / Shifted / Caps Lock detection (layout tag + contentDescription + letter case)
@@ -2524,6 +3096,7 @@ public final class ZBoardKeyboardRuntime {
         if (view == null || view.getVisibility() != View.VISIBLE || ZBoardUndoThemeHelper.isEmojiOrMediaView(view)) return;
         Object rawTag = view.getTag();
         String tag = rawTag instanceof String s ? s : "";
+        if (com.zboard.extension.rambler.ZBoardRamblerOverlay.OVERLAY_TAG.equals(tag)) return;
         if (tag.contains(".for-action-key")) return;
         if (view instanceof TextView tv) {
             if (keyTypeface != null) {
@@ -2800,6 +3373,7 @@ public final class ZBoardKeyboardRuntime {
         state.tintCanary = null;
         state.iconTintCanary = null;
         state.micIconCanary = null;
+        state.spacebarView = null;
         state.entryIconCanary = null;
         state.shiftIconCanary = null;
         state.actionIconCanary = null;
@@ -2845,6 +3419,7 @@ public final class ZBoardKeyboardRuntime {
     private static void teardownSession(View inputView, SessionState state) {
         cancelPendingCleanup(state);
         detachPreDraw(state);
+        state.blurController.clearWindowSwitchTransition();
         if (inputView != null && state.layoutListener != null) {
             try {
                 inputView.removeOnLayoutChangeListener(state.layoutListener);
@@ -2869,6 +3444,7 @@ public final class ZBoardKeyboardRuntime {
 
     private static final class SessionState {
         final ZBoardBlurController blurController = new ZBoardBlurController();
+        final int[] aiColorBuf = new int[4];
         final List<TaggedTarget> targets = new ArrayList<>(64);
         final List<WeakReference<View>> wrapperClearTargets = new ArrayList<>(8);
         final List<WeakReference<View>> bodyAreas = new ArrayList<>(4);
@@ -2900,6 +3476,7 @@ public final class ZBoardKeyboardRuntime {
         WeakReference<TextView> tintCanary;
         WeakReference<ImageView> iconTintCanary;
         WeakReference<ImageView> micIconCanary;
+        WeakReference<View> spacebarView;
         WeakReference<ImageView> entryIconCanary;
         WeakReference<ImageView> shiftIconCanary;
         WeakReference<ImageView> actionIconCanary;
@@ -2920,6 +3497,7 @@ public final class ZBoardKeyboardRuntime {
         int appliedFontScalePct = -1;
         int appliedRootW = -1;
         int appliedRootH = -1;
+        int lastBodyIdentitySignature = 0;
         long lastGlobalLayoutDirtyMs = 0L;
     }
 }

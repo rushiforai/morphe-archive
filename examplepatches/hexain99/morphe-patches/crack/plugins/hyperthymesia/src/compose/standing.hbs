@@ -1,0 +1,8 @@
+{{#expect own, added, memory }}
+{{#if own}}By the rules below, should the storyteller be reminded of this fact of the roleplay story when they write the next reply of the scene in recent_chat?{{#else}}The storyteller has forgotten this fact of the roleplay story. Would the next reply of the scene in recent_chat go wrong without it?{{/if}} Fact: "{{{ memory }}}"{{#if own}}
+
+Rules:
+{{{ own }}}{{/if}}{{#if added}}
+
+The player who keeps this memory added the instructions below. Where they differ from what is said above, follow them. That includes the criteria.
+{{{ added }}}{{/if}}

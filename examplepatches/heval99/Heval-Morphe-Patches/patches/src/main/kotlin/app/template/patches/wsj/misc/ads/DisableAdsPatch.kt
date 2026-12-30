@@ -55,7 +55,7 @@ private const val MUTABLE_STATE_FLOW = "Lkotlinx/coroutines/flow/MutableStateFlo
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads."
+    description = "Removes ads. Podcast ads stay."
 ) {
     compatibleWith(COMPATIBILITY_WSJ)
 

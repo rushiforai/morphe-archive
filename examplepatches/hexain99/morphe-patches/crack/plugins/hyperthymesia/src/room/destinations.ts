@@ -9,10 +9,10 @@ import type { SemanticState } from '../embed/semantic.ts';
 import type { LearnModel } from './learning.ts';
 
 /**
- * What sends: learning from completed turns, the player's questions about the memories, the check of linked reminders, the check of finished
- * replies, either check for the memories both send, or a cloud encoder pack.
+ * What sends: learning from completed turns, the player's questions about the memories, which memories a scene needs, the check of finished
+ * replies, any of these checks for the memories they all send, or a cloud encoder pack.
  */
-export type Feature = 'learn' | 'ask' | 'links' | 'replies' | 'checks' | 'semantic';
+export type Feature = 'learn' | 'ask' | 'order' | 'replies' | 'checks' | 'semantic';
 
 export interface Destination {
   feature: Feature;
@@ -26,7 +26,7 @@ export interface Destination {
 }
 
 export interface Destinations {
-  /** Completed turns: the player's messages and the replies to them, to the learning model, which also answers questions with them, and to a cloud encoder that ranks what the room knows against them. */
+  /** Completed turns: the player's messages and the replies to them, to the learning model, which also answers questions with them, to the decision model that tells which memories a scene needs, and to a cloud encoder that ranks what the room knows against them. */
   turns: Array<Destination>;
   /** What is being typed, before it is sent. */
   drafts: Array<Destination>;
@@ -108,8 +108,8 @@ export function destinationsOf(chosen: Chosen): Destinations {
   const cloud = encoders(false);
   return {
     // A room that learns ranks its memories against the turns with the encoder it finds by.
-    turns: [...learning, ...asking, ...(learning.length ? cloud : [])],
-    drafts: [...check('links'), ...cloud],
+    turns: [...learning, ...asking, ...check('order'), ...(learning.length ? cloud : [])],
+    drafts: [...check('order'), ...cloud],
     memories: [...learning, ...asking, ...check('checks'), ...cloud],
     replies: [...check('replies'), ...encoders(true)],
     questions: [...asking, ...(asking.length ? cloud : [])],
@@ -119,7 +119,7 @@ export function destinationsOf(chosen: Chosen): Destinations {
 }
 
 /** The feature a call is made for, as the ai plugin's usage counts it: one of those `featuresOf` registers. */
-export const featureRef = (feature: 'learn' | 'ask' | 'links' | 'replies'): AiFeatureRef => ({
+export const featureRef = (feature: 'learn' | 'ask' | 'order' | 'replies'): AiFeatureRef => ({
   plugin: PLUGIN.id,
   feature,
 });
@@ -151,7 +151,7 @@ export function featuresOf(
     KINDS.flatMap((kind) => sent[kind]).find((each) => each.feature === feature)?.model;
   const explicit = (id: string | undefined): AiChoice =>
     id ? { kind: 'explicit', id } : { kind: 'unselected' };
-  const check = (feature: 'links' | 'replies'): AiFeature => ({
+  const check = (feature: 'order' | 'replies'): AiFeature => ({
     id: feature,
     label: words.features[feature],
     operation: 'decide',
@@ -192,7 +192,7 @@ export function featuresOf(
       chats: {},
       settings,
     },
-    check('links'),
+    check('order'),
     check('replies'),
     ...packs,
     {

@@ -1,11 +1,9 @@
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -24,18 +22,10 @@ class YaraKidsSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
-
     private fun Method.calls(owner: String, name: String): Boolean = instructions().any {
         val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
         ref?.definingClass == owner && ref.name == name
     }
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
     /** Index of the single SharedPreferences.getBoolean call in [this]. */
     private fun Method.getBooleanAt(): Int {

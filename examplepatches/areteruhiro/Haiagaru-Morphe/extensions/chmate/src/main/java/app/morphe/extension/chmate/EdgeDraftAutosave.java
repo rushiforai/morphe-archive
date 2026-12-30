@@ -8,7 +8,7 @@ import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** Restores the live Edge reply body when ChMate serializes a stale ViewModel snapshot. */
+/** Restores the live reply body when ChMate serializes a stale ViewModel snapshot. */
 public final class EdgeDraftAutosave {
     private static final Map<Object, Entry> EDITORS = new WeakHashMap<>();
     private static long nextSequence;
@@ -21,13 +21,13 @@ public final class EdgeDraftAutosave {
     }
 
     public static void bind(Object fragment, EditText body, String threadUrl) {
-        if (fragment == null || body == null || !isEdgeThread(threadUrl)) return;
+        if (fragment == null || body == null || !BoardUrlPicker.threadUrl(threadUrl)) return;
         synchronized (EDITORS) { EDITORS.put(fragment, new Entry(threadUrl, body)); }
     }
 
     /** Called before the native draft writer drops its stale body from the current form. */
     static boolean restoreLiveBody(Object data, String url, String bodyField) {
-        if (data == null || Looper.myLooper() != Looper.getMainLooper() || !isEdgeThread(url)) return false;
+        if (data == null || Looper.myLooper() != Looper.getMainLooper() || !BoardUrlPicker.threadUrl(url)) return false;
         String currentUrl = canonical(url);
         synchronized (EDITORS) {
             Entry latest = null;
@@ -48,17 +48,10 @@ public final class EdgeDraftAutosave {
                 NativeFields.find(data.getClass(), bodyField).set(data, text);
                 return !text.isEmpty();
             } catch (Exception failure) {
-                android.util.Log.w("Haiagaru.Posting", "Live Edge draft body restore failed", failure);
+                android.util.Log.w("Haiagaru.Posting", "Live draft body restore failed", failure);
             }
         }
         return false;
-    }
-
-    private static boolean isEdgeThread(String raw) {
-        if (raw == null || !BoardUrlPicker.threadUrl(raw)) return false;
-        String host = Uri.parse(raw).getHost();
-        return "bbs.eddibb.cc".equalsIgnoreCase(host) || "bbs.eddibb.net".equalsIgnoreCase(host)
-                || "bbs.eddibb.org".equalsIgnoreCase(host);
     }
 
     private static String canonical(String raw) {

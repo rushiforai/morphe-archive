@@ -4,6 +4,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_FLASHSCORE
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.hevalControlsPatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
@@ -34,7 +35,7 @@ internal object FlashscoreControlsCategory {
     const val SPOILER_FREE = "Scores and spoilers"
 
     /** The same title as Sofascore's "Hide competitions" section. */
-    const val LEAGUES = "Leagues and countries"
+    const val LEAGUES = HevalGroup.MATCH_FILTERS
 
     // Heval Controls 2.0 (2026-12-19): sections the home screen files under Performance, Navigation and
     // behaviour and Privacy. Only titles move; feature ids, and so saved choices, stay.

@@ -228,6 +228,80 @@ public class ProfileButtonsTest {
                 + "Add friend button 1", counterLine());
     }
 
+    /** The key 589 and 591 keep a Bloks node's view extensions under, which the patch reads from the app. */
+    private static final int EXTENSIONS = 0x85;
+
+    /** An accessibility extension the way 591's search rows give one: its label, its role and a tap action. */
+    private static Node extension(String label) {
+        return new Node().with(0x23, label).with(0x26, true).with(0x2d, "button")
+                .with(0x37, Collections.singletonList(new Node().with(0x23, "click")));
+    }
+
+    /** A drawn node holding [extension] among its view extensions and [children] under the default children key. */
+    private static Node host(Node extension, Node... children) {
+        return new Node().with(0x20, Arrays.asList(children)).with(EXTENSIONS, Collections.singletonList(extension));
+    }
+
+    /**
+     * #778: on 591 a person's row in search results is drawn as Bloks, and its Add friend names no
+     * action or event. What names it is the accessibility extension its node holds, "Add friend"
+     * with the button role, and a Page's Follow likewise with "Name, Follow" (S22 passes 9 and 10).
+     * Leaving the extension out only took the button's tap and left it drawn, so the node holding
+     * it goes, through the one-child wrappers above it, and the row, the name column, Friends, a
+     * label that only mentions a button and the extension itself stay.
+     */
+    @Test
+    public void searchRowButtonsGoWithTheNodeHoldingTheirLabel() {
+        Node addFriendExtension = extension("Add friend");
+        Node addFriendText = new Node().with(0x26, "Add friend");
+        Node addFriendHost = host(addFriendExtension, addFriendText);
+        // Two wrappers of one child each, the second holding its child alone, the way the S22 drew the pill.
+        Node addFriend = new Node().with(0x20, Collections.singletonList(new Node().with(0x20, addFriendHost)));
+        Node names = new Node().with(0x20, Arrays.asList(new Node().with(0x26, "Maria Jose"),
+                new Node().with(0x26, "UNERMB ciudad ojeda")));
+        Node follow = new Node().with(0x20, Collections.singletonList(host(extension("maria, Follow"),
+                new Node().with(0x26, "Follow"))));
+        Node friends = host(extension("Friends"), new Node().with(0x26, "Friends"));
+        Node following = host(extension("maria, Following"), new Node().with(0x26, "Following"));
+        Node mention = host(extension("Add friend to see their posts"), new Node().with(0x26, "Add friend"));
+        Node noRole = new Node().with(EXTENSIONS, Collections.singletonList(new Node().with(0x23, "Add friend")));
+        List<Node> column = Arrays.asList(names, addFriend, follow, friends, following, mention, noRole);
+        Node row = host(extension("Maria Jose, UNERMB ciudad ojeda"), new Node(), new Node().with(0x20, column));
+
+        ProfileButtons.useViewExtensionsKeyForTests(EXTENSIONS);
+        switches(false, false, false);
+        assertEquals("a button went with every switch off", column, ProfileNotes.children(column));
+        switches(true, false, false);
+        assertEquals("the Message switch took a labelled button", column, ProfileNotes.children(column));
+        switches(false, true, false);
+        assertEquals(Arrays.asList(names, follow, friends, following, mention, noRole), ProfileNotes.children(column));
+        assertEquals("the wrapper's child went too", Collections.emptyList(),
+                ProfileNotes.children(Collections.singletonList(addFriendHost)));
+        List<Node> extensions = Collections.singletonList(addFriendExtension);
+        assertSame("the extension went alone, leaving a button with no tap", extensions, ProfileNotes.children(extensions));
+        List<Node> rows = Collections.singletonList(row);
+        assertSame("the row holding the button went", rows, ProfileNotes.children(rows));
+        switches(false, false, true);
+        assertEquals(Arrays.asList(names, addFriend, friends, following, mention, noRole), ProfileNotes.children(column));
+        String line = counterLine();
+        assertTrue(line, line.startsWith(ProfileButtons.ROUTE + ": 0 lists, 0 items, 3 removed."));
+        assertTrue(line, line.contains("Add friend button 2"));
+        assertTrue(line, line.contains("Follow button 1"));
+
+        ProfileButtons.forgetForTests();
+        ProfileNotes.forgetForTests();
+        switches(false, true, true);
+        assertEquals("a button went before the patch read the extensions key", column, ProfileNotes.children(column));
+
+        android.util.SparseArray<Object> attributes = new android.util.SparseArray<>();
+        attributes.put(0x23, "Add friend");
+        attributes.put(0x2d, "(bk.action.bloks.AsyncAction \"com.bloks.www.friending.send_request.async\" (bk.action.i32.Const 7))");
+        attributes.put(0x30, Arrays.asList(1, 2));
+        attributes.put(0x31, 7);
+        assertEquals("X.01In: 0x23=\"Add friend\", 0x2d=\"(bk.action.bloks.AsyncAction \"com.bloks.www.friending.send_r...\", "
+                + "0x30=list of 2, 0x31=java.lang.Integer", ProfileButtons.labelledLine("X.01In", attributes));
+    }
+
     @Test
     public void hideFollowLeavesOutOnlyFollowAndThePagesLikeStays() {
         switches(false, false, true);

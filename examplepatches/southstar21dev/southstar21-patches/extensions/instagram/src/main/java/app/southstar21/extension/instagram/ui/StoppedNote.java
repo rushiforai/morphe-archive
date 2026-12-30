@@ -27,6 +27,7 @@ import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.SystemColors;
 import app.southstar21.extension.instagram.community.FailureText;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * "Stopped working": the quiet line on a patch's page (and its studio) when one of its features
@@ -51,7 +52,7 @@ public final class StoppedNote {
     public static View dot(Context context, boolean dark) {
         View dot = new View(context);
         dot.setBackground(Fluid.pill(color(dark)));
-        dot.setContentDescription("Stopped working");
+        dot.setContentDescription(Tr.t("Stopped working"));
         return dot;
     }
 
@@ -75,9 +76,9 @@ public final class StoppedNote {
             line.setGravity(Gravity.CENTER_VERTICAL);
             line.setPadding(Dims.dp(density, sideDp), Dims.dp(density, 10), Dims.dp(density, sideDp), Dims.dp(density, 2));
             LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(Dims.dp(density, 7), Dims.dp(density, 7));
-            dotLp.rightMargin = Dims.dp(density, 8);
+            dotLp.setMarginEnd(Dims.dp(density, 8));
             line.addView(dot(activity, p.dark), dotLp);
-            TextView words = Fluid.text(activity, "Stopped working: " + names(failures) + ". Tap for what happened.",
+            TextView words = Fluid.text(activity, Tr.f("Stopped working: %s. Tap for what happened.", names(failures)),
                     13, p.sub, Typeface.DEFAULT);
             words.setLineSpacing(0, 1.2f);
             line.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -101,22 +102,23 @@ public final class StoppedNote {
         float density = activity.getResources().getDisplayMetrics().density;
         LinearLayout sheet = BottomSheet.card(activity, p);
         sheet.addView(BottomSheet.title(activity, p, failures.size() == 1
-                ? failures.get(0).feature + " stopped working" : "Parts of " + patch + " stopped working"));
+                ? Tr.f("%s stopped working", Tr.t(failures.get(0).feature)) : Tr.f("Parts of %s stopped working", Tr.t(patch))));
         boolean clock24 = android.text.format.DateFormat.is24HourFormat(activity);
         StringBuilder body = new StringBuilder();
         for (Health.Failure f : failures) {
             if (body.length() > 0) body.append("\n\n");
-            body.append(failures.size() == 1 ? "It" : f.feature).append(f.lastSession
-                    ? " ran into an error with this version of Instagram in the last session. It may work now."
-                    : " ran into an error with this version of Instagram, so it's off or only partly working "
-                    + "until Instagram restarts.")
-                    .append("\nError: ").append(f.typeLine())
-                    .append("\nWhen: ").append(when(f.time, System.currentTimeMillis(), clock24));
-            if (f.build > 0) body.append("\nInstagram build: ").append(f.build);
+            String it = failures.size() == 1 ? Tr.t("It") : Tr.t(f.feature);
+            body.append(Tr.f(f.lastSession
+                    ? "%s ran into an error with this version of Instagram in the last session. It may work now."
+                    : "%s ran into an error with this version of Instagram, so it's off or only partly working "
+                    + "until Instagram restarts.", it))
+                    .append('\n').append(Tr.f("Error: %s", f.typeLine()))
+                    .append('\n').append(Tr.f("When: %s", when(f.time, System.currentTimeMillis(), clock24)));
+            if (f.build > 0) body.append('\n').append(Tr.f("Instagram build: %s", f.build));
         }
-        body.append("\n\nThe rest of ").append(patch).append(" keeps working.");
-        body.append("\n\nCopy details or Report a bug sends what went wrong with it, so it can be fixed. "
-                + "Nothing personal is in it.");
+        body.append("\n\n").append(Tr.f("The rest of %s keeps working.", Tr.t(patch)));
+        body.append("\n\n").append(Tr.t("Copy details or Report a bug sends what went wrong with it, so it can be fixed. "
+                + "Nothing personal is in it."));
         TextView text = Fluid.text(activity, body.toString(), 15, p.text, Typeface.DEFAULT);
         text.setLineSpacing(0, 1.3f);
         text.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -125,7 +127,7 @@ public final class StoppedNote {
         Runnable[] close = new Runnable[1];
         sheet.addView(sheetButton(activity, p, "Copy details", false, density, 20, () -> {
             copy(activity, details(failures));
-            Toast.makeText(activity, "Copied", Toast.LENGTH_SHORT).show();
+            Toast.makeText(activity, Tr.t("Copied"), Toast.LENGTH_SHORT).show();
         }));
         if (report != null) {
             sheet.addView(sheetButton(activity, p, "Report a bug", false, density, 10, () -> {
@@ -170,19 +172,19 @@ public final class StoppedNote {
 
     /** "today, 14:02", "yesterday, 9:30 am" or "6 Dec, 14:02": when it happened, in English like the rest. */
     public static String when(long at, long now, boolean clock24) {
-        if (at <= 0) return "unknown";
+        if (at <= 0) return Tr.t("unknown");
         Calendar then = Calendar.getInstance();
         then.setTimeInMillis(at);
         Calendar today = Calendar.getInstance();
         today.setTimeInMillis(now);
         Calendar yesterday = (Calendar) today.clone();
         yesterday.add(Calendar.DAY_OF_YEAR, -1);
-        String clock = new SimpleDateFormat(clock24 ? "HH:mm" : "h:mm a", Locale.ENGLISH).format(new Date(at));
-        if (sameDay(then, today)) return "today, " + clock;
-        if (sameDay(then, yesterday)) return "yesterday, " + clock;
+        String clock = new SimpleDateFormat(clock24 ? "HH:mm" : "h:mm a", Tr.locale()).format(new Date(at));
+        if (sameDay(then, today)) return Tr.f("today, %s", clock);
+        if (sameDay(then, yesterday)) return Tr.f("yesterday, %s", clock);
         String day = new SimpleDateFormat(then.get(Calendar.YEAR) == today.get(Calendar.YEAR) ? "d MMM" : "d MMM yyyy",
-                Locale.ENGLISH).format(new Date(at));
-        return day + ", " + clock;
+                Tr.locale()).format(new Date(at));
+        return Tr.f("%1$s, %2$s", day, clock);
     }
 
     private static boolean sameDay(Calendar a, Calendar b) {
@@ -192,8 +194,7 @@ public final class StoppedNote {
     /** "Glow on posts", "Glow on posts and Spacing", "Glow on posts, Spacing and Font". */
     static String names(List<Health.Failure> failures) {
         List<String> names = new ArrayList<>();
-        for (Health.Failure f : failures) if (!names.contains(f.feature)) names.add(f.feature);
-        if (names.size() <= 1) return TextUtils.join("", names);
-        return TextUtils.join(", ", names.subList(0, names.size() - 1)) + " and " + names.get(names.size() - 1);
+        for (Health.Failure f : failures) if (!names.contains(Tr.t(f.feature))) names.add(Tr.t(f.feature));
+        return Tr.list(names);
     }
 }

@@ -9,6 +9,10 @@ public final class NezumiPrefs {
 
     private static final String NAME = "nezumi_settings";
     public static final String REACTION = "unlock_icon_react";
+    /** Emoji code the react button and a double tap send, e.g. {@code /-strong}; empty = Zalo's own default. */
+    public static final String DEFAULT_REACTION = "default_reaction";
+    /** Modern UI: a double tap on a text message sends the default reaction; default on. */
+    public static final String DOUBLE_TAP_REACT = "double_tap_react";
     public static final String HIDE_TYPING = "hide_text_typing";
     public static final String HIDE_READ_RECEIPTS = "hide_read_receipts";
     /** Child of {@link #HIDE_READ_RECEIPTS}: whether the chat toolbar shows the Mark as read button. */
@@ -42,6 +46,10 @@ public final class NezumiPrefs {
     public static final String TRANSLATE_WITH_GOOGLE = "translate_with_google";
     /** Language to translate into, as Zalo names it; unset = the app language. */
     public static final String TRANSLATE_LANGUAGE = "translate_language";
+    /** Offer scheduled sends, and send them when due; default on. */
+    public static final String SCHEDULE_MESSAGES = "schedule_messages";
+    /** The user was asked once to let Zalo run without battery limits. */
+    public static final String SCHEDULE_ASKED = "schedule_asked";
     /** Stop Zalo's usage tracking and Crashlytics; default on, read once per process. */
     public static final String BLOCK_TELEMETRY = "block_telemetry";
     public static final String HIDE_MEDIA_BOX = "hide_media_box";
@@ -90,6 +98,8 @@ public final class NezumiPrefs {
      * and the chat header, bubbles, footer and composer. Read through {@link #modernUi}.
      */
     public static final String MODERN_UI = "modern_ui";
+    /** Child of {@link #MODERN_UI}: whether the chat header shows the avatar of the contact or group; default on. */
+    public static final String SHOW_HEADER_AVATAR = "show_header_avatar";
     private static final String LEGACY_MODERN_UI_HEADER = "modern_ui_header";
     private static final String LEGACY_MODERN_UI_CHAT = "modern_ui_chat";
     /*

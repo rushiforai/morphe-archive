@@ -3,10 +3,26 @@
 import "./gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
-import { I, def, clock } from "../core.js";
-import { scen, device, situation, at, fingerTo, miniVideo } from "../stories/kit.js";
-import { demoStep, fadeC, dT, onDemoStop, label, finger, keepRest, toRest, fadeBack, fadeBackStop, place, hideF, tapAt,
-  fmt, setSeek, showPill } from "./engine.js";
+import { I, clock, def } from "../core.js";
+import { at, device, fingerTo, miniVideo, scen, situation } from "../stories/kit.js";
+import {
+  dT,
+  demoStep,
+  fadeBack,
+  fadeBackStop,
+  fadeC,
+  finger,
+  fmt,
+  hideF,
+  keepRest,
+  label,
+  onDemoStop,
+  place,
+  setSeek,
+  showPill,
+  tapAt,
+  toRest,
+} from "./engine.js";
 import { DEMOS } from "./gestures.js";
 
 // ------------------------------------------------------------------ seekbar: more animations

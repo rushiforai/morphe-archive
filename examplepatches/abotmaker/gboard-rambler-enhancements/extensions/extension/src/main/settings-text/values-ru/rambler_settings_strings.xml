@@ -204,6 +204,8 @@
     <string name="rambler_wt_editor_show_in_main">Показывать на панели ИИ-перезаписи</string>
     <string name="rambler_wt_editor_starter_header">Готовые промпты</string>
     <string name="rambler_wt_editor_err_enter_instr">Сначала введите инструкцию по правке.</string>
+    <string name="rambler_wt_editor_long_note">%1$s из %2$s символов. Длинные промпты замедляют каждую правку и быстрее расходуют бесплатный лимит. Лучше всего они работают с вашим ИИ-сервисом.</string>
+    <string name="rambler_wt_editor_err_too_long">Промпт слишком длинный: %1$s символов. Максимум: %2$s.</string>
 
     <string name="rambler_wt_byok_title">Сервис ИИ</string>
     <string name="rambler_wt_byok_intro">Используйте собственный сервис ИИ для «Опишите правку» и сохранённых промптов: без ограничения длины и с точным переводом. Сервис можно сменить в любой момент. API-ключи шифруются на этом телефоне и не попадают в резервные копии.</string>
@@ -507,12 +509,24 @@
     <string name="rambler_section_backup">Резервная копия</string>
 
     <!-- Hub screen & dictation sandbox -->
-    <string name="rambler_hub_search_hint">Поиск по настройкам…</string>
+    <string name="rambler_hub_search_hint">Поиск или опишите, что нужно…</string>
     <string name="rambler_hub_search_clear">Очистить поиск</string>
     <string name="rambler_hub_search_empty">Нет настроек по запросу «%1$s».</string>
     <string name="rambler_hub_search_close">Точных совпадений нет. Ближайшие настройки:</string>
+    <string name="rambler_hub_search_suggested">Подходящие настройки</string>
     <string name="rambler_hub_search_includes">Внутри: %1$s</string>
     <string name="rambler_hub_search_show_all">Показать все результаты: %1$d</string>
+    <string name="rambler_hub_search_tip_title">Опишите, что вам нужно</string>
+    <string name="rambler_hub_search_tip_body">Умный поиск прямо на телефоне находит настройки по смыслу — нажмите пример или напишите своими словами.</string>
+    <string name="rambler_hub_search_tip_dismiss_cd">Скрыть подсказку</string>
+    <string name="rambler_hub_search_tip_ex1">убрать точку в конце</string>
+    <string name="rambler_hub_search_tip_ex2">удерживать пробел</string>
+    <string name="rambler_hub_search_tip_ex3">переводить речь</string>
+    <string name="rambler_hub_search_ask_ai">Спросить %1$s</string>
+    <string name="rambler_hub_search_ai_loading">Ищу через %1$s…</string>
+    <string name="rambler_hub_search_ai_header">Найдено с помощью %1$s</string>
+    <string name="rambler_hub_search_ai_empty">%1$s не нашёл подходящей настройки.</string>
+    <string name="rambler_hub_search_ai_privacy">Отправляются только названия настроек, без ваших текстов и данных</string>
     <plurals name="rambler_hub_search_results">
         <item quantity="one">%1$d подходящая настройка</item>
         <item quantity="few">%1$d подходящие настройки</item>
@@ -1239,4 +1253,61 @@
     <string name="rambler_hub_actions_summary">Отправка и поиск голосом, сокращения и замены.</string>
     <string name="rambler_hub_ai_service_summary">Для ИИ-перезаписи, перевода и ИИ-действий.</string>
     <string name="rambler_hub_history_summary">Прошлые диктовки, сэкономленное время и скорость.</string>
+
+    <!-- Live preview interactive mockup & Spacebar gesture guide -->
+    <string name="rambler_lp_preview_title">Пример живого предпросмотра</string>
+    <string name="rambler_lp_preview_sample_committed">Привет, давай встретимся в пять</string>
+    <string name="rambler_lp_preview_sample_partial"> возле кафе</string>
+    <string name="rambler_lp_preview_waiting_sample">Слушаю…</string>
+    <string name="rambler_lp_preview_stage_speaking">Речь</string>
+    <string name="rambler_lp_preview_stage_waiting">Ожидание</string>
+    <string name="rambler_beh_gesture_guide_title">Жесты удержания и свайпа</string>
+    <string name="rambler_beh_gesture_spacebar_label">Удерживайте пробел</string>
+    <string name="rambler_beh_gesture_mode_hybrid">Удерживайте для речи или коснитесь для режима без рук</string>
+    <string name="rambler_beh_gesture_mode_hold">Удерживайте пробел во время речи, отпустите для завершения</string>
+    <string name="rambler_beh_gesture_mode_toggle">Удерживайте для старта, нажмите пробел снова для остановки</string>
+
+    <!-- In-editor prompt tester & compact prompt actions -->
+    <string name="rambler_wt_test_header">Проверить этот промпт</string>
+    <string name="rambler_wt_test_sample_hint">Пример текста для проверки…</string>
+    <string name="rambler_wt_test_sample_default">привет можем перенести встречу на четверг после обеда завтра возникли дела</string>
+    <string name="rambler_wt_test_btn">Проверить</string>
+    <string name="rambler_wt_test_running">Проверка через %1$s…</string>
+    <string name="rambler_wt_test_meta">%1$s · %2$d мс</string>
+    <string name="rambler_wt_test_no_service">Сначала настройте ИИ-сервис, чтобы проверять промпты здесь.</string>
+    <string name="rambler_wt_test_err_no_sample">Введите пример текста для проверки.</string>
+    <string name="rambler_wt_cd_move_up">Поднять выше</string>
+    <string name="rambler_wt_cd_move_down">Опустить ниже</string>
+    <string name="rambler_wt_cd_pin_bar">Показать или скрыть на панели</string>
+
+    <!-- History grouping, app filters & 7-day stats chart -->
+    <string name="rambler_hist_group_today">Сегодня</string>
+    <string name="rambler_hist_group_yesterday">Вчера</string>
+    <string name="rambler_hist_group_earlier">Ранее</string>
+    <string name="rambler_hist_filter_all">Все</string>
+    <string name="rambler_stats_7day_title">Последние 7 дней</string>
+    <string name="rambler_stats_7day_empty">Диктуйте в разные дни, чтобы увидеть недельную динамику</string>
+    <string name="rambler_stats_streak_days">Серия %1$d дн.</string>
+
+    <!-- Quick sandbox top-bar action & waveform preview themes -->
+    <string name="rambler_topbar_try_btn">Тест</string>
+    <string name="rambler_topbar_try_hide">Скрыть</string>
+    <string name="rambler_wf_theme_dark">Тёмная</string>
+    <string name="rambler_wf_theme_amoled">AMOLED</string>
+    <string name="rambler_wf_theme_light">Светлая</string>
+
+    <!-- Opt-in on-keyboard UX enhancements -->
+    <string name="rambler_lp_badges_title">Значки активного правила и перевода</string>
+    <string name="rambler_lp_badges_summary">Показывать компактные значки в предпросмотре, если для приложения активен стиль текста или голосовой перевод.</string>
+    <string name="rambler_lp_badge_translate_fmt">→ %1$s</string>
+    <string name="rambler_lp_badge_style_fmt">Стиль: %1$s</string>
+    <string name="rambler_lp_badge_sample_translate">→ Испанский</string>
+    <string name="rambler_lp_badge_sample_style">Стиль: Неформальный</string>
+    <string name="rambler_pd_countdown_title">Индикатор таймера и свайп</string>
+    <string name="rambler_pd_countdown_summary">Показывать тонкую полоску таймера под быстрыми действиями (останавливается при касании) и скрывать свайпом вниз.</string>
+    <string name="rambler_pd_countdown_preview_caption">Полоска 2dp · пауза при касании · свайп вниз или × чтобы скрыть</string>
+    <string name="rambler_pause_peek_title">Показывать сказанное на панели паузы</string>
+    <string name="rambler_pause_peek_summary">Показывать последние сказанные слова (или число слов, если включён предпросмотр) на панели паузы.</string>
+    <string name="rambler_pause_peek_sample_status">Пауза · 00:24</string>
+    <string name="rambler_pause_peek_sample_tail">…добавим резервный вариант до пятницы</string>
 </resources>

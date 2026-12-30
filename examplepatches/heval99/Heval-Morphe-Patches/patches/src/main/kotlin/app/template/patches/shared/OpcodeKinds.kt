@@ -46,3 +46,12 @@ val Opcode.isMoveResult: Boolean get() = this in MOVE_RESULT_OPCODES
 
 /** Every invoke-* form, range forms included. */
 val Opcode.isInvoke: Boolean get() = this in INVOKE_OPCODES
+
+/** The two-address arithmetic forms (`add-int/2addr`, ...), which read the register they write. */
+val Opcode.isTwoAddress: Boolean get() = name.endsWith("/2addr")
+
+/**
+ * The forms with a 64-bit operand or result (`move-wide`, `add-long`, `double-to-int`, ...): a register such an
+ * instruction names stands for itself and the next one. Wide invoke arguments name both registers themselves.
+ */
+val Opcode.isWide: Boolean get() = "wide" in name || "long" in name || "double" in name

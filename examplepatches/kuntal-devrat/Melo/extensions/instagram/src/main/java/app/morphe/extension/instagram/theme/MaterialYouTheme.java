@@ -28,6 +28,7 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +50,7 @@ public final class MaterialYouTheme {
     private static boolean themeTransitionOverlayChanged;
     private static boolean themeTransitionPikoRecreate;
     private static int lastComposePrismOverrideArgb = Integer.MIN_VALUE;
+    private static int[] lastComposePrismAccentShades;
     private static int lastComposeSearchRowOverrideArgb = Integer.MIN_VALUE;
     private static final String SPLASH_VARIANT_KEY = "melo_splash_variant";
     private static final String SPLASH_STYLE_PREFIX = "Melo.Theme.Splash.";
@@ -177,7 +179,7 @@ public final class MaterialYouTheme {
             persistMode(persistedMode);
             return;
         }
-        applyComposePrismMode(activity, requestedEffectiveMode);
+        applyComposePrismMode(activity, requestedEffectiveMode, instagramDark);
         applySplashScreenTheme(activity, requestedEffectiveMode, instagramDark);
         ACTIVITY_GENERATIONS.recordCreated(activity);
     }
@@ -683,7 +685,7 @@ public final class MaterialYouTheme {
         }
         if (!applied || !refresh) return applied;
 
-        applyComposePrismMode(activity, effectiveMode);
+        applyComposePrismMode(activity, effectiveMode, instagramDark);
         // Views in the back stack may have cached colors from the previous palette.
         runThemeTransition(activity, null, true, true);
         return true;
@@ -856,7 +858,7 @@ public final class MaterialYouTheme {
             }
             return false;
         }
-        applyComposePrismMode(activity, requestedEffectiveMode);
+        applyComposePrismMode(activity, requestedEffectiveMode, requestedInstagramDark);
         runThemeTransition(
                 activity,
                 nativeAction,
@@ -878,7 +880,11 @@ public final class MaterialYouTheme {
         return true;
     }
 
-    private static void applyComposePrismMode(Context context, ThemeMode mode) {
+    private static void applyComposePrismMode(
+            Context context,
+            ThemeMode mode,
+            boolean instagramDark
+    ) {
         int materialYouBackgroundArgb = 0;
         if (MaterialYouState.hasMaterialYou(mode)) {
             int backgroundResourceId = ResourceUtils.getIdentifier(
@@ -898,9 +904,15 @@ public final class MaterialYouTheme {
                 mode,
                 materialYouBackgroundArgb
         );
-        boolean changed = overrideArgb != lastComposePrismOverrideArgb;
-        applyComposePrismColor(overrideArgb, changed);
+        int[] accentShades = null;
+        if (MaterialYouState.hasMaterialYou(mode)) {
+            accentShades = MaterialYouThemeAPI31.resolveAccentShades(context, instagramDark);
+        }
+        boolean changed = overrideArgb != lastComposePrismOverrideArgb
+                || !Arrays.equals(accentShades, lastComposePrismAccentShades);
+        applyComposePrismColor(overrideArgb, changed, accentShades);
         lastComposePrismOverrideArgb = overrideArgb;
+        lastComposePrismAccentShades = accentShades;
         lastComposeSearchRowOverrideArgb =
                 MaterialYouState.composeSearchRowOverrideArgb(
                         mode,
@@ -910,7 +922,8 @@ public final class MaterialYouTheme {
 
     private static native void applyComposePrismColor(
             int overrideArgb,
-            boolean refreshPalettes
+            boolean refreshPalettes,
+            int[] accentShades
     );
 
     public static long resolveComposeSearchRowBackground(long nativePackedColor) {

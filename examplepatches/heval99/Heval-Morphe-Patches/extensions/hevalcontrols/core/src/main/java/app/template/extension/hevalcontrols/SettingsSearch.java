@@ -85,7 +85,8 @@ public final class SettingsSearch {
         StringBuilder keywords = new StringBuilder();
         StringBuilder rest = new StringBuilder(item.section).append(' ').append(item.group.title);
         for (Feature option : item.options) {
-            if (item.type == SettingsLayout.Item.CHOICE) options.append(' ').append(option.name);
+            if (item.type == SettingsLayout.Item.CHOICE || item.type == SettingsLayout.Item.CHECKLIST
+                    || option == item.only()) options.append(' ').append(option.name);
             keywords.append(' ').append(option.keywords);
             rest.append(' ').append(option.description);
         }
@@ -100,8 +101,8 @@ public final class SettingsSearch {
             else if (startsAny(middle, word)) best = 6;
             else if (startsAny(other, word)) best = 3;
             else {
-                String alias = SYNONYMS.get(word);
-                if (alias != null) {
+                String alias = aliases(word);
+                if (!alias.isEmpty()) {
                     synonyms.clear();
                     synonyms.addAll(words(alias));
                     for (String synonym : synonyms) {
@@ -114,6 +115,22 @@ public final class SettingsSearch {
             total += best;
         }
         return total;
+    }
+
+    /**
+     * The synonyms of {@code word}, also while it is still being typed ("notif") or with an ending
+     * ("notifications"). Words under four letters only match whole: "bet" must not bring up "better".
+     */
+    private static String aliases(String word) {
+        String exact = SYNONYMS.get(word);
+        if (exact != null) return exact;
+        StringBuilder found = new StringBuilder();
+        if (word.length() < 4) return "";
+        for (Map.Entry<String, String> entry : SYNONYMS.entrySet()) {
+            String known = entry.getKey();
+            if (known.startsWith(word) || (known.length() >= 4 && word.startsWith(known))) found.append(' ').append(entry.getValue());
+        }
+        return found.toString();
     }
 
     private static boolean startsAny(List<String> words, String prefix) {

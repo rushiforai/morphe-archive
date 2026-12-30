@@ -1,6 +1,7 @@
 package app.voidhack.extension.applemusic.canvas;
 
 import android.app.Activity;
+import android.content.Context;
 import android.view.Gravity;
 import android.util.TypedValue;
 import android.text.SpannableStringBuilder;
@@ -36,7 +37,8 @@ final class TitleBlock {
     /** Khoảng cách từ tên nghệ sĩ xuống dòng lời; tăng để hạ lời, giảm để xa thanh thời lượng. */
     private static final float LYRIC_GAP_DP = 10f;
     private final Map<ViewGroup, Boolean> unclipped = new LinkedHashMap<>();
-    private TextView lyric;
+    private LyricView lyric;
+    private float lyricShift;
     private View title, subtitle;
     private float offset;
     /** Ảnh bìa nhỏ cạnh tên bài khi player ẩn; art chạy 0..1 theo hiệu ứng hiện/thu. */
@@ -47,11 +49,10 @@ final class TitleBlock {
     private static final float THUMB_GAP_DP = 12f, THUMB_ANIM_MS = 260f;
     private final List<View> buttons = new ArrayList<>();
     private long nextSearch;
-    private Object measuredFor;
-    private int rows = 1, measuredWidth;
     private long lastFrame, lineAt;
     private int shownLine = Integer.MIN_VALUE;
     private float lyricTop;
+    private int lyricSung = -1;
     private static final float LINE_ANIM_MS = 280f;
 
     /** Tên bài đang bị dời khỏi chỗ mặc định (player đang ẩn hoặc đang chừa chỗ cho lời). */
@@ -85,15 +86,15 @@ final class TitleBlock {
 
         if (lyric == null || lyric.getParent() != root) {
             if (lyric != null && lyric.getParent() != null) ((ViewGroup) lyric.getParent()).removeView(lyric);
-            lyric = new TextView(a);
-            lyric.setTextSize(19);
+            lyric = new LyricView(a);
+            lyric.setTextSize(17);
             lyric.setTypeface(Typeface.DEFAULT_BOLD);
             // Nghiêng bằng nét vẽ nên áp dụng được cả với font không có bản nghiêng.
             lyric.getPaint().setTextSkewX(-0.22f);
             shownLyric = new WeakReference<>(lyric);
-            lyric.setMaxLines(2);
+            lyric.setMaxLines(1);
+            lyric.setHorizontallyScrolling(true);
             lyric.setIncludeFontPadding(false);
-            lyric.setEllipsize(TextUtils.TruncateAt.END);
             lyric.setShadowLayer(4 * d, 0, d, 0x66000000);
             lyric.setVisibility(View.INVISIBLE);
             root.addView(lyric, new ViewGroup.LayoutParams(-2, -2));
@@ -109,16 +110,10 @@ final class TitleBlock {
         // Ở màn hình ngang tên bài nằm ở cột phải, nên không thể lấy lề trái làm lề phải.
         int margin = left > root.getWidth() / 4 ? Math.round(24 * d) : left;
         int width = Math.max(0, root.getWidth() - left - margin);
+        // The lyric sits below the thumbnail, so it may run almost to the right edge.
+        int lyricWidth = Math.max(0, root.getWidth() - left - margin / 2);
         if (withLyric) {
             matchTitleFont();
-            // Chừa chỗ theo cả bài: có câu nào phải xuống dòng thì chừa 2 dòng, tên bài không bị nhảy.
-            if (measuredFor != lines || measuredWidth != width) {
-                measuredFor = lines;
-                measuredWidth = width;
-                rows = 1;
-                for (Lyrics.Line line : lines)
-                    if (lyric.getPaint().measureText(line.text) > width) rows = 2;
-            }
         }
         // Ảnh nhỏ cao bằng khối tên bài và nghệ sĩ.
         int[] titleAt = new int[2];
@@ -135,7 +130,7 @@ final class TitleBlock {
         boolean longTitle = roomy && !fits(title, width), longSubtitle = roomy && !fits(subtitle, width);
         widen(title, roomy && !longTitle, width);
         widen(subtitle, roomy && !longSubtitle, width);
-        float lyricSpace = withLyric ? rows * lyric.getLineHeight() + 8 * d : 0f;
+        float lyricSpace = withLyric ? lyric.getLineHeight() + 8 * d : 0f;
         float target = 0f;
         if (open && hidden) target = Math.max(0f, root.getHeight() - 48 * d - lyricSpace - naturalBottom);
         else if (withLyric) target = -lyricSpace;
@@ -183,9 +178,9 @@ final class TitleBlock {
         }
         float x = natural;
         lyric.setVisibility(View.VISIBLE);
-        if (lyric.getMaxWidth() != width) {
-            lyric.setMaxWidth(width);
-            lyric.setMinWidth(width);
+        if (lyric.getMaxWidth() != lyricWidth) {
+            lyric.setMaxWidth(lyricWidth);
+            lyric.setMinWidth(lyricWidth);
         }
         lyric.setTranslationX(x - lyric.getLeft());
         lyricTop = naturalBottom + offset + LYRIC_GAP_DP * d - lyric.getTop();
@@ -427,7 +422,6 @@ final class TitleBlock {
         lyric.setLetterSpacing(source.getLetterSpacing());
         lyric.getPaint().setFakeBoldText(source.getPaint().isFakeBoldText());
         lyric.setFontVariationSettings(source.getFontVariationSettings());
-        measuredFor = null;
     }
 
     private static TextView textIn(View view) {
@@ -483,10 +477,14 @@ final class TitleBlock {
         if (index != shownLine) {
             shownLine = index;
             lineAt = SystemClock.uptimeMillis();
+            lyricShift = 0f;
+            if (lyric != null) lyric.shift(0);
         }
         if (index < 0 || lines.get(index).text.isEmpty()) {
             lyric.setText("♪");
             lyric.setTextColor(0x99FFFFFF);
+            lyricShift = 0f;
+            lyric.shift(0);
             return;
         }
         Lyrics.Line line = lines.get(index);
@@ -497,7 +495,50 @@ final class TitleBlock {
         SpannableString text = new SpannableString(line.text);
         text.setSpan(new ForegroundColorSpan(Color.WHITE), 0, sung, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         lyric.setTextColor(0x80FFFFFF);
-        lyric.setText(text);
+        if (!TextUtils.equals(text, lyric.getText()) || sung != lyricSung) {
+            lyricSung = sung;
+            lyric.setText(text);
+        }
+        scrollLyric(lines, index, position, sung);
+    }
+
+    /** A line wider than the screen drifts sideways, following the words or else the line's time. */
+    private void scrollLyric(List<Lyrics.Line> lines, int index, long position, int sung) {
+        Lyrics.Line line = lines.get(index);
+        int width = lyric.getMaxWidth();
+        // The extra room keeps the slanted last letter from being cut.
+        float full = lyric.getPaint().measureText(line.text) + lyric.getTextSize() * 0.3f;
+        float overflow = full - width;
+        float target = 0f;
+        if (overflow > 0f) {
+            if (line.words != null) {
+                target = lyric.getPaint().measureText(line.text, 0, sung) - width * 0.6f;
+            } else {
+                long end = index + 1 < lines.size() ? lines.get(index + 1).time : line.time + 4000;
+                float progress = (position - line.time - 600f) / Math.max(1f, end - line.time - 1500f);
+                target = overflow * progress;
+            }
+            target = Math.max(0f, Math.min(overflow, target));
+        }
+        lyricShift += (target - lyricShift) * 0.15f;
+        lyric.shift(Math.round(lyricShift));
+        if (Math.abs(target - lyricShift) > 0.5f) lyric.postInvalidateOnAnimation();
+    }
+
+    /** TextView scrolls itself back to the start after a layout; only shift() may move this one. */
+    private static final class LyricView extends TextView {
+        private int shift;
+
+        LyricView(Context context) { super(context); }
+
+        void shift(int value) {
+            shift = value;
+            super.scrollTo(value, 0);
+        }
+
+        @Override public void scrollTo(int x, int y) {
+            super.scrollTo(shift, y);
+        }
     }
 
     private static View find(Activity a, View in, String name) {

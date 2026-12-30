@@ -145,7 +145,7 @@ internal fun MutableClass.addHelperMethodIfMissing(
     )
 }
 
-private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
+internal fun MutableMethod.retainHelperExceptionMetadata(body: String) {
     val lines = body.lineSequence().map { it.substringBefore('#').trim() }.toList()
     val catchLines = lines.filter { it.startsWith(".catch") }
     if (catchLines.isEmpty()) return
@@ -174,7 +174,9 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
     check(instructionCount == code.instructions.size) {
         "Helper catch label/instruction layout drift: $definingClass->$name"
     }
-    check(code.tryBlocks.isEmpty()) { "Helper assembler already supplied exception metadata" }
+    // Morphe Patcher 2.10.0-dev.3+ preserves .catch directives natively during addInstructions().
+    // Keep manual tryBlock registration only for older patchers that drop catch metadata.
+    if (code.tryBlocks.isNotEmpty()) return
     catches.forEach { match ->
         fun index(group: Int): Int = checkNotNull(labels[match.groupValues[group]]) {
             "Undefined helper catch label: ${match.groupValues[group]}"

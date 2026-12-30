@@ -17,6 +17,7 @@ import java.lang.reflect.Field;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.http.instagram.InstagramLinks;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * The controls a mirrored thread draws of its own accord, outside any menu.
@@ -200,8 +201,7 @@ public final class MirroredViews {
     /** @return The view this one holds under that name, by the name rather than a number. */
     @Nullable
     private static View within(View root, String named) {
-        int which = root.getResources().getIdentifier(
-                named, "id", root.getContext().getPackageName());
+        int which = Ids.id(named);
         return which == 0 ? null : root.findViewById(which);
     }
 
@@ -286,8 +286,7 @@ public final class MirroredViews {
                 return false;
             }
             ImageView badge = (ImageView) indicator;
-            int plain = badge.getResources().getIdentifier(
-                    A_PLAIN_VIDEO, "drawable", badge.getContext().getPackageName());
+            int plain = Ids.drawable(A_PLAIN_VIDEO);
             if (plain == 0) {
                 return false;
             }

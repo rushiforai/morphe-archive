@@ -3,11 +3,13 @@
 Generates the patches section of README.md from patches-list.json
 and injects it between <!-- PATCHES_START --> / <!-- PATCHES_END --> markers.
 
-Each app gets a collapsible section with a table of its patches. The first app's
-section is open; with <!-- PATCHES_START EXPANDED --> all of them are.
+Each app gets a collapsible section with a table of its patches, closed unless the marker is
+<!-- PATCHES_START EXPANDED -->. The patches link to their sections in docs/guide.md.
 
 If the README also has <!-- APP_BADGES_START --> / <!-- APP_BADGES_END --> markers,
 the badges between them are rewritten with each app's supported version.
+
+Between <!-- APP <package> --> and <!-- /APP --> it writes that app's number of patches and version.
 
 python3 generate_patches_readme.py <owner/repo> <branch> [patches-list.json] [README.md]
 """
@@ -50,7 +52,14 @@ FORM_FACTORS = {
 APP_LOGOS = {
     "com.instagram.android":                 "instagram",
     "com.google.android.apps.youtube.music": "youtubemusic",
+    "com.reddit.frontpage":                  "reddit",
+    "com.twitter.android":                   "x",
+    "com.google.android.youtube":            "youtube",
+    "com.pinterest":                         "pinterest",
 }
+
+# Where each patch has its section, from the README
+GUIDE = "docs/guide.md"
 
 BADGE_COLOR       = "0B0B0F"
 BADGE_LABEL_COLOR = "30363d"
@@ -117,7 +126,7 @@ def patches_table(patches, app=None):
         a = anchor(f"{p['name']} ({app})" if app and p["name"] in shared_names else p["name"])
         desc = (p.get("description") or "").replace("\n", "<br>").replace("|", "\\|")
         selected = "Yes" if p.get("default", True) else "No"
-        rows.append(f"| [{p['name']}](#{a}) | {desc} | {selected} |")
+        rows.append(f"| [{p['name']}]({GUIDE}#{a}) | {desc} | {selected} |")
     return "\n".join(rows)
 
 
@@ -156,10 +165,10 @@ def build_content(expanded=False):
     ]
 
     # One section per app, in the order they appear in the JSON
-    for i, entry in enumerate(by_pkg.values()):
+    for entry in by_pkg.values():
         patches = list(entry["patches"].values())
         lines.append(section(entry["name"], len(patches), entry["targets"],
-                             patches_table(patches, entry["name"]), expanded or i == 0))
+                             patches_table(patches, entry["name"]), expanded))
         lines.append("")
 
     # Universal patches (no specific app)
@@ -241,6 +250,24 @@ if BADGES_START in new_readme and BADGES_END in new_readme:
         new_readme,
         flags=re.DOTALL,
     )
+
+# "2 patches, 1.2.3" wherever the README asks for it
+APP_PATTERN = r"(<!-- APP (\S+) -->).*?(<!-- /APP -->)"
+apps = {e["package"]: e for e in by_pkg.values()}
+
+
+def app_summary(match):
+    """The number of patches and first supported version of the app the marker names."""
+    entry = apps.get(match.group(2))
+    if entry is None:
+        raise ValueError(f"README asks for {match.group(2)}, which has no patches")
+    count = len(entry["patches"])
+    version = next((t["version"] for t in entry["targets"] if t.get("version")), None)
+    text = f"{count} {'patch' if count == 1 else 'patches'}" + (f", {version}" if version else "")
+    return f"{match.group(1)}{text}{match.group(3)}"
+
+
+new_readme = re.sub(APP_PATTERN, app_summary, new_readme, flags=re.DOTALL)
 
 readme_path.write_text(new_readme, encoding="utf-8")
 print(f"Injected patches section into {readme_path} (v{ver}, branch={branch}, {total} patches, expanded={expanded})")

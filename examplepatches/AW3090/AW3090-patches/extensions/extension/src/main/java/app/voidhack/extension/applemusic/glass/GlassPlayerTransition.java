@@ -25,6 +25,7 @@ final class GlassPlayerTransition {
     private final View artwork;
     private final View pages;
     private final View blur;
+    private final NativePlayerBlur nativeBlur;
     private ValueAnimator returning;
     private final GlassPlayerMorph frame = new GlassPlayerMorph();
     private final Rect miniBounds = new Rect();
@@ -51,6 +52,7 @@ final class GlassPlayerTransition {
         artwork = LiquidGlass.find(mini, "video_surface_container");
         pages = LiquidGlass.find(player, "player_fragments_host");
         blur = target == null ? LiquidGlass.find(sheet.getRootView(), "mini_player_blur") : null;
+        nativeBlur = blur == null ? null : new NativePlayerBlur(blur, mini);
         grabber.setColor(Color.WHITE);
         grabber.setCornerRadius(dp(2));
         metadata = Build.VERSION.SDK_INT >= 29 ? new GlassPlayerMetadata(player, mini) : null;
@@ -100,9 +102,15 @@ final class GlassPlayerTransition {
         boolean moving = frame.update(progress, animate, miniBounds.left, miniBounds.top,
                 miniBounds.right, miniBounds.bottom, player.getWidth(), player.getHeight());
         if (miniGlass != null) miniGlass.setAlpha(frame.miniAlpha);
-        int fill = moving ? Math.round(255f * (1f - GlassPlayerMorph.smoothStep((progress - 0.55f) / 0.45f))) : 0;
-        if (surface.sheetFill != fill) {
-            surface.sheetFill = fill;
+        if (nativeBlur != null) {
+            if (frame.glassAlpha > 0 && nativeBlur.begin()) {
+                frame.useNativeBlur(miniBounds.bottom, miniBounds.height());
+            } else {
+                nativeBlur.restore();
+            }
+        }
+        if (surface.sheetFill != frame.sheetFill) {
+            surface.sheetFill = frame.sheetFill;
             surface.invalidateSelf();
         }
         surface.setAlpha(miniGlass == null ? 0 : frame.glassAlpha);
@@ -119,7 +127,19 @@ final class GlassPlayerTransition {
             player.setOutlineProvider(outline);
             player.setClipToOutline(true);
         }
-        if (metadata != null) metadata.update(progress, frame.metadataAlpha);
+        if (metadata != null) {
+            // On the first drag the full player can still be waiting for layout.
+            // Its unscaled artwork must not push the visible mini title sideways.
+            if (nativeBlur != null && mini.getParent() instanceof View panel && panel.getAlpha() == 1f) {
+                metadata.release();
+            } else {
+                metadata.update(progress, frame.metadataAlpha);
+            }
+        }
+    }
+
+    void refreshNativeBlur() {
+        if (nativeBlur != null) nativeBlur.position(player, clip, radius);
     }
 
     private void updateShape() {
@@ -131,6 +151,7 @@ final class GlassPlayerTransition {
             radius = frame.radius;
             player.invalidateOutline();
         }
+        refreshNativeBlur();
         // Apple Music supplies the artwork, controls and palette. Fade the live glass
         // underneath them early so the renderer never filters a full-screen sheet.
         if (surface.sheetFill > 0 || frame.glassAlpha > 0) {
@@ -192,6 +213,7 @@ final class GlassPlayerTransition {
 
     void release(GlassDrawable miniGlass) {
         stopReturn();
+        if (nativeBlur != null) nativeBlur.restore();
         sheet.getOverlay().remove(grabber);
         restore();
         if (miniGlass != null) miniGlass.setAlpha(255);

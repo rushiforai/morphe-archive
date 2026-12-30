@@ -28,7 +28,6 @@ public final class Help {
     /** What the reader last chose on each page, so going back shows the same steps. */
     private static final String STORE = "sync_up_help";
 
-    private static final String REPOSITORY = "https://github.com/RashKash103/sync-up";
 
     private Help() {}
 
@@ -43,11 +42,13 @@ public final class Help {
         return "";
     }
 
-    /** @return The page on GitHub, at exactly the version this copy carries. */
-    static String onGitHub(String page) {
-        String version = version();
-        String at = version.isEmpty() ? "main" : "v" + version;
-        return REPOSITORY + "/blob/" + at + "/docs/help/" + page + ".md";
+    /**
+     * @return The page on the documentation site, which is published from the same file and
+     *         reads far better on a phone than the file on GitHub.
+     */
+    static String onTheSite(String page) {
+        return app.morphe.extension.syncforreddit.settings.Credits.DOCUMENTATION
+                + "help/" + page + "/";
     }
 
     /** @return The page, or null where this copy does not carry it. */
@@ -76,14 +77,14 @@ public final class Help {
     public static void show(Context context, String page) {
         HelpDocument document = isPatchIncluded() ? read(context, page) : null;
         if (document == null) {
-            HelpWindow.openInBrowser(context, onGitHub(page));
+            HelpWindow.openInBrowser(context, onTheSite(page));
             return;
         }
         try {
             new HelpWindow(context, page, document).show();
         } catch (Exception ex) {
             Logger.printInfo(() -> "help: could not show " + page + ": " + ex);
-            HelpWindow.openInBrowser(context, onGitHub(page));
+            HelpWindow.openInBrowser(context, onTheSite(page));
         }
     }
 

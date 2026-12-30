@@ -50,6 +50,16 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_app_context_enabled";
     public static final String PREF_KEY_AUTO_PARALLEL_RETRY =
             "pref_rambler_auto_parallel_retry";
+    public static final String PREF_KEY_LIVE_PREVIEW_ENABLED =
+            "pref_rambler_live_preview_enabled";
+    public static final String PREF_KEY_LIVE_PREVIEW_STYLE =
+            "pref_rambler_live_preview_style";
+    public static final String PREF_KEY_LIVE_PREVIEW_LANGUAGE_MODE =
+            "pref_rambler_live_preview_language_mode";
+    public static final String PREF_KEY_LIVE_PREVIEW_COMPACT =
+            "pref_rambler_live_preview_compact";
+    public static final String PREF_KEY_LIVE_PREVIEW_SHOW_WHILE_WAITING =
+            "pref_rambler_live_preview_show_while_waiting";
     public static final String PREF_KEY_MAX_SESSION_SECONDS =
             "pref_rambler_max_session_seconds";
     public static final String PREF_KEY_STRIP_TRAILING_PERIOD =
@@ -148,6 +158,15 @@ public final class RamblerEnhancementsSettings {
     public static final boolean DEFAULT_DUAL_STREAM_ARBITRATION = false;
     public static final boolean DEFAULT_APP_CONTEXT_ENABLED = true;
     public static final boolean DEFAULT_AUTO_PARALLEL_RETRY = false;
+    public static final boolean DEFAULT_LIVE_PREVIEW_ENABLED = false;
+    public static final String LIVE_PREVIEW_STYLE_PILL = "pill";
+    public static final String LIVE_PREVIEW_STYLE_DOCKED = "docked";
+    public static final String DEFAULT_LIVE_PREVIEW_STYLE = LIVE_PREVIEW_STYLE_PILL;
+    public static final String LIVE_PREVIEW_LANG_FAST = "fast";
+    public static final String LIVE_PREVIEW_LANG_AUTO = "auto";
+    public static final String DEFAULT_LIVE_PREVIEW_LANGUAGE_MODE = LIVE_PREVIEW_LANG_FAST;
+    public static final boolean DEFAULT_LIVE_PREVIEW_COMPACT = false;
+    public static final boolean DEFAULT_LIVE_PREVIEW_SHOW_WHILE_WAITING = true;
     public static final int DEFAULT_MAX_SESSION_SECONDS = 0; // 0 = Gboard stock default
     public static final int MIN_CUSTOM_SESSION_SECONDS = 30;
     public static final int MAX_CUSTOM_SESSION_SECONDS = 3600;
@@ -416,6 +435,65 @@ public final class RamblerEnhancementsSettings {
     public static boolean readAutoParallelRetryEnabled(Context context) {
         return readLiveBoolean(
                 context, PREF_KEY_AUTO_PARALLEL_RETRY, DEFAULT_AUTO_PARALLEL_RETRY);
+    }
+
+    public static boolean readLivePreviewEnabled(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_LIVE_PREVIEW_ENABLED, DEFAULT_LIVE_PREVIEW_ENABLED);
+    }
+
+    public static String normalizeLivePreviewStyle(String style) {
+        if (LIVE_PREVIEW_STYLE_DOCKED.equalsIgnoreCase(style)) {
+            return LIVE_PREVIEW_STYLE_DOCKED;
+        }
+        return LIVE_PREVIEW_STYLE_PILL;
+    }
+
+    public static String readLivePreviewStyle(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return DEFAULT_LIVE_PREVIEW_STYLE;
+        }
+        try {
+            return normalizeLivePreviewStyle(
+                    prefs.getString(PREF_KEY_LIVE_PREVIEW_STYLE, DEFAULT_LIVE_PREVIEW_STYLE));
+        } catch (Throwable ignored) {
+            return DEFAULT_LIVE_PREVIEW_STYLE;
+        }
+    }
+
+    public static String normalizeLivePreviewLanguageMode(String mode) {
+        if (LIVE_PREVIEW_LANG_AUTO.equalsIgnoreCase(mode)) {
+            return LIVE_PREVIEW_LANG_AUTO;
+        }
+        return LIVE_PREVIEW_LANG_FAST;
+    }
+
+    public static String readLivePreviewLanguageMode(Context context) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return DEFAULT_LIVE_PREVIEW_LANGUAGE_MODE;
+        }
+        try {
+            return normalizeLivePreviewLanguageMode(
+                    prefs.getString(
+                            PREF_KEY_LIVE_PREVIEW_LANGUAGE_MODE,
+                            DEFAULT_LIVE_PREVIEW_LANGUAGE_MODE));
+        } catch (Throwable ignored) {
+            return DEFAULT_LIVE_PREVIEW_LANGUAGE_MODE;
+        }
+    }
+
+    public static boolean readLivePreviewCompact(Context context) {
+        return readDedicatedBoolean(
+                context, PREF_KEY_LIVE_PREVIEW_COMPACT, DEFAULT_LIVE_PREVIEW_COMPACT);
+    }
+
+    public static boolean readLivePreviewShowWhileWaiting(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_LIVE_PREVIEW_SHOW_WHILE_WAITING,
+                DEFAULT_LIVE_PREVIEW_SHOW_WHILE_WAITING);
     }
 
     public static int readMaxSessionSeconds(Context context) {
@@ -864,6 +942,41 @@ public final class RamblerEnhancementsSettings {
         boolean ok = writeLiveBoolean(context, PREF_KEY_AUTO_PARALLEL_RETRY, enabled);
         RamblerFlagRuntime.refreshLiveFlags();
         return ok;
+    }
+
+    public static boolean writeLivePreviewEnabled(Context context, boolean enabled) {
+        RamblerFlagRuntime.seedApplicationContext(context);
+        return writeDedicatedBoolean(context, PREF_KEY_LIVE_PREVIEW_ENABLED, enabled);
+    }
+
+    public static boolean writeLivePreviewStyle(Context context, String style) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        return prefs.edit()
+                .putString(PREF_KEY_LIVE_PREVIEW_STYLE, normalizeLivePreviewStyle(style))
+                .commit();
+    }
+
+    public static boolean writeLivePreviewLanguageMode(Context context, String mode) {
+        SharedPreferences prefs = preferencesOrNull(context);
+        if (prefs == null) {
+            return false;
+        }
+        return prefs.edit()
+                .putString(
+                        PREF_KEY_LIVE_PREVIEW_LANGUAGE_MODE,
+                        normalizeLivePreviewLanguageMode(mode))
+                .commit();
+    }
+
+    public static boolean writeLivePreviewCompact(Context context, boolean compact) {
+        return writeDedicatedBoolean(context, PREF_KEY_LIVE_PREVIEW_COMPACT, compact);
+    }
+
+    public static boolean writeLivePreviewShowWhileWaiting(Context context, boolean show) {
+        return writeDedicatedBoolean(context, PREF_KEY_LIVE_PREVIEW_SHOW_WHILE_WAITING, show);
     }
 
     public static boolean writeMaxSessionSeconds(Context context, int seconds) {

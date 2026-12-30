@@ -731,7 +731,6 @@ final class OverlayGlassController {
                 return;
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S
-                    || LiquidGlassNavBar.solid()
                     || Math.abs(root.getTranslationX()) > 1f) {
                 drawable.setBackdropNode(null, false, 0f, 0f);
                 return;
@@ -813,7 +812,7 @@ final class OverlayGlassController {
                 if (drawable != null) drawable.setBackdropNode(null, false, 0f, 0f);
                 return;
             }
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || LiquidGlassNavBar.solid()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                 drawable.setBackdropNode(null, false, 0f, 0f);
                 return;
             }

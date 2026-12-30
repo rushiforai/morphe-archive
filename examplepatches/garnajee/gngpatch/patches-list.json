@@ -1,0 +1,122 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.1.0",
+  "patches": [
+    {
+      "name": "Allow seeking during ads",
+      "description": "Allows skipping the ad breaks of TV channels when watching with a delay, in start over or in recordings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.oqee.androidmobile",
+          "name": "Free TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#220613",
+          "signatures": [
+            "11051045bf84f7bca3b66251e4d62d1e66caa46d86e3cc6258a3e8d2cba708e9"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable forced update",
+      "description": "Keeps the app usable when a newer version is required. Not selected by default.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.oqee.androidmobile",
+          "name": "Free TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#220613",
+          "signatures": [
+            "11051045bf84f7bca3b66251e4d62d1e66caa46d86e3cc6258a3e8d2cba708e9"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable video ads",
+      "description": "Removes the ads played before and during replays and videos on demand.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.oqee.androidmobile",
+          "name": "Free TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#220613",
+          "signatures": [
+            "11051045bf84f7bca3b66251e4d62d1e66caa46d86e3cc6258a3e8d2cba708e9"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide home ads",
+      "description": "Hides the ads shown on the home screen.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "net.oqee.androidmobile",
+          "name": "Free TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#220613",
+          "signatures": [
+            "11051045bf84f7bca3b66251e4d62d1e66caa46d86e3cc6258a3e8d2cba708e9"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.19.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

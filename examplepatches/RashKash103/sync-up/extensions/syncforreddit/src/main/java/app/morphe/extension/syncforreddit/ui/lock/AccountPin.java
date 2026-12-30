@@ -42,6 +42,7 @@ import java.security.SecureRandom;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * A PIN asked for before an account is opened, beside or instead of the fingerprint Sync asks
@@ -615,16 +616,14 @@ public final class AccountPin {
                 Math.round(A_FIELD * density(context)),
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
-        Button finger = new Button(context);
+        Button finger = button(context, "Use fingerprint", true);
         finger.setId(THE_FINGER);
-        finger.setText("Use fingerprint");
         finger.setVisibility(offerAFinger ? View.VISIBLE : View.GONE);
-        holding.addView(finger);
+        holding.addView(finger, buttonRoom(context, edge));
 
-        Button out = new Button(context);
+        Button out = button(context, "Close Sync", false);
         out.setId(THE_WAY_OUT);
-        out.setText("Close Sync");
-        holding.addView(out);
+        holding.addView(out, buttonRoom(context, edge));
 
         // Lying on its side with the keyboard up there is not room for all of it at once, and
         // the way out is the part that would be pushed off.
@@ -634,6 +633,60 @@ public final class AccountPin {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         within.setFillViewport(true);
         return within;
+    }
+
+    /**
+     * One of the cover's buttons, drawn as the app's own are rather than as a bare framework
+     * button, which came out a gray box in capitals over a themed screen: a pill in the app's
+     * accent, filled where it is the way in and outlined where it is the way out.
+     */
+    private static Button button(Context context, String says, boolean filled) {
+        float density = density(context);
+        int accent = accent(context);
+        Button made = new Button(context);
+        made.setText(says);
+        made.setAllCaps(false);
+        made.setTextSize(15);
+        made.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                android.graphics.Typeface.NORMAL));
+        // Dark mode's accent is a light one, which white words do not read on.
+        boolean light = (0.299 * Color.red(accent) + 0.587 * Color.green(accent)
+                + 0.114 * Color.blue(accent)) > 150;
+        made.setTextColor(filled ? (light ? 0xFF1B1B21 : Color.WHITE) : accent);
+        made.setStateListAnimator(null);
+        made.setElevation(0);
+        made.setMinHeight(Math.round(48 * density));
+        made.setPadding(Math.round(24 * density), 0, Math.round(24 * density), 0);
+        android.graphics.drawable.GradientDrawable pill =
+                new android.graphics.drawable.GradientDrawable();
+        pill.setCornerRadius(24 * density);
+        if (filled) {
+            pill.setColor(accent);
+        } else {
+            pill.setColor(Color.TRANSPARENT);
+            pill.setStroke(Math.max(1, Math.round(density)), accent);
+        }
+        made.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x33000000),
+                pill, null));
+        return made;
+    }
+
+    /** @return Where a button of the cover sits: as wide as the field, with room above it. */
+    private static LinearLayout.LayoutParams buttonRoom(Context context, int edge) {
+        LinearLayout.LayoutParams room = new LinearLayout.LayoutParams(
+                Math.round(A_FIELD * density(context)), LinearLayout.LayoutParams.WRAP_CONTENT);
+        room.topMargin = edge;
+        return room;
+    }
+
+    /** @return The app's accent, as its settings headings are drawn in. */
+    private static int accent(Context context) {
+        try {
+            return gb.i.q() | 0xFF000000;
+        } catch (Throwable ex) {
+            return words(context);
+        }
     }
 
     /** @return Whether Sync's own fingerprint lock is on for this account. */
@@ -956,8 +1009,7 @@ public final class AccountPin {
     @Nullable
     private static Drawable glyph(Context context, String named) {
         try {
-            int found = context.getResources()
-                    .getIdentifier(named, "drawable", context.getPackageName());
+            int found = Ids.drawable(named);
             if (found == 0) {
                 return null;
             }

@@ -22,10 +22,15 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.community.CommunityApp;
+import app.southstar21.extension.shared.community.CommunityPatch;
+import app.southstar21.extension.shared.community.Pages;
+import app.southstar21.extension.shared.community.Reports;
 import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.shared.settings.ColorMath;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.HeroView;
 import app.southstar21.extension.shared.settings.Motion;
 import app.southstar21.extension.shared.settings.RestartSplash;
 import app.southstar21.extension.shared.settings.SystemColors;
@@ -36,6 +41,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 
 /**
@@ -106,7 +112,7 @@ public final class SettingsMenu {
 
     /** Which way a page slides in from: 1 from the right, -1 from the left when laid out right to left. */
     private float slide() {
-        return Dims.isRtl(activity) ? -1f : 1f;
+        return Dims.menuRtl(activity) ? -1f : 1f;
     }
 
     private boolean backQueued;
@@ -144,6 +150,8 @@ public final class SettingsMenu {
             SettingsMenu open = current != null ? current.get() : null;
             if (open != null && open.activity == activity && !open.gone) return;
             Settings.init(activity);
+            CommunityApp.init(new MusicCommunity());
+            HeroView.lighterMenu(Performance.LIGHTER_MENU::get);
             SettingsMenu menu = new SettingsMenu(activity);
             current = new java.lang.ref.WeakReference<>(menu);
             if (source != null && source.isAttachedToWindow()) {
@@ -161,13 +169,37 @@ public final class SettingsMenu {
         }
     }
 
+    /** Opens the menu on the page of the theme {@code id}, for a link to it. */
+    public static void openTheme(Activity activity, String id) {
+        show(activity);
+        SettingsMenu menu = current != null ? current.get() : null;
+        if (menu != null) menu.showTheme(new android.os.Handler(android.os.Looper.getMainLooper()), id, 25);
+    }
+
+    /** Once the menu is up, which it is a moment after it's asked to open. */
+    private void showTheme(android.os.Handler handler, String id, int tries) {
+        handler.postDelayed(() -> {
+            if (gone || community() == null || !community().hasThemes()) return;
+            if (pages != null && pages.isAttachedToWindow() && !animating && !stack.isEmpty()) community().openLinked(id);
+            else if (tries > 0) showTheme(handler, id, tries - 1);
+        }, tries == 25 ? 450 : 120);
+    }
+
     /** The menu last opened, while it's on its way or open; weak, so it never keeps an Activity. */
     private static java.lang.ref.WeakReference<SettingsMenu> current;
+
+    /** Whether the menu is open: it covers the screen, so nothing under it needs to move. */
+    public static boolean isShowing() {
+        SettingsMenu open = current != null ? current.get() : null;
+        return open != null && open.dialog != null && open.dialog.isShowing();
+    }
     /** Closed, or never shown: a tap on the button may open a new menu. */
     private boolean gone;
 
     private SettingsMenu(Activity activity) {
         this.activity = activity;
+        // The phone's, YouTube Music's or the picked language, read again each time the menu opens.
+        Settings.applyMenuLanguage(activity);
         // YouTube Music's bar is always glass, so the menu's switches and sliders are too.
         Fluid.setControlStyle(() -> true);
         this.density = activity.getResources().getDisplayMetrics().density;
@@ -178,6 +210,20 @@ public final class SettingsMenu {
         sheets = new MenuSheets(this);
         restart = new MenuRestart(this);
         undo = new MenuUndo(this);
+    }
+
+    private Pages community;
+
+    /** Community, its bug reports and suggestions, or null when this build doesn't have the patch for them. */
+    Pages community() {
+        if (!CommunityPatch.isIncluded()) return null;
+        if (community == null) community = MusicCommunity.pages(this);
+        return community;
+    }
+
+    Reports reports() {
+        Pages community = community();
+        return community != null ? community.reports : null;
     }
 
     // region Opening and closing
@@ -194,7 +240,7 @@ public final class SettingsMenu {
                 android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(decor.getWidth(), decor.getHeight(),
                         android.graphics.Bitmap.Config.ARGB_8888);
                 android.view.PixelCopy.request(app, shot,
-                        result -> open(result == android.view.PixelCopy.SUCCESS ? shot : null),
+                        result -> openSafely(result == android.view.PixelCopy.SUCCESS ? shot : null),
                         new android.os.Handler(android.os.Looper.getMainLooper()));
                 return;
             } catch (Throwable ignored) {
@@ -202,6 +248,21 @@ public final class SettingsMenu {
             }
         }
         open(null);
+    }
+
+    /** From the picture's callback, where nothing above catches: a failure never closes YouTube Music. */
+    private void openSafely(android.graphics.Bitmap shot) {
+        try {
+            open(shot);
+        } catch (Throwable t) {
+            Log.e(YouTubeMusicHooks.TAG, "Settings menu failed", t);
+            gone = true;
+            try {
+                if (dialog != null) dialog.dismiss();
+            } catch (Throwable ignored) {
+                // It never came up.
+            }
+        }
     }
 
     /** The picture of YouTube Music behind the menu, zoomed in its place; null when there's none. */
@@ -243,7 +304,7 @@ public final class SettingsMenu {
         // Changes from an earlier visit that still wait for a restart.
         if (!restartChanged.isEmpty()) restart.updateRestartBanner();
         Fluid.mirrorText(shell);
-        dialog.setContentView(shell);
+        dialog.setContentView(app.southstar21.extension.shared.settings.Dims.inMenuDirection(shell));
         Window window = dialog.getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -254,6 +315,22 @@ public final class SettingsMenu {
             window.setWindowAnimations(0);
             window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
+        // Turned or resized with the menu open: where things sit is looked up again. The picture is
+        // of the old size, so it's stretched to the new one behind the shade.
+        shell.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (ol == or || (r - l == or - ol && b - t == ob - ot)) return;
+            shellAt = null;
+            pivotsSet = false;
+            origin = null;
+            if (backdrop == null) return;
+            backdrop.post(() -> {
+                View under = activity.getWindow().getDecorView();
+                ViewGroup.LayoutParams lp = backdrop.getLayoutParams();
+                lp.width = under.getWidth();
+                lp.height = under.getHeight();
+                backdrop.setLayoutParams(lp);
+            });
+        });
         Window app = activity.getWindow();
         if (backdrop != null) {
             behind.add(backdrop);
@@ -625,6 +702,12 @@ public final class SettingsMenu {
         if (!closing) pop();
     }
 
+    /** Another language picked: the page on top is built again in it, and the window turns to its direction. */
+    void languageChanged() {
+        Dims.turnToMenuDirection(root);
+        replaceTop();
+    }
+
     /** Builds the page on top again in place, scrolled where it was, e.g. after a reset. */
     void replaceTop() {
         Page page = stack.peek();
@@ -974,7 +1057,7 @@ public final class SettingsMenu {
         ImageView icon = new ImageView(activity);
         icon.setImageDrawable(PatchIcons.line(kind, p.icon, density, 22, 2.1f));
         b.addView(icon, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        b.setContentDescription(description);
+        b.setContentDescription(Tr.t(description));
         b.setClickable(true);
         b.setFocusable(true);
         b.setOnClickListener(v -> {
@@ -1036,7 +1119,7 @@ public final class SettingsMenu {
 
         View back = close
                 ? topButton("close", "Close", this::close)
-                : topButton("back", backLabel != null ? "Back to " + backLabel : "Back", () -> {
+                : topButton("back", backLabel != null ? Tr.f("Back to %s", Tr.t(backLabel)) : "Back", () -> {
                     if (!pop()) close();
                 });
         bar.addView(back, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.START | Gravity.CENTER_VERTICAL));
@@ -1251,7 +1334,7 @@ public final class SettingsMenu {
         LinearLayout labels = new LinearLayout(activity);
         labels.setOrientation(LinearLayout.VERTICAL);
         TextView name = setting != null ? new Hug(activity) : new TextView(activity);
-        name.setText(title);
+        name.setText(Tr.t(title));
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         name.setTextColor(p.text);
         name.setTypeface(Fluid.REGULAR);
@@ -1264,6 +1347,12 @@ public final class SettingsMenu {
             // wide as its content, and only the name gives way when that's too wide.
             titleRow.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            if (setting.badge != null) {
+                LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                badgeLp.setMarginStart(dp(8));
+                titleRow.addView(Fluid.badge(activity, p, setting.badge), badgeLp);
+            }
             if (!TextUtils.isEmpty(setting.help) && !(setting instanceof IntSetting)) {
                 titleRow.addView(helpButton(title, setting));
             }
@@ -1380,7 +1469,7 @@ public final class SettingsMenu {
         ImageView help = new ImageView(activity);
         help.setImageDrawable(LineIcons.drawable(activity, "help", pal().sub, 18));
         help.setScaleType(ImageView.ScaleType.CENTER);
-        help.setContentDescription("What " + title + " does");
+        help.setContentDescription(Tr.f("What %s does", Tr.t(title)));
         help.setOnClickListener(v -> sheets.showHelp(setting));
         help.setBackground(ripple());
         LinearLayout.LayoutParams helpLp = new LinearLayout.LayoutParams(dp(30), dp(30));
@@ -1471,11 +1560,18 @@ public final class SettingsMenu {
         }
     }
 
-    /** The first sentence of a description, for the list. */
+    /** The first sentence of a description, for the list: of its translation, which is of all of it. */
     static String shortDescription(String d) {
-        if (TextUtils.isEmpty(d)) return null;
-        int end = d.indexOf(". ");
-        return end > 0 ? d.substring(0, end + 1) : d;
+        if (d == null || d.isEmpty()) return null;
+        for (int i = 1; i < d.length() - 1; i++) {
+            if (d.charAt(i + 1) == ' ' && endsSentence(d.charAt(i), d.charAt(i - 1))) return d.substring(0, i + 1);
+        }
+        return d;
+    }
+
+    /** A full stop, or Hindi's or Armenian's, which is often typed as a colon. */
+    private static boolean endsSentence(char c, char before) {
+        return c == '.' || c == '\u0964' || c == '\u0589' || c == ':' && before >= '\u0531' && before <= '\u0587';
     }
 
     int dp(float value) {

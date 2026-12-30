@@ -143,19 +143,35 @@ val mainFeedActionBarButtonPatch =
             val container = ActionButtonsContainerFingerprint.instructionMatches.last()
                 .instruction.getReference<FieldReference>()!!
             val candidates = mutableListOf(binding)
-            // Newer versions move the layout update into a method on the action bar itself.
-            val calls = binding.instructions.mapNotNull {
-                it.getReference<MethodReference>()?.takeIf { reference ->
-                    reference.definingClass == MAIN_FEED_ACTION_BAR && reference.returnType == "V" &&
-                        USER_SESSION_CLASS in reference.parameterTypes
-                }
-            }.distinctBy { it.toString() }
-            for (call in calls) {
-                candidates += mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods.single { method ->
-                    method.name == call.name && method.parameterTypes == call.parameterTypes &&
-                        method.returnType == call.returnType
+            // Newer versions move the layout update into a method on the action bar itself,
+            // sometimes invoked through a static/companion helper taking MainFeedActionBar.
+            val visited = mutableSetOf<String>()
+            fun collectBarCalls(caller: MutableMethod) {
+                if (!visited.add(caller.toString())) return
+                val refs = caller.instructions.mapNotNull { it.getReference<MethodReference>() }.distinctBy { it.toString() }
+                for (reference in refs) {
+                    val params = reference.parameterTypes.map(CharSequence::toString)
+                    if (reference.definingClass == MAIN_FEED_ACTION_BAR &&
+                        reference.returnType == "V" &&
+                        USER_SESSION_CLASS in params
+                    ) {
+                        candidates += mutableClassDefBy(MAIN_FEED_ACTION_BAR).methods.single { method ->
+                            method.name == reference.name && method.parameterTypes == reference.parameterTypes &&
+                                method.returnType == reference.returnType
+                        }
+                    } else if (reference.returnType == "V" &&
+                        MAIN_FEED_ACTION_BAR in params &&
+                        reference.definingClass.startsWith("LX/")
+                    ) {
+                        val helper = mutableClassDefBy(reference.definingClass).methods.singleOrNull { method ->
+                            method.name == reference.name && method.parameterTypes == reference.parameterTypes &&
+                                method.returnType == reference.returnType
+                        }
+                        if (helper != null) collectBarCalls(helper)
+                    }
                 }
             }
+            collectBarCalls(binding)
             val containers = candidates.flatMap { method ->
                 method.instructions.withIndex()
                     .filter { (_, read) ->

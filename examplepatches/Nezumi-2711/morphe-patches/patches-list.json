@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.1.0",
+  "version": "2.2.0-dev.1",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -166,7 +166,7 @@
     },
     {
       "name": "Call recording",
-      "description": "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings.",
+      "description": "Adds a record button to 1-1 and group calls, with optional auto-recording of voice and video calls and auto-sending of 1-1 recordings. Each chat's info lists its recordings, and a call's message has a play button for them.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -247,7 +247,7 @@
     },
     {
       "name": "Chat reaction picker",
-      "description": "Enables the chat reaction picker without the matching subscription package.",
+      "description": "Enables the chat reaction picker without the matching subscription package, and lets you choose the default reaction.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1167,6 +1167,33 @@
       "options": []
     },
     {
+      "name": "Install APK files from chats",
+      "description": "Opens Android's installer when you tap an APK file in a chat, instead of asking to save the file first. Adds the permission to request app installs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keep recalled messages",
       "description": "Keeps received messages and locally available photos after the sender recalls them, and shows them faded.",
       "default": true,
@@ -1303,7 +1330,7 @@
     },
     {
       "name": "Modern UI",
-      "description": "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden. Each part can be turned off.",
+      "description": "Reskins the main and chat screens: flat header, folding search bar, rounded joined bubbles and tighter spacing. The quick-react heart is hidden; double-tap a text message to react. Each part can be turned off.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -1574,6 +1601,33 @@
     {
       "name": "Save media",
       "description": "Adds Save to Gallery for avatars, profile covers, Stories, Zalo Video, and feed and post photos and videos.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.zing.zalo",
+          "name": "Zalo",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0068FF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "26.12.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Schedule messages",
+      "description": "Sends text, files, photos and videos at a chosen time, once or repeating, also with Zalo closed. Text and files are in the composer's more menu; for photos and videos, hold the Send button. The phone must be on and online.",
       "default": true,
       "category": null,
       "compatiblePackages": [

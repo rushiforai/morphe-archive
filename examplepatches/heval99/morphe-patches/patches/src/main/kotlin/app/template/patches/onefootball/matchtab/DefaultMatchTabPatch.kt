@@ -7,7 +7,7 @@ import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_ONEFOOTBALL
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
 
@@ -58,8 +58,8 @@ val defaultMatchTabPatch = bytecodePatch(
 
         val newIntent = MatchOverviewNewIntentFingerprint.method
         newIntent.requireNoBranchTargetAt(0, "Default match tab")
-        val overview = newIntent.findFreeRegisterChecked(0)
-        val copy = newIntent.findFreeRegisterChecked(0, overview)
+        val overview = newIntent.findFreeRegister(0)
+        val copy = newIntent.findFreeRegister(0, overview)
         if (overview > 15 || copy > 15) {
             throw PatchException("Default match tab: no free registers below v16 (v$overview, v$copy)")
         }

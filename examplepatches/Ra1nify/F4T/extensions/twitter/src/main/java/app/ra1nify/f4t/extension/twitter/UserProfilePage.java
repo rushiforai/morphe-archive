@@ -618,13 +618,20 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
             column.addView(mutualRow, mutualLp);
         }
 
+        android.widget.HorizontalScrollView actionScroll =
+                new android.widget.HorizontalScrollView(activity);
+        actionScroll.setHorizontalScrollBarEnabled(false);
+        actionScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         profileActionRow = new LinearLayout(activity);
         profileActionRow.setOrientation(LinearLayout.HORIZONTAL);
         profileActionRow.setGravity(Gravity.CENTER_VERTICAL);
+        actionScroll.addView(profileActionRow, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams actionRowParams =
                 new LinearLayout.LayoutParams(-1, -2);
         actionRowParams.topMargin = dp(10);
-        column.addView(profileActionRow, actionRowParams);
+        column.addView(actionScroll, actionRowParams);
         bindProfileActionRow();
 
         bindProfileHeaderFields();
@@ -1637,10 +1644,276 @@ final class UserProfilePage implements HarpyPage, TweetCardView.Listener {
                             host.openProfileEdit(editHandle);
                         }
                     });
-            profileActionRow.addView(editBtn, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams editParams =
+                    new LinearLayout.LayoutParams(-2, -2);
+            editParams.rightMargin = dp(8);
+            profileActionRow.addView(editBtn, editParams);
+
+            String analyticsLabel = HarpyI18n.t("profile.analytics", "Analytics");
+            LinearLayout analyticsBtn = buildProfileActionPill(HarpyIcons.Icon.TRENDING_UP,
+                    analyticsLabel,
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            showProfileAnalyticsDialog();
+                        }
+                    });
+            profileActionRow.addView(analyticsBtn, new LinearLayout.LayoutParams(-2, -2));
         }
         profileActionRow.setVisibility(profileActionRow.getChildCount() > 0
                 ? View.VISIBLE : View.GONE);
+    }
+
+    private void showProfileAnalyticsDialog() {
+        if (destroyed || activity.isFinishing() || activity.isDestroyed()) return;
+        final LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+
+        final LinearLayout chipRow = new LinearLayout(activity);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setGravity(Gravity.CENTER);
+        final TextView chip7d = buildAnalyticsChip(
+                HarpyI18n.t("profile.analytics_7d", "7d"));
+        final TextView chip28d = buildAnalyticsChip(
+                HarpyI18n.t("profile.analytics_28d", "28d"));
+        LinearLayout.LayoutParams chip7Params = new LinearLayout.LayoutParams(-2, -2);
+        chip7Params.rightMargin = dp(8);
+        chipRow.addView(chip7d, chip7Params);
+        chipRow.addView(chip28d, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams chipRowParams = new LinearLayout.LayoutParams(-1, -2);
+        chipRowParams.bottomMargin = dp(12);
+        content.addView(chipRow, chipRowParams);
+
+        final LinearLayout body = new LinearLayout(activity);
+        body.setOrientation(LinearLayout.VERTICAL);
+        content.addView(body, new LinearLayout.LayoutParams(-1, -2));
+
+        final int[] activeWindow = new int[]{7};
+        final int[] requestSeq = new int[]{0};
+        final boolean[] dialogClosed = new boolean[]{false};
+
+        final Runnable updateChips = new Runnable() {
+            @Override
+            public void run() {
+                styleAnalyticsChip(chip7d, activeWindow[0] == 7);
+                styleAnalyticsChip(chip28d, activeWindow[0] == 28);
+            }
+        };
+        final Runnable loadWindow = new Runnable() {
+            @Override
+            public void run() {
+                loadProfileAnalytics(activeWindow[0], body, requestSeq, dialogClosed, this);
+            }
+        };
+
+        chip7d.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (activeWindow[0] == 7) return;
+                activeWindow[0] = 7;
+                updateChips.run();
+                loadWindow.run();
+            }
+        });
+        chip28d.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (activeWindow[0] == 28) return;
+                activeWindow[0] = 28;
+                updateChips.run();
+                loadWindow.run();
+            }
+        });
+
+        updateChips.run();
+        new HarpyDialog.Builder(activity, theme)
+                .tag("f4t_profile_analytics_dialog")
+                .title(HarpyI18n.t("profile.analytics_title", "Profile analytics"))
+                .view(content)
+                .negativeButton(HarpyI18n.t("common.close", "close"),
+                        new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                dialogClosed[0] = true;
+                            }
+                        })
+                .show();
+        loadWindow.run();
+    }
+
+    private TextView buildAnalyticsChip(String label) {
+        TextView chip = new TextView(activity);
+        chip.setText(label);
+        chip.setTextSize(13 + theme.fontDelta);
+        chip.setTypeface(Fonts.comfortaa(activity, false));
+        chip.setPadding(dp(16), dp(7), dp(16), dp(7));
+        chip.setGravity(Gravity.CENTER);
+        chip.setClickable(true);
+        chip.setFocusable(true);
+        HarpyA11y.button(chip, label);
+        return chip;
+    }
+
+    private void styleAnalyticsChip(TextView chip, boolean selected) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(16));
+        bg.setColor(selected ? theme.primary : theme.alternateCard);
+        chip.setBackground(bg);
+        chip.setTextColor(selected ? theme.onPrimary : theme.text);
+    }
+
+    private void loadProfileAnalytics(final int windowDays,
+                                      final LinearLayout body,
+                                      final int[] requestSeq,
+                                      final boolean[] dialogClosed,
+                                      final Runnable retryAction) {
+        final int seq = ++requestSeq[0];
+        renderAnalyticsMessage(body,
+                HarpyI18n.t("common.loading", "loading..."), null);
+        if (!HarpyBackend.isReady() || HarpyBackend.get().users() == null) {
+            renderAnalyticsMessage(body,
+                    HarpyI18n.t("profile.analytics_unavailable", "analytics unavailable"),
+                    retryAction);
+            return;
+        }
+        HarpyBackend.get().users().fetchProfileAnalytics(windowDays,
+                new BackendTypes.Callback<BackendTypes.ProfileAnalyticsResult>() {
+                    @Override
+                    public void onSuccess(final BackendTypes.ProfileAnalyticsResult result) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || dialogClosed[0] || seq != requestSeq[0]
+                                        || activity.isFinishing() || activity.isDestroyed()) {
+                                    return;
+                                }
+                                renderAnalyticsMetrics(body, result);
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || dialogClosed[0] || seq != requestSeq[0]
+                                        || activity.isFinishing() || activity.isDestroyed()) {
+                                    return;
+                                }
+                                renderAnalyticsMessage(body,
+                                        HarpyI18n.t("profile.analytics_unavailable",
+                                                "analytics unavailable"),
+                                        retryAction);
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void renderAnalyticsMessage(LinearLayout body, String message,
+                                        final Runnable retryAction) {
+        body.removeAllViews();
+        TextView msg = new TextView(activity);
+        msg.setText(message);
+        msg.setTextSize(14 + theme.fontDelta);
+        msg.setTypeface(Fonts.openSans(activity, false));
+        msg.setTextColor(theme.subtext);
+        msg.setGravity(Gravity.CENTER);
+        msg.setPadding(dp(8), dp(20), dp(8), retryAction != null ? dp(12) : dp(20));
+        body.addView(msg, new LinearLayout.LayoutParams(-1, -2));
+
+        if (retryAction != null) {
+            LinearLayout retryWrap = new LinearLayout(activity);
+            retryWrap.setOrientation(LinearLayout.HORIZONTAL);
+            retryWrap.setGravity(Gravity.CENTER);
+            TextView retry = buildAnalyticsChip(HarpyI18n.t("common.retry", "retry"));
+            styleAnalyticsChip(retry, false);
+            retry.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    retryAction.run();
+                }
+            });
+            retryWrap.addView(retry, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams wrapParams = new LinearLayout.LayoutParams(-1, -2);
+            wrapParams.bottomMargin = dp(8);
+            body.addView(retryWrap, wrapParams);
+        }
+    }
+
+    private void renderAnalyticsMetrics(LinearLayout body,
+                                        BackendTypes.ProfileAnalyticsResult result) {
+        body.removeAllViews();
+        int added = 0;
+        if (result != null && result.metrics != null) {
+            for (int i = 0; i < result.metrics.size(); i++) {
+                BackendTypes.AnalyticsMetric metric = result.metrics.get(i);
+                if (metric == null) continue;
+                String label = formatAnalyticsMetricLabel(metric.metricType);
+                if (label.isEmpty()) continue;
+
+                LinearLayout row = new LinearLayout(activity);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(14), dp(11), dp(14), dp(11));
+                GradientDrawable rowBg = new GradientDrawable();
+                rowBg.setColor(theme.alternateCard);
+                rowBg.setCornerRadius(dp(10));
+                row.setBackground(rowBg);
+
+                TextView labelView = new TextView(activity);
+                labelView.setText(label);
+                labelView.setTextSize(14 + theme.fontDelta);
+                labelView.setTypeface(Fonts.openSans(activity, false));
+                labelView.setTextColor(theme.text);
+                labelView.setSingleLine(true);
+                labelView.setEllipsize(TextUtils.TruncateAt.END);
+                row.addView(labelView, new LinearLayout.LayoutParams(0, -2, 1f));
+
+                TextView valueView = new TextView(activity);
+                valueView.setText(String.format(java.util.Locale.US, "%,d", metric.value));
+                valueView.setTextSize(15 + theme.fontDelta);
+                valueView.setTypeface(Fonts.comfortaa(activity, true));
+                valueView.setTextColor(theme.primary);
+                LinearLayout.LayoutParams valParams = new LinearLayout.LayoutParams(-2, -2);
+                valParams.leftMargin = dp(12);
+                row.addView(valueView, valParams);
+
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
+                if (added > 0) rowParams.topMargin = dp(8);
+                body.addView(row, rowParams);
+                added++;
+            }
+        }
+        if (added == 0) {
+            renderAnalyticsMessage(body,
+                    HarpyI18n.t("profile.analytics_empty", "no analytics data available"),
+                    null);
+        }
+    }
+
+    private static String formatAnalyticsMetricLabel(String metricType) {
+        if (metricType == null) return "";
+        String raw = metricType.trim().replace('_', ' ').replace('-', ' ');
+        if (raw.isEmpty()) return "";
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < raw.length(); i++) {
+            char ch = raw.charAt(i);
+            if (i > 0 && Character.isUpperCase(ch)) {
+                char prev = raw.charAt(i - 1);
+                if (Character.isLowerCase(prev) || Character.isDigit(prev)) {
+                    out.append(' ');
+                }
+            }
+            if (ch == ' ' && out.length() > 0 && out.charAt(out.length() - 1) == ' ') {
+                continue;
+            }
+            out.append(ch);
+        }
+        String result = out.toString().trim();
+        if (result.isEmpty()) return "";
+        return Character.toUpperCase(result.charAt(0)) + result.substring(1);
     }
 
     private String currentUserHandle() {

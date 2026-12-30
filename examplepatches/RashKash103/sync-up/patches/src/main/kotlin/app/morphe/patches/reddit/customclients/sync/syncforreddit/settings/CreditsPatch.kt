@@ -37,7 +37,9 @@ internal val creditRowsPatch = resourcePatch(
 ) {
     execute {
         // Something to read where it stands rather than a setting.
-        GatheredSettings.notGathered("sync_up_credit", "sync_up_repository", "sync_up_version")
+        GatheredSettings.notGathered(
+            "sync_up_credit", "sync_up_repository", "sync_up_documentation", "sync_up_version",
+        )
 
         val version = bundleVersion()
         // A prerelease is anything the release numbered with a suffix, as 1.19.0-dev.3 is.
@@ -51,12 +53,14 @@ internal val creditRowsPatch = resourcePatch(
                 ?.parentNode as? Element
                 ?: return@use
 
-            fun credit(key: String, title: String, summary: String, icon: String) {
+            fun credit(key: String, title: String, summary: String, vararg icons: String) {
                 val preference = document.createElement(ROW)
                 preference.setAttribute("android:key", key)
                 preference.setAttribute("android:title", title)
                 preference.setAttribute("android:summary", summary)
-                drawableNamed(icon)?.let { preference.setAttribute("android:icon", it) }
+                // The first of the icons that is a real drawing in this build, or none.
+                icons.firstNotNullOfOrNull { drawableNamed(it) }
+                    ?.let { preference.setAttribute("android:icon", it) }
                 credits.appendChild(preference)
             }
 
@@ -66,6 +70,14 @@ internal val creditRowsPatch = resourcePatch(
                 "Sync Up on GitHub",
                 "github.com/RashKash103/sync-up",
                 "outline_link_24",
+            )
+            credit(
+                "sync_up_documentation",
+                "Sync Up documentation",
+                "What each patch does, with pictures, and every setting it adds",
+                "outline_menu_book_24",
+                "outline_auto_stories_24",
+                "outline_info_24",
             )
             // A prerelease says so, with a warning in place of the usual icon: it is what a
             // reader asking for help should be asked about first.

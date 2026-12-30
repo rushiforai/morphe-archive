@@ -1,4 +1,4 @@
-# Hook map (NewX, X 12.50 to 12.53)
+# Hook map (NewX, X 12.50 to 12.54)
 
 NewX is the Jetpack Compose rewrite of X. R8 renames almost every class and member, and the
 names change between releases. The patch therefore never names an obfuscated member. It finds
@@ -74,19 +74,21 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
 - Its composable, `(item, bitmap, Modifier, Float, Composer, Int)` (`y.a`), draws it with
   `Image`. The hook draws items whose URL starts with `xposed:` itself, with a
   `BitmapPainter`, `Modifier.size(w, h)` and `clickable`, because `y.a` crops to a square.
-- The badge row (the method in the same class that calls `y.a` and tests `instance-of x2`)
-  gives the badge list type, `kotlinx.collections.immutable.b`.
+- The badge row (the static method that calls `y.a` and tests `instance-of x2`) gives the badge
+  list type, `kotlinx.collections.immutable.b`. Up to 12.53 most of the badge code shared one
+  class (`y`). In 12.54 R8 spreads it over unrelated classes, so the patch finds each method
+  by its shape in the whole app.
 - The name rows get an `xposed:` item appended through `Hooks.onNameRow`. They are the
-  static methods in the same package that call the badge row and take `(name, ...)` first and
-  the badge list. `y.p` (post headers and user rows) and `y.e` (the reply header and the chat
-  title) also take a later `String`, the handle. `y.g` (the profile header, the 1:1 chat
-  header and mini profiles) takes none. In 12.50 the post and user row is in a class of its
-  own (`com.x.ui.common.user.b1`) next to the row class (`b0`); other packages call the badge
-  row too, such as scheduled calls and broadcast controls, and are not name rows. The patch
-  clears the list's `$changed` bits so the row compares the new list with the last one.
+  static methods that call the badge row and take `(name, ...)` first, the badge list and a
+  font weight (a type in `androidx.compose.ui.text.font`). `y.p` (post headers and user rows)
+  and `y.e` (the reply header and the chat title) also take a later `String`, the handle.
+  `y.g` (the profile header, the 1:1 chat header and mini profiles) takes none. Scheduled
+  calls and broadcast controls also pass a name and a list to the badge row, but take no font
+  weight and are not name rows. The patch clears the list's `$changed` bits so the row
+  compares the new list with the last one.
   `NameBadges` returns the same list object for the same inputs, so unchanged rows still skip.
 - Rows without a handle, and `y.e` rows whose handle is null, find it through the list. X
-  builds every badge list with one static builder in the same class, `(User, ...) -> list`
+  builds every badge list with one static builder, `(User, ...) -> list`
   (`y.s`, which ends in `toImmutableList`). It calls `Hooks.beginBadgeList(user)` first and
   `Hooks.onBadgeList(list)` on its result. `BadgeOwners` then maps that list object, by
   identity, to the user's handle. For an empty result X returns its one shared empty list,
@@ -108,9 +110,9 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
 - The share button is an `xposed:share:` item after the badge, on rows that belong to a known
   post. Two kinds of rows know their post:
   - Post headers (`y.f`, `(User, ..., Instant, ...)`, with the post's time) call the badge
-    builder. `Hooks.onPostTime(time)` runs just before that call. `BadgeOwners` matches the
-    handle and time against the posts that `onPost` and `onQuote` saw (4000 entries). When
-    one account has two posts at the same time, neither gets a button.
+    builder and a name row. `Hooks.onPostTime(time)` runs just before the builder call.
+    `BadgeOwners` matches the handle and time against the posts that `onPost` and `onQuote`
+    saw (4000 entries). When one account has two posts at the same time, neither gets a button.
   - Other rows read the author from an `AvailablePost`: an `iget-object` of
     `AvailablePost.author` that feeds a builder call, with no call or branch in between (the
     focal post's name row, `com.x.urt.items.post.n1`). `move-object` copies between the read
@@ -152,7 +154,7 @@ These rules keep the patch safe across X releases. Follow them for every new hoo
   with `"FocalPostState(timelinePostState="` has fields of the `authorAppealPivot` type and
   `Long` (the view count) and the composable takes a `Long`.
 - Timeline rows: static composables whose first parameter is the `AvailablePost` type and that
-  call a `(Instant, User, ...)` header which reaches the name row class (`ports.appbar.j.b`
+  call a `(Instant, User, ...)` header which calls the post header `y.f` (`ports.appbar.j.b`
   for posts, replies and thread posts, `h.a` for condensed posts). Both take the row's
   `PaddingValues` (`y2`). In 12.46 one takes the `PaddingValues` interface and the other its
   implementation, so the patch uses the type the others implement.

@@ -10,7 +10,9 @@ import android.content.SharedPreferences;
  */
 enum BehaviourSetting {
 
-    HIDE_ON_SCROLL("hide_on_scroll", "Hide on scroll", "Slides the bar away while you scroll down", false),
+    HIDE_ON_SCROLL("hide_on_scroll", "Hide on scroll", GlassConfig.SEARCH_ACTIVITY == null
+            ? "Slides the bar away while you scroll down"
+            : "Slides the bar away while you scroll down; the search button stays", false),
 
     SEARCH_BUTTON("search_button", "Search button", "Adds a round search button beside the bar",
             GlassConfig.SEARCH_BUTTON);

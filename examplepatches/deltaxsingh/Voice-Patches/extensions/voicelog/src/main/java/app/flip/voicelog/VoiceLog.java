@@ -41,11 +41,119 @@ public class VoiceLog extends ContentProvider {
     private static final long MAX_BYTES = 8L * 1024 * 1024;
 
     private static final Object LOCK = new Object();
+    private static final Object OUT_LOCK = new Object();
     private static volatile boolean enabled;
     private static volatile boolean running;
+    private static volatile boolean crashHandlerInstalled;
     private static volatile String currentFileName = "";
+    private static volatile OutputStream activeOut;
     private static volatile java.lang.Process activeProcess;
     private static int generation;
+
+    private static final String[] LOGCAT_CMD = new String[]{"logcat", "-v", "threadtime", "-T", "2000"};
+
+    private static final String[] INCLUDE_TOKENS = {
+            "Morphe",
+            "GmsGcm",
+            "googlevoice",
+            "VoipConnection",
+            "FirebaseMessaging",
+            "CallForeground",
+            "CallStyle",
+            "BAL_BLOCK",
+            "trampoline",
+    };
+
+    private static final String[] PROTECTED_TOKENS = {
+            "Morphe",
+            "AndroidRuntime",
+            "FATAL EXCEPTION",
+            "CallStyle",
+            "BAL_BLOCK",
+            "Force stopping",
+    };
+
+    private static final String[] EXCLUDE_TOKENS = {
+            // Visual / UI compositor noise
+            "SurfaceFlinger",
+            "SurfaceComposer",
+            "LayerHistory",
+            "BLAST",
+            "InsetsSource",
+            "CoreBackPreview",
+            "Kumiho",
+            "RenderEngine",
+            "VRI[",
+            "WindowManager: ",
+            "ViewRootImpl",
+            "ExpandableNotifRow",
+            "AppIconSolution",
+            "HoneySpace",
+            "StatusBarIconView",
+            "LegacyNotificationIconArea",
+            "StackScroller",
+            "NowBarItemManager",
+            "NowBarCallCard",
+            "NowBarCard",
+            "OngoingActivity",
+            "InsignificantCoordinator",
+            "InputDispatcher",
+            "ImeTracker",
+            "GoogleInputMethodService",
+            "DesktopModeLaunchParamsModifier",
+            "TaskLaunchParamsModifier",
+            // Samsung One UI noise
+            "SGM:",
+            "SDHMS:",
+            "SemApe",
+            "PkgPredictorService",
+            "AppButtonsPrefCtl",
+            "ManageStorage",
+            "Bubbles :",
+            "ChangeTransitionController",
+            "FreecessHandler",
+            "FreecessController",
+            "NotifHistoryProto",
+            "NotificationContentView",
+            "io_stats:",
+            "[AirCmd]",
+            "MdnieScenarioControl",
+            "ScreenCurtainController",
+            "SystemKeyManager",
+            "Pageboost",
+            "Layer   :",
+            "WindowManagerShell:",
+            "WindowManagerServiceExt:",
+            "InsetsController:",
+            // Xiaomi HyperOS noise
+            "MiuiInputUtil",
+            "MiInputBoostRt",
+            "MIUIInput",
+            "SchedBoost",
+            "PerfBoostPolicy",
+            "ScrollScenario",
+            "PowerInsight_",
+            "HyperHeroTag",
+            "MiuiDecoration",
+            "DynamicIsland",
+            "GameBoosterService",
+            "ProcessMonitor",
+            "SSRU-RUS",
+            "HyperComm_AppMonitor",
+            "PerfEngineController",
+            "hyper_launcher_app",
+            "TransitionImpl",
+            "TransitionChain",
+            "SmartPower",
+            "Aurogon",
+            "AppCachedDataRepo",
+            "PowerRankHelperHolder",
+            "MiuiFreeform",
+            "MiuiMultiWindow",
+    };
+
+    private static volatile Object activeShizukuProcess;
+    private static volatile String activeCaptureMode = "own-uid";
 
     @Override
     public boolean onCreate() {
@@ -83,6 +191,7 @@ public class VoiceLog extends ContentProvider {
         final int myGen;
         final String name;
         synchronized (LOCK) {
+            installCrashHandlerOnce();
             enabled = true;
             if (running) return;
             running = true;
@@ -96,14 +205,52 @@ public class VoiceLog extends ContentProvider {
         thread.start();
     }
 
+    private static void installCrashHandlerOnce() {
+        if (crashHandlerInstalled) return;
+        crashHandlerInstalled = true;
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            try {
+                if (enabled) {
+                    OutputStream out = activeOut;
+                    if (out != null) {
+                        String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+                                .format(new Date());
+                        String threadName = thread != null ? thread.getName() : "unknown";
+                        String report = "\n=== UNCAUGHT EXCEPTION ===\n"
+                                + "Time: " + timestamp + " | PID: " + Process.myPid()
+                                + " | Thread: " + threadName + "\n"
+                                + Log.getStackTraceString(throwable)
+                                + "=== END UNCAUGHT EXCEPTION ===\n";
+                        byte[] bytes = report.getBytes(StandardCharsets.UTF_8);
+                        synchronized (OUT_LOCK) {
+                            OutputStream current = activeOut;
+                            if (current != null) {
+                                current.write(bytes);
+                                current.flush();
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            if (previous != null) {
+                previous.uncaughtException(thread, throwable);
+            }
+        });
+    }
+
     static void stop() {
         java.lang.Process procToKill;
+        Object shizukuProcToKill;
         synchronized (LOCK) {
             enabled = false;
             running = false;
             generation++;
             procToKill = activeProcess;
             activeProcess = null;
+            shizukuProcToKill = activeShizukuProcess;
+            activeShizukuProcess = null;
         }
         if (procToKill != null) {
             try {
@@ -111,53 +258,163 @@ public class VoiceLog extends ContentProvider {
             } catch (Throwable ignored) {
             }
         }
+        destroyShizukuProcess(shizukuProcToKill);
         Log.w(TAG, "Debug log capture stopped");
+    }
+
+    private static Object tryStartShizukuLogcat(Context context) {
+        try {
+            Class<?> bridge = Class.forName("app.flip.emergency.ShizukuBridge");
+            java.lang.reflect.Method start = bridge.getMethod(
+                    "startStreamingProcess", Context.class, String[].class);
+            return start.invoke(null, context, (Object) LOGCAT_CMD);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static java.io.InputStream getShizukuInputStream(Object shizukuProc) {
+        if (shizukuProc == null) return null;
+        try {
+            return (java.io.InputStream) shizukuProc.getClass().getMethod("getInputStream").invoke(shizukuProc);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void destroyShizukuProcess(Object shizukuProc) {
+        if (shizukuProc == null) return;
+        try {
+            shizukuProc.getClass().getMethod("destroy").invoke(shizukuProc);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean containsAny(String line, String[] tokens) {
+        for (String token : tokens) {
+            if (line.contains(token)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isCrashBurstTrigger(String line) {
+        return line.contains("FATAL EXCEPTION")
+                || line.contains("E AndroidRuntime:")
+                || line.contains("CallStyle notifications");
+    }
+
+    private static boolean isCrashContinuation(String line) {
+        return line.contains("AndroidRuntime")
+                || line.contains("System.err")
+                || line.contains("ActivityManager:")
+                || line.contains("\tat ")
+                || line.contains("    at ")
+                || line.contains("Caused by:")
+                || line.contains("Suppressed:");
+    }
+
+    private static boolean isCriticalLine(String line) {
+        return line.contains("AndroidRuntime")
+                || line.contains("FATAL")
+                || line.contains("Exception")
+                || line.contains("Morphe")
+                || line.contains("CallStyle")
+                || line.contains("Force stopping");
     }
 
     private static void run(Context context, String name, int myGen) {
         OutputStream out = null;
         java.lang.Process logcat = null;
+        Object shizukuProc = null;
         try {
             out = open(context, name);
             if (out == null) return;
-            String header = "Morphe Voice logcat, pid " + Process.myPid() + ", " + Build.MANUFACTURER + " " + Build.MODEL
-                    + ", Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")\n";
-            out.write(header.getBytes(StandardCharsets.UTF_8));
-            out.flush();
 
-            // Own-UID logs only (no READ_LOGS needed); includes the last part of the buffer.
-            logcat = Runtime.getRuntime().exec(new String[]{"logcat", "-v", "threadtime", "-T", "2000"});
+            java.io.InputStream inputStream = null;
+            Object candidate = tryStartShizukuLogcat(context);
+            if (candidate != null) {
+                inputStream = getShizukuInputStream(candidate);
+                if (inputStream != null) {
+                    shizukuProc = candidate;
+                    activeCaptureMode = "shizuku-unified";
+                } else {
+                    destroyShizukuProcess(candidate);
+                }
+            }
+            if (inputStream == null) {
+                activeCaptureMode = "own-uid";
+                // Own-UID logs only (no READ_LOGS needed); includes the last part of the buffer.
+                logcat = Runtime.getRuntime().exec(LOGCAT_CMD);
+                inputStream = logcat.getInputStream();
+            }
+
             synchronized (LOCK) {
                 if (generation != myGen || !enabled) {
-                    logcat.destroy();
+                    if (logcat != null) logcat.destroy();
+                    destroyShizukuProcess(shizukuProc);
                     return;
                 }
                 activeProcess = logcat;
+                activeShizukuProcess = shizukuProc;
             }
-            Log.w(TAG, "Debug log capture started: Downloads/" + name);
+            synchronized (OUT_LOCK) {
+                activeOut = out;
+            }
 
-            BufferedReader reader = new BufferedReader(new InputStreamReader(logcat.getInputStream(), StandardCharsets.UTF_8));
-            long written = header.length();
+            String header = "Morphe Voice logcat (" + activeCaptureMode + "), pid " + Process.myPid()
+                    + ", " + Build.MANUFACTURER + " " + Build.MODEL
+                    + ", Android " + Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")\n";
+            byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
+            synchronized (OUT_LOCK) {
+                out.write(headerBytes);
+                out.flush();
+            }
+            Log.w(TAG, "Debug log capture started (" + activeCaptureMode + "): Downloads/" + name);
+
+            boolean filterShizuku = shizukuProc != null;
+            int crashBurstLines = 0;
+            long crashBurstUntilMs = 0L;
+
+            BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+            long written = headerBytes.length;
             long lastFlush = System.currentTimeMillis();
             String line;
             while (enabled && generation == myGen && (line = reader.readLine()) != null) {
-                byte[] bytes = (line + "\n").getBytes(StandardCharsets.UTF_8);
-                out.write(bytes);
-                written += bytes.length;
                 long now = System.currentTimeMillis();
-                if (now - lastFlush > 1000) {
-                    out.flush();
-                    lastFlush = now;
+                if (filterShizuku) {
+                    if (isCrashBurstTrigger(line)) {
+                        crashBurstLines = 60;
+                        crashBurstUntilMs = now + 2000L;
+                    } else if (crashBurstLines > 0 && now <= crashBurstUntilMs && isCrashContinuation(line)) {
+                        crashBurstLines--;
+                    } else if (!containsAny(line, INCLUDE_TOKENS)) {
+                        continue;
+                    } else if (!containsAny(line, PROTECTED_TOKENS) && containsAny(line, EXCLUDE_TOKENS)) {
+                        continue;
+                    }
                 }
-                if (written > MAX_BYTES) {
-                    out.write("\n--- log size limit reached, stopped ---\n".getBytes(StandardCharsets.UTF_8));
-                    break;
+                byte[] bytes = (line + "\n").getBytes(StandardCharsets.UTF_8);
+                boolean critical = isCriticalLine(line);
+                synchronized (OUT_LOCK) {
+                    out.write(bytes);
+                    written += bytes.length;
+                    if (critical || now - lastFlush > 1000) {
+                        out.flush();
+                        lastFlush = now;
+                    }
+                    if (written > MAX_BYTES) {
+                        out.write("\n--- log size limit reached, stopped ---\n".getBytes(StandardCharsets.UTF_8));
+                        out.flush();
+                        break;
+                    }
                 }
             }
-            if (!enabled) {
-                out.write("\n--- debug log stopped ---\n".getBytes(StandardCharsets.UTF_8));
+            synchronized (OUT_LOCK) {
+                if (!enabled) {
+                    out.write("\n--- debug log stopped ---\n".getBytes(StandardCharsets.UTF_8));
+                }
+                out.flush();
             }
-            out.flush();
         } catch (Throwable t) {
             if (enabled && generation == myGen) {
                 Log.e(TAG, "Log capture failed", t);
@@ -169,15 +426,24 @@ public class VoiceLog extends ContentProvider {
                 } catch (Throwable ignored) {
                 }
             }
+            destroyShizukuProcess(shizukuProc);
             synchronized (LOCK) {
                 if (generation == myGen) {
                     running = false;
                     activeProcess = null;
+                    activeShizukuProcess = null;
                 }
             }
-            try {
-                if (out != null) out.close();
-            } catch (Throwable ignored) {
+            synchronized (OUT_LOCK) {
+                if (activeOut == out) {
+                    activeOut = null;
+                }
+                if (out != null) {
+                    try {
+                        out.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
             }
         }
     }
@@ -249,6 +515,7 @@ public class VoiceLog extends ContentProvider {
         b.putBoolean("enabled", enabled);
         b.putBoolean("running", running);
         b.putString("fileName", currentFileName == null ? "" : currentFileName);
+        b.putString("captureMode", activeCaptureMode == null ? "own-uid" : activeCaptureMode);
         return b;
     }
 

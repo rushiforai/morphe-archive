@@ -115,6 +115,7 @@ public final class YouTubeFullscreenFilter {
     static volatile boolean glassBlurEnabled = false;
     static volatile boolean transparentStatusBarEnabled = false;
     static volatile boolean navIconShadowEnabled = false;
+    static volatile boolean glassNavLayoutEnabled = false;
     private static volatile String lastNavigationEnumName = null;
     private static volatile boolean homeTabSelected = true;
     private static volatile boolean shortsTabSelected = false;
@@ -254,6 +255,110 @@ public final class YouTubeFullscreenFilter {
         navIconShadowEnabled = true;
         initActivityHook(activity);
         Logger.printDebug(() -> "YouTubeNavIconShadow enabled=" + YouTubeAddonSettings.NAV_ICON_SHADOW_ENABLED.get());
+    }
+
+    /**
+     * Hooked at index 0 of Morphe's LiquidGlassCapsule.drawSearchIcon(...) by
+     * "Navigation bar icon outline shadow" so the detached liquid glass search button
+     * icon receives the same outline/drop shadow as PivotBar icons.
+     */
+    public static void drawLiquidGlassSearchIconShadow(
+            android.graphics.Canvas canvas,
+            android.graphics.Paint paint,
+            float centerX,
+            float centerY,
+            float radius,
+            float strokeWidth,
+            boolean isDark
+    ) {
+        if (!navIconShadowEnabled) {
+            return;
+        }
+        YouTubeNavIconShadowHelper.drawSearchIconShadow(canvas, paint, centerX, centerY, radius, strokeWidth, isDark);
+    }
+
+    /**
+     * Hooked at index 0 of YouTube's MainActivity.onCreate(Bundle) by
+     * "Glass navigation bar spacing & margins".
+     */
+    public static void onGlassNavLayoutEnabled(Activity activity) {
+        glassNavLayoutEnabled = true;
+        initActivityHook(activity);
+        Logger.printDebug(() -> "GlassNavLayout enabled=" + YouTubeAddonSettings.NAV_LAYOUT_ENABLED.get());
+    }
+
+    public static int[] overrideGlassButtonsLayout(
+            int barWidth,
+            int buttons,
+            int selected,
+            int kept,
+            int contentWidth,
+            int appMinWidth,
+            int widthPercent,
+            int spacing,
+            int margin,
+            boolean fullWidth
+    ) {
+        if (!glassNavLayoutEnabled) {
+            return null;
+        }
+        return YouTubeGlassNavLayoutHelper.overrideButtonsLayout(
+                barWidth, buttons, selected, kept, contentWidth,
+                appMinWidth, widthPercent, spacing, margin, fullWidth
+        );
+    }
+
+    public static void recordGlassCapsuleArgs(
+            Object capsuleHost,
+            android.graphics.Rect bounds,
+            android.graphics.RectF capsule
+    ) {
+        if (!glassNavLayoutEnabled) {
+            return;
+        }
+        YouTubeGlassNavLayoutHelper.recordGlassCapsuleArgs(capsuleHost, bounds, capsule);
+    }
+
+    public static void onGlassCapsuleComputed() {
+        if (!glassNavLayoutEnabled) {
+            return;
+        }
+        YouTubeGlassNavLayoutHelper.onGlassCapsuleComputed();
+    }
+
+    public static boolean overrideLiquidGlassPlaceSearch(
+            Object liquidGlassCapsule,
+            View bar,
+            boolean shown,
+            float density
+    ) {
+        if (!glassNavLayoutEnabled) {
+            return false;
+        }
+        return YouTubeGlassNavLayoutHelper.overrideLiquidGlassPlaceSearch(
+                liquidGlassCapsule, bar, shown, density
+        );
+    }
+
+    public static boolean overrideGlassCapsuleSpanInWindow(int[] out) {
+        if (!glassNavLayoutEnabled) {
+            return false;
+        }
+        return YouTubeGlassNavLayoutHelper.overrideCapsuleSpanInWindow(out);
+    }
+
+    public static void recordMinimalMiniplayerBarBoundsAtTop(boolean atTop) {
+        if (!glassNavLayoutEnabled) {
+            return;
+        }
+        YouTubeGlassNavLayoutHelper.recordMinimalMiniplayerBarBoundsAtTop(atTop);
+    }
+
+    public static void onMinimalMiniplayerBarBounds() {
+        if (!glassNavLayoutEnabled) {
+            return;
+        }
+        YouTubeGlassNavLayoutHelper.onMinimalMiniplayerBarBounds();
     }
 
     /**

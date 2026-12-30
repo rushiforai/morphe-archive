@@ -1,0 +1,8 @@
+# Optional hooks expected on YouTube 21.40.166 (version code 1561301458): one `<patch>/<hook>: ok|missing` per line.
+# Checked by .github/scripts/check_hooks.sh in the verify workflow.
+Liquid Glass navigation bar/hiding while scrolling: ok
+Liquid Glass navigation bar/Morphe Patches hiding the bar: ok
+Liquid Glass navigation bar/pages behind the bar: ok
+Liquid Glass navigation bar/see-through style: ok
+Liquid Glass navigation bar/frosted background: ok
+Liquid Glass navigation bar/system buttons: ok

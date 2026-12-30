@@ -7,7 +7,7 @@ import org.w3c.dom.Document
 
 private const val SETTINGS_ENTRY_KEY = "gboard_voice_entry"
 private const val SETTINGS_ENTRY_TITLE_RESOURCE = "gboard_voice_settings_entry_title"
-private const val SETTINGS_ENTRY_TITLE = "GigaAM-Dev и облачный голос"
+private const val SETTINGS_ENTRY_TITLE = "Gboard ASR Patches"
 private const val VALUES_STRINGS_PATH = "res/values/strings.xml"
 private const val VALUES_RU_STRINGS_PATH = "res/values-ru/strings.xml"
 private const val EMPTY_RESOURCES_XML = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources/>\n"
@@ -15,13 +15,39 @@ private const val HEADER_PREFERENCE_TAG =
     "com.google.android.libraries.inputmethod.settings.widget.HeaderPreference"
 private const val RATE_US_PREFERENCE_TAG =
     "com.google.android.libraries.inputmethod.rateus.RateUsPreference"
-private val SETTINGS_XML_PATHS = listOf("res/xml/settings.xml", "res/xml/settings_legacy.xml")
 
-internal val voiceSettingsEntryPatch = resourcePatch(
-    description = "Add GigaAM-Dev & Cloud Voice entry to Gboard settings.",
+/**
+ * Shared Settings Hub dependency used by every configurable Gboard ASR module
+ * (Voice, Spacebar, YDIC, Per-app language, iOS Emoji, iOS Sounds).
+ * Registers VoiceSettingsActivity in AndroidManifest.xml and inserts the Gboard settings entry.
+ */
+internal val voiceSettingsHubPatch = resourcePatch(
+    description = "Register the shared Gboard ASR settings hub activity and Gboard settings entry.",
 ) {
     compatibleWith(VoiceConstants.STOCK)
-    finalize { applyVoiceSettingsEntry(this) }
+    compatibleWith(VoiceConstants.PATCHED)
+    finalize {
+        registerSettingsHubActivity(this)
+        applyVoiceSettingsEntry(this)
+    }
+}
+
+internal val voiceSettingsEntryPatch = voiceSettingsHubPatch
+
+private fun registerSettingsHubActivity(context: ResourcePatchContext) = with(context) {
+    document("AndroidManifest.xml").use { document ->
+        val application = document.documentElement.childElements("application").firstOrNull()
+            ?: error("Could not find application element in AndroidManifest.xml")
+        val settingsActivity = application.childElements("activity").firstOrNull {
+            it.androidAttribute("name") == VoiceConstants.SETTINGS_ACTIVITY_CLASS
+        } ?: document.createElement("activity").also { application.appendChild(it) }
+        settingsActivity.setAndroidAttribute("name", VoiceConstants.SETTINGS_ACTIVITY_CLASS)
+        settingsActivity.setAndroidAttribute("exported", "false")
+        settingsActivity.setAndroidAttribute(
+            "configChanges",
+            "orientation|screenSize|smallestScreenSize|screenLayout|uiMode",
+        )
+    }
 }
 
 private fun applyVoiceSettingsEntry(context: ResourcePatchContext) = with(context) {
@@ -31,7 +57,7 @@ private fun applyVoiceSettingsEntry(context: ResourcePatchContext) = with(contex
     }
     check(packageName.isNotBlank()) { "Could not read package name from AndroidManifest.xml" }
 
-    SETTINGS_XML_PATHS.forEach { path ->
+    VoiceConstants.SETTINGS_XML_PATHS.forEach { path ->
         val f = this[path, false]
         if (f.isFile || runCatching { decode(path) }.isSuccess) {
             runCatching {

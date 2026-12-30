@@ -1,3 +1,27 @@
+## [2.0.0](https://github.com/likhsout/google-photonest/compare/v1.10.0...v2.0.0) (2026-12-30)
+
+### ⚠ BREAKING CHANGES
+
+* **Google Photos:** Standalone patch names "Flag Snapshots & Diff",
+"Comfort & Cleanup", and "Storage Rescue Planner" have been folded into
+"Phenotype flag manager" and "Backup Health & Pipeline Ledger".
+
+### ✨ New Features
+
+* **Google Photos:** consolidate 22 patches into 19 ([4adb92e](https://github.com/likhsout/google-photonest/commit/4adb92ed545775084d48f3e3daef688d972961c7))
+
+## [1.10.0](https://github.com/likhsout/google-photonest/compare/v1.9.0...v1.10.0) (2026-12-29)
+
+### ✨ New Features
+
+* **Google Photos:** add a Developer row to About and move settings export and import to Advanced ([57b97f7](https://github.com/likhsout/google-photonest/commit/57b97f720b1dca4b861cc5ddf83f8857197d4b43))
+* **Google Photos:** redesign About section with hero card, copyable build info, quick links, and credits dialog ([2a75c48](https://github.com/likhsout/google-photonest/commit/2a75c4829424374234a60a170daa22a18267d3e5))
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** add missing ClipData and ClipboardManager imports ([cf2d600](https://github.com/likhsout/google-photonest/commit/cf2d6004122a352abd73bb955e02236649086eb7))
+* **Google Photos:** polish About hero alignment, single-line version pill, and distinct icons ([681575b](https://github.com/likhsout/google-photonest/commit/681575b08270176a393c021315d00349f1520858))
+
 ## [1.9.0](https://github.com/likhsout/google-photonest/compare/v1.8.2...v1.9.0) (2026-12-28)
 
 ### ✨ New Features

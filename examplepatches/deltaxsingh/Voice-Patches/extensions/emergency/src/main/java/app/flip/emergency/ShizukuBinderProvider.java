@@ -166,9 +166,9 @@ public class ShizukuBinderProvider extends ContentProvider {
                 if (promptedShizukuThisSession) return;
                 boolean emergencyActive = PatchSettings.isEmergencyPatchInstalled(activity)
                         && PatchSettings.isEmergencyEnabled(activity);
-                boolean keepAliveActive = PatchSettings.isKeepAlivePatchInstalled(activity)
-                        && PatchSettings.isKeepAliveEnabled(activity);
-                if (!emergencyActive && !keepAliveActive) {
+                boolean relayInstalled = PatchSettings.isRelayPatchInstalled(activity)
+                        && StockVoiceRelay.isStockVoiceInstalled(activity);
+                if (!emergencyActive && !relayInstalled) {
                     return;
                 }
                 if (!ShizukuBridge.isRunning(activity) || ShizukuBridge.isAuthorized(activity)) {
@@ -183,15 +183,15 @@ public class ShizukuBinderProvider extends ContentProvider {
                 prefs.edit().putLong(KEY_ASKED_SHIZUKU, now).apply();
                 String title;
                 String msg;
-                if (emergencyActive && keepAliveActive) {
+                if (emergencyActive && relayInstalled) {
                     title = "Enable Shizuku for Voice";
-                    msg = "Shizuku is running on this device. Granting permission lets Google Voice keep "
-                            + "MicroG RE Cloud Messaging alive for incoming call notifications and act as an "
-                            + "automatic backup for 911 calls.";
-                } else if (keepAliveActive) {
-                    title = "Keep MicroG RE Cloud Messaging alive";
-                    msg = "Shizuku is running on this device. Granting permission lets Google Voice keep "
-                            + "MicroG RE and Cloud Messaging awake so incoming call notifications arrive reliably.";
+                    msg = "Shizuku is running on this device. Granting permission enables one-tap Stock Voice "
+                            + "relay setup (Notification Access + full-screen call alerts), Morphe MicroG 8 call "
+                            + "wake nudges, and Shizuku 911 emergency backup.";
+                } else if (relayInstalled) {
+                    title = "Enable Shizuku for Stock Voice relay";
+                    msg = "Shizuku is running on this device. Granting permission enables one-tap Stock Voice "
+                            + "relay setup and fast Morphe MicroG 8 wake nudges when a call comes in.";
                 } else {
                     title = "Enable Shizuku emergency backup";
                     msg = "Shizuku is running on this device. Granting permission lets Google Voice use "
@@ -214,6 +214,7 @@ public class ShizukuBinderProvider extends ContentProvider {
                 String name = activity.getClass().getName();
                 return name.equals("app.flip.emergency.PatchSettingsActivity")
                         || name.equals("app.flip.emergency.EmergencyDialActivity")
+                        || name.equals("app.flip.emergency.RelayIncomingCallActivity")
                         || name.equals("app.flip.voicedialer.extension.DialActivity")
                         || name.equals("app.flip.voicedialer.extension.InCallActivity");
             }

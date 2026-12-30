@@ -84,7 +84,7 @@ public class MediaData extends Entity {
 
     public PostType getPostType() {
         try{
-            String postType = this.getPostTypeKey().toLowerCase();
+            String postType = this.getPostTypeKey().toLowerCase(java.util.Locale.ROOT);
             if(postType.equals("clips")){
                 return PostType.REEL;
             }

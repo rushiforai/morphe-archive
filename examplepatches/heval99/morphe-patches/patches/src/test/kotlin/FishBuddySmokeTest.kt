@@ -7,7 +7,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -23,11 +22,6 @@ class FishBuddySmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.strings() =
-        instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     @Test
     fun `Enable Premium forces User hasPremium and Disable telemetry changes the real code`() {

@@ -126,18 +126,29 @@ internal fun injectPerKeyChain(bodyClassType: String) {
     // Per-key draw method: (Canvas, entity) invoking the static key-background method.
     var bgMethod: Method? = null
     var bgCount = 0
-    classDefForEach { classDef ->
-        classDef.methods.forEach { method ->
-            if (AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.parameterTypes.size == 2 &&
-                method.parameterTypes[1] == "Z" &&
-                method.returnType == "Landroid/graphics/drawable/Drawable;" &&
-                method.usesString("bgKeyNormalBlur") &&
-                method.usesString("bgKeyPressedBlur")
-            ) {
-                bgCount += 1
-                bgMethod = method
+    // Newer hosts renamed the pressed key (bgKeyPressedBlur -> bgKeyPressed); try the
+    // pairs in order and stop at the first pair with candidates.
+    for (pressedKey in listOf("bgKeyPressedBlur", "bgKeyPressed")) {
+        var pairCount = 0
+        var pairMethod: Method? = null
+        classDefForEach { classDef ->
+            classDef.methods.forEach { method ->
+                if (AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    method.parameterTypes.size == 2 &&
+                    method.parameterTypes[1] == "Z" &&
+                    method.returnType == "Landroid/graphics/drawable/Drawable;" &&
+                    method.usesString("bgKeyNormalBlur") &&
+                    method.usesString(pressedKey)
+                ) {
+                    pairCount += 1
+                    pairMethod = method
+                }
             }
+        }
+        if (pairCount > 0) {
+            bgCount = pairCount
+            bgMethod = pairMethod
+            break
         }
     }
     if (bgCount != 1) {

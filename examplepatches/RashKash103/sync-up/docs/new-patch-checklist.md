@@ -42,6 +42,12 @@ Tick an item off only once you have checked it, not when you believe it holds.
 - [ ] **A weak map keyed by a view, a screen, or a window is a `ScreenMap`**, and a
       `SyncUpSettings.whenChanged` listener that holds a view passes the view as its owner.
       Otherwise a value that leads back to its key keeps the screen in memory for good.
+- [ ] **Nothing keeps the screen drawing or the phone awake.** A pre-draw listener only writes to
+  a view what the view does not already have, `setClipToOutline` and an icon's tint included,
+  finds resource ids through `Ids`, and does nothing where its feature is off. A timer that
+  repeats stops when its feature is off and when its screen is left. Check with
+  `dumpsys gfxinfo <pkg>` before and after twenty untouched seconds: the frame count must not
+  move.
 - [ ] **`./gradlew :extensions:syncforreddit:lintRelease` passes.** The app runs from API 23, and
   only lint catches a call that does not exist there.
 
@@ -111,6 +117,14 @@ address of anything the reader runs or typed in themselves.
 
 ## Shipping it
 
+- [ ] **It has a page in `docs/patches/<slug>.md`**, in the format of the others: what it does,
+  *What it changes* as short bullets, `<!-- settings -->`, and *Limits*. Every row it adds is
+  named in the front matter, by `key:` or `screen:`, with a `where:` path the reader taps;
+  rows reached from anywhere but Settings are drawn under *Elsewhere in Sync* by themselves.
+- [ ] **`docs/settings-list.json` is read again from a patched build** whenever a row is added,
+  renamed, or moved: `uv run docs/site/settings_from_apk.py <patched APK> <stock Sync>`.
+- [ ] **`uv run test/check_docs.py` passes**, with every setting described. It fails on a page
+  naming a row that no longer exists and on a path naming the wrong screen of Sync's.
 - [ ] **The README's *What the patches do* section describes it**, under its category's heading.
 - [ ] **What was learnt goes in [CLAUDE.md](../CLAUDE.md)**, so it is not found out again.
 - [ ] **A setting a style locks (`StyleLocks.declare`) cannot be changed while locked.** Tap the

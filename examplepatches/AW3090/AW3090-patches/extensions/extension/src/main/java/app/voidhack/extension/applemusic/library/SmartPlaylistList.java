@@ -1,10 +1,10 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -92,7 +92,7 @@ public final class SmartPlaylistList {
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             release(source);
-            Log.w(TAG, "Cannot add local playlists", error);
+            PatchLog.w(TAG, "Cannot add local playlists", error);
         }
     }
 
@@ -185,7 +185,7 @@ public final class SmartPlaylistList {
                 return size(empty) > 0;
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot check empty state", error);
+            PatchLog.w(TAG, "Cannot check empty state", error);
         }
         return false;
     }
@@ -204,7 +204,7 @@ public final class SmartPlaylistList {
             call(model, "setForceReloadData", true);
             if (now) call(model, "loadData");
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot refresh playlists", error);
+            PatchLog.w(TAG, "Cannot refresh playlists", error);
         }
     }
 
@@ -230,7 +230,7 @@ public final class SmartPlaylistList {
             }
             item.setVisible(true).setEnabled(true);
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot prepare playlist menu", error);
+            PatchLog.w(TAG, "Cannot prepare playlist menu", error);
         }
     }
 
@@ -242,7 +242,7 @@ public final class SmartPlaylistList {
             chooser(activity, fragment, model, item, () -> call(fragment, "onOptionsItemSelected", item));
             return true;
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot open playlist menu", error);
+            PatchLog.w(TAG, "Cannot open playlist menu", error);
             return false;
         }
     }
@@ -256,7 +256,7 @@ public final class SmartPlaylistList {
             chooser(activity, fragment, model, listener, () -> listener.onClick(view));
             return true;
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot open empty playlist menu", error);
+            PatchLog.w(TAG, "Cannot open empty playlist menu", error);
             return false;
         }
     }
@@ -272,7 +272,7 @@ public final class SmartPlaylistList {
             call(fragment, "voidhackPrepareNativePlaylistMenu", menu);
             return item.isVisible() && item.isEnabled();
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot refresh playlist creation availability", error);
+            PatchLog.w(TAG, "Cannot refresh playlist creation availability", error);
             return false;
         }
     }
@@ -286,7 +286,7 @@ public final class SmartPlaylistList {
             try {
                 original.run();
             } catch (ReflectiveOperationException | RuntimeException error) {
-                Log.w(TAG, "Cannot start playlist creation", error);
+                PatchLog.w(TAG, "Cannot start playlist creation", error);
             } finally {
                 bypass = null;
             }
@@ -334,7 +334,7 @@ public final class SmartPlaylistList {
             MusicReflection.invoke(MusicReflection.binding("M9.p", "M9.p", "vge", "wge"),
                     MusicReflection.binding("o", "n"), view, destination, args);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
-            Log.w(TAG, "Cannot open Apple Music playlist", error);
+            PatchLog.w(TAG, "Cannot open Apple Music playlist", error);
             Toast.makeText(view.getContext(), LibraryStrings.text(view.getContext(), "smart_failed"), Toast.LENGTH_LONG).show();
         }
     }

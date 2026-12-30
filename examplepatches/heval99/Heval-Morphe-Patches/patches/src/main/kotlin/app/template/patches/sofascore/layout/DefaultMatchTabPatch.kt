@@ -7,7 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.string
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsWithLabelsChecked
@@ -36,7 +36,7 @@ internal val DEFAULT_MATCH_TAB_FEATURES: List<Pair<String, HevalFeature>> = DEFA
     tab to HevalFeature(
         id = "sofascore.match_tab_" + tab.lowercase(),
         name = title,
-        description = "Match pages open on $title when the match has it.",
+        description = "Match pages open on $title when the match has it and the tab is not hidden.",
         category = SofascoreControlsCategory.MATCH_PAGE,
         default = false,
         icon = "tabs",
@@ -64,7 +64,7 @@ internal object EventActivityCreateFingerprint : Fingerprint(
 val defaultMatchTabPatch = bytecodePatch(
     name = "Default match tab",
     description = "Adds a setting to open match pages on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
@@ -101,7 +101,7 @@ val defaultMatchTabPatch = bytecodePatch(
         if (clobber >= 0) throw PatchException("$EVENT_ACTIVITY_CLASS->onCreate reuses the Bundle register v$bundle at $clobber, before the initialTab store")
         val at = storeIndex + 1
         onCreate.requireNoBranchTargetAt(at, "default match tab")
-        val scratch = onCreate.findFreeRegisterChecked(at, value, activity, bundle)
+        val scratch = onCreate.findFreeRegister(at, value, activity, bundle)
         onCreate.addInstructionsWithLabelsChecked(
             at,
             """

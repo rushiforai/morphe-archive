@@ -4,6 +4,10 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.util.getReference
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -281,7 +285,41 @@ val iconSetsPatch = bytecodePatch(
             "$EXTENSION->voted(Landroid/view/View;Z)V",
             "$EXTENSION->settle(Lpa/d;)V",
             "$EXTENSION->sheetStarting(Ljava/lang/Object;)V",
+            "$EXTENSION->$UNTHEMED",
         )
+
+        // Sync loads some icons with Resources.getDrawable(id), which takes no theme. An icon
+        // this patch has turned into a layer naming a theme attribute then draws nothing,
+        // which is what left the swipe actions' icons blank (gb/k and gb/m). Each such call in
+        // Sync's own code borrows the theme of a screen that is open; one of the same shape,
+        // so nothing in the method moves.
+        val callers = mutableListOf<String>()
+        classDefForEach { classDef ->
+            if (!classDef.type.startsWith("Lcom/laurencedawson/") &&
+                !SYNC_SHORT_PACKAGE.matches(classDef.type)
+            ) return@classDefForEach
+            if (classDef.methods.any { method ->
+                    method.implementation?.instructions?.any { it.callsUnthemed() } == true
+                }
+            ) callers += classDef.type
+        }
+        var replaced = 0
+        callers.forEach { type ->
+            mutableClassDefBy(type).methods.forEach { method ->
+                val implementation = method.implementation ?: return@forEach
+                implementation.instructions.forEachIndexed { index, instruction ->
+                    if (!instruction.callsUnthemed()) return@forEachIndexed
+                    val call = instruction as FiveRegisterInstruction
+                    method.replaceInstruction(
+                        index,
+                        "invoke-static { v${call.registerC}, v${call.registerD} }, " +
+                            "$EXTENSION->$UNTHEMED",
+                    )
+                    replaced++
+                }
+            }
+        }
+        if (replaced == 0) throw PatchException("Sync no longer loads icons without a theme")
 
         // The base of Sync's sheets, as it starts and before it is shown: the post menu's
         // rows are all bound and worded by then.
@@ -323,4 +361,20 @@ val iconSetsPatch = bytecodePatch(
             )
         }
     }
+}
+
+private const val UNTHEMED =
+    "unthemed(Landroid/content/res/Resources;I)Landroid/graphics/drawable/Drawable;"
+
+/** A class of Sync's own under the minifier's short package names, such as `gb/k`. */
+private val SYNC_SHORT_PACKAGE = Regex("^L[a-z0-9]{1,3}/[^/]+;$")
+
+private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.callsUnthemed(): Boolean {
+    if (opcode != com.android.tools.smali.dexlib2.Opcode.INVOKE_VIRTUAL) return false
+    val called = getReference<MethodReference>() ?: return false
+    if (called.definingClass != "Landroid/content/res/Resources;" ||
+        called.name != "getDrawable" || called.parameterTypes.map { it.toString() } != listOf("I")
+    ) return false
+    val call = this as? FiveRegisterInstruction ?: return false
+    return call.registerC <= 15 && call.registerD <= 15
 }

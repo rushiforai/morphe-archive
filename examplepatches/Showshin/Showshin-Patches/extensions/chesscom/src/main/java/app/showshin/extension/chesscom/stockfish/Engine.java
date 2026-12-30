@@ -86,32 +86,51 @@ public class Engine {
     private int multiPv = -1;
     /** Threads, and hash in MB; 0 sizes them for the phone. */
     private final int threads, hash;
+    /** Use libstockfish_lite.so (SmallNet) when bundled, falling back to libstockfish.so. */
+    private final boolean lite;
 
     /** Sized for the phone: half the cores and a hash from its memory. */
     public Engine() {
-        this(0, 0);
+        this(0, 0, false);
     }
 
     public Engine(int threads, int hashMb) {
+        this(threads, hashMb, false);
+    }
+
+    public Engine(int threads, int hashMb, boolean lite) {
         this.threads = threads;
         this.hash = hashMb;
+        this.lite = lite;
     }
 
     public boolean start(Context context) {
-        File binary = new File(context.getApplicationInfo().nativeLibraryDir, "libstockfish.so");
+        File libDir = new File(context.getApplicationInfo().nativeLibraryDir);
+        File binary = lite ? new File(libDir, "libstockfish_lite.so") : new File(libDir, "libstockfish.so");
+        boolean usingLite = lite && binary.canExecute();
+        if (lite && !usingLite) {
+            Utils.log("libstockfish_lite.so not available; falling back to libstockfish.so");
+            binary = new File(libDir, "libstockfish.so");
+        }
         if (!binary.canExecute()) {
             // Which folder the app runs from, and the phone's own ABIs: a patch run for another ABI
             // leaves the engine in a folder Android never extracts.
             Utils.log("Stockfish is not in " + binary.getParent() + " (ABIs: " + Arrays.toString(Build.SUPPORTED_ABIS) + ")");
             return false;
         }
+        long t0 = System.currentTimeMillis();
         try {
             ProcessBuilder builder = new ProcessBuilder(binary.getAbsolutePath());
             builder.redirectErrorStream(true);
             process = builder.start();
             BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()), 1 << 16);
             PrintWriter writer = new PrintWriter(new OutputStreamWriter(process.getOutputStream()), true);
-            return handshake(context, reader, writer, false);
+            boolean ok = handshake(context, reader, writer, false);
+            if (ok) {
+                Utils.log("Started " + (usingLite ? "Stockfish Lite" : "Stockfish Full")
+                    + " (" + binary.getName() + ") in " + (System.currentTimeMillis() - t0) + " ms");
+            }
+            return ok;
         } catch (IOException e) {
             Utils.logError("Stockfish did not start", e);
             return failed();

@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * What the pill moves through on the screen it is on: a feed, a post's comments, or an album.
@@ -440,8 +441,7 @@ public abstract class PillTarget {
         private boolean besideAPost() {
             try {
                 android.content.Context context = list.getContext();
-                int id = context.getResources().getIdentifier("second_pane", "id",
-                        context.getPackageName());
+                int id = Ids.id("second_pane");
                 if (id == 0) return false;
                 View pane = list.getRootView().findViewById(id);
                 return pane != null && pane.isShown() && pane.getWidth() > 0;

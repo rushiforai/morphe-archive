@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package ch4s3r.oebb;
+
+option java_package = "app.ch4s3r.extension.oebb.storage";
+option java_multiple_files = true;
+
+message CoachLocationStore {
+  uint32 schema_version = 1;
+  map<string, CalendarEntry> calendars_by_ticket_id = 2;
+  map<string, CoachPlanEntry> plans_by_ride = 3;
+  map<string, LayoutEntry> layouts_by_id = 4;
+  map<string, ReservationRideEntry> reservation_rides_by_ride = 5;
+}
+
+message ReservationRideEntry {
+  string category = 1;
+  string number = 2;
+  int64 from_station = 3;
+  int64 to_station = 4;
+  string departure = 5;
+  int64 origin_station = 6;
+  string origin_departure = 7;
+  int64 destination_station = 8;
+}
+
+message CalendarEntry {
+  string calendar_information_json = 1;
+  int64 fetched_at_epoch_millis = 2;
+}
+
+message CoachPlanEntry {
+  int32 coach_number = 1;
+  int32 neighbour_coach_number = 2;
+  bool high_x_towards_neighbour = 3;
+  double length = 4;
+  double width = 5;
+  repeated SeatEntry seats = 6;
+  repeated double door_positions = 7;
+  repeated string reserved_seats = 8;
+  repeated FeatureEntry features = 9;
+}
+
+message SeatEntry {
+  string number = 1;
+  double x = 2;
+  double y = 3;
+  double width = 4;
+  double height = 5;
+}
+
+enum FeatureKind {
+  FEATURE_KIND_UNSPECIFIED = 0;
+  FEATURE_KIND_TABLE = 1;
+  FEATURE_KIND_WALL = 2;
+  FEATURE_KIND_WINDOW = 3;
+  FEATURE_KIND_LUGGAGE = 4;
+}
+
+message FeatureEntry {
+  FeatureKind kind = 1;
+  double x = 2;
+  double y = 3;
+  double width = 4;
+  double height = 5;
+}
+
+message LayoutEntry {
+  string layout_id = 1;
+  uint32 seat_count = 2;
+  repeated string seat_classes = 3;
+  uint32 position_in_set = 4;
+  string learned_from = 5;
+  CoachPlanEntry plan = 6;
+}

@@ -2,6 +2,7 @@ package app.ra1nify.f4t.extension.twitter;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -1636,6 +1637,17 @@ final class SettingsPage implements HarpyPage {
         content.addView(anchored("media_open_links", buildSwitchRow(HarpyIcons.Icon.LINK,
                 HarpyI18n.t("settings.open_links_externally", "open links externally"),
                 null, openLinksExternally, CHOICE_OPEN_LINKS)), topMarginParams(12));
+        content.addView(anchored("media_default_links", buildSubtitleNavRow(HarpyIcons.Icon.LINK,
+                HarpyI18n.t("settings.default_links", "open X links in Harpy"),
+                HarpyI18n.t("settings.default_links_desc",
+                        "enable x.com, twitter.com & t.co in system default link settings"),
+                true,
+                new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        openSystemAppLinkSettings();
+                    }
+                })), topMarginParams(12));
 
         LinearLayout autoplayCard = expansionCard(
                 HarpyI18n.t("settings.autoplay", "autoplay"), expAutoplay,
@@ -2113,7 +2125,14 @@ final class SettingsPage implements HarpyPage {
                                 s.allowLocationHistory);
                         addLiveAccountInfoRow(card,
                                 HarpyI18n.t("settings.account_language", "account language"),
-                                s.language);
+                                s.language,
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        NavIntents.openHostRoute(activity,
+                                                "https://x.com/settings/languages");
+                                    }
+                                });
                         addLiveAccountChoiceRow(card, svc, "allow_dms_from",
                                 HarpyI18n.t("settings.account_dms_from",
                                         "direct messages from"),
@@ -2324,6 +2343,11 @@ final class SettingsPage implements HarpyPage {
     }
 
     private void addLiveAccountInfoRow(LinearLayout parent, String label, String value) {
+        addLiveAccountInfoRow(parent, label, value, null);
+    }
+
+    private void addLiveAccountInfoRow(LinearLayout parent, String label, String value,
+                                       final Runnable onClick) {
         String clean = value != null ? value.trim() : "";
         if (clean.isEmpty() || "null".equalsIgnoreCase(clean)) return;
         LinearLayout row = new LinearLayout(activity);
@@ -2344,6 +2368,21 @@ final class SettingsPage implements HarpyPage {
         valueView.setSingleLine(true);
         valueView.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(valueView, new LinearLayout.LayoutParams(-2, -2));
+        if (onClick != null) {
+            row.setBackground(HarpyButtons.transparentRipple(activity, theme, 8));
+            ImageView chevron = HarpyIcons.create(activity, HarpyIcons.Icon.BACK_CHEVRON,
+                    dp(14), theme.subtext);
+            chevron.setRotation(180f);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(dp(14), dp(14));
+            cp.leftMargin = dp(4);
+            row.addView(chevron, cp);
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    onClick.run();
+                }
+            });
+        }
         HarpyA11y.button(row, label + ": " + clean);
         parent.addView(row);
     }
@@ -3025,6 +3064,24 @@ final class SettingsPage implements HarpyPage {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.topMargin = dp(dpValue);
         return params;
+    }
+
+    private void openSystemAppLinkSettings() {
+        android.net.Uri pkgUri = android.net.Uri.parse("package:" + activity.getPackageName());
+        try {
+            Intent intent = new Intent("android.settings.APP_OPEN_BY_DEFAULT_SETTINGS", pkgUri);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+            return;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Intent fallback = new Intent(
+                    android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri);
+            fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(fallback);
+        } catch (Throwable ignored) {
+        }
     }
 
     private int dp(float value) {

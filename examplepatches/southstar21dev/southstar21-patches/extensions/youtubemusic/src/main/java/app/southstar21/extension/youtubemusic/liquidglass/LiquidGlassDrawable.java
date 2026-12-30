@@ -11,7 +11,6 @@ import android.annotation.SuppressLint;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
@@ -28,6 +27,9 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import app.southstar21.extension.shared.liquidglass.GlassShaders;
+import app.southstar21.extension.shared.liquidglass.Goo;
+import app.southstar21.extension.shared.liquidglass.Jelly;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 
 /**
@@ -46,7 +48,7 @@ import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 @SuppressLint("NewApi")
 final class LiquidGlassDrawable extends Drawable {
 
-    private static final String GLASS_SHADER =
+    private static final String GLASS_UNIFORMS =
             "uniform shader content;\n" +
             "uniform float2 origin;\n" +   // pill top-left inside the backdrop node
             "uniform float2 size;\n" +     // pill size
@@ -58,33 +60,10 @@ final class LiquidGlassDrawable extends Drawable {
             "uniform float saturation;\n" +
             "uniform float edgeClear;\n" +   // how much less tint right at the edge, 0..1
             "uniform float edgeWidth;\n" +   // px over which the tint comes back
-            "uniform float sideGlare;\n" +   // white glare on the rounded ends
+            "uniform float sideGlare;\n";   // white glare on the rounded ends
 
-            GlassShaders.SD_ROUND_RECT +
-
-            "half4 main(float2 coord) {\n" +
-            "  float2 half_size = size * 0.5;\n" +
-            "  float2 p = coord - origin - half_size;\n" +
-            "  float d = sdRoundRect(p, half_size, radius);\n" +
-            "  float coverage = clamp(0.5 - d, 0.0, 1.0);\n" +   // anti-aliased edge
-            "  if (coverage <= 0.0) return half4(0.0);\n" +
-
-            // Circular lens profile: flat in the middle, bending hard at the rim,
-            // so content from just outside the pill gets pulled in at the edges.
-            "  float t = clamp(1.0 + d / bezel, 0.0, 1.0);\n" +  // 0 inside band, 1 at edge
-            "  half4 col;\n" +
-            "  float2 n = float2(0.0);\n" +
-            // The flat middle bends nothing: one sample instead of four.
-            "  if (t <= 0.0) {\n" +
-            "    col = content.eval(coord);\n" +
-            "  } else {\n" +
-            // Surface normal: the gradient of the rounded rect's distance, worked out directly
-            // (towards the nearest corner's center in the corners, straight out along the sides).
-            "    float2 q = abs(p) - half_size + radius;\n" +
-            "    float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);\n" +
-            "    if (q.x > 0.0 && q.y > 0.0) n = normalize(q) * sgn;\n" +
-            "    else if (q.x > q.y) n = float2(sgn.x, 0.0);\n" +
-            "    else n = float2(0.0, sgn.y);\n" +
+    /** The bent, tinted backdrop and its rim, from {@code n}, {@code t} and {@code d}. */
+    private static final String GLASS_BEND =
             "    float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));\n" +
             "    float2 offset = n * bend * strength;\n" +
             "    col.r = content.eval(coord + offset * 1.06).r;\n" +
@@ -111,16 +90,71 @@ final class LiquidGlassDrawable extends Drawable {
             "  float2 light = normalize(float2(-0.45, -0.9));\n" +
             "  float spec = pow(max(dot(n, light), 0.0), 2.0) + 0.45 * pow(max(dot(n, -light), 0.0), 2.0);\n" +
             "  col.rgb += half3(rim * spec * mix(0.22, 0.18, dark));\n" +
-            "  col.rgb += half3(rim * pow(abs(n.x), 3.0) * sideGlare);\n" +
+            "  col.rgb += half3(rim * pow(abs(n.x), 3.0) * sideGlare);\n";
 
-            // Faint inner glow along the top for depth.
-            "  float top = 1.0 - smoothstep(0.0, size.y * 0.55, coord.y - origin.y);\n" +
+    /** The glow along the top, by {@code top}, and the edge. */
+    private static final String GLASS_END =
             "  col.rgb += half3(top * mix(0.06, 0.03, dark));\n" +
 
             "  col = clamp(col, 0.0, 1.0);\n" +
             "  col.rgb = min(col.rgb, half3(col.a));\n" +
             "  return col * coverage;\n" +
             "}\n";
+
+    private static final String GLASS_SHADER = GLASS_UNIFORMS +
+
+            GlassShaders.SD_ROUND_RECT +
+
+            "half4 main(float2 coord) {\n" +
+            "  float2 half_size = size * 0.5;\n" +
+            "  float2 p = coord - origin - half_size;\n" +
+            "  float d = sdRoundRect(p, half_size, radius);\n" +
+            "  float coverage = clamp(0.5 - d, 0.0, 1.0);\n" +   // anti-aliased edge
+            "  if (coverage <= 0.0) return half4(0.0);\n" +
+
+            // Circular lens profile: flat in the middle, bending hard at the rim,
+            // so content from just outside the pill gets pulled in at the edges.
+            "  float t = clamp(1.0 + d / bezel, 0.0, 1.0);\n" +  // 0 inside band, 1 at edge
+            "  half4 col;\n" +
+            "  float2 n = float2(0.0);\n" +
+            // The flat middle bends nothing: one sample instead of four.
+            "  if (t <= 0.0) {\n" +
+            "    col = content.eval(coord);\n" +
+            "  } else {\n" +
+            // Surface normal: the gradient of the rounded rect's distance, worked out directly
+            // (towards the nearest corner's center in the corners, straight out along the sides).
+            "    float2 q = abs(p) - half_size + radius;\n" +
+            "    float2 sgn = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);\n" +
+            "    if (q.x > 0.0 && q.y > 0.0) n = normalize(q) * sgn;\n" +
+            "    else if (q.x > q.y) n = float2(sgn.x, 0.0);\n" +
+            "    else n = float2(0.0, sgn.y);\n" +
+            GLASS_BEND +
+            "  float top = 1.0 - smoothstep(0.0, size.y * 0.55, coord.y - origin.y);\n" +
+            GLASS_END;
+
+    /** The same glass over the docked player's joined shape in Jelly mode (see {@link DockJelly}). */
+    private static final String JELLY_SHADER = GLASS_UNIFORMS +
+            "uniform float seam;\n" +     // above it the song bar's glass, below it the tab bar's
+            "uniform float4 spans;\n" +   // top and height of each, the tab bar's first
+            Goo.SHADER +
+            "half4 main(float2 coord) {\n" +
+            "  float2 p = coord - origin;\n" +
+            "  float d = goo(p);\n" +
+            "  float coverage = clamp(0.5 - d, 0.0, 1.0);\n" +
+            "  if (coverage <= 0.0) return half4(0.0);\n" +
+            "  float t = clamp(1.0 + d / bezel, 0.0, 1.0);\n" +
+            "  half4 col;\n" +
+            "  float2 n = float2(0.0);\n" +
+            "  if (t <= 0.0) {\n" +
+            "    col = content.eval(coord);\n" +
+            "  } else {\n" +
+            "    n = float2(goo(p + float2(0.75, 0.0)) - goo(p - float2(0.75, 0.0)),\n" +
+            "               goo(p + float2(0.0, 0.75)) - goo(p - float2(0.0, 0.75)));\n" +
+            "    n = n / max(length(n), 1e-4);\n" +
+            GLASS_BEND +
+            "  float2 span = p.y < seam ? spans.zw : spans.xy;\n" +
+            "  float top = 1.0 - smoothstep(0.0, span.y * 0.55, p.y - span.x);\n" +
+            GLASS_END;
 
     /** The backdrop is recorded this many times smaller on each side (see recordBackdrop). */
     private static final int DOWNSAMPLE = 2;
@@ -133,7 +167,6 @@ final class LiquidGlassDrawable extends Drawable {
 
     final RectF pill = new RectF();
     private final RectF fullPill = new RectF();
-    private float minimize;
     private boolean southstar21;
     /** iOS style: 0..1 while the bar is pressed, its glass bending more and over a wider rim. */
     private float liquid;
@@ -153,7 +186,6 @@ final class LiquidGlassDrawable extends Drawable {
     private float tint = -1f;
 
     private final Paint tintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     // Backdrop, lazily created on Android 12+.
     /** Views the glass looks past, such as YouTube Music's dark gradient behind the bar. */
@@ -169,7 +201,6 @@ final class LiquidGlassDrawable extends Drawable {
     private boolean effectValid;
     private int effW, effH, effPad, effTint, effRadius, effStrength, effLiquid;
     private boolean effDark, effRefract, effSouthstar21;
-    private int effStyleVersion;
     final LightweightGlass lightweight;
 
 
@@ -180,9 +211,19 @@ final class LiquidGlassDrawable extends Drawable {
         this.styleSource = styleSource;
         this.style = styleSource.get();
 
-        rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
         glowPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.ADD));
+    }
+
+    /** Jelly mode's motion of this glass (the tab bar's with the docked player, the song bar's), or null. */
+    private JoinedGlass jelly;
+
+    void setJelly(JoinedGlass jelly) {
+        this.jelly = jelly;
+    }
+
+    /** Whether {@link #jelly} moves: its shape is drawn, the song bar in it if this is the tab bar's. */
+    boolean joins() {
+        return jelly != null && jelly.active();
     }
 
     /** Copies of the video surfaces under the bar, drawn into its holes; null for none. */
@@ -296,9 +337,15 @@ final class LiquidGlassDrawable extends Drawable {
         return style.material(dark, alpha);
     }
 
-    /** The corner radius of the pill right now, from NavbarStyle's roundness. */
+    /**
+     * The corner radius of the pill right now, from NavbarStyle's roundness. One about as wide as it's
+     * tall holds the docked cover, which is a circle in every look, so it stays round with it.
+     */
     float cornerRadius() {
-        return pill.height() / 2f * style.roundness;
+        float h = pill.height();
+        if (h <= 0) return 0;
+        float wide = Math.max(0f, Math.min(1f, (pill.width() / h - 1.1f) / 0.6f));
+        return h / 2f * (1f + (style.roundness - 1f) * wide);
     }
 
 
@@ -337,18 +384,12 @@ final class LiquidGlassDrawable extends Drawable {
     }
 
     /**
-     * Current pill bounds in the host's coordinates: scaled down around the bottom center while
-     * shrunk, then swollen around its own center and leaning sideways while pressed.
+     * Current pill bounds in the host's coordinates: swollen around its own center and leaning
+     * sideways while pressed.
      */
     RectF getPill() {
         RectF full = getFullPill();
         pill.set(full);
-        if (minimize > 0f) {
-            float s = currentScale();
-            float w = full.width() * s;
-            float h = full.height() * s;
-            pill.set(full.centerX() - w / 2f, full.bottom - h, full.centerX() + w / 2f, full.bottom);
-        }
         if (swell != 1f) {
             float cx = pill.centerX(), cy = pill.centerY();
             float hw = pill.width() * swell / 2f, hh = pill.height() * swell / 2f;
@@ -374,20 +415,26 @@ final class LiquidGlassDrawable extends Drawable {
         invalidateSelf();
     }
 
-    float currentScale() {
-        return 1f - (1f - style.shrunkScale) * minimize;
-    }
+    /** The style the last draw used. */
+    private NavbarStyle drawnStyle;
 
-    /** {@code progress} 0 = full bar, 1 = shrunk while scrolling. */
-    void setMinimize(float progress) {
-        if (minimize == progress) return;
-        minimize = progress;
-        invalidateSelf();
+    /** Another look (the garage changed it): everything built from the old one is made again. */
+    private void followStyle() {
+        if (style == drawnStyle) return;
+        if (drawnStyle != null) {
+            southstar21 = style.southstar21;
+            effectValid = false;
+            backdropStale = true;
+            lightStale = true;
+            tint = -1f;
+        }
+        drawnStyle = style;
     }
 
     @Override
     public void draw(Canvas canvas) {
         style = styleSource.get();
+        followStyle();
         if (style.lightweight() != drawnLightweight) {
             drawnLightweight = style.lightweight();
             backdropStale = true;
@@ -397,6 +444,16 @@ final class LiquidGlassDrawable extends Drawable {
         if (pill.width() <= 0 || pill.height() <= 0) return;
         float radius = cornerRadius();
         stepTint();
+        // In one shape with the tab bar's: that glass draws it.
+        if (lightweight.sharedFrom != null && lightweight.sharedFrom.joins()) return;
+        if (joins() && drawJoined(canvas)) {
+            // The song bar's, moving by itself: the tab bar's glass stops drawing it meanwhile.
+            if (lightweight.sharedFrom != null && lightweight.sharedFrom.lightweight.guestDrawn) {
+                lightweight.sharedFrom.invalidateSelf();
+            }
+            drawGlow(canvas, radius);
+            return;
+        }
 
         if (style.lightweight()) {
             // The song bar's glass, drawn by the tab bar's (see shareBackdrop).
@@ -407,7 +464,6 @@ final class LiquidGlassDrawable extends Drawable {
             }
             lightweight.drawLightweight(canvas, radius);
             drawGlow(canvas, radius);
-            if (style.rim > 0f) drawRim(canvas, radius);
             return;
         }
 
@@ -423,8 +479,85 @@ final class LiquidGlassDrawable extends Drawable {
         }
 
         drawGlow(canvas, radius);
-        // No line around the bar (see NavbarStyle): nothing to draw.
-        if (style.rim > 0f) drawRim(canvas, radius);
+    }
+
+    /** Jelly mode's shape as one piece of glass; false to draw the pill alone. */
+    private boolean drawJoined(Canvas canvas) {
+        try {
+            if (!jelly.shape(host, pill)) return false;
+            int save = canvas.save();
+            boolean drawn = false;
+            try {
+                jelly.clip(canvas);
+                if (style.lightweight()) {
+                    drawn = lightweight.drawJoined(canvas, jelly);
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && canvas.isHardwareAccelerated()) {
+                    drawn = refracts() ? drawJoinedLiquid(canvas) : lightweight.drawJoined(canvas, jelly);
+                }
+            } finally {
+                canvas.restoreToCount(save);
+            }
+            return drawn;
+        } catch (Throwable t) {
+            jelly.stop();
+            Jelly.fail(LiquidGlassNavBarPatch.TAG, t);
+            // The song bar's own glass, which was left to this one.
+            host.post(() -> host.getRootView().invalidate());
+            return false;
+        }
+    }
+
+    /** The joined shape's shader with no shape in it (see {@link WarmUp}). */
+    static RuntimeShader emptyJoined() {
+        RuntimeShader shader = new RuntimeShader(JELLY_SHADER);
+        shader.setFloatUniform("bezel", 1f);
+        return shader;
+    }
+
+    private RuntimeShader joinedShader;
+    private RenderNode joinedNode;
+
+    /** {@link #drawBackdrop} for the joined shape: redrawn every frame, as it moves on each. */
+    private boolean drawJoinedLiquid(Canvas canvas) {
+        if (!(host.getParent() instanceof ViewGroup)) return false;
+        float strength = strength(true);
+        int blurRadiusPx = Math.round(style.blurDp * density);
+        RenderNode recorded = recordBackdrop((ViewGroup) host.getParent(), jelly.bounds, pad(strength),
+                blurRadiusPx / (float) DOWNSAMPLE);
+        if (recorded == null) return false;
+        if (joinedShader == null) {
+            joinedShader = new RuntimeShader(JELLY_SHADER);
+            joinedNode = new RenderNode("LiquidGlassJoined");
+        }
+        int pad = 2;
+        RectF box = jelly.bounds;
+        int w = Math.round(box.width()) + 2 * pad, h = Math.round(box.height()) + 2 * pad;
+        joinedNode.setPosition(0, 0, w, h);
+        RecordingCanvas gc = joinedNode.beginRecording(w, h);
+        try {
+            gc.translate(area.left - host.getLeft() - host.getTranslationX() - box.left + pad,
+                    area.top - host.getTop() - host.getTranslationY() - box.top + pad);
+            gc.scale(DOWNSAMPLE, DOWNSAMPLE);
+            gc.drawRenderNode(recorded);
+        } finally {
+            joinedNode.endRecording();
+        }
+        glassUniforms(joinedShader, pill.height() / 2f, strength);
+        // The shape is in the bar's coordinates.
+        joinedShader.setFloatUniform("origin", pad - box.left, pad - box.top);
+        joinedShader.setFloatUniform("seam", jelly.seam);
+        joinedShader.setFloatUniform("spans", jelly.barTop, jelly.barBottom - jelly.barTop,
+                jelly.songTop, jelly.songBottom - jelly.songTop);
+        joinedShader.setFloatUniform("gooBox", jelly.goo.box);
+        joinedShader.setFloatUniform("gooLook", jelly.goo.look);
+        joinedShader.setFloatUniform("gooFlat", jelly.goo.flat);
+        joinedShader.setFloatUniform("gooCount", jelly.goo.count);
+        joinedNode.setRenderEffect(RenderEffect.createRuntimeShaderEffect(joinedShader, "content"));
+        int save = canvas.save();
+        canvas.translate(box.left - pad, box.top - pad);
+        canvas.drawRenderNode(joinedNode);
+        canvas.restoreToCount(save);
+        return true;
     }
 
     @Override
@@ -517,7 +650,7 @@ final class LiquidGlassDrawable extends Drawable {
         int h = Math.round(pill.height()) + 2 * pad;
 
         updateEffects(w, h, pad, radius, strength, refract);
-        RenderNode recorded = recordBackdrop(parent, pad(strength), blurRadiusPx / (float) DOWNSAMPLE);
+        RenderNode recorded = recordBackdrop(parent, pill, pad(strength), blurRadiusPx / (float) DOWNSAMPLE);
         if (recorded == null) return false;
         boolean rerecorded = backdropRerecorded;
         if (refracted == null) {
@@ -608,14 +741,14 @@ final class LiquidGlassDrawable extends Drawable {
     private float refractedDx, refractedDy, clippedRadius = -1f, clippedDx, clippedDy;
 
     /**
-     * Records the siblings below the glass, around the pill with a margin of {@code margin},
+     * Records the siblings below the glass, around {@code pill} with a margin of {@code margin},
      * into {@link #area}, blurred by {@code blurRadius} (in its small pixels). Null if there's
      * nothing to record.
      * <p>
      * It's only ever seen blurred, so it's recorded {@link #DOWNSAMPLE} times smaller on each
      * side: a quarter of the pixels to draw the content into and to blur.
      */
-    private RenderNode recordBackdrop(ViewGroup parent, int margin, float blurRadius) {
+    private RenderNode recordBackdrop(ViewGroup parent, RectF pill, int margin, float blurRadius) {
         int down = DOWNSAMPLE;
         int hostIndex = parent.indexOfChild(host);
         if (hostIndex <= 0) return null;
@@ -691,7 +824,7 @@ final class LiquidGlassDrawable extends Drawable {
         int roundedLiquid = Math.round(liquid * 20);
         if (effectValid && effW == w && effH == h && effPad == pad && effDark == dark && effRefract == refract
                 && effTint == roundedTint && effSouthstar21 == southstar21 && effRadius == roundedRadius
-                && effStrength == roundedStrength && effStyleVersion == style.version
+                && effStrength == roundedStrength
                 && effLiquid == roundedLiquid) {
             return;
         }
@@ -705,7 +838,6 @@ final class LiquidGlassDrawable extends Drawable {
         effSouthstar21 = southstar21;
         effRadius = roundedRadius;
         effStrength = roundedStrength;
-        effStyleVersion = style.version;
         effLiquid = roundedLiquid;
 
         if (!refract) {
@@ -728,6 +860,12 @@ final class LiquidGlassDrawable extends Drawable {
         }
         shader.setFloatUniform("origin", pad, pad);
         shader.setFloatUniform("size", w - 2f * pad, h - 2f * pad);
+        glassUniforms(shader, radius, strength);
+        glassEffect = RenderEffect.createRuntimeShaderEffect(shader, "content");
+    }
+
+    /** The glass's look, the same for the pill's shader and the joined shape's. */
+    private void glassUniforms(RuntimeShader shader, float radius, float strength) {
         shader.setFloatUniform("radius", radius);
         // Pressed, the iOS bar's rim bends over a wider band too.
         shader.setFloatUniform("bezel", Math.min(radius, (southstar21 ? 20f : 22f + 12f * liquid) * density));
@@ -744,58 +882,6 @@ final class LiquidGlassDrawable extends Drawable {
         shader.setFloatUniform("tint", Color.red(material) / 255f, Color.green(material) / 255f,
                 Color.blue(material) / 255f, tint);
         shader.setFloatUniform("dark", dark ? 1f : 0f);
-        glassEffect = RenderEffect.createRuntimeShaderEffect(shader, "content");
-    }
-
-    private final Paint edgeGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-    /** {@code alpha} scaled by NavbarStyle's rim. */
-    private int rimAlpha(int alpha) {
-        return Math.max(0, Math.min(255, Math.round(alpha * style.rim)));
-    }
-    private final RectF rimRect = new RectF();
-
-    /**
-     * The edge as on iOS Instagram. Light mode: a crisp white line all around. Dark mode: a
-     * fine light line, brighter along the bottom than the top, and a soft glow rising inside
-     * from the bottom edge.
-     */
-    private float rimShaderTop = Float.NaN, rimShaderBottom, rimShaderGlow, rimShaderStrength;
-
-    private void drawRim(Canvas canvas, float radius) {
-        if (dark) {
-            float glow = 5f * density;
-            boolean rebuild = rimShaderTop != pill.top || rimShaderBottom != pill.bottom
-                    || rimShaderGlow != glow || rimShaderStrength != style.rim;
-            if (rebuild) {
-                rimShaderTop = pill.top;
-                rimShaderBottom = pill.bottom;
-                rimShaderGlow = glow;
-                rimShaderStrength = style.rim;
-                edgeGlowPaint.setShader(new LinearGradient(0, pill.bottom - glow, 0, pill.bottom,
-                        Color.argb(0, 0xFF, 0xFF, 0xFF), Color.argb(rimAlpha(0x1C), 0xFF, 0xFF, 0xFF),
-                        Shader.TileMode.CLAMP));
-            }
-            canvas.drawRoundRect(pill, radius, radius, edgeGlowPaint);
-            rimPaint.setStrokeWidth(Math.max(1f, 0.6f * density));
-            rimPaint.setColor(Color.WHITE);
-            if (rebuild) {
-                rimPaint.setShader(new LinearGradient(0, pill.top, 0, pill.bottom,
-                        new int[]{Color.argb(rimAlpha(0x48), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x0C), 0xFF, 0xFF, 0xFF),
-                                Color.argb(rimAlpha(0x66), 0xFF, 0xFF, 0xFF)},
-                        new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-            }
-        } else {
-            rimPaint.setStrokeWidth(Math.max(1f, 0.8f * density));
-            rimPaint.setShader(null);
-            // The dark shaders were dropped, so the next dark draw builds them again.
-            rimShaderTop = Float.NaN;
-            rimPaint.setColor(Color.argb(rimAlpha(0xF2), 0xFF, 0xFF, 0xFF));
-        }
-        float half = rimPaint.getStrokeWidth() / 2f;
-        rimRect.set(pill.left + half, pill.top + half, pill.right - half, pill.bottom - half);
-        canvas.drawRoundRect(rimRect, radius - half, radius - half, rimPaint);
     }
 
     @Override

@@ -136,9 +136,9 @@ palace.plugin({
           case 'staged':
             return app.sessions.rewritten(chatId);
           case 'replied': {
-            const { _id: id, content, parentTurnId, isSummaryCreated } = event.data;
+            const { _id: id, content, isSummaryCreated } = event.data;
             if (event.ok && content?.trim()) {
-              app.continuity?.replied(chatId, id, content, parentTurnId);
+              app.continuity?.replied(chatId, id, content);
             }
             app.sessions.replied(chatId, !!isSummaryCreated);
             void app.learner.wake(chatId);

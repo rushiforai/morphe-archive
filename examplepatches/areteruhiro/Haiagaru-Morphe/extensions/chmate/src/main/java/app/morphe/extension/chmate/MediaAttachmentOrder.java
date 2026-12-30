@@ -7,33 +7,37 @@ import java.util.regex.*;
 final class MediaAttachmentOrder {
     private static final Pattern YOUTUBE=Pattern.compile("(?:youtu\\.be/|youtube\\.com/(?:watch\\?[^\\s]*?v=|embed/)|(?:i\\.ytimg\\.com|img\\.youtube\\.com)/vi(?:_webp)?/)([A-Za-z0-9_-]{11})");
     static List<String> reorder(String body,Collection<String> urls,Map<String,Integer> resolved){
-        if(body==null||resolved.isEmpty())return new ArrayList<>(urls);
-        Map<String,Integer> sources=new HashMap<>(),videos=new HashMap<>();
+        if(body==null||urls.size()<2)return new ArrayList<>(urls);
+        Map<String,Integer> positions=new HashMap<>(),videos=new HashMap<>();
         for(String source:PreviewUrls.extract(body,4096)){
-            int at=body.indexOf(source);
-            if(at<0&&source.startsWith("http"))at=body.indexOf(source.substring(1));
+            int at=sourcePosition(body,source);
             if(at<0)continue;
-            sources.merge(source,at,Math::min);String video=videoId(source);if(video!=null)videos.merge(video,at,Math::min);
+            positions.merge(ImgurDirectVideos.canonical(source),at,Math::min);
+            String video=videoId(source);if(video!=null)videos.merge(video,at,Math::min);
         }
-        ArrayList<String> result=new ArrayList<>(),moving=new ArrayList<>();
-        for(String url:urls){
-            Integer album=resolved.get(url);
-            if(album!=null&&album<position(url,sources,videos))moving.add(url);else result.add(url);
+        ArrayList<String> result=new ArrayList<>(urls),ordered=new ArrayList<>();
+        Map<String,Integer> order=new HashMap<>();
+        for(String url:result){
+            int position=Math.min(positions.getOrDefault(ImgurDirectVideos.canonical(url),Integer.MAX_VALUE),resolved.getOrDefault(url,Integer.MAX_VALUE));
+            String video=videoId(url);if(video!=null)position=Math.min(position,videos.getOrDefault(video,Integer.MAX_VALUE));
+            if(position!=Integer.MAX_VALUE){order.put(url,position);ordered.add(url);}
         }
-        moving.sort(Comparator.comparingInt(resolved::get));
-        for(String url:moving){
-            int at=resolved.get(url),index=0;
-            while(index<result.size()){
-                String other=result.get(index);int position=Math.min(position(other,sources,videos),resolved.getOrDefault(other,Integer.MAX_VALUE));
-                if(position!=Integer.MAX_VALUE&&position>at)break;
-                index++;
-            }
-            result.add(index,url);
-        }
+        // Keep unknown native attachments in their existing slots and preserve
+        // the order within one album or between a file and its poster.
+        ordered.sort(Comparator.comparingInt(order::get));
+        int next=0;
+        for(int i=0;i<result.size();i++)if(order.containsKey(result.get(i)))result.set(i,ordered.get(next++));
         return result;
     }
-    private static int position(String url,Map<String,Integer> sources,Map<String,Integer> videos){
-        Integer at=sources.get(url);if(at!=null)return at;String id=videoId(url);return id==null?Integer.MAX_VALUE:videos.getOrDefault(id,Integer.MAX_VALUE);
+    static int sourcePosition(String body,String url){
+        if(body==null||url==null)return -1;
+        int at=body.indexOf(url);
+        if(at>=0)return at;
+        int scheme=url.indexOf("://");
+        if(scheme<0)return -1;
+        String tail=url.substring(scheme+3);
+        at=body.indexOf(tail);
+        return at;
     }
     private static String videoId(String url){if(url==null)return null;Matcher m=YOUTUBE.matcher(url);return m.find()?m.group(1):null;}
     private MediaAttachmentOrder(){}

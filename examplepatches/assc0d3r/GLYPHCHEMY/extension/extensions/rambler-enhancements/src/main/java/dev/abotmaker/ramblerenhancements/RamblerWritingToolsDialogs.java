@@ -2,6 +2,7 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -17,6 +18,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -81,6 +83,26 @@ final class RamblerWritingToolsDialogs {
         instrInput.setText(existing == null ? "" : existing.instruction);
         container.addView(instrInput);
 
+        TextView lengthNote = new TextView(activity);
+        lengthNote.setTag("prompt_length_note");
+        lengthNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        container.addView(lengthNote);
+        showPromptLength(lengthNote, instrInput.getText(), pal);
+        instrInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                showPromptLength(lengthNote, text, pal);
+            }
+        });
+
         android.widget.CheckBox showInMainCheck = new android.widget.CheckBox(activity);
         showInMainCheck.setText(RamblerText.get(activity, R.string.rambler_wt_editor_show_in_main));
         showInMainCheck.setTextColor(pal.primary);
@@ -143,6 +165,13 @@ final class RamblerWritingToolsDialogs {
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    if (instr.length() > RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH) {
+                        Toast.makeText(
+                                activity,
+                                promptTooLong(activity, instr.length()),
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     String lbl = labelInput.getText() == null
                             ? ""
                             : labelInput.getText().toString().trim();
@@ -153,12 +182,48 @@ final class RamblerWritingToolsDialogs {
                                     lbl,
                                     instr,
                                     showInMainCheck.isChecked());
+                    if (saved == null) {
+                        Toast.makeText(
+                                activity,
+                                RamblerText.get(activity, R.string.rambler_ci_toast_default_err),
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     dialog.dismiss();
-                    if (saved != null && onSave != null) {
+                    if (onSave != null) {
                         onSave.onSaved(saved);
                     }
                 }));
         dialog.show();
+    }
+
+    /** Says nothing about short prompts, warns about long ones and explains why one can't be saved. */
+    private static void showPromptLength(
+            TextView note, CharSequence text, RamblerWaveformDialogs.Palette pal) {
+        int length = text == null ? 0 : text.toString().trim().length();
+        boolean tooLong = length > RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH;
+        note.setVisibility(length > RamblerWritingToolsPrompts.LONG_INSTRUCTION_LENGTH
+                ? View.VISIBLE : View.GONE);
+        note.setTextColor(tooLong ? 0xFFD93025 : pal.secondary);
+        note.setText(tooLong
+                ? promptTooLong(note.getContext(), length)
+                : RamblerText.format(
+                        note.getContext(),
+                        R.string.rambler_wt_editor_long_note,
+                        count(length),
+                        count(RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH)));
+    }
+
+    private static String promptTooLong(Context context, int length) {
+        return RamblerText.format(
+                context,
+                R.string.rambler_wt_editor_err_too_long,
+                count(length),
+                count(RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH));
+    }
+
+    private static String count(int characters) {
+        return NumberFormat.getIntegerInstance().format(characters);
     }
 
     static void showByokConfigDialog(RamblerEnhancementsActivity activity, Runnable onSaved) {

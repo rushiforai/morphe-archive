@@ -6,8 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,8 +16,6 @@ import java.io.File
 
 private const val PKG = "com.wunderground.android.weather"
 
-private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.isStaticField(owner: String, name: String): Boolean {
     val field = (this as? ReferenceInstruction)?.reference as? FieldReference
     return opcode == Opcode.SGET_OBJECT && field?.definingClass == owner && field.name == name
@@ -28,7 +24,7 @@ private fun Instruction.isStaticField(owner: String, name: String): Boolean {
 /** Each Boolean get([key]) read in [method] is followed by its move-result-object and an overwrite of that register with Boolean.[value]. */
 private fun assertConfigReadForced(method: Method, key: String, value: String, label: String) {
     val insns = method.instructions()
-    val keys = insns.indices.filter { insns[it].string() == key }
+    val keys = insns.indices.filter { insns[it].stringRef() == key }
     assertTrue(keys.isNotEmpty(), "$label: no \"$key\" read")
     for (at in keys) {
         val read = (at + 1 until insns.size).first { insns[it].methodRef()?.returnType == "Ljava/lang/Boolean;" }
@@ -112,7 +108,7 @@ class WeatherUndergroundSmokeTest {
             "firebase_analytics_collection_deactivated" to "TRUE",
             "google_analytics_adid_collection_enabled" to "FALSE",
         )) {
-            val readers = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.string() == key } } }
+            val readers = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringRef() == key } } }
             assertTrue(readers.isNotEmpty(), "no \"$key\" reader")
             readers.forEach { assertConfigReadForced(it, key, value, "${it.definingClass}->${it.name}") }
         }

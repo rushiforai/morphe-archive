@@ -126,7 +126,8 @@ public final class CanvasCache {
 
     /** Vượt giới hạn thì xoá Canvas trực tuyến lâu chưa xem nhất. Không đụng bài đã tải. */
     static synchronized void trim(Context c) {
-        long limit = limitMb(c) * 1024L * 1024L;
+        // Decimal megabytes, the unit Android's Formatter shows as "In use". The top step is 1 GB.
+        long limit = Math.min(limitMb(c), 1000) * 1_000_000L;
         File[] all = folder(c).listFiles();
         if (all == null || total(Arrays.asList(all)) <= limit) return;
         try {

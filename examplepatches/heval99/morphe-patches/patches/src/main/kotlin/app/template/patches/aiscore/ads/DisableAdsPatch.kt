@@ -10,13 +10,14 @@ import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.misc.ads.MAX_LOAD_SHOW_HOOKS
 import app.template.patches.shared.misc.ads.hideMaxAdView
 import app.template.patches.shared.misc.ads.neuterAdHooks
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 
 // The ad manager class (R8-renamed) is the one that owns the "mDisplayAds" check. Its only ()Z
-// method using the one-day constant is the "ads allowed" gate, and its only (J, object, Boolean, I)
-// -> object method is the house-ad factory.
+// method using the one-day constant is the "ads allowed" gate, and its only instance method
+// (J, object, I) -> object is the house-ad factory (until 4.3.3 it also took a Boolean).
 internal object AdManagerFingerprint : Fingerprint(
     filters = listOf(string("mDisplayAds")),
 )
@@ -30,8 +31,8 @@ internal fun Method.usesOneDayConstant() = implementation?.instructions?.any {
 
 internal fun Method.isHouseAdFactory(): Boolean {
     val parameters = parameterTypes.map(CharSequence::toString)
-    return parameters.size == 4 && parameters[0] == "J" && parameters[2] == "Ljava/lang/Boolean;" &&
-        parameters[3] == "I" && returnType.let { it.startsWith("L") || it.startsWith("[") }
+    return !AccessFlags.STATIC.isSet(accessFlags) && parameters.size == 3 && parameters[0] == "J" &&
+        parameters[1].startsWith("L") && parameters[2] == "I" && returnType.let { it.startsWith("L") || it.startsWith("[") }
 }
 
 /**

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070B14"/>
+      <stop offset="0.5" stop-color="#0E1626"/>
+      <stop offset="1" stop-color="#0A1020"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60A5FA"/>
+      <stop offset="0.5" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="pill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1E293B"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <rect width="1280" height="320" fill="url(#fade)"/>
+  <g opacity="0.22" stroke="#93C5FD" stroke-width="1">
+    <path d="M0 80 H1280 M0 160 H1280 M0 240 H1280"/>
+    <path d="M160 0 V320 M320 0 V320 M480 0 V320 M640 0 V320 M800 0 V320 M960 0 V320 M1120 0 V320"/>
+  </g>
+  <circle cx="1090" cy="70" r="190" fill="#22D3EE" opacity="0.08"/>
+  <circle cx="1180" cy="270" r="170" fill="#8B5CF6" opacity="0.10"/>
+  <g transform="translate(64 92)">
+    <rect width="136" height="136" rx="32" fill="#0B1220" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2"/>
+    <g stroke="url(#brand)" stroke-width="14" stroke-linecap="round">
+      <line x1="40" y1="40" x2="96" y2="96"/>
+      <line x1="96" y1="40" x2="40" y2="96"/>
+    </g>
+    <path d="M106 24 L109 34 L119 37 L109 40 L106 50 L103 40 L93 37 L103 34 Z" fill="#FFFFFF"/>
+  </g>
+  <text x="232" y="150" font-family="DejaVu Sans, Roboto, sans-serif" font-size="64" font-weight="700" fill="#FFFFFF">X Enhanced</text>
+  <text x="234" y="192" font-family="DejaVu Sans, Roboto, sans-serif" font-size="20" fill="#94A3B8">Stock-first Morphe patch bundle for X (Twitter) · 12.48–12.51</text>
+  <g transform="translate(234 220)">
+    <rect width="234" height="40" rx="20" fill="url(#pill)" stroke="#22D3EE" stroke-opacity="0.50"/>
+    <text x="20" y="26" font-family="DejaVu Sans, Roboto, sans-serif" font-size="16" fill="#E2E8F0">79 X Enhanced patches</text>
+    <rect x="250" width="296" height="40" rx="20" fill="url(#pill)" stroke="#60A5FA" stroke-opacity="0.50"/>
+    <text x="270" y="26" font-family="DejaVu Sans, Roboto, sans-serif" font-size="16" fill="#E2E8F0">Instant Translation · Filter v3</text>
+    <rect x="562" width="218" height="40" rx="20" fill="url(#pill)" stroke="#34D399" stroke-opacity="0.50"/>
+    <text x="582" y="26" font-family="DejaVu Sans, Roboto, sans-serif" font-size="16" fill="#E2E8F0">Stock-First · GPL-3.0</text>
+  </g>
+  <text x="1216" y="294" text-anchor="end" font-family="DejaVu Sans, Roboto, sans-serif" font-size="15" fill="#64748B">github.com/mjyoke1111/x-enhanced</text>
+</svg>

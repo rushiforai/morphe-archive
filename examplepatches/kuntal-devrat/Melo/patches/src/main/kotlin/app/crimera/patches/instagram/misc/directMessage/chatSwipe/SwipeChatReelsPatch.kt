@@ -75,7 +75,7 @@ internal const val CARRIES_MESSAGE = "$CHAT_REELS->carriesMessage(Ljava/lang/Obj
 internal const val VIEWER = "$CHAT_REELS_EXIT->viewer(Ljava/lang/Object;Ljava/lang/Object;)V"
 internal const val NOTICE_PAGE = "$CHAT_REELS_NOTICE->page(Ljava/lang/Object;I)V"
 
-internal val CHAT_REELS_FLAGS = listOf(0x811446000072c3L, 0x81148600007260L)
+internal val CHAT_REELS_FLAGS = listOf(0x811446000072c3L, 0x81148600007260L, 0x811410000072c9L)
 
 internal const val VIEWER_SYNC = "ClipsViewerFragmentController.syncWithSourceMedia"
 internal const val DISAPPEARING_LABEL = ", isCutoverOrDm="
@@ -109,7 +109,7 @@ val swipeChatReelsPatch = bytecodePatch(
     name = PATCH,
     description = "Swiping up on a reel opened from a chat goes through other reels shared in that chat " +
         "with working replies, can stop before suggested reels, skip your sent reels, point out messages " +
-        "sent after a reel, or block opening reels from chats. Starts off; enable in Melo Settings > Messages.",
+        "sent after a reel, or block opening reels from chats. Starts off; enable in Meloneko Settings > Messages.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
@@ -202,8 +202,10 @@ internal fun BytecodePatchContext.findReelCollector(
     read: FlagLoad = findChatReels(),
     fields: MessageFields = findMessageFields(PATCH),
 ): ReelCollector {
-    val gates = methodsCalling(read.type, read.name).filter {
-        it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION
+    val gates = methodsCalling(read.type, read.name).map { it.definingClass }.distinct().flatMap { owner ->
+        classDefBy(owner).methods.filter {
+            it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION
+        }
     }
     val collectors = gates.map { it.definingClass }.distinct().flatMap { owner ->
         val flags = gates.filter { it.definingClass == owner }.flatMap { fieldsTouched(it, Opcode.IPUT_BOOLEAN, owner) }.toSet()
@@ -359,15 +361,32 @@ private fun Instruction.onlyArgument(): Int? = when (this) {
     else -> null
 }
 
-private fun chainRebuildReads(code: List<Instruction>): List<Int> = code.indices.filter { at ->
+private class ChainRebuildRead(val read: Int, val test: Int)
+
+private const val CHAIN_TESTS_BETWEEN = 2
+
+private val TWO_REGISTER_TESTS = setOf(Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE)
+private val ONE_REGISTER_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ)
+
+private fun Instruction.isTestOfOthers(register: Int): Boolean = when (this) {
+    is TwoRegisterInstruction -> opcode in TWO_REGISTER_TESTS && registerA != register && registerB != register
+    is OneRegisterInstruction -> opcode in ONE_REGISTER_TESTS && registerA != register
+    else -> false
+}
+
+private fun chainRebuildReads(code: List<Instruction>): List<ChainRebuildRead> = code.indices.mapNotNull { at ->
     val read = code[at]
     val flag = (read as? ReferenceInstruction)?.reference as? FieldReference
-    if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@filter false
+    if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@mapNotNull null
     val answer = (read as TwoRegisterInstruction).registerA
     val chain = read.registerB
-    val test = code.getOrNull(at + 1)
-    if (test?.opcode != Opcode.IF_NEZ || (test as OneRegisterInstruction).registerA != answer) return@filter false
-    (at + 2 until minOf(code.size - 1, at + 14)).any { reset ->
+    val test = (at + 1..minOf(code.size - 1, at + 1 + CHAIN_TESTS_BETWEEN)).firstOrNull { index ->
+        val next = code[index]
+        next.opcode == Opcode.IF_NEZ && (next as OneRegisterInstruction).registerA == answer
+    } ?: return@mapNotNull null
+    val between = code.subList(at + 1, test).all { it.isTestOfOthers(answer) }
+    if (!between) return@mapNotNull null
+    val resets = (test + 1 until minOf(code.size - 1, test + 13)).any { reset ->
         val call = code[reset]
         val method = (call as? ReferenceInstruction)?.reference as? MethodReference
         val set = code[reset + 1]
@@ -376,25 +395,26 @@ private fun chainRebuildReads(code: List<Instruction>): List<Int> = code.indices
             call.onlyArgument() == chain && set.opcode == Opcode.IPUT_BOOLEAN &&
             "${(set as ReferenceInstruction).reference}" == "$flag" && (set as TwoRegisterInstruction).registerB == chain
     }
+    if (resets) ChainRebuildRead(at, test) else null
 }
 
 internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
     val code = opener.opener.implementation?.instructions?.toList().orEmpty()
     val where = "${opener.opener.definingClass}->${opener.opener.name}"
     val reads = chainRebuildReads(code)
-    val at = reads.singleOrNull() ?: refuse("expected one read in $where of whether the chat's chain was rebuilt for a tap, found ${reads.size}")
-    if (at + 1 in opener.opener.jumpTargets()) refuse("something in $where jumps to the test of whether the chat's chain was rebuilt")
-    return (code[at] as ReferenceInstruction).reference as FieldReference
+    val found = reads.singleOrNull() ?: refuse("expected one read in $where of whether the chat's chain was rebuilt for a tap, found ${reads.size}")
+    if (found.test in opener.opener.jumpTargets()) refuse("something in $where jumps to the test of whether the chat's chain was rebuilt")
+    return (code[found.read] as ReferenceInstruction).reference as FieldReference
 }
 
 internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReference) {
     val method = opener.opener
     val code = method.implementation!!.instructions.toList()
-    val at = code.indices.singleOrNull { it in chainRebuildReads(code) && "${(code[it] as ReferenceInstruction).reference}" == "$flag" }
+    val found = chainRebuildReads(code).singleOrNull { "${(code[it.read] as ReferenceInstruction).reference}" == "$flag" }
         ?: refuse("the read of $flag moved before the hook went in")
-    val answer = (code[at] as TwoRegisterInstruction).registerA
+    val answer = (code[found.read] as TwoRegisterInstruction).registerA
     method.addInstructions(
-        at + 1,
+        found.test,
         """
             invoke-static/range { v$answer .. v$answer }, $REBUILT
             move-result v$answer

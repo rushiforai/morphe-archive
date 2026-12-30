@@ -1,6 +1,6 @@
 package app.southstar21.extension.instagram.look;
 
-import app.southstar21.extension.instagram.Background;
+import app.southstar21.extension.shared.Background;
 
 import android.content.ContentResolver;
 import android.content.ContentUris;

@@ -76,6 +76,7 @@ val disableTelemetryPatch = bytecodePatch(
                     it.name != "<init>" &&
                     it.name != "<clinit>"
             }
+            .ifEmpty { throw PatchException("FirebaseCrashlytics has no void methods") }
             .forEach { it.returnEarly() }
     }
 }

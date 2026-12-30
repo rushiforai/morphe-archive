@@ -64,9 +64,6 @@ class GmsCoreScope(
 
 private const val STRING = "Ljava/lang/String;"
 
-/** The package MicroG RE is installed as; the routed clients bind to it. */
-private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR_GROUP_ID.android.gms"
-
 private fun Method.constStrings(): List<String> = implementation?.instructions?.mapNotNull {
     if (it.opcode != Opcode.CONST_STRING && it.opcode != Opcode.CONST_STRING_JUMBO) return@mapNotNull null
     ((it as ReferenceInstruction).reference as StringReference).string

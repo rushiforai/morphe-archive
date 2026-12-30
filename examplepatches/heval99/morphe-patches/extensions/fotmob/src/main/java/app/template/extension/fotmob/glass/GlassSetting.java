@@ -25,6 +25,7 @@
  * as it shipped); blurStrengthDp and tintAlpha moved here from the per-app FloatingNavigationBar;
  * icons and translated strings removed.
  * 2026-12-18: Refraction, Shine and Grain sliders; no blur with the Tinted style.
+ * 2026-12-25: the opacity starts at 100% where the bar is drawn solid (GlassUnits.drawsSolid, #278).
  */
 package app.template.extension.fotmob.glass;
 
@@ -123,19 +124,20 @@ enum GlassSetting implements SliderSetting {
 
     @Override
     public int defaultValue() {
-        return this.defaultValue;
+        // Without blur a see-through bar shows the sharp page behind the tabs, so it starts opaque.
+        return (this == OPACITY && GlassUnits.drawsSolid()) ? this.max : this.defaultValue;
     }
 
     @Override
     public int read(Context context) {
         final SharedPreferences preferences = FloatingBarSetting.preferences(context);
         if (preferences == null) {
-            return this.defaultValue;
+            return defaultValue();
         }
         try {
-            return Math.max(0, Math.min(this.max, preferences.getInt(key(), this.defaultValue)));
+            return Math.max(0, Math.min(this.max, preferences.getInt(key(), defaultValue())));
         } catch (ClassCastException wrongType) {
-            return this.defaultValue;
+            return defaultValue();
         }
     }
 
@@ -143,7 +145,11 @@ enum GlassSetting implements SliderSetting {
     public void write(Context context, int value) {
         final SharedPreferences preferences = FloatingBarSetting.preferences(context);
         if (preferences != null) {
-            preferences.edit().putInt(key(), Math.max(0, Math.min(this.max, value))).commit(); // committed: "Restart now" exits the process right away
+            final int clamped = Math.max(0, Math.min(this.max, value));
+            // The default is not stored: it is another one on a phone that draws the bar solid, and that phone may
+            // get an Android with blur later.
+            final SharedPreferences.Editor editor = preferences.edit();
+            (clamped == defaultValue() ? editor.remove(key()) : editor.putInt(key(), clamped)).commit(); // committed: "Restart now" exits the process right away
         }
     }
 

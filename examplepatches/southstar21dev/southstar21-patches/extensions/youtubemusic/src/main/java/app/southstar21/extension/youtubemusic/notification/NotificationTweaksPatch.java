@@ -171,6 +171,16 @@ public final class NotificationTweaksPatch {
         LockScreenArt.clearPicture(context);
     }
 
+    /** The picked picture's file, to bring it back if its removal is undone; null without one. */
+    public static byte[] lockPictureBytes(Context context) {
+        return LockScreenArt.pictureBytes(context);
+    }
+
+    /** Puts back a picture kept with {@link #lockPictureBytes}. */
+    public static void restoreLockPicture(Context context, byte[] picture) {
+        LockScreenArt.restorePicture(context, picture);
+    }
+
     /** The menu's live picture of the lock screen with the album art wallpaper. */
     public static android.view.View lockPreview(Context context) {
         return new LockScreenPreview(context);

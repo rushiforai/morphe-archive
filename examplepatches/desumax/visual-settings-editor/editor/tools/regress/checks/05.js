@@ -487,7 +487,7 @@ module.exports = [
       const k = "morphe_swap_create_with_notifications_button";
       await p.evaluate(() => { setPicker(false); quickSection("nav"); }); await sleep(1200);
       // starts On, whatever Morphe's default (2.5.0-dev.8 made it Off), so the switch turns it Off
-      await p.evaluate(k => { setPref(k, true); renderAll(); document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }); select(k, "list"); }, k); await sleep(600);
+      await p.evaluate(k => { setPref(k, true); renderAll(); document.querySelector(`[data-row="${k}"]`).scrollIntoView({ block: "center" }); select(k, "list"); }, k); await sleep(1500);
       await p.evaluate(() => { window.__fl = []; new MutationObserver(ms => ms.forEach(m => { const e = m.target; if (e.classList.contains("flash") && !/\bflash\b/.test(m.oldValue || "") && e.dataset.k) window.__fl.push(e.dataset.k); })).observe($("stage"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true }); });
       const sw = async () => { const t = await p.$(`[data-row="${k}"] .lt7, [data-row="${k}"] .sw`); await t.click(); await sleep(1300); };
       await sw(); // Off: the Create circle in the middle of the bar

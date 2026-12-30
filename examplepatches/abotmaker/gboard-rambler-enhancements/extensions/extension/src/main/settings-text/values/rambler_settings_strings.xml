@@ -196,6 +196,8 @@
     <string name="rambler_wt_editor_show_in_main">Show on AI Rewrite bar</string>
     <string name="rambler_wt_editor_starter_header">Starter prompts</string>
     <string name="rambler_wt_editor_err_enter_instr">Enter an edit instruction first.</string>
+    <string name="rambler_wt_editor_long_note">%1$s of %2$s characters. Long prompts make every edit slower and use up free limits faster. They work best with your own AI service.</string>
+    <string name="rambler_wt_editor_err_too_long">This prompt is too long: %1$s characters. The most is %2$s.</string>
 
     <string name="rambler_wt_byok_title">AI service</string>
     <string name="rambler_wt_byok_intro">Use your own AI service for \"Describe your edit\" and saved prompts, with no length limit and accurate translation. You can switch at any time. API keys are encrypted on this phone and never included in backups.</string>
@@ -487,12 +489,24 @@
     <string name="rambler_section_backup">Backup &amp; restore</string>
 
     <!-- Hub screen & dictation sandbox -->
-    <string name="rambler_hub_search_hint">Search settings…</string>
+    <string name="rambler_hub_search_hint">Search or describe what you want…</string>
     <string name="rambler_hub_search_clear">Clear search</string>
     <string name="rambler_hub_search_empty">No settings match \"%1$s\".</string>
     <string name="rambler_hub_search_close">No exact match. Closest settings:</string>
+    <string name="rambler_hub_search_suggested">Suggested settings</string>
     <string name="rambler_hub_search_includes">Includes: %1$s</string>
     <string name="rambler_hub_search_show_all">Show all %1$d results</string>
+    <string name="rambler_hub_search_tip_title">Describe what you want</string>
+    <string name="rambler_hub_search_tip_body">Smart search on your phone finds settings by what you mean — tap an example or type in your own words.</string>
+    <string name="rambler_hub_search_tip_dismiss_cd">Dismiss search tip</string>
+    <string name="rambler_hub_search_tip_ex1">stop adding periods</string>
+    <string name="rambler_hub_search_tip_ex2">hold space to talk</string>
+    <string name="rambler_hub_search_tip_ex3">translate my voice</string>
+    <string name="rambler_hub_search_ask_ai">Ask %1$s to find this</string>
+    <string name="rambler_hub_search_ai_loading">Searching with %1$s…</string>
+    <string name="rambler_hub_search_ai_header">Found by %1$s</string>
+    <string name="rambler_hub_search_ai_empty">%1$s didn’t find a matching setting.</string>
+    <string name="rambler_hub_search_ai_privacy">Only sends setting names, never your text or data</string>
     <plurals name="rambler_hub_search_results">
         <item quantity="one">%1$d matching setting</item>
         <item quantity="other">%1$d matching settings</item>
@@ -1191,4 +1205,61 @@
     <string name="rambler_hub_actions_summary">Send or search by voice, shortcuts and replacements.</string>
     <string name="rambler_hub_ai_service_summary">Used for AI Rewrite, translation and AI actions.</string>
     <string name="rambler_hub_history_summary">Your past dictations, time saved and speed.</string>
+
+    <!-- Live preview interactive mockup & Spacebar gesture guide -->
+    <string name="rambler_lp_preview_title">Live preview mockup</string>
+    <string name="rambler_lp_preview_sample_committed">Hey, let\'s meet at five</string>
+    <string name="rambler_lp_preview_sample_partial"> near the cafe</string>
+    <string name="rambler_lp_preview_waiting_sample">Listening…</string>
+    <string name="rambler_lp_preview_stage_speaking">Speaking</string>
+    <string name="rambler_lp_preview_stage_waiting">Waiting</string>
+    <string name="rambler_beh_gesture_guide_title">Hold &amp; swipe gestures</string>
+    <string name="rambler_beh_gesture_spacebar_label">Hold Space</string>
+    <string name="rambler_beh_gesture_mode_hybrid">Hold to talk, or tap once to lock hands-free</string>
+    <string name="rambler_beh_gesture_mode_hold">Hold Space while speaking, release to finish</string>
+    <string name="rambler_beh_gesture_mode_toggle">Hold to start, tap Space again to stop</string>
+
+    <!-- In-editor prompt tester & compact prompt actions -->
+    <string name="rambler_wt_test_header">Test this prompt</string>
+    <string name="rambler_wt_test_sample_hint">Sample text to test with…</string>
+    <string name="rambler_wt_test_sample_default">hey can we move our meeting to thursday afternoon, something came up tomorrow</string>
+    <string name="rambler_wt_test_btn">Test</string>
+    <string name="rambler_wt_test_running">Testing with %1$s…</string>
+    <string name="rambler_wt_test_meta">%1$s · %2$d ms</string>
+    <string name="rambler_wt_test_no_service">Set up an AI service first to test prompts here.</string>
+    <string name="rambler_wt_test_err_no_sample">Enter sample text to test with.</string>
+    <string name="rambler_wt_cd_move_up">Move up</string>
+    <string name="rambler_wt_cd_move_down">Move down</string>
+    <string name="rambler_wt_cd_pin_bar">Toggle on quick bar</string>
+
+    <!-- History grouping, app filters & 7-day stats chart -->
+    <string name="rambler_hist_group_today">Today</string>
+    <string name="rambler_hist_group_yesterday">Yesterday</string>
+    <string name="rambler_hist_group_earlier">Earlier</string>
+    <string name="rambler_hist_filter_all">All</string>
+    <string name="rambler_stats_7day_title">Last 7 days</string>
+    <string name="rambler_stats_7day_empty">Dictate across days to see your weekly trend</string>
+    <string name="rambler_stats_streak_days">%1$dd streak</string>
+
+    <!-- Quick sandbox top-bar action & waveform preview themes -->
+    <string name="rambler_topbar_try_btn">Try</string>
+    <string name="rambler_topbar_try_hide">Hide</string>
+    <string name="rambler_wf_theme_dark">Dark</string>
+    <string name="rambler_wf_theme_amoled">AMOLED</string>
+    <string name="rambler_wf_theme_light">Light</string>
+
+    <!-- Opt-in on-keyboard UX enhancements -->
+    <string name="rambler_lp_badges_title">Active rule &amp; translation badges</string>
+    <string name="rambler_lp_badges_summary">Show compact pills inside live preview when a per-app writing style or voice translation is active.</string>
+    <string name="rambler_lp_badge_translate_fmt">→ %1$s</string>
+    <string name="rambler_lp_badge_style_fmt">Style: %1$s</string>
+    <string name="rambler_lp_badge_sample_translate">→ Spanish</string>
+    <string name="rambler_lp_badge_sample_style">Style: Casual</string>
+    <string name="rambler_pd_countdown_title">Auto-dismiss countdown &amp; swipe</string>
+    <string name="rambler_pd_countdown_summary">Show a thin shrinking timer line under quick actions (pauses on touch) and swipe down to dismiss.</string>
+    <string name="rambler_pd_countdown_preview_caption">2dp countdown bar · pauses on touch · swipe down or tap × to dismiss</string>
+    <string name="rambler_pause_peek_title">Show captured text on Pause bar</string>
+    <string name="rambler_pause_peek_summary">Show the last words you said (or word count when live preview is on) inside the paused bar.</string>
+    <string name="rambler_pause_peek_sample_status">Paused · 00:24</string>
+    <string name="rambler_pause_peek_sample_tail">…roll out the backup option before Friday</string>
 </resources>

@@ -38,6 +38,19 @@ internal object QuickExperimentCategoriesFragmentOnViewCreateFingerprint : Finge
     ),
 )
 
+internal object QuickExperimentCategoriesFragment459Fingerprint : Fingerprint(
+    name = "onViewCreated",
+    definingClass = QE_FRAGMENT_DESCRIPTOR,
+    parameters = listOf("Landroid/view/View;", "Landroid/os/Bundle;"),
+    returnType = "V",
+    filters = listOf(
+        methodCall(smali = "Landroidx/fragment/app/Fragment;->getActivity()Landroidx/fragment/app/FragmentActivity;"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        string("Overrides won't work due to failed to load MobileConfig params map."),
+    ),
+)
+
 @Suppress("unused")
 val checkMappingsPatch =
     patch(
@@ -45,18 +58,34 @@ val checkMappingsPatch =
     ) {
         compatibleWith(COMPATIBILITY_INSTAGRAM)
         execute {
-            val match = QuickExperimentCategoriesFragmentOnViewCreateFingerprint.match()
-            val (ready, context) = match.instructionMatches
-            val fragment = context.instruction.registersUsed.single()
-            // The loading dialog is now inline. Resume at the same UI setup as the ready branch.
-            val resume = match.method.getInstruction<BuilderOffsetInstruction>(ready.index).target.location.index
-            match.method.addInstructions(
-                context.index,
-                """
-                invoke-static/range {v$fragment .. v$fragment}, $DOWNLOAD_DESCRIPTOR/DownloadMapping;->checkMappings(Landroidx/fragment/app/Fragment;)V
-                goto/16 :ready
-                """.trimIndent(),
-                ExternalLabel("ready", match.method.getInstruction(resume)),
-            )
+            val legacy = QuickExperimentCategoriesFragmentOnViewCreateFingerprint.matchOrNull()
+            if (legacy != null) {
+                val (ready, context) = legacy.instructionMatches
+                val fragment = context.instruction.registersUsed.single()
+                // The loading dialog is now inline. Resume at the same UI setup as the ready branch.
+                val resume = legacy.method.getInstruction<BuilderOffsetInstruction>(ready.index).target.location.index
+                legacy.method.addInstructions(
+                    context.index,
+                    """
+                    invoke-static/range {v$fragment .. v$fragment}, $DOWNLOAD_DESCRIPTOR/DownloadMapping;->checkMappings(Landroidx/fragment/app/Fragment;)V
+                    goto/16 :ready
+                    """.trimIndent(),
+                    ExternalLabel("ready", legacy.method.getInstruction(resume)),
+                )
+            } else {
+                val modern = QuickExperimentCategoriesFragment459Fingerprint.match()
+                val activity = modern.instructionMatches[0]
+                val branch = modern.instructionMatches[2]
+                val fragment = activity.instruction.registersUsed.single()
+                val resume = modern.method.getInstruction<BuilderOffsetInstruction>(branch.index).target.location.index
+                modern.method.addInstructions(
+                    activity.index,
+                    """
+                    invoke-static/range {v$fragment .. v$fragment}, $DOWNLOAD_DESCRIPTOR/DownloadMapping;->checkMappings(Landroidx/fragment/app/Fragment;)V
+                    goto/16 :ready
+                    """.trimIndent(),
+                    ExternalLabel("ready", modern.method.getInstruction(resume)),
+                )
+            }
         }
     }

@@ -1,0 +1,84 @@
+name: Java lint
+
+# The Java and Android lint reports. They build every app and never fail, so they run once a week and
+# by hand (on any branch), not with every push.
+
+on:
+  schedule:
+    # Mondays, 03:17 UTC.
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: java-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A report only: the warnings are listed in the job summary and never fail the build.
+  javalint:
+    name: Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A schedule starts on main, and dev is where the work is.
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+
+      - name: Set up the build
+        uses: ./.github/actions/setup
+        with:
+          gradle-cache-read-only: 'true'
+
+      # javac -Xlint:all over the extensions' Java.
+      - name: Compile with all lint checks
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew --init-script .github/scripts/java-lint.init.gradle --console=plain --no-daemon --rerun-tasks \
+            :extensions:instagram:compileDebugJavaWithJavac :extensions:youtubemusic:compileDebugJavaWithJavac \
+            :extensions:reddit:compileDebugJavaWithJavac :extensions:x:compileDebugJavaWithJavac \
+            :extensions:youtube:compileDebugJavaWithJavac :extensions:pinterest:compileDebugJavaWithJavac \
+            2>&1 | tee "$RUNNER_TEMP/javac.txt" || true
+          grep -q 'BUILD SUCCESSFUL' "$RUNNER_TEMP/javac.txt" || echo "::warning title=Java lint::The extensions did not compile, so the warning count is incomplete"
+          warnings=$(grep -cE '^/.*: warning:' "$RUNNER_TEMP/javac.txt" || true)
+          {
+            echo "## javac -Xlint:all"
+            echo
+            echo "$warnings warnings in the Java extensions."
+            echo
+            echo "| Category | Warnings |"
+            echo "|---|---|"
+            grep -E '^/.*: warning:' "$RUNNER_TEMP/javac.txt" | sed -E 's/.*warning: (\[([a-z-]+)\])?.*/\2/' | sort | uniq -c | sort -rn \
+              | awk '{ print "| " ($2 == "" ? "other" : $2) " | " $1 " |" }'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice title=Java lint::$warnings javac warnings in the extensions"
+
+      # Android's own lint: calls newer than the phone, leaks and the like.
+      - name: Run Android lint
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ./gradlew --console=plain --no-daemon :extensions:instagram:lintDebug :extensions:youtubemusic:lintDebug \
+            :extensions:reddit:lintDebug :extensions:x:lintDebug \
+            :extensions:youtube:lintDebug :extensions:pinterest:lintDebug \
+            || echo "::warning title=Android lint::Lint did not finish, so the report is incomplete"
+          {
+            echo "## Android lint"
+            echo
+            echo "| App | Kind | Check | Found |"
+            echo "|---|---|---|---|"
+            for app in instagram youtubemusic reddit x youtube pinterest; do
+              report="extensions/$app/build/reports/lint-results-debug.txt"
+              [ -f "$report" ] || continue
+              { grep -oE ': (Error|Warning): .*\[[A-Za-z]+\]' "$report" || true; } \
+                | sed -E 's/^: (Error|Warning): .*\[([A-Za-z]+)\]$/\1 \2/' | sort | uniq -c | sort -rn \
+                | awk -v app="$app" '{ print "| " app " | " $2 " | " $3 " | " $1 " |" }'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,64 @@
+{
+  "NOTE": "Generated from the actual MPP by scripts/build.py. Do not edit by hand.",
+  "version": "0.3.1",
+  "patches": [
+    {
+      "name": "OpenFreeMap",
+      "description": "Replaces Timey's Google map view with bundled MapLibre and OpenFreeMap, with custom transit and stop icons, routes, camera and location. Android WebView/WebGL required.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ntacticsoftware.rigapublictransport",
+          "name": "Timey",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.3",
+              "versionCodes": {
+                "ARM64_V8A": 357
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Blocks banner, house/referral promotions, native, interstitial and app-open advertising in Timey. Leaves rewarded ads and purchase checks unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.ntacticsoftware.rigapublictransport",
+          "name": "Timey",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "4.4.3",
+              "versionCodes": {
+                "ARM64_V8A": 357
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

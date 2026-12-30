@@ -359,6 +359,7 @@ public final class LookEngine {
             if (!added.containsKey(r)) {
                 addTo(r);
             }
+            TopBarIcons.watch(activity);
         }
 
         @Override

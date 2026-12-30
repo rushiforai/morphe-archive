@@ -20,7 +20,7 @@ This file is the canonical starting point for any human or AI coding agent resum
 
 ---
 
-## 2. Current Shipped State (22 Patches)
+## 2. Current Shipped State (19 Patches)
 
 | Area | Status | Key Classes / Files |
 |---|---|---|

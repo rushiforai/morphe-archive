@@ -43,7 +43,7 @@ class AlarmClockSmokeTest {
             cls.methods.filter {
                 it.returnType == "Z" && it.implementation != null &&
                     it.parameterTypes.map { p -> p.toString() } == listOf(SHOP_FEATURE) &&
-                    it.instructions().any { insn -> insn.stringOrNull() == "feature" }
+                    it.instructions().any { insn -> insn.stringRef() == "feature" }
             }.map { cls to it }
         }
         val implementations = classes.flatMap { it.interfaces }.groupingBy { it }.eachCount()

@@ -33,7 +33,7 @@ on:
         type: boolean
 
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: main-writes
   cancel-in-progress: false
 
 permissions:

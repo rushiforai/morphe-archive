@@ -55,11 +55,11 @@ val assSubtitleStylePatch = bytecodePatch(
 
     val fontScale = stringOption(
         key = "fontScale",
-        default = "1.0",
+        default = "0.85",
         values = mapOf(
             "0.75x" to "0.75",
-            "0.85x" to "0.85",
-            "1.0x (default)" to "1.0",
+            "0.85x (default)" to "0.85",
+            "1.0x" to "1.0",
             "1.15x" to "1.15",
             "1.25x" to "1.25",
             "1.5x" to "1.5",
@@ -94,7 +94,7 @@ val assSubtitleStylePatch = bytecodePatch(
     )
     val outlineThickness = stringOption(
         key = "outlineThickness",
-        default = "default",
+        default = "1.5",
         values = mapOf(
             "Script default" to "default",
             "None (0.0)" to "0.0",
@@ -114,7 +114,7 @@ val assSubtitleStylePatch = bytecodePatch(
     )
     val shadowDepth = stringOption(
         key = "shadowDepth",
-        default = "default",
+        default = "0.0",
         values = mapOf(
             "Script default" to "default",
             "None (0.0)" to "0.0",
@@ -133,7 +133,7 @@ val assSubtitleStylePatch = bytecodePatch(
     )
     val primaryColor = stringOption(
         key = "primaryColor",
-        default = "default",
+        default = "#FFF066",
         values = mapOf(
             "Script default" to "default",
             "White (#FFFFFF)" to "#FFFFFF",
@@ -146,7 +146,7 @@ val assSubtitleStylePatch = bytecodePatch(
     )
     val outlineColor = stringOption(
         key = "outlineColor",
-        default = "default",
+        default = "#202020",
         values = mapOf(
             "Script default" to "default",
             "Black (#000000)" to "#000000",

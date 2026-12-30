@@ -121,6 +121,7 @@
     <string name="voidhack_aq_path_sub_usb_direct_uac3">この DAC の UAC 3.0 モードでは USB 直接出力を利用できません</string>
     <string name="voidhack_aq_path_sub_usb_direct_rate_fallback">DAC が %1$s 非対応のため標準経路へフォールバック</string>
     <string name="voidhack_aq_path_sub_usb_direct_ch_fallback">マルチチャンネル音源のため標準経路へフォールバック</string>
+    <string name="voidhack_aq_path_sub_usb_direct_descriptor_failed">使用中の USB オーディオ構成を特定できないため、標準経路で再生します</string>
     <string name="voidhack_aq_path_sub_usb_direct_open_failed">USB DAC の占有に失敗したため標準経路へフォールバック</string>
     <string name="voidhack_aq_path_sub_usb_direct_setup_failed">USB DAC のクロック／形式設定に失敗したため標準経路へフォールバック</string>
     <string name="voidhack_aq_path_sub_usb_direct_stream_failed">USB 直接出力のストリーム開始に失敗したため標準経路へフォールバック</string>

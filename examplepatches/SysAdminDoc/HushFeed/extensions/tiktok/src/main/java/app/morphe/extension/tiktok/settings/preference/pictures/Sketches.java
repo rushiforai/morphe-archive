@@ -107,14 +107,20 @@ public final class Sketches {
         toggle("hide_fullscreen_button", HushfeedSketches::hideFullscreenButton);
         // Feed tabs: the names over the feed and the bottom bar.
         toggle("hide_feed_tab_strip", HushfeedSketches::hideFeedTabNames);
-        toggle("discover_bottom_tab", HushfeedSketches::discoverInBottomBar);
         toggle("friends_top_tab", HushfeedSketches::friendsInTopTabs);
-        toggle("community_bottom_tab", HushfeedSketches::communityInBottomBar);
-        toggle("shop_bottom_tab", HushfeedSketches::shopInBottomBar);
         toggle("hide_tab_badges", HushfeedSketches::hideTabBadges);
         choice("bottom_bar_height", HushfeedSketches::bottomBarHeight,
                 () -> L10n.t("Shorter"), () -> L10n.t("Taller"));
         toggle("hide_bottom_tab_labels", HushfeedSketches::hideBottomTabLabels);
+        // Modify bottom bar > Appearance: the bar's style and the floating pill's size and corners.
+        choice("see_through_bottom_bar", HushfeedSketches::barStyle,
+                () -> L10n.t("TikTok default"), () -> L10n.t("Glass"));
+        choice("glass_bar_height", HushfeedSketches::pillHeight,
+                () -> L10n.t("Standard"), () -> L10n.t("Shorter"));
+        choice("glass_bar_width", HushfeedSketches::pillWidth,
+                () -> L10n.t("Standard"), () -> java.text.NumberFormat.getPercentInstance().format(0.5));
+        choice("glass_corners", HushfeedSketches::pillCorners,
+                () -> L10n.t("Standard"), () -> L10n.t("Fully round"));
         toggle("collapse_bottom_bar", HushfeedSketches::collapseBottomBar);
         toggle("hide_bottom_bar_line", FeedSketches::hideBottomBarLine);
         choice("feed_videos_under_bar", FeedSketches::videosUnderBar,
@@ -141,6 +147,9 @@ public final class Sketches {
         // Comments.
         toggle("comment_translate_button", PageSketches::commentTranslateButton);
         toggle("comment_sort_controls", PageSketches::commentSortOptions);
+        toggle("comment_sort_hide_newest", PageSketches::commentSortOneFewer);
+        toggle("comment_sort_hide_media", PageSketches::commentSortOneFewer);
+        toggle("comment_sort_hide_creator", PageSketches::commentSortOneFewer);
         toggle("comment_sheet_blur", PageSketches::commentSheetBlur);
         toggle("comments_full_height", PageSketches::commentsFullHeight);
         toggle("show_commenter_handle", PageSketches::commenterHandles);
@@ -180,6 +189,7 @@ public final class Sketches {
         toggle("hide_profile_rewards_shortcut", PageSketches::hideRewardsShortcut);
         toggle("hide_profile_thoughts", PageSketches::hideThoughts);
         toggle("hide_profile_photo_plus", PageSketches::hidePhotoPlus);
+        toggle("default_profile_photo_row", PageSketches::defaultPhotoRow);
         toggle("enable_thoughts", PageSketches::turnOnThoughts);
         toggle("profile_background", PageSketches::profileBackground);
         toggle("hide_ai_cast", PageSketches::hideAiCast);

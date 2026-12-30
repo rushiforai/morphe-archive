@@ -113,8 +113,10 @@ constructor(
     // Copies still being given their original's state, held until the next pass.
     private val carrying = ArrayList<Entry>()
 
-    // Items a batch is working on right now, which another pass must not pick up as well.
-    private val inCommit = HashSet<Entry>()
+    // Items a batch is working on right now, which another pass must not pick up as well, and the
+    // thread of the pass that holds each. One put back in line can be taken over by another pass
+    // while the first still waits on the rest of its batch; it must then leave the item alone.
+    private val inCommit = HashMap<Entry, Thread>()
 
     // When an item's favourite, archive or albums may be asked for again.
     private val nextCarryMs = ConcurrentHashMap<String, Long>()
@@ -155,9 +157,11 @@ constructor(
      * and trashes what is confirmed; returns true in that case.
      */
     fun enqueue(entry: Entry): Boolean {
-        entry.awaitReupload()
         val full =
             synchronized(lock) {
+                // In one step: a check that adopts what waits could list the entry in between, and
+                // one listed twice fails every check after it.
+                entry.awaitReupload()
                 waiting.add(entry)
                 waiting.size >= BATCH_SIZE
             }
@@ -385,7 +389,12 @@ constructor(
     private fun confirmWaiting(finalPass: Boolean) {
         val deadline = System.currentTimeMillis() + VERIFY_TIMEOUT_MS
         while (true) {
-            val snapshot = synchronized(lock) { ArrayList(waiting) }
+            val snapshot =
+                synchronized(lock) {
+                    // One that moved on has nothing left to wait for, and nothing to look up.
+                    waiting.removeAll { it.kind() != Kind.VERIFYING }
+                    ArrayList(waiting)
+                }
             if (snapshot.isEmpty() || !mayRun()) return
             val deadlinePassed = System.currentTimeMillis() >= deadline
             val stillWaiting = confirmSnapshot(snapshot, deadlinePassed)
@@ -513,7 +522,7 @@ constructor(
                 val head = pendingTrash.subList(0, minOf(size, BATCH_SIZE))
                 val batch = ArrayList(head)
                 head.clear()
-                inCommit.addAll(batch)
+                batch.forEach { inCommit[it] = Thread.currentThread() }
                 batch
             }
         }
@@ -522,7 +531,7 @@ constructor(
         try {
             commitHeld(batch)
         } finally {
-            synchronized(lock) { inCommit.removeAll(batch.toSet()) }
+            synchronized(lock) { batch.filter(::isMine).forEach(inCommit::remove) }
         }
 
     private fun commitHeld(batch: List<Entry>): Boolean {
@@ -588,6 +597,9 @@ constructor(
         refused.forEach(Entry::trashRejected)
         requeue(owned(refused))
         taken.forEach { it.trashAccepted(accepted.getValue(it.item.dedupKey)) }
+        // Saved before the wait: if Photos is closed during it, the next start still knows that
+        // this app sent them, and sees to their local originals.
+        gateway.ledgerChanged()
         val missing = untrashedAfterSettling(taken)
         Logger.printInfo {
             "Trash batch of ${cleared.size} accepted for ${taken.size}: " +
@@ -600,8 +612,6 @@ constructor(
         missing.forEach(Entry::trashUnconfirmed)
         missing.forEach { trashUnseen.add(it.itemKey) }
         requeue(owned(missing))
-        // Only an original Photos' database shows trashed has its local file touched.
-        taken.filterNot(missing::contains).forEach(gateway::trashLocalOriginal)
         logLocalOriginals(taken)
         return refused.isEmpty() && missing.isEmpty()
     }
@@ -659,7 +669,9 @@ constructor(
 
     // The entries this commit still holds: a new run or a cleared queue takes them all away.
     private fun owned(entries: List<Entry>): List<Entry> =
-        synchronized(lock) { entries.filter(inCommit::contains) }
+        synchronized(lock) { entries.filter(::isMine) }
+
+    private fun isMine(entry: Entry): Boolean = inCommit[entry] === Thread.currentThread()
 
     private fun hold(entries: List<Entry>) {
         if (entries.isEmpty()) {
@@ -691,7 +703,11 @@ constructor(
     private fun settle(trashing: List<Entry>): List<Entry> {
         val seen = gateway.observe(trashing.map(Entry::target))
         trashing.forEach { entry -> seen[entry.target()]?.let(entry::observed) }
-        return trashing.filter { it.kind() == Kind.TRASHING }
+        val (missing, settled) = trashing.partition { it.kind() == Kind.TRASHING }
+        // Only an original Photos' database shows trashed has its local file touched, and at once:
+        // the rest of the batch can take a while.
+        settled.filter { it.kind() == Kind.TRASHED }.forEach(gateway::trashLocalOriginal)
+        return missing
     }
 
     private fun mayRun(): Boolean = SessionPhase.offloadMayRun(gateway.phase())

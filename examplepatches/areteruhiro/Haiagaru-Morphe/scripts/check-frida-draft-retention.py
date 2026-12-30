@@ -45,7 +45,7 @@ rpc.exports.checkretention = () => new Promise((resolve, reject) => Java.perform
     const path = id => 'https://egg.5ch.io/test/read.cgi/android/' + (1799800400+id) + '/';
     const row = (id, body, sent) => {
         const timestamp = sent ? 1000+id : 0;
-        if (!old) return Post.$new(path(id),'fixture','','',body,'',1234,timestamp,'','','');
+        if (!old) return Post.$new(path(id),'fixture','','','',body,1234,timestamp,'','','');
         const data = Post.$new();
         data.l.value=path(id); data.b.value=body; data.f.value=1234; data.j.value=timestamp;
         return data;

@@ -7,11 +7,11 @@
 </p>
 
 <p align="center">
-  <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&name=GPhotos%20Ultimate"><img src="https://img.shields.io/badge/Morphe%20Manager-Signed%20source-22D3EE?style=for-the-badge" alt="Morphe Manager signed source" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://img.shields.io/badge/GitHub%20Releases-.mpp%20%2B%20SHA256-8B5CF6?style=for-the-badge" alt="GitHub Releases" /></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmjyoke1111%2Fgphotos-ultimate%22%2C%22author%22%3A%22mjyoke1111%22%2C%22name%22%3A%22GPhotos%20Ultimate%22%7D"><img src="https://img.shields.io/badge/Obtainium-APK%20tracking-34D399?style=for-the-badge" alt="Add to Obtainium" /></a>
-  <a href="https://komistore.app/"><img src="https://img.shields.io/badge/Komi%20Store-GitHub%20releases-0EA5E9?style=for-the-badge" alt="Komi Store" /></a>
-  <a href="https://awesome-morphe.pages.dev/"><img src="https://img.shields.io/badge/Awesome%20Morphe-indexed-10B981?style=for-the-badge" alt="Awesome Morphe" /></a>
+  <a href="https://morphe.software/add-source?github=mjyoke1111/gphotos-ultimate&name=GPhotos%20Ultimate"><img src="docs/badge-morphe-manager.svg" alt="Morphe Manager signed source" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="docs/badge-github-releases.svg" alt="GitHub Releases" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.google.android.apps.photos%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmjyoke1111%2Fgphotos-ultimate%22%2C%22author%22%3A%22mjyoke1111%22%2C%22name%22%3A%22GPhotos%20Ultimate%22%7D"><img src="docs/badge-obtainium.svg" alt="Add to Obtainium" /></a>
+  <a href="https://komistore.app/"><img src="docs/badge-komi-store.svg" alt="Komi Store" /></a>
+  <a href="https://awesome-morphe.pages.dev/"><img src="docs/badge-awesome-morphe.svg" alt="Awesome Morphe" /></a>
 </p>
 
 > **Published everywhere, automatically.** Every release runs the store fan-out ([`.github/workflows/publish-stores.yml`](.github/workflows/publish-stores.yml)): signed `.mpp` → **Morphe Manager**, **GitHub Releases**, **Awesome Morphe** and **morphe-patches.software**; release APK assets → **Obtainium** and **Komi Store**. Tag push → release → fan-out, no manual publishing step. See [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md).
@@ -26,15 +26,15 @@
 **Stock Google Photos by default — unlimited Pixel backup out of the box, 22 modular Morphe patches (<code>8.0.0–8.4.0</code>), Full-Speed Background Network v2, Storage Rescue, Library Power, and >52% leaner code verified end-to-end on real APKs.**
 
 <p>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="https://img.shields.io/github/v/release/mjyoke1111/gphotos-ultimate?style=for-the-badge&label=release&color=38BDF8" alt="Latest Release" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://img.shields.io/github/downloads/mjyoke1111/gphotos-ultimate/total?style=for-the-badge&color=22C55E&label=downloads" alt="Total Downloads" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="https://img.shields.io/github/downloads/mjyoke1111/gphotos-ultimate/latest/total?style=for-the-badge&color=10B981&label=latest%20downloads" alt="Latest Release Downloads" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/mjyoke1111/gphotos-ultimate/ci.yml?branch=main&style=for-the-badge&label=CI" alt="CI Status" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-818CF8?style=for-the-badge" alt="GPL-3.0" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/stargazers"><img src="https://img.shields.io/github/stars/mjyoke1111/gphotos-ultimate?style=for-the-badge&color=FBBF24&label=Stars" alt="GitHub Stars" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/network/members"><img src="https://img.shields.io/github/forks/mjyoke1111/gphotos-ultimate?style=for-the-badge&color=38BDF8&label=Forks" alt="GitHub Forks" /></a>
-  <a href="#all-22-patches"><img src="https://img.shields.io/badge/Google%20Photos-8.0.0%20%E2%80%93%208.4.0-2DD4BF?style=for-the-badge" alt="Google Photos 8.0.0 - 8.4.0" /></a>
-  <a href="#verified-live-on-android-10"><img src="https://img.shields.io/badge/Live%20E2E-48%2F48%20Verified-8B5CF6?style=for-the-badge" alt="48/48 Live E2E Verified" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="docs/badge-release.svg" alt="Latest Release" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases"><img src="https://badge-service.mjyoke1111.workers.dev/mjyoke1111/gphotos-ultimate.svg" alt="Total Downloads" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/releases/latest"><img src="docs/badge-latest-downloads.svg" alt="Latest Release Downloads" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/actions/workflows/ci.yml"><img src="docs/badge-ci.svg" alt="CI Status" /></a>
+  <a href="LICENSE"><img src="docs/badge-license.svg" alt="GPL-3.0" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/stargazers"><img src="docs/badge-stars.svg" alt="GitHub Stars" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/network/members"><img src="docs/badge-forks.svg" alt="GitHub Forks" /></a>
+  <a href="#all-22-patches"><img src="docs/badge-google-photos.svg" alt="Google Photos 8.0.0 - 8.4.0" /></a>
+  <a href="#verified-live-on-android-10"><img src="docs/badge-live-e2e.svg" alt="48/48 Live E2E Verified" /></a>
 </p>
 
 <p>
@@ -44,11 +44,11 @@
 </p>
 
 <p>
-  <a href="https://buymeacoffee.com/mjyoke1111"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" /></a>
-  <a href="https://mjyoke1111.github.io/gphotos-ultimate/"><img src="https://img.shields.io/badge/Interactive%20Site-0F172A?style=for-the-badge&logo=githubpages&logoColor=2DD4BF" alt="Interactive Product Site" /></a>
-  <a href="https://github.com/mjyoke1111/mjyoke-morphe-patches"><img src="https://img.shields.io/badge/All--in--One%20Source-mjyoke--morphe--patches-7C3AED?style=for-the-badge" alt="MJYOKE Morphe Patches" /></a>
-  <a href="https://github.com/mjyoke1111/x-enhanced"><img src="https://img.shields.io/badge/Sister%20Bundle-X%20Enhanced-0EA5E9?style=for-the-badge" alt="X Enhanced" /></a>
-  <a href="https://github.com/mjyoke1111/gphotos-ultimate/issues"><img src="https://img.shields.io/badge/Report%20a%20Bug-EF4444?style=for-the-badge&logo=github&logoColor=white" alt="Report a Bug" /></a>
+  <a href="https://buymeacoffee.com/mjyoke1111"><img src="docs/badge-buy-me-a-coffee.svg" alt="Buy me a coffee" /></a>
+  <a href="https://mjyoke1111.github.io/gphotos-ultimate/"><img src="docs/badge-interactive-site.svg" alt="Interactive Product Site" /></a>
+  <a href="https://github.com/mjyoke1111/mjyoke-morphe-patches"><img src="docs/badge-all-in-one-source.svg" alt="MJYOKE Morphe Patches" /></a>
+  <a href="https://github.com/mjyoke1111/x-enhanced"><img src="docs/badge-sister-bundle.svg" alt="X Enhanced" /></a>
+  <a href="https://github.com/mjyoke1111/gphotos-ultimate/issues"><img src="docs/badge-report-a-bug.svg" alt="Report a Bug" /></a>
 </p>
 
 <p>

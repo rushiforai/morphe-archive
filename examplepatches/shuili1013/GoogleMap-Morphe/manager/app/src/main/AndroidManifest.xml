@@ -3,8 +3,8 @@
 
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- For the MicroG download, only when the user asks for it, and for newer enforcement points once they have an
-         address: see PointUpdater, which has none and asks nobody. -->
+    <!-- For the MicroG download and to look for a newer version of this app, both only when the user asks, and for
+         newer enforcement points once they have an address: see PointUpdater, which has none and asks nobody. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Progress while patching with the screen on something else. -->
@@ -82,7 +82,7 @@
         <!-- Read by the patched Maps; holds nothing private and refuses every write. -->
         <provider
             android:name=".settings.SettingsProvider"
-            android:authorities="tw.pamogug.manager.settings"
+            android:authorities="tw.pamogug.app.settings"
             android:exported="true" />
 
         <service

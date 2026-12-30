@@ -42,8 +42,14 @@ public final class StyleLocks {
         }
         locks.put(key, value);
         NAMES.put(style, name);
+        KEYS.add(key);
         any = true;
     }
+
+    /** Every key any style holds, so that a read of any other costs nothing. */
+    private static final java.util.Set<String> KEYS =
+            java.util.Collections.newSetFromMap(
+                    new java.util.concurrent.ConcurrentHashMap<>());
 
     /** The switch on a style's own page that lifts all of its locks: on unless turned off. */
     public static String switchFor(String style) {
@@ -53,7 +59,7 @@ public final class StyleLocks {
     /** @return The value a style holds this key at, or null where the reader's own is read. */
     @Nullable
     static Object locked(@Nullable SharedPreferences settings, String key) {
-        if (!any || settings == null || STYLE.equals(key)) return null;
+        if (!any || settings == null || key == null || !KEYS.contains(key)) return null;
         String style;
         try {
             style = settings.getString(STYLE, null);

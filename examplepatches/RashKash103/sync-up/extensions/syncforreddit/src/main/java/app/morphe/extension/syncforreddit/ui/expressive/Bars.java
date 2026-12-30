@@ -1,5 +1,6 @@
 package app.morphe.extension.syncforreddit.ui.expressive;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import android.app.Activity;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
@@ -140,7 +141,7 @@ public final class Bars {
     /** Sync's bottom bars and side bars under this view, found by the names their classes keep. */
     private static void navigationOf(View view, int depth, java.util.List<ViewGroup> into) {
         if (!(view instanceof ViewGroup) || depth == 0) return;
-        String name = view.getClass().getSimpleName();
+        String name = Ids.className(view);
         if (name.equals("SyncBottomNavigationView") || name.equals("SyncNavigationRailView")) {
             into.add((ViewGroup) view);
             return;

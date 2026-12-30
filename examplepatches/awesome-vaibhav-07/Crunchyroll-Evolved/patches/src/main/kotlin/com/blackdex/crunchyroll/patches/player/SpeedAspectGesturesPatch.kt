@@ -7,11 +7,11 @@ import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
 import com.blackdex.crunchyroll.patches.shared.removeBeforeExtend
 
 private val removeSpeedGesturesClasses = removeBeforeExtend(
+    "La30/j0;",
+    "La30/q0;",
     "Lcom/crunchyroll/player/presentation/playerview/PlayerGesturesLayout;",
-    "Ll20/m0;",
-    "Lo20/f;",
-    "Lz20/f0;",
-    "Lz20/z;"
+    "Lm20/m0;",
+    "Lp20/f;"
 )
 
 /**

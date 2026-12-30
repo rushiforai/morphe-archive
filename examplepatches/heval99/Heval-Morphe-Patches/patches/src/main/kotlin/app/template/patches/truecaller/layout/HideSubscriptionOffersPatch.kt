@@ -31,7 +31,7 @@ val hideSubscriptionOffersPatch = truecallerControls.featurePatch(
     HevalFeature(
         id = FEATURE,
         name = "Hide subscription offers",
-        description = "Hides the plan purchase buttons in Premium settings.",
+        description = "Hides the plan purchase buttons in Settings > Premium.",
         category = TruecallerControlsCategory.PROMOTIONS,
         default = false,
     ),

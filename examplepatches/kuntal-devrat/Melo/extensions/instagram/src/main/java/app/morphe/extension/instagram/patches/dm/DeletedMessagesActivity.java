@@ -1539,12 +1539,12 @@ public final class DeletedMessagesActivity {
                 boolean isVideo = kind == MediaKind.VIDEO || kind == MediaKind.REEL || MediaUrls.isVideo(url);
                 boolean isImage = !igLink && !isAudio && !isVideo
                         && (kind == MediaKind.IMAGE || kind == MediaKind.GIF);
-                if (isImage) {
-                    ActivityHook.handleUrlIntent(false, url);
+                if (isAudio) {
+                    ActivityHook.openAudioExternally(activity, url);
+                } else if (isImage || (isVideo && !igLink)) {
+                    ActivityHook.openMediaExternally(activity, url, isVideo);
                 } else {
                     Intent i = new Intent(Intent.ACTION_VIEW, uri);
-                    if (isAudio) i.setDataAndType(uri, "audio/*");
-                    else if (isVideo && !igLink) i.setDataAndType(uri, "video/*");
                     activity.startActivity(Intent.createChooser(i, null));
                 }
             }

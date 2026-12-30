@@ -4,6 +4,7 @@
 package app.template.extension.samsungkeyboard;
 
 import android.app.Application;
+import android.app.SemStatusBarManager;
 import android.content.ContentResolver;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -20,6 +21,7 @@ import android.view.ViewManager;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.widget.RemoteViews;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -32,7 +34,7 @@ import java.util.WeakHashMap;
  * What the installed-beside copy of Samsung Keyboard may not do as an ordinary app, done the ordinary way. As a
  * system app the keyboard may read and write any setting, broadcast to every user and open system windows;
  * refused, it got an exception it never expected and died. Here a refused setting read answers as a missing
- * setting does, a refused write reports failure, a broadcast to every user goes to this one, and a refused window
+ * setting does, a refused write reports failure (KeptSettings keeps the two that are the keyboard's own switches), a broadcast to every user goes to this one, and a refused window
  * stays unshown.
  */
 public final class SystemAccess {
@@ -153,6 +155,8 @@ public final class SystemAccess {
     // Settings.System
 
     public static String systemGetString(ContentResolver r, String name) {
+        Integer kept = KeptSettings.get(name);
+        if (kept != null) return String.valueOf(kept);
         try {
             return Settings.System.getString(r, name);
         } catch (SecurityException | IllegalArgumentException e) {
@@ -162,6 +166,8 @@ public final class SystemAccess {
     }
 
     public static int systemGetInt(ContentResolver r, String name, int def) {
+        Integer kept = KeptSettings.get(name);
+        if (kept != null) return kept;
         try {
             return Settings.System.getInt(r, name, def);
         } catch (SecurityException | IllegalArgumentException e) {
@@ -171,6 +177,8 @@ public final class SystemAccess {
     }
 
     public static int systemGetInt(ContentResolver r, String name) throws Settings.SettingNotFoundException {
+        Integer kept = KeptSettings.get(name);
+        if (kept != null) return kept;
         try {
             return Settings.System.getInt(r, name);
         } catch (SecurityException | IllegalArgumentException e) {
@@ -208,10 +216,12 @@ public final class SystemAccess {
 
     public static boolean systemPutInt(ContentResolver r, String name, int value) {
         try {
-            return Settings.System.putInt(r, name, value);
+            boolean written = Settings.System.putInt(r, name, value);
+            if (written) KeptSettings.drop(name);
+            return written;
         } catch (SecurityException | IllegalArgumentException e) {
             refused(name, e);
-            return false;
+            return KeptSettings.keep(r, name, value);
         }
     }
 
@@ -237,6 +247,8 @@ public final class SystemAccess {
 
     /** Samsung's per-user read; the keyboard only ever asks for the current user. */
     public static int systemSemGetIntForUser(ContentResolver r, String name, int def, int user) {
+        Integer kept = KeptSettings.get(name);
+        if (kept != null) return kept;
         try {
             if (semGetIntForUser == null) {
                 semGetIntForUser = Settings.System.class.getMethod("semGetIntForUser",
@@ -472,5 +484,44 @@ public final class SystemAccess {
 
     public static void windowManagerRemoveViewImmediate(WindowManager wm, View view) {
         if (!REFUSED.remove(view)) wm.removeViewImmediate(view);
+    }
+
+    // SemStatusBarManager (One UI's status and navigation bar control, for system apps only)
+
+    // Closing a toolbar panel (voice, handwriting, the settings button) clears the panel's navigation bar shortcut. On a
+    // Galaxy phone Android refuses that to an ordinary app, which crashed the keyboard; refused, the bars stay as they are.
+
+    public static void semStatusBarManagerSetNavigationBarShortcut(
+            SemStatusBarManager manager, String name, RemoteViews views, int type, int priority) {
+        try {
+            manager.setNavigationBarShortcut(name, views, type, priority);
+        } catch (SecurityException e) {
+            refused("navigation bar shortcut", e);
+        }
+    }
+
+    public static void semStatusBarManagerDisable(SemStatusBarManager manager, int flags) {
+        try {
+            manager.disable(flags);
+        } catch (SecurityException e) {
+            refused("disable status bar", e);
+        }
+    }
+
+    public static void semStatusBarManagerCollapsePanels(SemStatusBarManager manager) {
+        try {
+            manager.collapsePanels();
+        } catch (SecurityException e) {
+            refused("collapse panels", e);
+        }
+    }
+
+    public static boolean semStatusBarManagerIsPanelExpanded(SemStatusBarManager manager) {
+        try {
+            return manager.isPanelExpanded();
+        } catch (SecurityException e) {
+            refused("panel expanded", e);
+            return false;
+        }
     }
 }

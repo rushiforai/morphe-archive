@@ -62,13 +62,13 @@ public class SettingsDialogsTest {
     }
 
     @Test
-    public void darkPanelIsTheDialogColourInsideAHairline() {
+    public void darkPanelIsTheDialogColourWithNoOutline() {
         assertPanel();
     }
 
     @Test
     @Config(qualifiers = "w480dp-h960dp-notnight-mdpi")
-    public void lightPanelIsTheDialogColourInsideAHairline() {
+    public void lightPanelIsTheDialogColourWithNoOutline() {
         assertPanel();
     }
 
@@ -77,7 +77,6 @@ public class SettingsDialogsTest {
             Activity activity = owner.get();
             Utils.setContext(activity);
             AlertDialog dialog = confirm(activity);
-            ScreenColors colors = ScreenColors.current();
 
             Drawable panel = dialog.getWindow().getDecorView().getBackground();
             assertTrue(panel instanceof GradientDrawable);
@@ -89,7 +88,8 @@ public class SettingsDialogsTest {
             Drawable copy = shape.getConstantState().newDrawable().mutate();
             copy.setBounds(0, 0, 120, 80);
             copy.draw(new Canvas(drawn));
-            assertNear("the panel's edge", colors.outline, drawn.getPixel(0, 40));
+            // The 12-28 look has no hairline round a dialog: its edge is the panel's own colour.
+            assertNear("the panel's edge", SettingsUi.liftedSurface(), drawn.getPixel(0, 40));
             assertNear("the panel's middle", SettingsUi.liftedSurface(), drawn.getPixel(60, 40));
         }
     }
@@ -172,13 +172,13 @@ public class SettingsDialogsTest {
     }
 
     @Test
-    public void darkButtonsAreOutlinedTouchTargets() {
+    public void darkButtonsAreAFilledActionAndPlainText() {
         assertButtons();
     }
 
     @Test
     @Config(qualifiers = "w480dp-h960dp-notnight-mdpi")
-    public void lightButtonsAreOutlinedTouchTargets() {
+    public void lightButtonsAreAFilledActionAndPlainText() {
         assertButtons();
     }
 
@@ -194,27 +194,48 @@ public class SettingsDialogsTest {
             for (Button button : new Button[]{save, cancel}) {
                 assertTrue(button.getHeight() >= SettingsUi.dp(activity, 48));
                 assertTrue(button.getWidth() >= SettingsUi.dp(activity, 64));
-                assertEquals(16f, button.getTextSize(), 0.01f);
+                assertEquals("not Got it's size", 15f, button.getTextSize(), 0.01f);
                 assertFalse(button.isAllCaps());
                 assertEquals(Integer.MAX_VALUE, button.getMaxLines());
                 assertTrue(button.getBackground() instanceof RippleDrawable);
-                RippleDrawable ripple = (RippleDrawable) button.getBackground();
-                GradientDrawable surface = (GradientDrawable) ripple.getDrawable(0);
-                assertEquals(SettingsUi.dp(activity, 12), surface.getCornerRadius(), 0.01f);
+                GradientDrawable surface = (GradientDrawable) ((RippleDrawable) button.getBackground()).getDrawable(0);
+                assertEquals("not the fields' 12dp corners, or a pill", SettingsUi.dp(activity, 12),
+                        surface.getCornerRadius(), 0.01f);
             }
+            assertEquals("Clear's words aren't the colour on the accent", colors.onAccent, save.getCurrentTextColor());
+            assertEquals("Cancel isn't in the heading colour", colors.heading, cancel.getCurrentTextColor());
 
-            // The shape sits 4dp in from the button's sides, so the outline starts there and is
-            // 2dp wide: the accent's on the action to take and the hairline's on Cancel. A
-            // window out of touch mode hands one of them focus, which outlines it in the heading.
+            // The action to take is filled in the accent right to its edge, where its outline is the
+            // accent too until focus draws it in the colour on the accent. Its corner pixel stays the
+            // black behind it, so it's a rounded box, not a square one.
             Bitmap saveDrawn = draw(save);
             int middle = save.getHeight() / 2;
-            int saveOutline = save.isFocused() ? colors.heading : colors.accent;
-            assertNear("Save's outline", saveOutline, saveDrawn.getPixel(SettingsUi.dp(activity, 4), middle));
-            assertNear("Save's outline", saveOutline, saveDrawn.getPixel(SettingsUi.dp(activity, 5), middle));
-            assertNear("the gap beside Save", Color.BLACK, saveDrawn.getPixel(SettingsUi.dp(activity, 2), middle));
-            Bitmap cancelDrawn = draw(cancel);
-            assertNear("Cancel's outline", cancel.isFocused() ? colors.heading : colors.outline,
-                    cancelDrawn.getPixel(SettingsUi.dp(activity, 4), cancel.getHeight() / 2));
+            assertNear("Clear's fill", colors.accent, saveDrawn.getPixel(SettingsUi.dp(activity, 8), middle));
+            assertNear("Clear's edge", save.isFocused() ? colors.onAccent : colors.accent,
+                    saveDrawn.getPixel(1, middle));
+            assertNear("Clear's corner", Color.BLACK, saveDrawn.getPixel(0, 0));
+
+            // Cancel is plain words with nothing drawn round it at rest: no fill and no box. A window
+            // out of touch mode can hand it focus, so its at-rest pixels are read only without it.
+            if (!cancel.isFocused()) {
+                Bitmap cancelDrawn = draw(cancel);
+                int cancelMiddle = cancel.getHeight() / 2;
+                for (int x : new int[]{0, 1, SettingsUi.dp(activity, 2), SettingsUi.dp(activity, 4),
+                        SettingsUi.dp(activity, 8)}) {
+                    assertNear("Cancel has a fill or box at rest", Color.BLACK, cancelDrawn.getPixel(x, cancelMiddle));
+                }
+            }
+            // Its outline shows only while it has focus, in the heading colour.
+            Drawable focused = ((RippleDrawable) cancel.getBackground()).getDrawable(0)
+                    .getConstantState().newDrawable().mutate();
+            focused.setState(new int[]{android.R.attr.state_enabled, android.R.attr.state_focused});
+            Bitmap ring = Bitmap.createBitmap(120, 48, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(ring);
+            canvas.drawColor(Color.BLACK);
+            focused.setBounds(0, 0, 120, 48);
+            focused.draw(canvas);
+            assertNear("Cancel's focus outline", colors.heading, ring.getPixel(1, 24));
+            assertNear("Cancel fills in on focus", Color.BLACK, ring.getPixel(60, 24));
         }
     }
 

@@ -83,7 +83,7 @@ private const val SEARCHES_A_LIST =
 internal val settingsSearchPatch = bytecodePatch(
     description = "Lets the settings search reach the screens these patches add.",
 ) {
-    dependsOn(sharedExtensionPatch)
+    dependsOn(sharedExtensionPatch, searchedRowPatch)
 
     // Read once every patch has had its say, so no patch has to depend on this one in order to
     // be found, and the order they are declared in does not matter.

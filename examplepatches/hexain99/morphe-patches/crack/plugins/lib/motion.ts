@@ -11,13 +11,7 @@ export interface Motion {
 export function findMotion(): Motion | undefined {
   const { lookupModule, withProps } = palace.modules;
   const [reanimated] = lookupModule(
-    withProps<Motion['reanimated']>(
-      'useSharedValue',
-      'withDecay',
-      'withRepeat',
-      'withTiming',
-      'cancelAnimation',
-    ),
+    withProps<Motion['reanimated']>('useSharedValue', 'withDecay', 'withTiming', 'cancelAnimation'),
   );
   const [gestures] = lookupModule(withProps<Motion['gestures']>('Gesture', 'GestureDetector'));
   return reanimated && gestures && { reanimated, gestures };

@@ -14,7 +14,7 @@ private const val CHAR_SEQUENCE_TYPE = "Ljava/lang/CharSequence;"
 @Suppress("unused")
 val ramblerWaveformAnimationPatch = bytecodePatch(
     name = "Rambler Waveform Animation",
-    description = "Replaces Rambler's light bar with Hex Dot Scope / Android Wave (listening) and Flow / Pulse / Sweep (processing) animations, custom colors, and glow tuning.",
+    description = "Replaces Rambler's light bar with animations you can pick and color.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -75,7 +75,7 @@ val ramblerWaveformAnimationPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerCustomInstructionsPatch = bytecodePatch(
     name = "Rambler Custom Instructions",
-    description = "Persistent default, per-app, and per-language (locale) custom style rules, searchable app picker, disabled apps, and per-app behavior overrides.",
+    description = "Tell Rambler how to write: for all apps, one app or one keyboard language.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -93,7 +93,7 @@ val ramblerCustomInstructionsPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerPersonalDictionaryPatch = bytecodePatch(
     name = "Rambler Personal Dictionary",
-    description = "Live MUSE_STATS voice dictionary with add, .txt import/export, strict anti-hallucination guard, and experimental dual-stream phonetic arbitration.",
+    description = "Teach Rambler names and words it gets wrong. You can import and export them as a text file.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -111,7 +111,7 @@ val ramblerPersonalDictionaryPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerContactNamesPatch = bytecodePatch(
     name = "Rambler Contact Names",
-    description = "Auto-seeds up to 1,000 phone contacts into Rambler's voice dictionary when Contacts permission is granted.",
+    description = "Helps Rambler spell your contacts' names, if you allow access to contacts. Needs Rambler Personal Dictionary.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -130,7 +130,7 @@ val ramblerContactNamesPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerCursorEditingPatch = bytecodePatch(
     name = "Rambler Cursor-Aware Editing",
-    description = "Cursor-aware & selection-only voice edits, smart cursor placement after mid-text edits (18.8+), ping-pong undo transcript toggle, and Append-only dictation.",
+    description = "Change only the text you selected by voice, or only add new words. Undo can bring back everything you said.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -200,7 +200,7 @@ val ramblerCursorEditingPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerAppContextPatch = bytecodePatch(
     name = "Rambler App Context",
-    description = "Shares active app name, input type, and field hint with Rambler so it adapts formatting (live toggle).",
+    description = "Tells Rambler which app and type of text box you're in, so the tone fits.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -218,7 +218,7 @@ val ramblerAppContextPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerProductivityToolsPatch = bytecodePatch(
     name = "Rambler Productivity Tools",
-    description = "Spacebar trigger & swipe gestures, AI post-processing (Translation & Custom Prompts), Dictation Sounds & Haptics, Auto-Learn, Smart Search Bars, Voice Send/Search, Snippets, Find & Replace, Stats & History, Auto Retry, Longer Sessions & Backup.",
+    description = "More ways to dictate: hold or swipe the space bar, pause, live preview, minimize button, translation, shortcuts, sounds, history, backup and more.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
@@ -236,7 +236,7 @@ val ramblerProductivityToolsPatch = bytecodePatch(
 @Suppress("unused")
 val ramblerWritingToolsPatch = bytecodePatch(
     name = "Rambler AI Write & Saved Prompts",
-    description = "Fixes Describe your edit, adds one-tap saved prompts to both AI Write panels, and lets you show or hide built-in styles on the AI Rewrite bar.",
+    description = "Save your own AI prompts and use them with one tap. Choose which built-in styles to show, or use your own AI service.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

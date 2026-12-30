@@ -174,11 +174,44 @@ final class WebviewPage implements HarpyPage {
         return rootView;
     }
 
+    private static boolean isTcoHost(String rawUrl) {
+        if (rawUrl == null || rawUrl.isEmpty()) return false;
+        try {
+            String host = Uri.parse(rawUrl).getHost();
+            return host != null && "t.co".equalsIgnoreCase(host);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private boolean handleUri(Uri uri) {
         if (uri == null) return false;
         String scheme = uri.getScheme();
         if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+            if (activity instanceof HarpyActivity && isTcoHost(initialUrl)) {
+                String target = uri.toString();
+                if (!isTcoHost(target)) {
+                    HarpyActivity harpy = (HarpyActivity) activity;
+                    if (harpy.openXUrlInternally(target)) {
+                        host.onWebviewBack();
+                        return true;
+                    }
+                    if (harpy.isOpenLinksExternallyEnabled()) {
+                        NavIntents.openExternally(activity, target);
+                        host.onWebviewBack();
+                        return true;
+                    }
+                }
+            }
             return false;
+        }
+        if ("twitter".equalsIgnoreCase(scheme) || "x".equalsIgnoreCase(scheme)) {
+            if (activity instanceof HarpyActivity
+                    && ((HarpyActivity) activity).openXUrlInternally(uri.toString())) {
+                host.onWebviewBack();
+                return true;
+            }
+            return true;
         }
         if ("javascript".equalsIgnoreCase(scheme)
                 || "data".equalsIgnoreCase(scheme)

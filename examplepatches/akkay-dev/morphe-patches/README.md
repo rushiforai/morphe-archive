@@ -32,77 +32,16 @@ Click the button below to add this source directly to **Morphe Manager**, or man
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.2.3](https://github.com/akkay-dev/morphe-patches/releases/tag/v1.2.3)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;6 patches total
-<details open>
-<summary>📦 AdGuard&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
+> **[v1.4.0](https://github.com/akkay-dev/morphe-patches/releases/tag/v1.4.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**12 patches** across **6 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
-**Package name:** `com.adguard.android`
-
-**🎯 Supported versions:**
-
-| 4.17.0 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Disable Update Check](#disable-update-check) | Disables periodic app update checking while keeping filter, DNS, and other background updates intact. |  |
-| [Unlock Lifetime Premium](#unlock-lifetime-premium) | Unlocks AdGuard Lifetime Premium license status across all features without contacting the license backend. |  |
-
-</details>
-
-<details open>
-<summary>📺 AdGuard TV (Android TV)&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
-<br>
-
-**Package name:** `com.adguard.android`
-
-**🎯 Supported versions:**
-
-| 4.16.2 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Disable Update Check](#disable-update-check) | Disables periodic app update checking while keeping filter, DNS, and other background updates intact. |  |
-| [Unlock Lifetime Premium](#unlock-lifetime-premium) | Unlocks AdGuard Lifetime Premium license status across all features without contacting the license backend. |  |
-
-</details>
-
-<details open>
-<summary>📦 Battery Guru&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**Package name:** `com.paget96.batteryguru`
-
-**🎯 Supported versions:**
-
-| 2.5.1.1 | 2.5.1.5 |
-| :---: | :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock Premium](#unlock-premium) | Unlocks premium subscription features and automatically disables advertisements. |  |
-
-</details>
-
-<details open>
-<summary>📦 ES File Explorer&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
-<br>
-
-**Package name:** `com.estrongs.android.pop`
-
-**🎯 Supported versions:**
-
-| 4.4.3.9 |
-| :---: |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Unlock VIP & Remove Ads](#unlock-vip-remove-ads) | Unlocks all VIP features (duplicate file cleaner, multi-window, cloud backup) and suppresses advertisements and purchase prompts. |  |
-
-</details>
-
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**AdGuard**](PATCHES.md#adguard-comadguardandroid) | 2 | `4.17.0` | [`com.adguard.android`](https://play.google.com/store/apps/details?id=com.adguard.android) |
+| 2 | [**AdGuard TV (Android TV)**](PATCHES.md#adguard-tv-android-tv-comadguardandroid) | 2 | `4.16.2` | [`com.adguard.android`](https://play.google.com/store/apps/details?id=com.adguard.android) |
+| 3 | [**Battery Guru**](PATCHES.md#battery-guru-compaget96batteryguru) | 1 | `2.5.1.5`, `2.5.1.1` | [`com.paget96.batteryguru`](https://play.google.com/store/apps/details?id=com.paget96.batteryguru) |
+| 4 | [**ES File Explorer**](PATCHES.md#es-file-explorer-comestrongsandroidpop) | 1 | `4.4.3.9` | [`com.estrongs.android.pop`](https://play.google.com/store/apps/details?id=com.estrongs.android.pop) |
+| 5 | [**File Manager Plus**](PATCHES.md#file-manager-plus-comalphainventorfilemanager) | 2 | `3.8.6` | [`com.alphainventor.filemanager`](https://play.google.com/store/apps/details?id=com.alphainventor.filemanager) |
+| 6 | [**SAI**](PATCHES.md#sai-commtvsai) | 4 | `2.4.3` | [`com.mtv.sai`](https://play.google.com/store/apps/details?id=com.mtv.sai) |
 <!-- PATCHES_END -->
 
 ## 📬 Issues & bug reports
@@ -127,10 +66,9 @@ Enable **Pre-release** in your Morphe Manager patch source settings for `akkay-d
 
 ## 🛠️ Building locally
 
-1. Authenticate with GitHub Packages (`read:packages` scope) in `~/.gradle/gradle.properties` (`gpr.user` and `gpr.key`).
-2. Run `./gradlew buildAndroid` (JDK 21 recommended).
-3. Locate the compiled `.mpp` bundle in `patches/build/libs/patches-*.mpp`.
-4. Apply the bundle with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) or Morphe Manager.
+1. Run `./gradlew buildAndroid` (JDK 21+ required; no GitHub token needed).
+2. Locate the compiled `.mpp` bundle in `patches/build/libs/patches-*.mpp`.
+3. Apply the bundle with [Morphe Desktop](https://github.com/MorpheApp/morphe-desktop) or Morphe Manager.
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for full setup details.
 

@@ -27,6 +27,7 @@ import app.southstar21.extension.instagram.settings.BooleanSetting;
 import app.southstar21.extension.instagram.settings.ChoiceSetting;
 import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.Setting;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The preview's demos: what plays in a setting's help sheet, and the header and share sheet scenes. */
 final class PreviewDemo {
@@ -286,7 +287,7 @@ final class PreviewDemo {
             if (setting instanceof ChoiceSetting) return ((ChoiceSetting) setting).labels[v];
             IntSetting s = (IntSetting) setting;
             if (s.unit == null) return String.valueOf(v);
-            return "%".equals(s.unit) ? v + "%" : v + " " + s.unit;
+            return "%".equals(s.unit) ? v + "%" : v + " " + app.southstar21.extension.instagram.menu.SettingsMenu.unitWord(s.unit);
         }
     }
 
@@ -316,7 +317,7 @@ final class PreviewDemo {
             String value = stage.demo.valueText();
             if (!value.equals(shownValue)) {
                 shownValue = value;
-                text = stage.demo.setting.title + "  " + value;
+                text = Tr.t(stage.demo.setting.title) + "  " + Tr.t(value);
                 textW = label.measureText(text);
             }
             float w = textW + 24 * stage.density;
@@ -407,6 +408,14 @@ final class PreviewDemo {
                     @Override
                     protected void onDraw(Canvas canvas) {
                         int ink = stage.dark ? Color.WHITE : SystemColors.INK_ON_LIGHT;
+                        // The Style page's stage has the header as the style in use has it.
+                        if (stage.picture != null && InstagramStyle.expressive(InstagramStyle.HEADER)) {
+                            ExpressiveColors c = ExpressiveColors.now(activity, stage.dark);
+                            float x = getWidth() / 2f, y = getHeight() / 2f, half = dp(20), corner = which == 0 ? dp(14) : half;
+                            paint.setColor(which == 0 ? c.primaryContainer : c.secondaryContainer);
+                            paint.setStyle(Paint.Style.FILL);
+                            canvas.drawRoundRect(x - half, y - half, x + half, y + half, corner, corner, paint);
+                        }
                         canvas.save();
                         canvas.translate(getWidth() / 2f - dp(12), getHeight() / 2f - dp(12));
                         drawIcon(canvas, paint, ink, which);
@@ -436,6 +445,8 @@ final class PreviewDemo {
             }
         }
 
+        private final Path heart = new Path();
+
         /** A 24dp icon: a plus, or a heart. */
         private void drawIcon(Canvas canvas, Paint paint, int ink, int which) {
             paint.setColor(ink);
@@ -447,11 +458,13 @@ final class PreviewDemo {
                 canvas.drawLine(12 * u, 4 * u, 12 * u, 20 * u, paint);
                 canvas.drawLine(4 * u, 12 * u, 20 * u, 12 * u, paint);
             } else {
-                Path heart = new Path();
-                heart.moveTo(12 * u, 20 * u);
-                heart.cubicTo(1 * u, 12 * u, 4 * u, 3 * u, 12 * u, 8 * u);
-                heart.cubicTo(20 * u, 3 * u, 23 * u, 12 * u, 12 * u, 20 * u);
+                TabGlyphs.heart(heart);
+                paint.setStrokeWidth(2);
+                paint.setStrokeJoin(Paint.Join.ROUND);
+                canvas.save();
+                canvas.scale(u, u);
                 canvas.drawPath(heart, paint);
+                canvas.restore();
             }
             paint.setStyle(Paint.Style.FILL);
         }

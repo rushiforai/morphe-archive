@@ -27,6 +27,7 @@ import java.util.Random;
 
 import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The mascot on screen: a {@link MascotView} added on top of the main activity's decor view,
@@ -519,7 +520,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
         followRange = MascotPatch.FOLLOW_RANGE.get() / 100f;
         napAfterMs = MascotPatch.NAP_AFTER.get() * 1000L;
         reducedMotion = readReducedMotion();
-        view.setContentDescription(MascotPatch.name());
+        view.setContentDescription(Tr.t(MascotPatch.name()));
         // On the bar it stands over the selected tab: touch exploration finds the tab there.
         view.setHoverThrough(MascotPatch.home() == Mascot.Home.BAR);
 
@@ -1452,7 +1453,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
             }
             String line = gate
                     ? "Your gate closes soon. Maybe a stretch first?"
-                    : "That's " + minutes + " minutes of Reels. One more, or a stretch?";
+                    : Tr.f("That's %s minutes of Reels. One more, or a stretch?", minutes);
             speak(line, 4000);
         } catch (Throwable t) {
             Log.e(TAG, "Mascot failed to yawn", t);
@@ -1638,7 +1639,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
                     ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));
         }
         speech.animate().cancel();
-        speech.setText(line);
+        speech.setText(Tr.t(line));
         int margin = Dims.dp(density, 12);
         int max = Math.min(Dims.dp(density, 240), width - 2 * margin);
         speech.setMaxWidth(max);
@@ -1654,7 +1655,7 @@ public final class MascotOverlay implements MascotSignals.Listener {
         placeSpeech();
         speech.animate().alpha(1f).setDuration(200).start();
         // The bubble itself stays out of TalkBack's way (it takes no focus): the line is read out.
-        view.announceForAccessibility(line);
+        view.announceForAccessibility(Tr.t(line));
         handler.removeCallbacks(hideSpeechLater);
         handler.postDelayed(hideSpeechLater, forMs);
     }

@@ -22,6 +22,7 @@ import app.southstar21.extension.shared.settings.SystemColors;
 import java.lang.ref.WeakReference;
 
 import app.southstar21.extension.shared.settings.Icons;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Covers a gated screen from the moment it starts to frost.
@@ -168,7 +169,7 @@ final class GateView extends FrameLayout {
 
         // Stories cover the whole screen, close button and all, so the gate brings its own.
         close = new TextView(context);
-        close.setText("Close");
+        close.setText(Tr.t("Close"));
         close.setTextColor(text);
         close.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         close.setTypeface(Typeface.DEFAULT_BOLD);
@@ -219,7 +220,7 @@ final class GateView extends FrameLayout {
     }
 
     void setBadge(String text) {
-        if (!TextUtils.equals(badgeLabel.getText(), text)) badgeLabel.setText(text);
+        if (!TextUtils.equals(badgeLabel.getText(), Tr.t(text))) badgeLabel.setText(Tr.t(text));
     }
 
     /**
@@ -230,8 +231,8 @@ final class GateView extends FrameLayout {
     void setClosed(boolean closed, String titleText, String bodyText,
                    boolean extraAvailable, int extraMinutes, int waitSeconds) {
         if (closed) {
-            if (!TextUtils.equals(title.getText(), titleText)) title.setText(titleText);
-            if (!TextUtils.equals(body.getText(), bodyText)) body.setText(bodyText);
+            if (!TextUtils.equals(title.getText(), Tr.t(titleText))) title.setText(Tr.t(titleText));
+            if (!TextUtils.equals(body.getText(), Tr.t(bodyText))) body.setText(Tr.t(bodyText));
         }
         this.waitSeconds = waitSeconds;
         if (this.extraAvailable != extraAvailable || this.extraMinutes != extraMinutes) {
@@ -272,9 +273,9 @@ final class GateView extends FrameLayout {
 
     private void updateExtraLabel() {
         boolean waiting = countdown > 0;
-        extra.setText(waiting
-                ? "Wait " + countdown + " s"
-                : extraMinutes + " more minute" + (extraMinutes == 1 ? "" : "s"));
+        extra.setText(Tr.t(waiting
+                ? Tr.f("Wait %s s", countdown)
+                : Tr.n(extraMinutes, "1 more minute", "%s more minutes")));
         extra.setAlpha(waiting ? 0.45f : 1f);
         extra.setEnabled(!waiting);
     }
@@ -418,6 +419,15 @@ final class GateView extends FrameLayout {
         animate().alpha(1f).setDuration(FADE_MS).start();
         // Coming back to the gate starts the wait again.
         if (closed) startCountdown();
+    }
+
+    /** Instagram left and opened again: the wait starts over, or it could be sat out in another app. */
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (!shown || !closed) return;
+        if (visibility == VISIBLE) startCountdown();
+        else removeCallbacks(countdownTick);
     }
 
     void hide() {

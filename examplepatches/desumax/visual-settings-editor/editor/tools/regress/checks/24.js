@@ -122,9 +122,11 @@ module.exports = [{
     for (const theme of ["glass", "original"]) {
       const { p, ctx, errors } = await opened({ theme });
       try {
+        // (the Back arrow's shade fades by painting its own small piece once a frame: 13 times on a fast machine, fewer on a slow one. It
+        // comes at once here, so the count is the same at any speed)
+        await p.addStyleTag({ content: "#btnBack, #btnBack * { transition: none !important; }" });
         await p.waitForTimeout(1500); const cdp = await ctx.newCDPSession(p);
-        // (Back: up to 28, of which 10 are the arrow's own small piece, once a frame while its shade fades in and out)
-        for (const [what, sel, most] of [["opening Feed", "#pickGrid [data-group=g_feed]", 8], ["Back from it", "#btnBack", 32], ["opening Player", "#pickGrid [data-group=g_player]", 8], ["Back from it", "#btnBack", 32]]) {
+        for (const [what, sel, most] of [["opening Feed", "#pickGrid [data-group=g_feed]", 8], ["Back from it", "#btnBack", 22], ["opening Player", "#pickGrid [data-group=g_player]", 8], ["Back from it", "#btnBack", 22]]) {
           const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
           await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["cc", "devtools.timeline", "disabled-by-default-devtools.timeline"] } });
           await p.locator(sel).tap(); await p.waitForTimeout(900);

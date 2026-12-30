@@ -234,7 +234,7 @@ internal val translationSettingsPatch = resourcePatch(
                     CHECK_BOX,
                     mapOf(
                         "android:key" to "sync_up_translate_deepl_instructions_on",
-                        "android:title" to "Use custom instructions",
+                        "android:title" to "Send custom instructions",
                         "android:defaultValue" to "false",
                     ),
                 )

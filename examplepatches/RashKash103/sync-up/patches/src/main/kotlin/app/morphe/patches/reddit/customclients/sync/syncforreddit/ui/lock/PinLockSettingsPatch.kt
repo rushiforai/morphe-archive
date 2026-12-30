@@ -66,7 +66,7 @@ internal val pinLockSettingsPatch = resourcePatch(
                 "baseline_lock_24",
                 mapOf(
                     "android:key" to "sync_up_pin",
-                    "android:title" to "PIN account lock",
+                    "android:title" to "Lock this account with a PIN",
                     // Replaced as the screen loads with whether one is actually set.
                     "android:summary" to
                             "Asked for when this account is opened, beside any fingerprint",
@@ -77,8 +77,8 @@ internal val pinLockSettingsPatch = resourcePatch(
                 "outline_screen_lock_portrait_24",
                 mapOf(
                     "android:key" to "sync_up_pin_start",
-                    "android:title" to "PIN login lock",
-                    "android:summary" to "Ask for the PIN when opening the app",
+                    "android:title" to "Ask for the PIN whenever Sync opens",
+                    "android:summary" to "Not only when this account is opened",
                     "android:defaultValue" to "false",
                 ),
             )

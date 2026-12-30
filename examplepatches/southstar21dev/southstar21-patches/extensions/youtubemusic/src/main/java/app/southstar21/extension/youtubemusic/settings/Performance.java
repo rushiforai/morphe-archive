@@ -19,6 +19,10 @@ final class Performance {
             "Lightweight glass", "The glass that runs smoothly on any phone. The same as Glass style on the "
             + "Liquid Glass page.", Settings.LIGHTWEIGHT_GLASS.defaultValue, Settings::lightweightGlass,
             Settings::setLightweightGlass);
+    static {
+        // Redrawn right away, as from the Glass style row.
+        LIGHTWEIGHT_GLASS.then(LiquidGlassNavBarPatch::onGlassModeChanged);
+    }
 
     private Performance() {
     }

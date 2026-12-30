@@ -8,15 +8,15 @@ private const val EMERGENCY_PKG = "app.flip.emergency"
 
 /**
  * Adds an in-app Patch settings menu (inside Voice > Settings and via a long-press app-icon
- * shortcut) so features like 911 override tiers, custom test emergency number, MicroG keep-alive,
- * incoming call fix, call recording, and Debug log capture can be toggled live without repatching.
+ * shortcut) so features like Stock Voice relay, test emergency number, call recording, and
+ * Debug log capture can be configured live without repatching.
  */
 @Suppress("unused")
 val patchSettingsPatch = patch(
     name = "Patch settings",
     description = "Adds an in-app Patch settings menu (accessible inside Voice Settings and by long-pressing " +
-        "the Voice app icon) to configure a test emergency number, manage MicroG RE keep-alive (including " +
-        "full revert), toggle incoming call fix / call recording / Debug log live, and check permissions.",
+        "the Voice app icon) to manage the Stock Voice relay and Morphe MicroG 8 health check, clean up old " +
+        "MicroG 7 exemptions, configure a test emergency number, toggle call recording / Debug log, and check permissions.",
 ) {
     compatibleWith(COMPATIBILITY_GOOGLE_VOICE)
 

@@ -12,8 +12,9 @@ private const val BACKGROUND = "Lapp/voidhack/extension/applemusic/library/Backg
 val backgroundPlaybackPatch = bytecodePatch(
     name = "Keep playing after closing",
     description = "Keeps music playing after Apple Music is swiped away from recent apps.",
-    default = false,
+    default = true,
 ) {
+    dependsOn(recordApplied("Keep playing after closing"))
     category("Audio & Playback")
 
     compatibleWith(appleMusicCompatibility)

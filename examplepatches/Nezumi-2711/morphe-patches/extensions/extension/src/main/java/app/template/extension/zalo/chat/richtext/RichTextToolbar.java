@@ -79,6 +79,9 @@ public final class RichTextToolbar {
     /** Web size presets; normal has no token. */
     private static final int[] SIZE_PRESETS = { 13, RichTextStyle.NORMAL_SIZE, 18, 20 };
 
+    /** View tag of the line above the toolbar, for a page that draws its own. */
+    public static final String TOP_LINE_TAG = "nezumi_rich_text_line";
+
     // ---- Hooks ----
 
     /** Hook: end of the ChatInputBar constructor (all child views exist). */
@@ -385,6 +388,7 @@ public final class RichTextToolbar {
                 Gravity.TOP));
             View border = new View(context);
             border.setBackgroundColor(separatorColor);
+            border.setTag(TOP_LINE_TAG);
             border.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             host.addView(border, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1, Gravity.TOP));
             int index = bar.indexOfChild(inputRow);

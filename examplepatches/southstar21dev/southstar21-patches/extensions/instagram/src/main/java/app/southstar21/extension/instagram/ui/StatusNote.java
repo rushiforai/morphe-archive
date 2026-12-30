@@ -17,6 +17,7 @@ import app.southstar21.extension.instagram.community.HealthMessages;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.SystemColors;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * My status messages on a patch ({@link HealthMessages}), the way {@link StoppedNote} says a part
@@ -44,7 +45,7 @@ public final class StatusNote {
     private static View dot(Context context, HealthMessages.Level level, boolean dark) {
         View dot = new View(context);
         dot.setBackground(Fluid.pill(color(level, dark)));
-        dot.setContentDescription(level.title);
+        dot.setContentDescription(Tr.t(level.title));
         return dot;
     }
 
@@ -67,7 +68,7 @@ public final class StatusNote {
                 line.setPadding(Dims.dp(density, sideDp), Dims.dp(density, 10), Dims.dp(density, sideDp),
                         Dims.dp(density, 2));
                 LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(Dims.dp(density, 7), Dims.dp(density, 7));
-                dotLp.rightMargin = Dims.dp(density, 8);
+                dotLp.setMarginEnd(Dims.dp(density, 8));
                 // In line with the first line of words.
                 dotLp.topMargin = Dims.dp(density, 6);
                 line.addView(dot(activity, m.level, p.dark), dotLp);
@@ -100,7 +101,7 @@ public final class StatusNote {
             dotLp.setMarginEnd(Dims.dp(density, 6));
             line.addView(dot(context, first.level, p.dark), dotLp);
             int more = messages.size() - 1;
-            TextView words = Fluid.text(context, first.headline() + (more > 0 ? ", and " + more + " more" : ""), 13,
+            TextView words = Fluid.text(context, more > 0 ? Tr.f("%1$s, and %2$s more", first.headline(), more) : first.headline(), 13,
                     p.sub, Typeface.DEFAULT);
             words.setSingleLine(true);
             words.setEllipsize(TextUtils.TruncateAt.END);

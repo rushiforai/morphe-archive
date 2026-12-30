@@ -99,7 +99,7 @@ public final class AlbumArtWallpaper extends WallpaperService {
         private ValueAnimator fadeAnimator, greyAnimator;
         private WallpaperColors colors;
         /** Counts loads, so a slow one that's been overtaken is dropped. */
-        private int generation;
+        private volatile int generation;
 
         private WallpaperEffect effect;
         private int effectKind = WallpaperEffect.OFF;
@@ -235,7 +235,15 @@ public final class AlbumArtWallpaper extends WallpaperService {
             boolean isArt = !target.picture && target.art != null;
             // Greying is the art's: the picture coming in leaves the outgoing art as grey as it was.
             if (isArt && currentIsArt) setGrey(LockScreenArt.paused() ? 1f : 0f, animate);
-            if (target.key.equals(shownKey) || target.key.equals(loadingKey)) return;
+            if (target.key.equals(shownKey)) {
+                // Back to what shows while something else was loading: that one no longer comes in.
+                if (loadingKey != null) {
+                    loadingKey = null;
+                    generation++;
+                }
+                return;
+            }
+            if (target.key.equals(loadingKey)) return;
             loadingKey = target.key;
             int load = ++generation, w = width, h = height;
             if (current == null && shownKey == null) {
@@ -247,6 +255,7 @@ public final class AlbumArtWallpaper extends WallpaperService {
                 return;
             }
             LockScreenArt.worker().post(() -> {
+                if (load != generation) return;
                 Loaded loaded = load(target, w, h);
                 main.post(() -> {
                     if (load != generation || w != width || h != height) {

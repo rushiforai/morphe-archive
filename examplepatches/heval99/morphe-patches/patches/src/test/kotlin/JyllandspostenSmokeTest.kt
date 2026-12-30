@@ -10,6 +10,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -54,10 +55,12 @@ class JyllandspostenSmokeTest {
     }
 
     @Test
-    fun `Disable telemetry stops Gemius, Snowplow and the Firebase switches`() {
+    fun `all patches of the app work together`() {
         val root = repoRoot()
         val apk = File(root, "apks/jyllandsposten/base.apk")
 
+        // The APK lives in the gitignored apks/ directory. Skip rather than fail when it is
+        // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         val classes = applyPatches(
@@ -65,10 +68,22 @@ class JyllandspostenSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = VERSION,
-            patchNames = setOf("Disable telemetry"),
+            patchNames = setOf(
+                "Disable telemetry",
+                "Disable ads",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkTelemetry(classes) },
+            { checkAds(classes) },
+        )
+    }
+
+    /** Disable telemetry stops Gemius, Snowplow and the Firebase switches. */
+    private fun checkTelemetry(classes: List<ClassDef>) {
         // 1. Gemius audience: all three sendEvent overrides return at once.
         for (type in GEMIUS_EVENTS) {
             val send = classes.type(type).methods.single {
@@ -162,22 +177,8 @@ class JyllandspostenSmokeTest {
         assertFirebaseSwitchesForced(classes, analytics = false, crashlytics = true, sessions = true, performance = false)
     }
 
-    @Test
-    fun `Disable ads installs the blocking client on the article WebView`() {
-        val root = repoRoot()
-        val apk = File(root, "apks/jyllandsposten/base.apk")
-
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = VERSION,
-            patchNames = setOf("Disable ads"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-
+    /** Disable ads installs the blocking client on the article WebView. */
+    private fun checkAds(classes: List<ClassDef>) {
         // The extension is merged into the emitted dex, and install() keeps the app's own client: it
         // reads it back and wraps it in the delegating blocking client instead of replacing it.
         // D8 outlines the API 26 getWebViewClient call into a synthetic AdBlock$$ExternalSynthetic...

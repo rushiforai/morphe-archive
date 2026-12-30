@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.menu.MenuSheets;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
@@ -20,6 +21,7 @@ import app.southstar21.extension.instagram.settings.ChoiceSetting;
 import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.PatchSettings;
 import app.southstar21.extension.instagram.settings.Setting;
+import app.southstar21.extension.instagram.settings.MenuLanguage;
 import app.southstar21.extension.instagram.settings.StringSetting;
 import app.southstar21.extension.instagram.settings.TimeSetting;
 import app.southstar21.extension.instagram.preview.Demo;
@@ -152,23 +154,23 @@ final class MenuSheets {
 
     /** What a setting goes back to, in words, e.g. "83%" or "On". */
     private static String defaultText(Setting setting) {
-        if (setting instanceof BooleanSetting) return ((BooleanSetting) setting).getDefault() ? "On" : "Off";
+        if (setting instanceof BooleanSetting) return Tr.t(((BooleanSetting) setting).getDefault() ? "On" : "Off");
         if (setting instanceof IntSetting) {
             IntSetting s = (IntSetting) setting;
             return format(s, s.getDefault());
         }
         if (setting instanceof ChoiceSetting) {
             ChoiceSetting s = (ChoiceSetting) setting;
-            return s.labels[s.getDefault()];
+            return Tr.t(s.labels[s.getDefault()]);
         }
         return null;
     }
 
     /** A setting's value now, in words, e.g. "60 min", "23:00" or "Off". */
     private static String nowText(Setting setting) {
-        if (setting instanceof BooleanSetting) return ((BooleanSetting) setting).get() ? "On" : "Off";
+        if (setting instanceof BooleanSetting) return Tr.t(((BooleanSetting) setting).get() ? "On" : "Off");
         if (setting instanceof IntSetting) return format((IntSetting) setting, ((IntSetting) setting).get());
-        if (setting instanceof ChoiceSetting) return choiceLabel((ChoiceSetting) setting, ((ChoiceSetting) setting).get());
+        if (setting instanceof ChoiceSetting) return Tr.t(choiceLabel((ChoiceSetting) setting, ((ChoiceSetting) setting).get()));
         if (setting instanceof TimeSetting) return TimeSetting.format(((TimeSetting) setting).get());
         if (setting instanceof StringSetting) {
             String value = ((StringSetting) setting).get();
@@ -186,13 +188,14 @@ final class MenuSheets {
         PatchSettings patch = settingsMenu.helpPatch;
         sheet.addView(sheetTitle(nameOf(patch, setting)));
         // "On" and "Off" read as words in the middle of a sentence.
-        String nowWord = now != null && setting instanceof BooleanSetting ? now.toLowerCase(java.util.Locale.ROOT) : now;
-        String targetWord = target != null && setting instanceof BooleanSetting ? target.toLowerCase(java.util.Locale.ROOT) : target;
+        String nowWord = now != null && setting instanceof BooleanSetting ? now.toLowerCase(Tr.locale()) : now;
+        String targetWord = target != null && setting instanceof BooleanSetting ? target.toLowerCase(Tr.locale()) : target;
         sheet.addView(sheetText(changed
-                ? (nowWord != null ? "Set to " + nowWord + "." : "Changed.") + (targetWord != null ? " Its default is " + targetWord + "." : "")
-                : (nowWord != null ? "At its default, " + nowWord + "." : "At its default.")));
+                ? (nowWord != null ? Tr.f("Set to %s.", nowWord) : Tr.t("Changed."))
+                + (targetWord != null ? " " + Tr.f("Its default is %s.", targetWord) : "")
+                : (nowWord != null ? Tr.f("At its default, %s.", nowWord) : Tr.t("At its default."))));
         Runnable[] close = new Runnable[1];
-        TextView reset = sheetButton(changed ? (target != null ? "Reset to " + target : "Reset") : "Reset", true, () -> {
+        TextView reset = sheetButton(changed ? (target != null ? Tr.f("Reset to %s", target) : "Reset") : "Reset", true, () -> {
             settingsMenu.undoStack.commitFocusedEdit();
             Object before = currentValue(setting);
             setting.reset();
@@ -214,6 +217,114 @@ final class MenuSheets {
                 })
                 : sheetButton("Cancel", false, () -> close[0].run());
         sheet.addView(sheetButtons(other, reset));
+        close[0] = presentSheet(sheet, settingsMenu.dark ? 0.45f : 0.3f);
+    }
+
+    /** A language choice in words: "System language (Türkçe)", "Same as Instagram (English)" or "Deutsch". */
+    String languageLabel(String choice) {
+        if (Tr.SYSTEM.equals(choice) || Tr.APP.equals(choice)) {
+            return Tr.f(Tr.SYSTEM.equals(choice) ? "System language (%s)" : "Same as Instagram (%s)",
+                    Tr.fullName(languageCode(choice)));
+        }
+        return Tr.fullName(choice);
+    }
+
+    /** The language {@code choice} shows the menu in: a translation's code, or "en". */
+    private String languageCode(String choice) {
+        if (!Tr.SYSTEM.equals(choice) && !Tr.APP.equals(choice)) return choice;
+        String code = Tr.codeFor(Tr.wanted(settingsMenu.activity, choice));
+        return code != null ? code : "en";
+    }
+
+    /** {@link #languageLabel} with the flag of the language it shows, for the Language row. */
+    String languageLabelWithFlag(String choice) {
+        String flag = Tr.flag(languageCode(choice));
+        return flag.isEmpty() ? languageLabel(choice) : flag + "  " + languageLabel(choice);
+    }
+
+    /**
+     * The menu's language: the phone's, Instagram's, English or a translation. Only the menu changes;
+     * {@code changed} runs after a new pick, to show the page again in it.
+     */
+    /** The translator's guide: how to fix a language or add one with a pull request. */
+    private static final String TRANSLATE_URL = "https://github.com/southstar21dev/southstar21-patches/blob/dev/i18n/README.md";
+
+    void showLanguages(Runnable changed) {
+        LinearLayout sheet = sheetCard();
+        sheet.addView(sheetTitle("Language"));
+        sheet.addView(sheetText("Only for this menu. Instagram keeps its own language."));
+        sheet.addView(BottomSheet.linkCard(settingsMenu.activity, settingsMenu.pal(),
+                "Some languages are AI-generated and may read oddly. To improve yours or add a new one, open a pull request on GitHub.",
+                "Help translate on GitHub", TRANSLATE_URL));
+        java.util.List<String> choices = new java.util.ArrayList<>();
+        choices.add(Tr.SYSTEM);
+        choices.add(Tr.APP);
+        // In alphabetical order of their English names.
+        choices.addAll(Tr.pickerOrder());
+        String now = MenuLanguage.choice();
+        Fluid.Palette p = settingsMenu.pal();
+        LinearLayout list = new LinearLayout(settingsMenu.activity);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setBackground(Fluid.card(settingsMenu.activity, p, Fluid.CARD_RADIUS));
+        list.setClipToOutline(true);
+        Runnable[] close = new Runnable[1];
+        for (int i = 0; i < choices.size(); i++) {
+            String choice = choices.get(i);
+            boolean on = choice.equals(now);
+            LinearLayout row = new LinearLayout(settingsMenu.activity);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(52));
+            row.setPaddingRelative(dp(18), dp(8), dp(16), dp(8));
+            // The flag of the language the choice shows: for System and Instagram, the one they come to.
+            TextView flag = Fluid.text(settingsMenu.activity, Tr.flag(languageCode(choice)), 22, p.text, Fluid.REGULAR);
+            flag.setIncludeFontPadding(false);
+            LinearLayout.LayoutParams flagLp = new LinearLayout.LayoutParams(dp(30), ViewGroup.LayoutParams.WRAP_CONTENT);
+            flagLp.setMarginEnd(dp(12));
+            row.addView(flag, flagLp);
+            LinearLayout words = new LinearLayout(settingsMenu.activity);
+            words.setOrientation(LinearLayout.VERTICAL);
+            boolean language = !Tr.SYSTEM.equals(choice) && !Tr.APP.equals(choice);
+            // A language: its English name, its own name under it. System and the app's: one line.
+            String title = language ? Tr.englishName(choice) : languageLabel(choice);
+            String under = language && !Tr.name(choice).equals(Tr.englishName(choice)) ? Tr.name(choice) : null;
+            words.addView(Fluid.text(settingsMenu.activity, title, 17, p.text, Fluid.REGULAR));
+            if (under != null) {
+                TextView sub = Fluid.text(settingsMenu.activity, under, 14, p.sub, android.graphics.Typeface.DEFAULT);
+                sub.setPadding(0, dp(2), 0, 0);
+                words.addView(sub);
+            }
+            row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            android.widget.ImageView tick = new android.widget.ImageView(settingsMenu.activity);
+            tick.setImageDrawable(app.southstar21.extension.instagram.ui.PatchIcons.line("tick", p.accent,
+                    settingsMenu.density, 22, 2.2f));
+            tick.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+            row.addView(tick, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            row.setContentDescription(languageLabel(choice) + (on ? Tr.t(", chosen") : ""));
+            row.setBackground(Fluid.pressWash(settingsMenu.activity, p, false));
+            row.setOnClickListener(v -> {
+                close[0].run();
+                if (choice.equals(MenuLanguage.choice())) return;
+                MenuLanguage.set(choice);
+                MenuLanguage.apply(settingsMenu.activity);
+                changed.run();
+            });
+            if (i > 0) {
+                View div = new View(settingsMenu.activity);
+                div.setBackgroundColor(p.div);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                lp.setMarginStart(dp(18));
+                list.addView(div, lp);
+            }
+            list.addView(row);
+        }
+        LinearLayout.LayoutParams listLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        listLp.setMargins(dp(16), dp(16), dp(16), 0);
+        sheet.addView(list, listLp);
+        TextView cancel = sheetButton("Cancel", false, () -> close[0].run());
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
+        cancelLp.setMargins(dp(16), dp(16), dp(16), 0);
+        sheet.addView(cancel, cancelLp);
         close[0] = presentSheet(sheet, settingsMenu.dark ? 0.45f : 0.3f);
     }
 

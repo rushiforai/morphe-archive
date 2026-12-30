@@ -51,6 +51,7 @@ public final class FullscreenMode {
             main = new Handler(Looper.getMainLooper());
             prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             enabled = prefs.getBoolean(KEY_ENABLED, false);
+            BrowserControls.setFullscreen(enabled);
             BrowserControls.setHidden(enabled);
             app.registerActivityLifecycleCallbacks(new SystemBars());
         } catch (Throwable ignored) {
@@ -76,6 +77,7 @@ public final class FullscreenMode {
             boolean on = !enabled;
             enabled = on;
             if (main != null) main.removeCallbacks(END_PEEK);
+            BrowserControls.setFullscreen(on);
             BrowserControls.setHidden(on);
             if (prefs != null) prefs.edit().putBoolean(KEY_ENABLED, on).apply();
             refresh(findHolder(activity), on ? BrowserControls.HIDDEN : BrowserControls.SHOWN);
@@ -105,6 +107,14 @@ public final class FullscreenMode {
         } catch (Throwable ignored) {
             // never break touch handling
         }
+    }
+
+    /**
+     * Android 15 and later: Brave hands the touches on a page to its graphics process, and the view above only gets the first
+     * one and a cancel. While fullscreen mode is on the touches stay here, as they do while a text box has the focus.
+     */
+    public static boolean keepsTouches() {
+        return enabled;
     }
 
     /** Shows the toolbars for a few seconds, then hides them again. */
@@ -199,7 +209,11 @@ public final class FullscreenMode {
                 observer.addOnGlobalLayoutListener(() -> {
                     if (!enabled) return;
                     WindowInsets insets = decor.getRootWindowInsets();
-                    if (insets != null && insets.isVisible(WindowInsets.Type.systemBars())) post(ref);
+                    // One type at a time: isVisible(systemBars()) wants all of them, also the caption bar no phone has.
+                    // Android shows the navigation bar with the on-screen keyboard and hides it again itself.
+                    if (insets != null && !insets.isVisible(WindowInsets.Type.ime())
+                            && (insets.isVisible(WindowInsets.Type.statusBars())
+                            || insets.isVisible(WindowInsets.Type.navigationBars()))) post(ref);
                 });
             }
         }

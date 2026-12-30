@@ -1,9 +1,8 @@
 package app.ra1nify.f4t.extension.twitter.stock;
 
-import android.app.Activity;
+import android.content.Context;
 import android.util.Log;
 
-import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -11,17 +10,17 @@ import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 
 /**
- * Resolves the host logger-out Retrofit Call.Factory used by the stock login flow.
+ * Resolves the host logged-out Retrofit Call.Factory directly from UserComponent (uid 0).
  * The factory already carries Stock X's auth/header interceptors (Basic/OAuth2,
  * guest token, client headers), so Harpy's own login client only adds the OCF
- * task payload and reuses the host transport without a custom API key.
+ * task payload and reuses the host transport without a custom API key or MainActivity.
  */
 public final class StockLoginAuth {
 
     private static final String TAG = "F4TStockP0";
     private static final String OAUTH2_TOKEN_URL = "https://api.x.com/oauth2/token";
 
-    private static WeakReference<Activity> hostActivityRef = new WeakReference<Activity>(null);
+    private static volatile Context appContext;
     private static volatile Object cachedCallFactory;
     private static volatile Object cachedLoginGraph;
     private static volatile Object cachedAttestationService;
@@ -31,18 +30,10 @@ public final class StockLoginAuth {
     private StockLoginAuth() {
     }
 
-    public static synchronized void captureHostActivity(Object activityObject) {
-        if (!(activityObject instanceof Activity)) return;
-        Activity activity = (Activity) activityObject;
-        Activity previous = hostActivityRef.get();
-        if (previous != activity) {
-            cachedCallFactory = null;
-            cachedLoginGraph = null;
-            cachedAttestationService = null;
-            cachedAttestationCoordinator = null;
-            cachedAttestationAccount = null;
-        }
-        hostActivityRef = new WeakReference<Activity>(activity);
+    public static void setAppContext(Context context) {
+        if (context == null) return;
+        Context app = context.getApplicationContext();
+        appContext = app != null ? app : context;
     }
 
     /**
@@ -203,15 +194,8 @@ public final class StockLoginAuth {
         return null;
     }
 
-    private static android.content.Context getHostContext() {
-        Activity activity = hostActivityRef.get();
-        if (activity == null) return null;
-        try {
-            android.content.Context app = activity.getApplicationContext();
-            return app != null ? app : activity;
-        } catch (Throwable ignored) {
-            return activity;
-        }
+    private static Context getHostContext() {
+        return appContext;
     }
 
     private static String readOAuthGrantPref() {
@@ -370,47 +354,75 @@ public final class StockLoginAuth {
     }
 
     private static void resolveAttestationHandle(Object graph, Object[] out) {
-        Object dmj = findLoginAttestationConfig(graph);
-        if (dmj == null) {
-            Log.w(TAG, "login attestation provider not found in host graph");
-            return;
-        }
         Object service = null;
         Object coordinator = null;
+        Object account = null;
         try {
-            for (Class<?> c = dmj.getClass(); c != null && c != Object.class;
-                 c = c.getSuperclass()) {
-                for (Field f : c.getDeclaredFields()) {
-                    if (Modifier.isStatic(f.getModifiers())) continue;
-                    f.setAccessible(true);
-                    Object provider = f.get(dmj);
-                    if (provider == null) continue;
-                    if (!"dev.zacsweers.metro.internal.e".equals(
-                            provider.getClass().getName())) {
-                        continue;
-                    }
-                    Object value = null;
-                    try {
-                        value = resolveMetroProvider(provider);
-                    } catch (Throwable t) {
-                        Log.w(TAG, "attestation provider invoke failed", t);
-                    }
-                    if (value == null) continue;
-                    String cn = value.getClass().getName();
-                    if (cn.equals("com.x.attestation.b")
-                            || implementsInterface(value.getClass(), "com.x.attestation.a")) {
-                        service = value;
-                    } else if (cn.equals("com.x.attestation.h0")) {
-                        coordinator = value;
+            Object dInterceptor = findInterceptorByClassName(
+                    cachedCallFactory, "com.x.attestation.d");
+            if (dInterceptor != null) {
+                for (Class<?> c = dInterceptor.getClass(); c != null && c != Object.class;
+                     c = c.getSuperclass()) {
+                    for (Field f : c.getDeclaredFields()) {
+                        if (Modifier.isStatic(f.getModifiers())) continue;
+                        f.setAccessible(true);
+                        Object val = f.get(dInterceptor);
+                        if (val == null) continue;
+                        String cn = val.getClass().getName();
+                        if (service == null && (cn.equals("com.x.attestation.b")
+                                || implementsInterface(val.getClass(), "com.x.attestation.a"))) {
+                            service = val;
+                        } else if (account == null && cn.equals("com.x.models.jh")) {
+                            account = val;
+                        }
                     }
                 }
             }
         } catch (Throwable t) {
-            Log.w(TAG, "attestation provider resolve failed", t);
+            Log.w(TAG, "attestation interceptor inspect failed", t);
         }
-        Object account = coordinator != null
-                ? findFieldValueByTypeName(coordinator, "com.x.models.jh") : null;
-        if (account == null) account = findAccountIdFromGraph(graph);
+
+        if (graph != null && (service == null || coordinator == null)) {
+            try {
+                for (Class<?> c = graph.getClass(); c != null && c != Object.class;
+                     c = c.getSuperclass()) {
+                    for (Field f : c.getDeclaredFields()) {
+                        if (Modifier.isStatic(f.getModifiers())) continue;
+                        f.setAccessible(true);
+                        Object provider = f.get(graph);
+                        if (provider == null) continue;
+                        if (!"dev.zacsweers.metro.internal.e".equals(
+                                provider.getClass().getName())) {
+                            continue;
+                        }
+                        if (!wrapsAttestationFactory(provider)) continue;
+                        Object value = null;
+                        try {
+                            value = resolveMetroProvider(provider);
+                        } catch (Throwable t) {
+                            Log.w(TAG, "attestation provider invoke failed", t);
+                        }
+                        if (value == null) continue;
+                        String cn = value.getClass().getName();
+                        if (service == null && (cn.equals("com.x.attestation.b")
+                                || implementsInterface(value.getClass(), "com.x.attestation.a"))) {
+                            service = value;
+                        } else if (coordinator == null && cn.equals("com.x.attestation.h0")) {
+                            coordinator = value;
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "attestation graph resolve failed", t);
+            }
+        }
+
+        if (account == null && coordinator != null) {
+            account = findFieldValueByTypeName(coordinator, "com.x.models.jh");
+        }
+        if (account == null && graph != null) {
+            account = findFieldValueByTypeName(graph, "com.x.models.jh");
+        }
         out[0] = service;
         out[1] = coordinator;
         out[2] = account;
@@ -420,57 +432,21 @@ public final class StockLoginAuth {
         }
     }
 
-    private static Object findLoginAttestationConfig(Object graph) {
-        if (graph == null) return null;
+    private static boolean wrapsAttestationFactory(Object metroProvider) {
+        if (metroProvider == null) return false;
         try {
-            for (Class<?> c = graph.getClass(); c != null && c != Object.class;
-                 c = c.getSuperclass()) {
-                for (Field f : c.getDeclaredFields()) {
-                    if (Modifier.isStatic(f.getModifiers())) continue;
-                    f.setAccessible(true);
-                    Object value = f.get(graph);
-                    Object loginFactory = unwrapMetroG(value);
-                    if (loginFactory == null) continue;
-                    if (!"com.x.login.b0".equals(loginFactory.getClass().getName())) {
-                        continue;
-                    }
-                    Object config = findFieldValueByTypeName(loginFactory, "com.x.login.c0");
-                    if (config == null) continue;
-                    for (Field cf : config.getClass().getDeclaredFields()) {
-                        if (Modifier.isStatic(cf.getModifiers())) continue;
-                        cf.setAccessible(true);
-                        Object holder = cf.get(config);
-                        Object subtaskProvider = unwrapMetroG(holder);
-                        if (subtaskProvider == null) continue;
-                        if (!"com.x.login.subtasks.attestation.b".equals(
-                                subtaskProvider.getClass().getName())) {
-                            continue;
-                        }
-                        Object dmj = findFieldValueByTypeName(subtaskProvider, "com.x.dm.j");
-                        if (dmj != null) return dmj;
-                    }
-                }
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "findLoginAttestationConfig failed", t);
-        }
-        return null;
-    }
-
-    private static Object unwrapMetroG(Object value) {
-        if (value == null) return null;
-        if (!"dev.zacsweers.metro.internal.g".equals(value.getClass().getName())) {
-            return null;
-        }
-        try {
-            for (Field f : value.getClass().getDeclaredFields()) {
+            for (Field f : metroProvider.getClass().getDeclaredFields()) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 f.setAccessible(true);
-                return f.get(value);
+                Object inner = f.get(metroProvider);
+                if (inner == null) continue;
+                if (inner.getClass().getName().startsWith("com.x.attestation.")) {
+                    return true;
+                }
             }
         } catch (Throwable ignored) {
         }
-        return null;
+        return false;
     }
 
     private static Object resolveMetroProvider(Object provider) {
@@ -485,18 +461,6 @@ public final class StockLoginAuth {
             Method m = provider.getClass().getMethod("invoke");
             m.setAccessible(true);
             return m.invoke(provider);
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
-    private static Object findAccountIdFromGraph(Object graph) {
-        try {
-            Object d4 = findFieldValueByTypeName(graph, "com.x.android.d4");
-            if (d4 != null) {
-                Object account = findFieldValueByTypeName(d4, "com.x.models.jh");
-                if (account != null) return account;
-            }
         } catch (Throwable ignored) {
         }
         return null;
@@ -713,22 +677,21 @@ public final class StockLoginAuth {
     public static synchronized Object resolveCallFactory() {
         Object cached = cachedCallFactory;
         if (cached != null) return cached;
-        Activity activity = hostActivityRef.get();
-        if (activity == null) {
-            Log.w(TAG, "login transport unavailable: host activity not captured");
-            return null;
-        }
         try {
             Object userComponent = StockUserGraph.resolveUserComponent(0L);
             if (userComponent == null) {
                 Log.w(TAG, "login transport: uid 0 user component unavailable");
                 return null;
             }
-            Object factory = findActivityFactory(activity, userComponent);
+            Object factory = extractCallFactoryFromUserComponent(userComponent);
             if (factory == null) {
-                Log.w(TAG, "login transport: host activity login factory not found");
+                factory = StockUserGraph.resolveCallFactoryFromComponent(userComponent);
+            }
+            if (factory == null) {
+                Log.w(TAG, "login transport: uid 0 call factory not found");
                 return null;
             }
+            cachedLoginGraph = userComponent;
             cachedCallFactory = factory;
             Log.i(TAG, "login transport resolved " + factory.getClass().getName());
             return factory;
@@ -738,113 +701,45 @@ public final class StockLoginAuth {
         }
     }
 
-    private static Object findActivityFactory(Activity activity, Object userComponent) throws Exception {
-        Object componentContext = null;
-        for (Field f : activity.getClass().getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers())) continue;
-            f.setAccessible(true);
-            Object value = f.get(activity);
-            if (value == null) continue;
-            if (implementsInterface(value.getClass(), "com.arkivanov.decompose.e")) {
-                componentContext = value;
-                break;
-            }
-        }
-        if (componentContext == null) {
-            Log.w(TAG, "login transport: no ComponentContext field on host activity");
-            return null;
-        }
-        for (Field f : componentContext.getClass().getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers())) continue;
-            f.setAccessible(true);
-            Object candidate = f.get(componentContext);
-            if (candidate == null) continue;
-            Object graph = invokeGraphFactory(candidate, userComponent);
-            if (graph == null) continue;
-            Object callFactory = extractCallFactory(graph);
-            if (callFactory != null) {
-                cachedLoginGraph = graph;
-                return callFactory;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Finds the per-activity graph factory method on the field holder, e.g.
-     * {@code a(d4): c4}, and invokes it with the logged-out user component.
-     */
-    private static Object invokeGraphFactory(Object holder, Object userComponent) {
-        String compName = userComponent.getClass().getName();
-        for (Method m : holder.getClass().getDeclaredMethods()) {
-            if (Modifier.isStatic(m.getModifiers())) continue;
-            String mn = m.getName();
-            if ("equals".equals(mn) || "hashCode".equals(mn) || "toString".equals(mn)) {
-                continue;
-            }
-            Class<?>[] params = m.getParameterTypes();
-            if (params.length != 1) continue;
-            if (!params[0].getName().equals(compName)) continue;
-            if (params[0] == Object.class) continue;
-            Class<?> ret = m.getReturnType();
-            if (ret == void.class || ret.isPrimitive() || ret.getName().startsWith("java.")) {
-                continue;
-            }
-            try {
-                m.setAccessible(true);
-                Object graph = m.invoke(holder, userComponent);
-                if (graph != null && hasHttpProviderField(graph)) {
-                    Log.i(TAG, "login graph resolved " + graph.getClass().getName()
-                            + " via " + holder.getClass().getName() + "." + mn);
-                    return graph;
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-        return null;
-    }
-
-    private static boolean hasHttpProviderField(Object graph) {
-        for (Field f : graph.getClass().getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers())) continue;
-            String typeName = f.getType().getName();
-            if (typeName.startsWith("com.x.http.")) return true;
-        }
-        return false;
-    }
-
-    private static Object extractCallFactory(Object graph) {
-        for (Field f : graph.getClass().getDeclaredFields()) {
+    private static Object extractCallFactoryFromUserComponent(Object userComponent) {
+        for (Field f : userComponent.getClass().getDeclaredFields()) {
             if (Modifier.isStatic(f.getModifiers())) continue;
             String typeName = f.getType().getName();
             if (!typeName.startsWith("com.x.http.")) continue;
             try {
                 f.setAccessible(true);
-                Object provider = f.get(graph);
+                Object provider = f.get(userComponent);
                 if (provider == null) continue;
                 Byte flag = readByteField(provider);
-                if (flag == null || flag.byteValue() != 3) continue;
-                Object service = invokeProvider(provider);
-                Object callFactory = extractFromServiceProxy(service);
-                if (callFactory != null) return callFactory;
-            } catch (Throwable ignored) {
-            }
-        }
-        // Fallback: try any provider-like field in the graph whose invoke() yields a Retrofit proxy.
-        for (Field f : graph.getClass().getDeclaredFields()) {
-            if (Modifier.isStatic(f.getModifiers())) continue;
-            try {
-                f.setAccessible(true);
-                Object provider = f.get(graph);
-                if (provider == null) continue;
-                if (readByteField(provider) == null) continue;
-                Object service = invokeProvider(provider);
-                Object callFactory = extractFromServiceProxy(service);
+                if (flag == null || flag.byteValue() < 0 || flag.byteValue() > 11) continue;
+                Object callFactory = resolveFromHttpProvider(provider);
                 if (callFactory != null) return callFactory;
             } catch (Throwable ignored) {
             }
         }
         return null;
+    }
+
+    private static Object resolveFromHttpProvider(Object provider) {
+        if (provider == null) return null;
+        try {
+            for (Field f : provider.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                f.setAccessible(true);
+                Object inner = f.get(provider);
+                if (inner == null) continue;
+                if ("dev.zacsweers.metro.internal.e".equals(inner.getClass().getName())) {
+                    Object resolved = resolveMetroProvider(inner);
+                    if (resolved != null && resolved.getClass().getName().startsWith("retrofit2.")) {
+                        Object cf = findCallFactory(resolved, 0);
+                        if (cf != null) return cf;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        Object service = invokeProvider(provider);
+        return extractFromServiceProxy(service);
     }
 
     private static Byte readByteField(Object obj) {

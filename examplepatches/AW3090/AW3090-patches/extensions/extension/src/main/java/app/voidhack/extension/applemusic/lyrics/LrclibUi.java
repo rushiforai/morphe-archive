@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import app.voidhack.extension.applemusic.canvas.CanvasSettings;
 import app.voidhack.extension.applemusic.library.PatchSettings;
 import android.app.Activity;
@@ -21,7 +22,6 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -134,7 +134,7 @@ final class LrclibUi {
                 KuromojiDictionary.install(context);
                 installed = true;
             } catch (IOException e) {
-                Log.w("AppleMusicLrclib", "Could not install the Japanese lyrics dictionary", e);
+                PatchLog.w("AppleMusicLrclib", "Could not install the Japanese lyrics dictionary", e);
                 installed = false;
             }
             boolean success = installed;
@@ -2565,7 +2565,7 @@ final class LrclibUi {
             this.background = resolveColor("background_color", 0xFF1C1C1E);
             this.primary = resolveColor("label_color", Color.WHITE);
             this.secondary = resolveColor("secondary_label_color", 0xFFAEAEB2);
-            this.accent = resolveColor("key_color", 0xFFFA2D48);
+            this.accent = app.voidhack.extension.applemusic.appearance.MaterialYouAccent.custom(activity, resolveColor("key_color", 0xFFFA2D48));
             this.accentTint = MaterialYouAccent.forSurface(activity, Color.luminance(background) < 0.5f, 0x26FA2D48);
             this.cardFill = resolveColor("tertiary_fill_color", 0xFF2C2C2E);
             this.elevatedSurface = resolveColor("secondary_background_color",

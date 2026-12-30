@@ -1,15 +1,16 @@
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -94,8 +95,6 @@ class EkstraBladetSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_crashlytics_collection_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }
@@ -109,5 +108,73 @@ class EkstraBladetSmokeTest {
             service.children("action").any { it.getAttribute("android:name") == "com.google.firebase.MESSAGING_EVENT" }
         }
         assertTrue(messaging.isNotEmpty(), "Firebase Messaging service was removed from the manifest")
+    }
+
+    @Test
+    fun `Follow system text size and Mute video autoplay change only their own web setting`() {
+        assertEquals(true, app.template.patches.ekstrabladet.misc.textsize.followSystemTextSizePatch.default, "Manager default")
+        assertEquals(false, app.template.patches.ekstrabladet.player.muteVideoAutoplayPatch.default, "Manager default")
+        val root = repoRoot()
+        val apk = File(root, "apks/ekstrabladet/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+
+        val classes = applyPatches(
+            apk = apk,
+            workDir = workDir,
+            pkg = PKG,
+            version = VERSION,
+            patchNames = setOf("Follow system text size", "Mute video autoplay"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+        )
+
+        val setup = classes.theMethod("WebView setup") { m ->
+            "SnowplowWebInterfaceV2" in m.strings() && m.instructions().any { it.methodRef()?.name == "setTextZoom" }
+        }
+        val stock = stockOf(setup)
+        val code = stock.instructions()
+        fun callOf(name: String) = code.indices.single { code[it].methodRef()?.name == name }
+        val zoomCall = callOf("setTextZoom")
+        val gestureCall = callOf("setMediaPlaybackRequiresUserGesture")
+        assertTrue(zoomCall < gestureCall, "the order of the two settings")
+
+        // 1. webView.getSettings().setTextZoom(100) gets round(fontScale * 100), in the two registers it already used.
+        val (settings, zoom) = (code[zoomCall] as FiveRegisterInstruction).let { it.registerC to it.registerD }
+        val webView = (code[zoomCall - 3] as FiveRegisterInstruction).registerC
+        val getSettings = "invoke-virtual[$webView] Landroid/webkit/WebView;->getSettings()Landroid/webkit/WebSettings;"
+        assertEquals(
+            listOf(getSettings, "move-result-object v$settings", "const/16 v$zoom #100"),
+            (zoomCall - 3 until zoomCall).map { code[it].code() }, "the stock zoom",
+        )
+        val size = listOf(
+            "invoke-virtual[$webView] Landroid/view/View;->getContext()Landroid/content/Context;",
+            "move-result-object v$zoom",
+            "invoke-virtual[$zoom] Landroid/content/Context;->getResources()Landroid/content/res/Resources;",
+            "move-result-object v$zoom",
+            "invoke-virtual[$zoom] Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;",
+            "move-result-object v$zoom",
+            "iget v$zoom v$zoom Landroid/content/res/Configuration;->fontScale:F",
+            "const/high16 v$settings #${100f.toRawBits()}",
+            "mul-float/2addr v$zoom v$settings",
+            "invoke-static[$zoom] Ljava/lang/Math;->round(F)I",
+            "move-result v$zoom",
+            getSettings,
+            "move-result-object v$settings",
+        )
+
+        // 2. A tap is required, with a register of its own: the app's false is used again further on.
+        val (page, off) = (code[gestureCall] as FiveRegisterInstruction).let { it.registerC to it.registerD }
+        assertTrue(off in stock.liveRegistersAt(gestureCall + 1), "stock uses v$off again")
+        val patched = setup.instructions()
+        val required = patched[gestureCall + size.size].registerOf()
+        assertTrue(required != page && required !in stock.liveRegistersAt(gestureCall), "v$required is in use")
+
+        val lines = stock.code()
+        assertEquals(
+            lines.take(zoomCall) + size + lines.subList(zoomCall, gestureCall) + "const/4 v$required #1" +
+                lines[gestureCall].replace("[$page, $off]", "[$page, $required]") + lines.drop(gestureCall + 1),
+            setup.code(), "WebView setup",
+        )
+        assertTrue("[$page, $off]" in lines[gestureCall], lines[gestureCall])
+        assertEquals(emptyList<Int>(), branchesTo(code, zoomCall) + branchesTo(code, gestureCall), "jumps past the new lines")
     }
 }

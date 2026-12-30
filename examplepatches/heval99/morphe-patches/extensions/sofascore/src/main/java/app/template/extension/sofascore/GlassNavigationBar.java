@@ -26,8 +26,11 @@ public final class GlassNavigationBar {
     static final float FROSTED_OPACITY_LIGHT = 0.40f;
     static final float FROSTED_OPACITY_DARK = 0.35f;
 
-    /** Largest difference between the RGB channels that still counts as a grey surface colour. */
-    private static final int NEUTRAL_SPREAD = 0x20;
+    /**
+     * Largest difference between the RGB channels that still counts as a grey surface colour. The bar of Material You
+     * "Tinted page" is system_neutral2_700, up to 46 apart with a vivid wallpaper style (0x20 left the bar solid there).
+     */
+    private static final int NEUTRAL_SPREAD = 0x30;
 
     /** Compose Color: the colour space id is in the low 6 bits, 0 is sRGB. */
     private static final long SPACE_MASK = 0x3FL;

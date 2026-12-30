@@ -1,9 +1,9 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.util.Log;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
@@ -100,7 +100,7 @@ public final class LyricsScrollSync {
                 POLICY.onTapTargetCanceled(host);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "Failed handling lyrics tap-target cancel", t);
+            PatchLog.w(TAG, "Failed handling lyrics tap-target cancel", t);
         }
         return tapTarget != null && tapTarget.isClickable();
     }
@@ -110,7 +110,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onTapTargetTouchBefore(host, event.getActionMasked());
         } catch (Throwable t) {
-            Log.w(TAG, "onTapTargetTouchBefore failed", t);
+            PatchLog.w(TAG, "onTapTargetTouchBefore failed", t);
         }
     }
 
@@ -119,7 +119,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onTapTargetTouchAfter(host, event.getActionMasked());
         } catch (Throwable t) {
-            Log.w(TAG, "onTapTargetTouchAfter failed", t);
+            PatchLog.w(TAG, "onTapTargetTouchAfter failed", t);
         }
     }
 
@@ -128,7 +128,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onRecyclerTouchBefore(host, event.getActionMasked());
         } catch (Throwable t) {
-            Log.w(TAG, "onRecyclerTouchBefore failed", t);
+            PatchLog.w(TAG, "onRecyclerTouchBefore failed", t);
         }
     }
 
@@ -137,7 +137,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onRecyclerTouchAfter(host, event.getActionMasked());
         } catch (Throwable t) {
-            Log.w(TAG, "onRecyclerTouchAfter failed", t);
+            PatchLog.w(TAG, "onRecyclerTouchAfter failed", t);
         }
     }
 
@@ -146,7 +146,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onScrollStateChanged(host, scrollState);
         } catch (Throwable t) {
-            Log.w(TAG, "onScrollStateChanged failed", t);
+            PatchLog.w(TAG, "onScrollStateChanged failed", t);
         }
     }
 
@@ -155,7 +155,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.beforeActiveLineUpdate(host, firstLine, lastLine);
         } catch (Throwable t) {
-            Log.w(TAG, "beforeActiveLineUpdate failed", t);
+            PatchLog.w(TAG, "beforeActiveLineUpdate failed", t);
         }
     }
 
@@ -164,7 +164,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.afterActiveLineUpdate(host, firstLine, lastLine);
         } catch (Throwable t) {
-            Log.w(TAG, "afterActiveLineUpdate failed", t);
+            PatchLog.w(TAG, "afterActiveLineUpdate failed", t);
         }
     }
 
@@ -173,7 +173,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onUserSeekLine(host);
         } catch (Throwable t) {
-            Log.w(TAG, "onUserSeekLine failed", t);
+            PatchLog.w(TAG, "onUserSeekLine failed", t);
         }
     }
 
@@ -182,7 +182,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onShareLaunching(host);
         } catch (Throwable t) {
-            Log.w(TAG, "onShareLaunching failed", t);
+            PatchLog.w(TAG, "onShareLaunching failed", t);
         }
     }
 
@@ -191,7 +191,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onShareLockCleared(host);
         } catch (Throwable t) {
-            Log.w(TAG, "onShareLockCleared failed", t);
+            PatchLog.w(TAG, "onShareLockCleared failed", t);
         }
     }
 
@@ -200,7 +200,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onWindowFocusChanged(host, hasFocus);
         } catch (Throwable t) {
-            Log.w(TAG, "onWindowFocusChanged failed", t);
+            PatchLog.w(TAG, "onWindowFocusChanged failed", t);
         }
     }
 
@@ -209,7 +209,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onBecameVisible(host);
         } catch (Throwable t) {
-            Log.w(TAG, "onBecameVisible failed", t);
+            PatchLog.w(TAG, "onBecameVisible failed", t);
         }
     }
 
@@ -218,7 +218,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onBecameHidden(host);
         } catch (Throwable t) {
-            Log.w(TAG, "onBecameHidden failed", t);
+            PatchLog.w(TAG, "onBecameHidden failed", t);
         }
     }
 
@@ -227,7 +227,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onDestroyView(host);
         } catch (Throwable t) {
-            Log.w(TAG, "onDestroyView failed", t);
+            PatchLog.w(TAG, "onDestroyView failed", t);
         }
     }
 
@@ -236,7 +236,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onPlaybackStateChanged(host);
         } catch (Throwable t) {
-            Log.w(TAG, "onPlaybackStateChanged failed", t);
+            PatchLog.w(TAG, "onPlaybackStateChanged failed", t);
         }
     }
 
@@ -245,7 +245,7 @@ public final class LyricsScrollSync {
         try {
             POLICY.onLyricsRendered(host, songInfoPtr != null);
         } catch (Throwable t) {
-            Log.w(TAG, "onLyricsRendered failed", t);
+            PatchLog.w(TAG, "onLyricsRendered failed", t);
         }
     }
 
@@ -365,7 +365,7 @@ public final class LyricsScrollSync {
             if (lastStarted >= 0) return lastStarted;
             return flatIndex > 0 ? 0 : -1;
         } catch (Throwable t) {
-            Log.w(TAG, "Failed resolving lyric line for playback time", t);
+            PatchLog.w(TAG, "Failed resolving lyric line for playback time", t);
             return -1;
         }
     }

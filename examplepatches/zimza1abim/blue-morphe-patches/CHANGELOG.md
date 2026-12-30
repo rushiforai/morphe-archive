@@ -1,3 +1,10 @@
+## [0.9.2](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.1...v0.9.2) (2026-12-30)
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.87
+
+
 ## [0.9.1](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.0...v0.9.1) (2026-12-29)
 
 ### 🚀 Updated App Support

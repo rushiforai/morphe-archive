@@ -1,10 +1,10 @@
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -15,8 +15,9 @@ import java.io.File
 private const val PKG = "com.twodoor.bookly"
 private const val CUSTOMER_INFO = "Lcom/revenuecat/purchases/CustomerInfo;"
 private const val PREMIUM_PRODUCT = "chest_of_diamonds_3000"
-private const val MANAGER = "Lcom/twodoorgames/bookly/subscription/SubscriptionManager;"
-private const val ACTIVE = "Lcom/twodoorgames/bookly/subscription/SubscriptionState\$Active;"
+private const val MANAGER = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionManager;"
+private const val STATE = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionState;"
+private const val ACTIVE = "Lcom/twodoorgames/bookly/domain/pro/subscription/SubscriptionState\$Active;"
 private const val GMA = "Lcom/google/android/gms/ads/"
 private const val INTERSTITIAL = "${GMA}interstitial/InterstitialAd;"
 private const val REWARDED = "${GMA}rewarded/RewardedAd;"
@@ -24,6 +25,7 @@ private const val ARBITER = "Lcom/google/firebase/crashlytics/internal/common/Da
 private const val EVENTS_QUEUE = "Lcom/superwall/sdk/storage/EventsQueue;"
 private const val EVENT_DATA = "Lcom/superwall/sdk/models/events/EventData;"
 private const val TRACKABLE = "Lcom/superwall/sdk/analytics/internal/trackable/Trackable;"
+private const val UMP = "Lcom/google/android/ump/UserMessagingPlatform;"
 
 class BooklySmokeTest {
 
@@ -31,12 +33,9 @@ class BooklySmokeTest {
     lateinit var workDir: File
 
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.strings() = implementation?.instructions?.mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }.orEmpty()
 
     @Test
-    fun `Bookly patches force Premium, neuter ad loads and switch off telemetry`() {
+    fun `Bookly patches force Premium, neuter ad loads, switch off telemetry and skip the consent form`() {
         val root = repoRoot()
         val apk = File(root, "apks/bookly/base.apk")
 
@@ -48,17 +47,16 @@ class BooklySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.4.5",
-            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry"),
+            version = "2.4.7",
+            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry", "Skip ad consent form"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val diagnostics = "emitted classes=${classes.size}"
 
         // 1. The lifetime entitlement check returns true at once.
-        val checks = classes.flatMap { it.methods }.filter {
-            it.returnType == "Z" &&
-                it.parameterTypes.map(CharSequence::toString) == listOf(CUSTOMER_INFO) &&
-                PREMIUM_PRODUCT in it.strings()
+        val checks = classes.filter { c -> c.methods.any { PREMIUM_PRODUCT in it.strings() } }.flatMap { it.methods }.filter {
+            it.returnType == "Z" && AccessFlags.STATIC.isSet(it.accessFlags) &&
+                it.parameterTypes.map(CharSequence::toString) == listOf(CUSTOMER_INFO)
         }
         assertEquals(1, checks.size, "lifetime checks: ${checks.map { it.label() }}")
         assertForcedBoolean(checks.single(), expected = true, label = "lifetime check", diagnostics = diagnostics)
@@ -100,6 +98,22 @@ class BooklySmokeTest {
         val resolves = ctorCall!!.definingClass == "Ljava/lang/Object;" ||
             (ctorCall.definingClass == ACTIVE && activeClass.methods.any { it.name == "<init>" })
         assertTrue(resolves, "Active constructor call targets undefined ${ctorCall.definingClass}-><init>")
+
+        // 2b. The manager's resolver (used after a RevenueCat error) answers a new Active first.
+        val resolver = manager.methods.single {
+            it.returnType == STATE && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Long;")
+        }
+        val resolved = resolver.implementation!!.instructions.take(3)
+        assertEquals(
+            listOf(Opcode.NEW_INSTANCE, Opcode.INVOKE_DIRECT, Opcode.RETURN_OBJECT),
+            resolved.map { it.opcode },
+            "${resolver.label()} does not answer a new state at once",
+        )
+        assertEquals(
+            ACTIVE,
+            ((resolved[0] as ReferenceInstruction).reference as com.android.tools.smali.dexlib2.iface.reference.TypeReference).type,
+            "${resolver.label()} does not answer Active",
+        )
 
         // 3. Disable ads: every GMA load entry point returns at once (every overload).
         assertAllReturnEarly(classes, "${GMA}BaseAdView;", "loadAd")
@@ -172,5 +186,31 @@ class BooklySmokeTest {
             },
             "Superwall EventsQueue.addIfAllowed lost its stock body after the early return",
         )
+
+        // 6. Skip ad consent form: the form for users who have not answered closes at once.
+        val ump = classes.single { it.type == UMP }
+        assertRequiredConsentFormSkipped(ump.method("loadAndShowConsentFormIfRequired"))
+
+        // 6b. After the consent check at start, the privacy options form (old "no personalised ads" users) counts as not
+        // available: the check finishes with "no ads" and calls back once.
+        fun Method.opensPrivacyOptions() = instructions().any { it.methodRef()?.let { ref -> ref.definingClass == UMP && ref.name == "showPrivacyOptionsForm" } == true }
+        val openers = classes.methodsWithCodeWhere { it.opensPrivacyOptions() }
+        val checked = openers.single { it.name == "onConsentInfoUpdateSuccess" }
+        val stockChecked = stockOf(checked).instructions()
+        val show = stockChecked.indices.single { stockChecked[it].methodRef()?.name == "showPrivacyOptionsForm" }
+        val branch = (show downTo 0).first { stockChecked[it].opcode == Opcode.IF_EQZ }
+        val without = assertGoesOnWithoutForm("consent check", checked, branch)
+        val finish = stockChecked[without].methodRef()!!
+        assertEquals(listOf("Z", "Lkotlin/jvm/functions/Function0;"), finish.params(), "without a form: $finish")
+        val flag = (stockChecked[without] as FiveRegisterInstruction).registerD
+        val set = (branch downTo 0).first { stockChecked[it].code().startsWith("const/4 v$flag ") }
+        assertEquals("const/4 v$flag #0", stockChecked[set].code(), "without a form ads stay off")
+        assertEquals(Opcode.RETURN_VOID, stockChecked[without + 1].opcode, "without a form: more than the end of the check")
+        assertCallsBackOnce("consent check", classes, finish)
+
+        // 6c. "Privacy options" in the settings still opens the form: that call and the UMP method are stock.
+        val settings = openers.single { it !== checked }
+        assertEquals(stockOf(settings).code(), settings.code(), "${settings.label()} changed")
+        ump.method("showPrivacyOptionsForm").let { assertEquals(stockOf(it).code(), it.code(), "showPrivacyOptionsForm changed") }
     }
 }

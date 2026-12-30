@@ -75,7 +75,7 @@ internal const val CHAIN_LOOKED = "$CHAT_REELS->chainLooked(Ljava/util/List;Ljav
 internal const val VIEWER_ASKED = "$CHAT_REELS->viewerAsked(Ljava/util/List;)V"
 
 /**
- * What the Reels viewer's sync with the reel it was opened on logs (LX/0AY1;->A1O on 457's 386314341).
+ * What the Reels viewer's sync with the reel it was opened on logs (LX/0Acy;->A1d on 386614099).
  * Opened from a chat, it asks the chat's chain for its reels only when Instagram's chat reels test says
  * yes and the chat has no disappearing messages on, and otherwise opens on the tapped reel alone.
  */
@@ -83,8 +83,12 @@ internal const val VIEWER_SYNC = "ClipsViewerFragmentController.syncWithSourceMe
 
 /**
  * What the chat data's toString names whether the chat has disappearing messages on by, right before
- * appending it (457's ClipsViewerDirectData->A08, which the chat's opener sets from the thread's
- * disappearing messages mode). Instagram's build keeps the generated toString, field names included.
+ * appending it (ClipsViewerDirectData->A0A on all four 460 builds). Instagram's build keeps the generated
+ * toString, field names included. The name is older than what the field holds: the opener fills it from
+ * the "mode" of the chat's disappearing messages settings, kept beside their ttl_sec (LX/04sE;->Bkd on
+ * 386614099, LX/05kY;->Bsg on 386614098, LX/04sZ;->Bkr on 386614100, LX/04rV;->Bkh on 386614101), and
+ * the viewer's sync asks for the chat's chain only while it's false. The field labelled
+ * ", isDisappearingMessage=" (A0B) is the tapped message's own timer, not the chat's setting.
  */
 internal const val DISAPPEARING_LABEL = ", isCutoverOrDm="
 
@@ -109,31 +113,30 @@ internal const val THREAD_KEY = "Lcom/instagram/model/direct/DirectThreadKey;"
 internal const val MESSAGE_ID = "Lcom/instagram/model/direct/messageid/MessageIdentifier;"
 
 /**
- * The server flag behind Instagram's own chat reels test. On 456 it's read once, in a test taking
- * the session and answering it (LX/05IB;->A00 on 386214574),
- * which the opener of a reel shared in a chat asks before it hands the chat's other shared reels to
- * the Reels viewer, and which the chat and the Reels viewer ask too. 455's was 0x8114d60000718c,
- * 454's 0x8114ef00007096, 453's 0x81153c00006fb6 and 452.1's 0x81155f00006ed0.
+ * The server flag behind Instagram's own chat reels test. It's read once, in a test taking the session
+ * and answering it (LX/02Wu;->A00 on 386614099), which the opener of a reel shared in a chat asks
+ * before it hands the chat's other shared reels to the Reels viewer, and which the chat and the Reels
+ * viewer ask too.
  */
 // 460 moved it from 459's 0x811410000072c9.
 internal const val CHAT_REELS_FLAG = 0x8113cd00007287L
 
 /**
- * The trace name of the Reels viewer's dual paging request (LX/0Dyz;->A03 on 385914557, LX/0Fit;->A03
- * on 385914556), which pages a source with two sides: a chat's own shared reels and, after them,
+ * The trace name of the Reels viewer's dual paging request (LX/0KBg;->A02 on 386614099), which pages
+ * a source with two sides: a chat's own shared reels and, after them,
  * Instagram's suggested ones. Only that request loads it.
  */
 internal const val DUAL_PAGING = "AbstractPaginatingClipsItemsFetcher.makeDualPaginationRequest"
 
 /**
- * What the source of a chat's reels asks the server for to page the chat's own shared reels. Up to
- * 455 only that source's page loads it. 456 moved the request into a static builder of its own,
- * which the page calls, and which the blend source calls too when a blend was opened from a chat.
+ * What the source of a chat's reels asks the server for to page the chat's own shared reels. A static
+ * request builder of its own loads it, which the page calls, and which the blend source calls too when
+ * a blend was opened from a chat.
  */
 internal const val CHAT_REELS_PATH = "clips/direct_thread_clips/"
 
 /**
- * What the Reels viewer's request for more reels past the ones it holds logs (LX/02HQ;->A1Q on 453's 385914557).
+ * What the Reels viewer's request for more reels past the ones it holds logs (LX/0Acy;->A1n on 386614099).
  * Opened from a chat with the chain, the viewer holds the chat's reels and this request asks the
  * default source, or Instagram's prefetched Reels, for suggested ones. Only that request loads it.
  */
@@ -149,7 +152,7 @@ internal const val STOP_CACHED = "$CHAT_REELS->stopCached(Ljava/lang/Object;)Z"
 
 /**
  * The trace name of the Reels viewer's insert of a reel Instagram keeps cached for the Reels tab
- * (LX/04HZ;->A0A on 453's 385914557, in ClipsViewerFlashMediaController). As a viewer nears its last
+ * (LX/0DFM;->A0A on 386614099, in ClipsViewerFlashMediaController). As a viewer nears its last
  * reel the controller puts a cached one after it, without asking the server, which is where the
  * suggested reels after a chat's own come from. Only that insert loads it.
  */
@@ -161,7 +164,7 @@ internal const val VIEWER_SOURCE = "Lcom/instagram/clips/intf/ClipsViewerSource;
 internal const val PLACEHOLDER = "$CHAT_REELS->placeholder(Ljava/lang/Object;I)Z"
 
 /**
- * The trace name of the Reels viewer adapter's add of reels (LX/044l;->A0a on 453's 385914557,
+ * The trace name of the Reels viewer adapter's add of reels (LX/0CbZ;->A0X on 386614099,
  * ClipsViewerAdapter.addClipsItems). With its flag set it puts Instagram's loading placeholder, a
  * gray reel, after the reels it adds, for the next ones to replace. With the viewer's other ways to
  * more reels stopped nothing replaces it, so a chat's reels end on it. Only that add loads it.
@@ -172,12 +175,10 @@ private const val LIST = "Ljava/util/List;"
 private const val POSITION = "Ljava/lang/Integer;"
 
 /**
- * Whether [type] says whose reels of a chat to show (all, sent or received): an Integer up to 459, and
- * on 460 the enum behind it, a class of its own again (LX/0A2T; on 386614099, whose names are ALL, SENT
- * and RECEIVED).
+ * Whether [type] says whose reels of a chat to show (all, sent or received): an enum of its own
+ * (LX/0A2T; on 386614099, whose names are ALL, SENT and RECEIVED).
  */
-internal fun saysWhoseReels(type: String): Boolean =
-    type == POSITION || classDefByOrNull(type)?.superclass == "Ljava/lang/Enum;"
+internal fun saysWhoseReels(type: String): Boolean = classDefByOrNull(type)?.superclass == "Ljava/lang/Enum;"
 private const val VIEW = "Landroid/view/View;"
 
 internal const val OPEN = "$CHAT_REELS->open(Ljava/lang/Object;Landroid/view/View;)Z"
@@ -185,9 +186,9 @@ internal const val OPEN = "$CHAT_REELS->open(Ljava/lang/Object;Landroid/view/Vie
 internal const val REFRESH = "$CHAT_REELS->refresh(Ljava/lang/Object;)Z"
 
 /**
- * What the Reels viewer's refresh logs when its config doesn't allow one (LX/02HQ;->A1T on 453's
- * 385914557, ClipsViewerRefreshUseCase.handleRefresh). Its first read of a [VIEWER_CONFIG] boolean,
- * followed by an `if-eqz` on it, is that permission (A3G there). Only the refresh loads it.
+ * What the Reels viewer's refresh logs when its config doesn't allow one (LX/0Acy;->A1u on 386614099).
+ * Its first read of a [VIEWER_CONFIG] boolean, followed by an `if-eqz` on it, is that permission (A3J
+ * there). Only the refresh loads it.
  */
 internal const val REFRESH_NOT_ALLOWED = "refresh_not_allowed"
 
@@ -200,9 +201,9 @@ internal const val REPLY_INFO = "$CHAT_REELS->replyInfo(Ljava/lang/Object;Ljava/
 
 /**
  * What the reply info for the reel on screen of the reply bar under a reel opened from a chat
- * (ClipsViewerDirectReplyBarController, `LX/0I4a;->A03` on 456's 386214574) reports when it finds
+ * (ClipsViewerDirectReplyBarController, `LX/0UL9;->A05` on 386614099) reports when it finds
  * none. It's the one method loading it, so it finds the controller, its hint update for a page
- * (A1G there) and its reel on screen (A02).
+ * (A1Z there) and its reel on screen (A04).
  */
 internal const val REPLY_INFO_MISSING = "ClipsReshareInfo was null"
 
@@ -315,11 +316,10 @@ private fun openersOf(read: FlagLoad) = methodsCalling(read.type, read.name).fil
 }
 
 /**
- * The method that registers one of a chat's messages for the chain (LX/02YM;->A01 on 453's 385914557,
- * handed the message wrapper LX/01RZ), the wrapper's field holding the message, the message fields
- * the extension's bridges read, the wrapper's method answering the message's reel item (LX/01RZ;->A0O,
- * LX/03n2 there), the item's [MEDIA] field and the wrapper's field holding the account it was made for
- * (LX/05NJ;->A0z on 456's 386214574).
+ * The method that registers one of a chat's messages for the chain (LX/04GE;->A03 on 386614099,
+ * handed the message wrapper LX/02Xu), the wrapper's field holding the message, the message fields
+ * the extension's bridges read, the wrapper's method answering the message's reel item (LX/02Xu;->A0T,
+ * LX/05e1 there), the item's [MEDIA] field and the wrapper's field holding the account it was made for.
  */
 internal class ReelCollector(
     val collect: MutableMethod,
@@ -340,8 +340,8 @@ private fun fieldsTouched(method: Method, opcode: Opcode, owner: String): Set<St
 
 /**
  * Finds the method that registers a chat's messages for the chain before anything changes. The class
- * holding it asks the chat reels test [read] (in that constructor up to 458, in a static of its own
- * since 459) and has a constructor, handed the session first, that keeps flags; the method is the one
+ * holding it asks the chat reels test [read] (in a static of its own) and has a constructor, handed the
+ * session first, that keeps flags; the method is the one
  * instance method of that class taking one object and returning nothing that reads such a flag. The object holds one field typed as a subclass of the
  * direct message class [fields] reads (the message itself), with three locals for the hook and nothing
  * jumping to the method's first instruction. The method asks the object, with nothing, for one reel
@@ -353,8 +353,8 @@ internal fun findReelCollector(
     read: FlagLoad = findChatReels(),
     fields: MessageFields = findMessageFields(),
 ): ReelCollector {
-    // Up to 458 the constructor asked the test itself. 459 asks it in a static of the same class
-    // (LX/03Ue;->A00 on 386513489), and the chat screen hands the answers to the constructor.
+    // The test is asked in a static of the same class (LX/04GE; on 386614099), and the chat
+    // screen hands the answers to the constructor.
     val gates = methodsCalling(read.type, read.name).map { it.definingClass }.distinct().flatMap { owner ->
         classDefBy(owner).methods.filter { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == USER_SESSION }
     }
@@ -428,8 +428,9 @@ internal fun checkAddTakesReels(placeholders: Placeholders, collector: ReelColle
  * `mediaId` from an item's [MEDIA]. The sent-by-you flag isn't set on every copy of a message, the one
  * Instagram makes for a message you've just sent included, so the extension also compares the sender
  * with the account, as Instagram does (#738). `sharedMediaId` reads the id of the media the message
- * shares, its original_media_igid, when the build's messages keep one: on 457 the wrapper answers no
- * reel item for any message, so that id is what the extension remembers a reel you sent by (#738).
+ * shares, its original_media_igid, when the build's messages keep one, so a reel you sent is still
+ * remembered when the wrapper answers no reel item for its message (#738). 460's wrapper answers one
+ * from the message's media (LX/02Xu;->A0T on 386614099).
  */
 internal fun skipSentReels(found: ReelCollector = findReelCollector()) {
     val collect = found.collect
@@ -540,19 +541,15 @@ private fun Instruction.onlyArgument(): Int? = when (this) {
 /** An opener's read of its chain's rebuilt flag at [read] and the `if-nez` that tests it at [test]. */
 private class ChainRebuildRead(val read: Int, val test: Int)
 
-/** The tests a 459 opener puts between its read of the flag and its test of it, none reading the flag. */
-private const val CHAIN_TESTS_BETWEEN = 2
-
 /**
  * Where in [code] the opener reads whether its chat's chain was already rebuilt for a tap: an
  * `iget-boolean` of a chain's flag tested by an `if-nez`, where a few instructions on a static call
- * handed only that chain resets it and the opener sets the same flag on it (LX/07Go;->A0F on 457's
- * 386314341, read before the "DirectInitialReshareChain.notificationControl" trace). Up to 458 the
- * test comes right after the read. 459 hoists the read above its test of whether the chain is this
- * screen's (LX/0IBl;->A01 on 386513489 reads LX/03CL;->A0A, then `if-eqz` on that answer, then the
- * flag's `if-nez`), and its other branch, which rebuilds the chat's collector when the flag is set,
- * tests the same read. So up to [CHAIN_TESTS_BETWEEN] conditional branches on other registers may sit
- * between the read and its `if-nez`.
+ * handed only that chain resets it and the opener sets the same flag on it, read before the
+ * "DirectInitialReshareChain.notificationControl" trace. The read sits above the opener's test of
+ * whether the chain is this screen's (LX/0Ei1;->A01 on 386614099: the flag's read, an `if-eqz` on the
+ * screen's answer, then the flag's `if-nez`), and that test's other branch, which rebuilds the chat's collector
+ * when the flag is set, tests the same read. So one conditional branch on other registers sits between
+ * the read and its `if-nez`.
  */
 private fun chainRebuildReads(code: List<Instruction>): List<ChainRebuildRead> = code.indices.mapNotNull { at ->
     val read = code[at]
@@ -560,12 +557,10 @@ private fun chainRebuildReads(code: List<Instruction>): List<ChainRebuildRead> =
     if (read.opcode != Opcode.IGET_BOOLEAN || flag == null || flag.type != "Z") return@mapNotNull null
     val answer = (read as TwoRegisterInstruction).registerA
     val chain = read.registerB
-    val test = (at + 1..minOf(code.size - 1, at + 1 + CHAIN_TESTS_BETWEEN)).firstOrNull { index ->
-        val next = code[index]
-        next.opcode == Opcode.IF_NEZ && (next as OneRegisterInstruction).registerA == answer
-    } ?: return@mapNotNull null
-    val between = code.subList(at + 1, test).all { it.isTestOfOthers(answer) }
-    if (!between) return@mapNotNull null
+    val test = at + 2
+    val tested = code.getOrNull(test)
+    if (tested?.opcode != Opcode.IF_NEZ || (tested as OneRegisterInstruction).registerA != answer) return@mapNotNull null
+    if (!code[at + 1].isTestOfOthers(answer)) return@mapNotNull null
     val resets = (test + 1 until minOf(code.size - 1, test + 13)).any { reset ->
         val call = code[reset]
         val method = (call as? ReferenceInstruction)?.reference as? MethodReference
@@ -605,10 +600,12 @@ internal fun findChainRebuild(opener: ChatReelOpener): FieldReference {
  * Has the opener hand its read of [flag], whether the chat's chain was already rebuilt for a tap, to
  * [REBUILT] before it tests it, so a tap on a reel you sent, left out of the chain while Only received
  * reels is on, rebuilds the chain as Instagram does at a chat's first tap and the viewer opens on that
- * reel, not the chain's first (#979). On 457 the opener reads it only when it opens a reel from a
- * notification; a tap in the chat finds its reel through the chain's filter ([keepSentReelsOutOfTheChain]).
- * The hook goes right before the flag's `if-nez`, so on 459 the branch that rebuilds the collector
- * when the chain belongs to another screen still tests Instagram's own read.
+ * reel, not the chain's first (#979). On 460 the opener reads it only when it opens a reel from a
+ * notification (LX/0Ei1;->A01 on 386614099, beside its DirectInitialReshareChain.notificationControl
+ * trace, and likewise on the other three builds); a tap in the chat finds its reel through the chain's
+ * filter ([keepSentReelsOutOfTheChain]).
+ * The hook goes right before the flag's `if-nez`, so the branch that rebuilds the collector when the
+ * chain belongs to another screen still tests Instagram's own read.
  */
 internal fun rebuildChainForSentTaps(opener: ChatReelOpener, flag: FieldReference) {
     val method = opener.opener
@@ -708,19 +705,36 @@ internal fun keepChainWhole(opener: ChatReelOpener) {
 }
 
 /**
- * The chain's own filter of a chat's messages (LX/07Go;->A07 on 457's 386314341), static and handed a
- * message, the chain, whose reels to show, the media's product type name and whether to test it, and
- * the chain's field holding its account ([session]), which the filter reads off the chain it's handed.
+ * The chain's own filter of a chat's messages (LX/03OZ;->A09 on 386614099), static and handed whose
+ * reels to show, a message, the chain, the media's product type name and whether to test it, and the
+ * chain's field holding its account ([session]), which the filter reads off the chain it's handed.
  * The message is its parameter [message], the chain the one after it, and [whose] the type of whose
  * reels to show.
  */
 internal class ChainFilter(val filter: MutableMethod, val chain: String, val session: FieldReference, val message: Int, val whose: String)
 
 /**
+ * Whether [method] reads the account's [USER_ID], itself or through a static `(UserSession, Object)Z`
+ * that does: 460's 386614048 to 386614051 compare the id that way (01UG.A1J on 386614049).
+ */
+private fun readsUserId(method: Method): Boolean {
+    fun Instruction.readsId() = "${(this as? ReferenceInstruction)?.reference}" == USER_ID
+    val code = method.implementation?.instructions?.toList() ?: return false
+    if (code.any { it.readsId() }) return true
+    return code.any { instruction ->
+        val called = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_STATIC && called != null && called.returnType == "Z" &&
+            called.parameterTypes.map(CharSequence::toString) == listOf(USER_SESSION, "Ljava/lang/Object;") &&
+            classDefByOrNull(called.definingClass)?.methods?.firstOrNull {
+                it.name == called.name && it.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
+            }?.implementation?.instructions?.any { it.readsId() } == true
+    }
+}
+
+/**
  * Finds the chain's own filter before anything changes: the one static method of [chain], the class of
- * the chain the chat opener reads, taking a [collector] message, the chain, whose reels to show
- * ([saysWhoseReels]), a String and a boolean and answering a boolean, that reads the account's
- * [USER_ID]. 460 hands it whose reels first (LX/03OZ;->A09 on 386614099). The chain's lookup of its reels,
+ * the chain the chat opener reads, taking whose reels to show ([saysWhoseReels]), a [collector] message,
+ * the chain, a String and a boolean, and answering a boolean, that reads the account's [USER_ID]. The chain's lookup of its reels,
  * the opener's search for the tapped message and the opener's list of the chain's keys all ask it. It
  * reads one [USER_SESSION] field of the chain it's handed, it has a local for the hook's answer, nothing
  * jumps to its first instruction, and the message and chain sit where a four-bit call reaches. Fails
@@ -731,14 +745,13 @@ internal fun findChainFilter(chain: String, collector: ReelCollector): ChainFilt
     val filters = classDefBy(chain).methods.filter { method ->
         val takes = method.parameterTypes.map(CharSequence::toString)
         AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && takes.size == 5 &&
-            takes.takeLast(2) == listOf(STRING, "Z") &&
-            (takes.take(2) == handed && saysWhoseReels(takes[2]) || takes.subList(1, 3) == handed && saysWhoseReels(takes[0])) &&
-            method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" == USER_ID } == true
+            takes.takeLast(2) == listOf(STRING, "Z") && takes.subList(1, 3) == handed && saysWhoseReels(takes[0]) &&
+            readsUserId(method)
     }
     val filter = filters.singleOrNull() ?: refuse("expected one filter of $chain's messages reading the account's id, found ${filters.size}")
     val where = "$chain->${filter.name}"
     val takes = filter.parameterTypes.map(CharSequence::toString)
-    val message = takes.indexOf(collector.message.type)
+    val message = 1
     if (filter.localRegisterCount() < 1) refuse("$where has no local for the hook")
     if (0 in filter.jumpTargets()) refuse("a jump or exception handler enters $where at its first instruction")
     val chainRegister = filter.parameterRegisterNumber(message + 1)
@@ -750,7 +763,7 @@ internal fun findChainFilter(chain: String, collector: ReelCollector): ChainFilt
     val mutable = mutableClassDefBy(chain).methods.single { method ->
         method.name == filter.name && AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.map(CharSequence::toString) == takes
     }
-    return ChainFilter(mutable, chain, session, message, takes[if (message == 0) 2 else 0])
+    return ChainFilter(mutable, chain, session, message, takes[0])
 }
 
 /** The extension's public static bridge [name], taking an Object and answering [returns], for the patch to write. */
@@ -803,7 +816,7 @@ internal fun keepSentReelsOutOfTheChain(found: ChainFilter) {
 private val LOOKUP_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
 
 /**
- * The chain's lookup of its reels (LX/07Go;->A0E on 457's 386314341), which the chat viewer's sync
+ * The chain's lookup of its reels (LX/03OZ;->A0I on 386614099), which the chat viewer's sync
  * and the opener ask: the chain's list of the chat's registered messages it reads first into [list],
  * a register nothing else in it writes, as [entries], and the field of an entry holding its message.
  */
@@ -831,7 +844,7 @@ internal fun findChainLookup(found: ChainFilter, collector: ReelCollector): Chai
     val lookup = lookups.singleOrNull() ?: refuse("expected one lookup of $chain's reels asking its filter, found ${lookups.size}")
     val where = "$chain->${lookup.name}"
     val code = lookup.implementation!!.instructions.toList()
-    // 458's lookup loads a constant ahead of the read (05WN.A0J on 386421780), which changes nothing the read or the hook sees.
+    // The lookup loads a constant ahead of the read (03OZ.A0I on 386614099), which changes nothing the read or the hook sees.
     val firstAt = code.indexOfFirst { it.opcode !in LOOKUP_CONSTANTS }
     val first = code.getOrNull(firstAt)
     val entries = (first as? ReferenceInstruction)?.reference as? FieldReference
@@ -904,11 +917,11 @@ internal fun readChainLookups(found: ChainLookup) {
 }
 
 /**
- * Finds the Reels viewer's asks for the chat's chain before anything changes (LX/0BhP;->A00 by the
- * chat's place and A01 by its thread id on 457's 386314341): each method answering an ImmutableList
+ * Finds the Reels viewer's asks for the chat's chain before anything changes (LX/0CgQ;->A00 by the
+ * chat's place and A01 by its thread id on 386614099): each method answering an ImmutableList
  * that the viewer's sync, the one method loading [VIEWER_SYNC] that calls such a method, calls and
  * that asks [found], the chain's lookup of its reels, itself or through another method of the chain's
- * class (A01 asks `07Go.A0F`, which asks the lookup). One at least, each returning from no try block,
+ * class (A01 asks `03OZ.A0J`, which asks the lookup). One at least, each returning from no try block,
  * each answer where a four-bit call reaches. Fails when any of it isn't so.
  */
 internal fun findViewerChainAsks(found: ChainLookup): List<MutableMethod> {
@@ -927,7 +940,7 @@ internal fun findViewerChainAsks(found: ChainLookup): List<MutableMethod> {
                 method.name == call.name && method.returnType == call.returnType && takes(method) == takes(call)
             }
         }.filter { method -> method.calls().any { it in reaching } }
-    // 457's syncWithGridStore (0AY1.A1e) loads the same name around its own call of the sync and asks nothing itself.
+    // The grid store's sync (0Acy.A1o on 386614099) loads the same name around its own call of the sync and asks nothing itself.
     val syncs = classesLoadingString(VIEWER_SYNC).flatMap { it.methods }.filter { it.implementation != null && loadsString(it, VIEWER_SYNC) }
     if (syncs.isEmpty()) refuse("found no Reels viewer sync loading \"$VIEWER_SYNC\"")
     val asking = syncs.map(::asksOf).filter { it.isNotEmpty() }
@@ -959,8 +972,10 @@ internal fun findViewerChainAsksOrWarn(found: ChainLookup): List<MutableMethod>?
 /**
  * Has each of the Reels viewer's asks for the chat's chain [asks] hand its answer to [VIEWER_ASKED]
  * right before it returns, so the report counts each ask and the viewer's first page says whether it
- * came after one and how many reels the chain handed the viewer (#979). On 457 the viewer opened from
- * a chat with disappearing messages on never asks, and holds the tapped reel alone.
+ * came after one and how many reels the chain handed the viewer (#979). The viewer opened from a chat
+ * with disappearing messages on never asks, and holds the tapped reel alone: its sync asks only when the
+ * controller's lazy chain test (LX/0Acy;->A1v on 386614099) is true, and that test answers false for a
+ * chat viewer whose chat data has [DISAPPEARING_LABEL]'s field set.
  */
 internal fun tellViewerChainAsks(asks: List<MutableMethod>) {
     for (ask in asks) {
@@ -981,8 +996,8 @@ internal class DisappearingChat(val direct: String, val flag: String)
 /**
  * Finds [DisappearingChat] before anything changes: the [VIEWER_CONFIG]'s one [DIRECT_DATA] field, and
  * the boolean field of the chat data that its toString appends right after [DISAPPEARING_LABEL], read
- * through copies with nothing jumping in between (457's ClipsViewerDirectData->A08). On 457 the viewer's
- * test of whether to ask the chat's chain answers no while it's set. Fails when any of it isn't so.
+ * through copies with nothing jumping in between (ClipsViewerDirectData->A0A on 386614099). Fails when
+ * any of it isn't so.
  */
 internal fun findDisappearingChat(): DisappearingChat {
     val config = classDefByOrNull(VIEWER_CONFIG) ?: refuse("$VIEWER_CONFIG isn't in this build")
@@ -1099,8 +1114,8 @@ internal fun leaveOutSentReels(found: Placeholders = findPlaceholders()) {
 }
 
 /**
- * Finds the adapter's two inserts of one reel at a position before anything changes (LX/0Bz0;->A0b
- * and A0c on 457's 386314286), each the one method loading one of [REELS_SINGLE_INSERT_TRACES]: an
+ * Finds the adapter's two inserts of one reel at a position before anything changes (LX/0CbZ;->A0d
+ * and A0e on 386614099), each the one method loading one of [REELS_SINGLE_INSERT_TRACES]: an
  * instance method of the add's class handed a reel and a position and answering Z, with two locals for
  * the hook and nothing jumping to its first instruction. Fails when any of it isn't so.
  */
@@ -1157,7 +1172,7 @@ internal fun leaveOutSingleReels(
 internal class ChatMediaTap(val tap: MutableMethod, val view: Int, val message: Int)
 
 /**
- * Finds the tap on media in a chat before anything changes (LX/0QbG;->F1J on 453's 385914557, which
+ * Finds the tap on media in a chat before anything changes (LX/0Ei1;->Ez1 on 386614099, which
  * opens a shared post or reel, slowly on some phones, through the opener [findChatReels] checks).
  * It's the one instance method returning nothing in an opener's class that is handed the tapped
  * view and the message ([MESSAGE_ID]), one of each, with two locals for the hook and nothing jumping
@@ -1220,11 +1235,11 @@ private val INTERFACE_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_INTER
 
 /**
  * Finds the viewer's dual paging request and the source of a chat's reels, before anything changes.
- * The request is the one method loading [DUAL_PAGING]: an instance method taking a source and three
- * flags (458 hands it one more object between them), with a local for the hook's answer and nothing jumping to its first instruction. Its first
- * branch is an `if-eqz` on the last flag that goes to the source's page of the chat's own reels, the
- * one method loading [CHAT_REELS_PATH] or, where a static builder loads it, the page [chatReelsPage]
- * finds calling that builder, in a class that is that source. Falling through asks for the
+ * The request is the one method loading [DUAL_PAGING]: an instance method taking a source, any objects
+ * (one on 460, LX/0DV8;->A02 on 386614099) and three flags, with a local for the hook's answer and
+ * nothing jumping to its first instruction. Its first branch is an `if-eqz` on the last flag that goes
+ * to the source's page of the chat's own reels, the page [chatReelsPage] finds calling the one static
+ * builder loading [CHAT_REELS_PATH], in a class that is that source. Falling through asks for the
  * stock side, Instagram's suggested reels. Fails when any of it isn't so.
  */
 internal fun findChatReelsEnd(): ChatReelsEnd {
@@ -1250,9 +1265,9 @@ internal fun findChatReelsEnd(): ChatReelsEnd {
         }
     }
     val ask = asks.singleOrNull() ?: refuse("expected one method asking for $CHAT_REELS_PATH, found ${asks.size}")
-    val page = if (AccessFlags.STATIC.isSet(ask.accessFlags)) chatReelsPage(ask, source) else ask
+    if (!AccessFlags.STATIC.isSet(ask.accessFlags)) refuse("${ask.definingClass}->${ask.name} asks for $CHAT_REELS_PATH outside a static builder")
+    val page = chatReelsPage(ask, source)
     val chat = page.definingClass
-    if (source !in classDefBy(chat).interfaces) refuse("$chat asks for $CHAT_REELS_PATH but isn't a $source, what $where pages")
 
     val code = paging.implementation!!.instructions.toList()
     val address = IntArray(code.size + 1)
@@ -1278,8 +1293,8 @@ internal fun findChatReelsEnd(): ChatReelsEnd {
 }
 
 /**
- * The page of the source of a chat's reels where [builder], a static request builder, is what asks
- * for [CHAT_REELS_PATH], as on 456. The page is the one method of a [source] that calls [builder]
+ * The page of the source of a chat's reels, where [builder], a static request builder, is what asks
+ * for [CHAT_REELS_PATH]. The page is the one method of a [source] that calls [builder]
  * and no other static method answering what it answers. The blend source calls [builder] too, for a
  * blend opened from a chat, but asks for blends otherwise, so it isn't the chat's own.
  */
@@ -1458,8 +1473,8 @@ internal class CachedReels(val insert: MutableMethod, val controller: Int, val c
  * Finds the insert of a cached reel before anything changes: the one method loading [CACHED_REEL],
  * a static method returning nothing handed one controller of its own class, with a local for the
  * hook's answer and nothing jumping to its first instruction. Of the controller's fields the insert
- * reads, one leads to the viewer's [VIEWER_CONFIG], its adapter (LX/0Cgu;->A0K on 457's 386314341,
- * whose A0a is the config). Fails when any of it isn't so.
+ * reads, one leads to the viewer's [VIEWER_CONFIG], its adapter (LX/0DFM;->A0L on 386614099,
+ * whose A0e is the config). Fails when any of it isn't so.
  */
 internal fun findCachedReels(): CachedReels {
     val inserts = classesLoadingString(CACHED_REEL).flatMap { holder -> holder.methods.filter { loadsString(it, CACHED_REEL) } }
@@ -1698,8 +1713,8 @@ private fun readsFlag(instruction: Instruction, flag: String): Boolean {
  * Finds every read of the viewer config's permission to refresh before anything changes. The
  * permission is the first [VIEWER_CONFIG] boolean the viewer's refresh, the one method loading
  * [REFRESH_NOT_ALLOWED], reads, and the refresh has to test it with an `if-eqz` right after. The
- * refresh's read and the others outside the config (six methods on 453's 385914557, one of them the
- * pager setup, which turns the pull down on with it) are each read into a register other than the
+ * refresh's read and the others outside the config (eight methods on 386614099) are each read into a
+ * register other than the
  * config's, which the hook needs. Fails when the refresh or its read isn't so.
  */
 internal fun findRefreshReads(): RefreshReads {
@@ -1821,21 +1836,19 @@ internal fun watchChatViewers(found: ChatViewers = findChatViewers()) {
 }
 
 /**
- * The reply bar under a reel opened from a chat, ClipsViewerDirectReplyBarController (LX/0T5D on 453's
- * 385914557, LX/0I4a on 456's 386214574): its hint update for a page (updateHintText), the method that
- * reads the page's info for it ([hintAsks] on 455, the hint update itself up to 454 and again on 456),
- * and its reply info for the reel on screen (getCurrentClipsReshareInfo, loading [REPLY_INFO_MISSING]),
- * each with the register holding Instagram's info where its ways in meet and the locals the hook
- * borrows there, its reel on screen (getCurrentClipsItem), the info class with its
- * constructor and message field, the fields leading from the controller to its adapter (one up to 455,
- * the controller's viewer state and then its adapter on 456) with the adapter's count and item at a
- * position, and the fields from the controller to the viewer's [VIEWER_CONFIG] ([configThrough]). Also
- * the collector's register holding the info it just built and the two locals its hook borrows, for the
- * message's wrapper and the collector itself.
+ * The reply bar under a reel opened from a chat, ClipsViewerDirectReplyBarController (LX/0UL9 on
+ * 386614099): its hint update for a page (updateHintText, A1Z there), which reads the page's info
+ * itself, and its reply info for the reel on screen (getCurrentClipsReshareInfo, A05, loading
+ * [REPLY_INFO_MISSING]), each with the register holding Instagram's info where its ways in meet and the
+ * locals the hook borrows there, its reel on screen (getCurrentClipsItem, A04), the info class with its
+ * constructor and message field, the fields leading from the controller to its adapter (the controller's
+ * viewer adapter and then that adapter's list, 0UL9.A18 and 0CbZ.A0j there) with the adapter's count and
+ * item at a position, and the fields from the controller to the viewer's [VIEWER_CONFIG]
+ * ([configThrough]). Also the collector's register holding the info it just built and the two locals its
+ * hook borrows, for the message's wrapper and the collector itself.
  */
 internal class ReplyBar(
     val hint: MutableMethod,
-    val hintAsks: MutableMethod,
     val hintInfo: Int,
     val hintFree: List<Int>,
     val current: MutableMethod,
@@ -1865,9 +1878,9 @@ private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 /**
  * Where [method]'s ways to its reply info meet: the one null test of a register, up to v15, that
  * something jumps to, with at least one way in leaving a [info] in that register just before it,
- * cast to it or answered by a call, in the way's last instruction or the one before its goto. On 456
- * the reply info for the reel on screen casts one way's info and goes to the test, and the hint update
- * gets it from a call on two of its three ways. Null when there isn't exactly one.
+ * cast to it or answered by a call, in the way's last instruction or the one before its goto. The reply
+ * info for the reel on screen casts one way's info and goes to the test, and the hint update gets it
+ * from a call on two of its three ways (0UL9.A05 and A1Z on 386614099). Null when there isn't exactly one.
  */
 private fun replyJoin(method: Method, info: String): Int? {
     if (method.implementation == null) return null
@@ -1899,36 +1912,6 @@ private fun replyJoin(method: Method, info: String): Int? {
 /** The register [replyJoin] found [at] in [method] tests. */
 private fun replyRegister(method: Method, at: Int) =
     (method.implementation!!.instructions.elementAt(at) as OneRegisterInstruction).registerA
-
-/**
- * The one instance method of [hint]'s class taking a page that [hint] hands its own this and page to,
- * and that has one place its ways to [info] meet, with the calls handing them over. From 455 the hint
- * update leaves reading the page's info to handleReshareChaining (`LX/0TRG;->A1J(I)Z` on 386113969,
- * which casts it at 21 and tests it at 22). Null when there isn't exactly one.
- */
-private fun hintAsks(hint: Method, info: String): Pair<Method, List<Int>>? {
-    val code = hint.implementation?.instructions?.toList() ?: return null
-    val self = hint.localRegisterCount()
-    val page = hint.parameterRegisterNumber(0)
-    val handed = code.indices.mapNotNull { at ->
-        val call = code[at]
-        val reference = (call as? ReferenceInstruction)?.reference as? MethodReference
-        if (call.opcode != Opcode.INVOKE_VIRTUAL || reference == null || reference.definingClass != hint.definingClass ||
-            reference.parameterTypes.map(CharSequence::toString) != listOf("I")
-        ) return@mapNotNull null
-        val registers = call as FiveRegisterInstruction
-        if (registers.registerCount != 2 || registers.registerC != self || registers.registerD != page) null else reference to at
-    }
-    val asked = handed.groupBy { (reference, _) -> "$reference" }.mapNotNull { (_, calls) ->
-        val reference = calls.first().first
-        val method = classDefBy(hint.definingClass).methods.singleOrNull { method ->
-            method.name == reference.name && method.returnType == reference.returnType && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.parameterTypes.map(CharSequence::toString) == listOf("I")
-        }
-        if (method == null || replyJoin(method, info) == null) null else method to calls.map { it.second }
-    }
-    return asked.singleOrNull()
-}
 
 /**
  * The object fields [code] reads, in order, from what [start] holds on entry to the object in [register]
@@ -1967,11 +1950,10 @@ private fun virtualCalls(code: List<Instruction>) = code.mapNotNull { instructio
  * nothing, the hint update, and one static method taking it and answering the [collector]'s reel item,
  * the reel on screen. The item comes from one virtual call on an adapter taking a position, next to one call of the adapter's
  * count, on one field of the controller, and on the way there one class holds the viewer's
- * [VIEWER_CONFIG] (457's viewer state, LX/0BwL;->A0a on 386314341). The info class
+ * [VIEWER_CONFIG] (the viewer adapter, LX/0CbZ;->A0e on 386614099). The info class
  * has one constructor, storing its first String, the message, in one field, and the collector builds
  * one with two free locals after it where nothing jumps. Both reply methods test the info they cast where
- * their two ways in meet, with free locals there, the hint update through [hintAsks] where it doesn't
- * itself. Fails when any of it isn't so.
+ * their two ways in meet, with free locals there. Fails when any of it isn't so.
  */
 internal fun findReplyBar(collector: ReelCollector = findReelCollector()): ReplyBar {
     fun names(types: List<CharSequence>) = types.map(CharSequence::toString)
@@ -2037,8 +2019,9 @@ internal fun findReplyBar(collector: ReelCollector = findReelCollector()): Reply
         collectCode[at].opcode == Opcode.INVOKE_DIRECT && "${(collectCode[at] as ReferenceInstruction).reference}" == initCall
     }
     val built = builds.singleOrNull() ?: refuse("$where builds ${builds.size} $info, not one")
-    // 457 skips the build for a message with no id and jumps on past it holding no info. The hook goes
-    // in on the build's own way down, so a jump from before the build still lands past it, as it should.
+    // The collector skips the build for a message with no id and jumps on past it holding no info (04GE.A03
+    // on 386614099). The hook goes in on the build's own way down, so a jump from before the build still
+    // lands past it, as it should.
     val flow = ControlFlow.of(collect)
     val enters = flow.instructions.indices.filter { from -> from != built && built + 1 in flow.normal[from] }
     if (built + 1 >= collectCode.size || enters.any { it > built } || flow.exceptional.any { built + 1 in it }) {
@@ -2047,12 +2030,9 @@ internal fun findReplyBar(collector: ReelCollector = findReelCollector()): Reply
     val infoRegister = (collectCode[built] as FiveRegisterInstruction).registerC
     val (wrapper, chat) = collect.freeLocalsAt(PATCH, built + 1, 2, except = listOf(infoRegister))
 
-    val (asks, handing) = if (replyJoin(hint, info) != null) hint to emptyList() else {
-        hintAsks(hint, info) ?: refuse("$controller->${hint.name} has no one place its ways to a $info meet")
-    }
-    val hintJoin = replyJoin(asks, info)!!
-    val hintInfo = replyRegister(asks, hintJoin)
-    val hintFree = asks.freeLocalsAt(PATCH, hintJoin, 3, except = listOf(hintInfo))
+    val hintJoin = replyJoin(hint, info) ?: refuse("$controller->${hint.name} has no one place its ways to a $info meet")
+    val hintInfo = replyRegister(hint, hintJoin)
+    val hintFree = hint.freeLocalsAt(PATCH, hintJoin, 3, except = listOf(hintInfo))
     val currentJoin = replyJoin(current, info) ?: refuse("$controller->${current.name} has no one place its ways to a $info meet")
     val currentInfo = replyRegister(current, currentJoin)
     val currentFree = current.freeLocalsAt(PATCH, currentJoin, 2, except = listOf(currentInfo))
@@ -2060,18 +2040,14 @@ internal fun findReplyBar(collector: ReelCollector = findReelCollector()): Reply
     // the hint's controller and page, and the reply info's controller. Nothing before may write over them.
     collect.requireParameterIntact(PATCH, 0, listOf(built + 1))
     collect.requireThisIntact(PATCH, listOf(built + 1))
-    asks.requireThisIntact(PATCH, listOf(hintJoin))
-    asks.requireParameterIntact(PATCH, 0, listOf(hintJoin))
-    if (handing.isNotEmpty()) {
-        hint.requireThisIntact(PATCH, handing)
-        hint.requireParameterIntact(PATCH, 0, handing)
-    }
+    hint.requireThisIntact(PATCH, listOf(hintJoin))
+    hint.requireParameterIntact(PATCH, 0, listOf(hintJoin))
     current.requireParameterIntact(PATCH, 0, listOf(currentJoin))
 
     val mutable = mutableClassDefBy(controller).methods
     fun mutableOf(method: Method) = mutable.single { it.name == method.name && takes(it) == takes(method) }
     return ReplyBar(
-        mutableOf(hint), mutableOf(asks), hintInfo, hintFree, mutableOf(current), currentInfo, currentFree, replyCall(currentItem),
+        mutableOf(hint), hintInfo, hintFree, mutableOf(current), currentInfo, currentFree, replyCall(currentItem),
         info, initCall, message, adapter, count, item, config, infoRegister, wrapper, chat,
     )
 }
@@ -2102,7 +2078,7 @@ internal fun giveSwipedReelsTheirReplies(collector: ReelCollector, found: ReplyB
         """,
     )
 
-    val hint = found.hintAsks
+    val hint = found.hint
     val hintJoin = replyJoin(hint, found.info) ?: refuse("${hint.definingClass}->${hint.name} no longer tests a ${found.info}")
     val (page, adapter, config) = found.hintFree
     hint.addInstructionsAtControlFlowLabel(
@@ -2172,11 +2148,10 @@ internal fun giveSwipedReelsTheirReplies(collector: ReelCollector, found: ReplyB
  * What the extension builds a reel's reply info from when nothing it remembered and nothing Instagram
  * kept answers it (#804): the [item] class's fields holding the reel's own message in the chat
  * ([message], its direct_item_id), who sent it ([senders], users) and when ([sent], a Long), and how
- * Instagram's Reels data source builds the info from them, in [builder]: a [sender] holding a [userType]
- * and a long time, then the [info] made with [init] from the sender, the message, a second String and a
- * list. 456.1 makes the sender empty with [senderInit] and gives it the [user] and the [time]; 457's
- * sender is final, so [senderInit] takes the user and the time itself (`LX/026f;-><init>(User;J)V` on
- * 386314341) and [user] and [time] are null.
+ * Instagram's Reels data source builds the info from them, in [builder]: a [sender] made with
+ * [senderInit] from a [userType] and a long time (`LX/0Dsu;-><init>(LX/02ha;J)V` on 386614099, its only
+ * constructor on all four 460 builds), then the [info] made with [init] from the sender, the message, a
+ * second String and a list.
  */
 internal class ReelMessage(
     val builder: String,
@@ -2187,8 +2162,6 @@ internal class ReelMessage(
     val sender: String,
     val senderInit: MethodReference,
     val userType: String,
-    val user: FieldReference?,
-    val time: FieldReference?,
     val info: String,
     val init: String,
 )
@@ -2218,10 +2191,9 @@ private fun fieldOf(instruction: Instruction, opcode: Opcode, owner: String, typ
 /**
  * Reads how [method] builds a reply info from a reel item, or null when it doesn't: at its one
  * [init] call, the message String comes from one [item] String field read into that register, the
- * sender is a new [senderType] given one User and one long, and the reel's one List field and one Long
- * field are read just before. 456.1 makes the sender with a no-argument constructor and then sets its
- * two fields; 457 hands both to the sender's own `(User, long)` constructor, the user just cast to the
- * type it takes.
+ * sender is a new [senderType] handed one User and one long by its own `(User, long)` constructor, the
+ * user just cast to the type it takes, and the reel's one List field and one Long field are read just
+ * before.
  */
 private fun readReelMessage(method: Method, item: String, info: String, init: String, senderType: String): ReelMessage? {
     val code = method.implementation?.instructions?.toList() ?: return null
@@ -2248,47 +2220,30 @@ private fun readReelMessage(method: Method, item: String, info: String, init: St
     val constructed = callRegisters(construct)
     if (senderInit.name != "<init>" || constructed.firstOrNull() != senderRegister) return null
     val takes = senderInit.parameterTypes.map { it.toString() }
-    var user: FieldReference? = null
-    var time: FieldReference? = null
-    val userType: String
-    if (takes.isEmpty()) {
-        if (constructed.size != 1) return null
-        val users = (made + 2 until call).mapNotNull { at ->
-            fieldOf(code[at], Opcode.IPUT_OBJECT, senderType)?.takeIf { (code[at] as TwoRegisterInstruction).registerB == senderRegister }
-        }.distinctBy { "$it" }
-        val times = (made + 2 until call).mapNotNull { at ->
-            fieldOf(code[at], Opcode.IPUT_WIDE, senderType, "J")?.takeIf { (code[at] as TwoRegisterInstruction).registerB == senderRegister }
-        }.distinctBy { "$it" }
-        user = users.singleOrNull() ?: return null
-        time = times.singleOrNull() ?: return null
-        userType = user.type
-    } else {
-        if (senderInit.definingClass != senderType || takes.size != 2 || !takes[0].startsWith("L") || takes[1] != "J") return null
-        if (constructed.size != 4) return null
-        val userRegister = constructed[1]
-        val cast = (made downTo 0).firstOrNull { at ->
-            code[at].opcode == Opcode.CHECK_CAST && (code[at] as OneRegisterInstruction).registerA == userRegister || code[at].writes(userRegister)
-        } ?: return null
-        if (code[cast].opcode != Opcode.CHECK_CAST || "${(code[cast] as ReferenceInstruction).reference}" != takes[0]) return null
-        userType = takes[0]
-    }
+    if (senderInit.definingClass != senderType || takes.size != 2 || !takes[0].startsWith("L") || takes[1] != "J") return null
+    if (constructed.size != 4) return null
+    val userRegister = constructed[1]
+    val cast = (made downTo 0).firstOrNull { at ->
+        code[at].opcode == Opcode.CHECK_CAST && (code[at] as OneRegisterInstruction).registerA == userRegister || code[at].writes(userRegister)
+    } ?: return null
+    if (code[cast].opcode != Opcode.CHECK_CAST || "${(code[cast] as ReferenceInstruction).reference}" != takes[0]) return null
+    val userType = takes[0]
     val before = (made - BUILD_WINDOW).coerceAtLeast(0) until call
     val senders = before.mapNotNull { fieldOf(code[it], Opcode.IGET_OBJECT, item, "Ljava/util/List;") }.distinctBy { "$it" }
     val sent = before.mapNotNull { fieldOf(code[it], Opcode.IGET_OBJECT, item, "Ljava/lang/Long;") }.distinctBy { "$it" }
     if (senders.size != 1 || sent.size != 1) return null
     return ReelMessage(
         "${method.definingClass}->${method.name}", item, message, senders.single(), sent.single(),
-        senderType, senderInit, userType, user, time, info, init,
+        senderType, senderInit, userType, info, init,
     )
 }
 
 /**
  * Finds how Instagram's Reels data source builds the reply info for a reel it pages in from a chat,
- * out of the reel's own message id, sender and time (`LX/07NS;->A1Z` on 456.1's 386215122,
- * `LX/0AY1;->A1j` on 457's 386314341), before anything changes. The info is the reply bar's, whose one
- * constructor takes a sender, the message, a
- * second String and a list, and exactly one method building one reads them off a reel item, the
- * [collector]'s. Fails when any of it isn't so.
+ * out of the reel's own message id, sender and time (`LX/0Acy;->A1x` on 386614099), before anything
+ * changes. The info is the reply bar's, whose one constructor takes a sender, the message, a second
+ * String and a list, and exactly one method building one reads them off a reel item, the [collector]'s.
+ * The sender's constructor taking the user and the time has to be public. Fails when any of it isn't so.
  */
 internal fun findReelMessage(collector: ReelCollector, replies: ReplyBar): ReelMessage {
     val item = collector.media.definingClass
@@ -2300,7 +2255,7 @@ internal fun findReelMessage(collector: ReelCollector, replies: ReplyBar): ReelM
     val builders = classesCalling(replies.info, "<init>").flatMap { it.methods }
         .mapNotNull { readReelMessage(it, item, replies.info, replies.init, senderType) }
     // Builders that read the same fields the same way agree; any other mix is a build this hasn't seen.
-    val ways = builders.distinctBy { listOf(it.message, it.senders, it.sent, it.user, it.time, it.senderInit, it.userType).joinToString(" ") }
+    val ways = builders.distinctBy { listOf(it.message, it.senders, it.sent, it.senderInit, it.userType).joinToString(" ") }
     val found = ways.singleOrNull()
         ?: refuse("expected one way to build a ${replies.info} from a $item's own message, found ${ways.size}")
     fun declared(field: FieldReference) = classDefByOrNull(field.definingClass)?.fields
@@ -2311,18 +2266,10 @@ internal fun findReelMessage(collector: ReelCollector, replies: ReplyBar): ReelM
             refuse("$field, a reel's own message, isn't a public instance field the extension can read")
         }
     }
-    for (field in listOfNotNull(found.user, found.time)) {
-        val flags = declared(field)?.accessFlags
-        if (flags == null || !AccessFlags.PUBLIC.isSet(flags) || AccessFlags.STATIC.isSet(flags) || AccessFlags.FINAL.isSet(flags)) {
-            refuse("$field, the sender of a reel's message, isn't a public field the extension can set")
-        }
-    }
-    if (found.user == null) {
-        val takes = found.senderInit.parameterTypes.map { it.toString() }
-        val made = classDefByOrNull(found.sender)?.methods?.singleOrNull { it.name == "<init>" && it.parameterTypes.map(Any::toString) == takes }
-        if (made == null || !AccessFlags.PUBLIC.isSet(made.accessFlags)) {
-            refuse("${found.senderInit}, the sender of a reel's message, isn't a public constructor the extension can call")
-        }
+    val takes = found.senderInit.parameterTypes.map { it.toString() }
+    val made = classDefByOrNull(found.sender)?.methods?.singleOrNull { it.name == "<init>" && it.parameterTypes.map(Any::toString) == takes }
+    if (made == null || !AccessFlags.PUBLIC.isSet(made.accessFlags)) {
+        refuse("${found.senderInit}, the sender of a reel's message, isn't a public constructor the extension can call")
     }
     return found
 }
@@ -2344,16 +2291,6 @@ internal fun findReelMessageOrWarn(collector: ReelCollector, replies: ReplyBar):
  * object, which "Stop after the chat's reels" uses to leave suggested reels out of a page past the chat's.
  */
 internal fun buildRepliesFromReels(found: ReelMessage) {
-    // 456.1's sender is made empty and given the user and the time, 457's takes both in its constructor.
-    val sender = if (found.user != null && found.time != null) {
-        """
-            invoke-direct { v4 }, ${found.senderInit}
-            iput-object v1, v4, ${found.user}
-            iput-wide v2, v4, ${found.time}
-        """
-    } else {
-        "invoke-direct { v4, v1, v2, v3 }, ${found.senderInit}"
-    }
     fillStub(
         CHAT_REELS, "ownMessage", "Ljava/lang/Object;", 9,
         """
@@ -2379,7 +2316,7 @@ internal fun buildRepliesFromReels(found: ReelMessage) {
             invoke-virtual { v2 }, Ljava/lang/Long;->longValue()J
             move-result-wide v2
             new-instance v4, ${found.sender}
-            $sender
+            invoke-direct { v4, v1, v2, v3 }, ${found.senderInit}
             new-instance v5, ${found.info}
             const-string v6, ""
             invoke-static { }, Ljava/util/Collections;->emptyList()Ljava/util/List;
@@ -2413,18 +2350,18 @@ internal fun buildRepliesFromReels(found: ReelMessage) {
 }
 
 /**
- * The reply bar's page select, 0T5D.Fxj on 453's 385914557 (onPageSelected, `LX/0I4X;->GAC` on 456's
- * 386214574), and where its hint update leaves the controller and the page: the instruction after that
- * call, [at], and the call's own registers, a [range] call's or a five-register one's.
+ * The reply bar's page select (onPageSelected, `LX/0UM3;->G1U` on 386614099), and where its hint update
+ * leaves the controller and the page: the instruction after that call, [at], and the call's own
+ * registers, a [range] call's or a five-register one's.
  */
 internal class ReplyPage(val select: MutableMethod, val at: Int, val controller: Int, val page: Int, val range: Boolean)
 
 /**
  * Finds the reply bar's page select before anything changes: the one instance method taking an int page
  * first and returning nothing that calls [replies]' hint update, in the controller's class or one it
- * extends. Redex hoists it into the superclass on some builds (454's 386014757 casts this to the
- * controller first), and on others (456) merges the reply bars of two viewers into it behind an
- * instance-of. The method calls the hint update once, handing it the controller and the page parameter,
+ * extends. Redex hoists it into the controller's superclass on all four 460 builds, casting this to the
+ * controller first, and merges the reply bars of two viewers into it behind an instance-of (0UM3.G1U on
+ * 386614099, whose other branch is the Spotlight viewer's bar). The method calls the hint update once, handing it the controller and the page parameter,
  * still in its own register, with nothing jumping onto the instruction after the call. The
  * [collector]'s message time is text, for the extension's bridge to answer. Fails when any of it isn't so.
  */

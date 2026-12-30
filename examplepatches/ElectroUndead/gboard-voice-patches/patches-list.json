@@ -1,9 +1,31 @@
 {
-  "version": "1.4.2",
+  "version": "2.0.0",
   "patches": [
     {
+      "name": "Disable telemetry & federated learning",
+      "description": "Forces Gboard usage-statistics and federated-learning flags off at startup.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
+      "name": "External YDIC Dictionary",
+      "description": "Adds an external offline .ydic dictionary strip with prefix/next-word suggestions, stock-strip hiding, and spacebar autocorrect (independent of Voice).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
       "name": "GigaAM-Dev & Cloud Voice",
-      "description": "Lightweight offline GigaAM-Dev (transcribe.cpp), cloud ASR (ElevenLabs, Deepgram, Groq), dynamic dictation modal with pause/resume, experimental live streaming dictation, and external offline YDIC dictionary for Gboard over GboardSamsung v4.26.0+",
+      "description": "Offline ASR (GigaAM GGUF: GigaAM-Dev / Multilingual v2, TinyASR) and cloud ASR (ElevenLabs, Deepgram, Groq) for Gboard. Choose which offline native engines to bundle in patch options to control APK size.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -12,22 +34,112 @@
       },
       "options": [
         {
-          "key": "package_name",
-          "title": "Package name override (optional)",
-          "description": "Rename the patched APK package, permissions, and provider authorities.",
-          "required": false,
+          "key": "offline_engines",
+          "title": "Offline ASR engines / Офлайн-движки",
+          "description": "Select which native arm64-v8a ASR engines to bundle into the APK. Cloud providers (ElevenLabs, Deepgram, Groq) always remain available with zero native overhead.",
+          "required": true,
           "type": "kotlin.String",
-          "default": null
+          "default": "all",
+          "values": {
+            "GigaAM + TinyASR (~8 MB)": "all",
+            "GigaAM only (~6.1 MB)": "gigaam",
+            "TinyASR only (~1.9 MB)": "tinyasr",
+            "Cloud only (0 MB .so)": "none"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Per-app keyboard language",
+      "description": "Adds an \"App keyboard language\" screen in Gboard ASR settings: pick which Gboard language activates automatically for each installed app (works standalone without Voice).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
+      "name": "Remove promotional banners",
+      "description": "Hides Gboard in-keyboard promotional banners by forcing their promo flags off.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
+      "name": "Standalone Package Rename",
+      "description": "Version-independent package ID and app label override for cloning Gboard without GboardSamsung patches. Disabled by default to avoid duplicating GboardSamsung's Package Rename.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": [
+        {
+          "key": "package_name",
+          "title": "Package name / Имя пакета",
+          "description": "Rename the patched APK package, permissions, provider authorities, and settings intents.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "gboardasr.com.google.android.inputmethod.latin",
+          "values": {
+            "gboardasr.com.google.android.inputmethod.latin": "gboardasr.com.google.android.inputmethod.latin",
+            "gboardsamsung.com.google.android.inputmethod.latin": "gboardsamsung.com.google.android.inputmethod.latin",
+            "com.google.android.inputmethod.latin": "com.google.android.inputmethod.latin"
+          }
         },
         {
           "key": "app_display_name",
-          "title": "App display name override (optional)",
+          "title": "App name / Название приложения",
           "description": "Override android:label on the patched application element.",
           "required": false,
           "type": "kotlin.String",
-          "default": null
+          "default": "Gboard ASR",
+          "values": {
+            "Gboard ASR": "Gboard ASR",
+            "Gboard": "Gboard",
+            "Gboard Mod": "Gboard Mod"
+          }
         }
       ]
+    },
+    {
+      "name": "Voice Spacebar Trigger",
+      "description": "Adds push-to-talk voice dictation on the right edge of the spacebar and an option to hide the header microphone button.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
+      "name": "iOS Emoji",
+      "description": "Replaces Gboard's emoji rendering (emoji picker, popups, keys, and suggestions) with Apple Color Emoji (toggleable in settings).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
+      "name": "iOS Keyboard Sounds",
+      "description": "Bundles the iOS keyboard sound pack (key, backspace, function). Works with GboardSamsung Custom Key Sounds and also standalone on stock Gboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null,
+        "gboardsamsung.com.google.android.inputmethod.latin": null
+      },
+      "options": []
     }
   ]
 }

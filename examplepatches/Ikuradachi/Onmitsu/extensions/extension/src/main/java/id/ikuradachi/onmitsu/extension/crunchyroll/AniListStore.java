@@ -35,6 +35,8 @@ final class AniListStore {
     /** Watched but not yet confirmed by AniList. */
     static final String PENDING = "pending.";
     static final String DONE = "done.";
+    /** Marked content IDs whose episodes are not known yet, to the time of the mark. */
+    static final String MARK = "mark.";
     /** Episode to "mediaId:episode:season". */
     static final String MATCH = "match.";
     /** Season to its original-language season; the keys below use the latter. */
@@ -253,10 +255,18 @@ final class AniListStore {
         }
     }
 
-    synchronized Collection<String> pending() {
+    Collection<String> pending() {
+        return withPrefix(PENDING);
+    }
+
+    Collection<String> marks() {
+        return withPrefix(MARK);
+    }
+
+    private synchronized Collection<String> withPrefix(String prefix) {
         List<String> ids = new ArrayList<>();
         for (String key : state().stringPropertyNames()) {
-            if (key.startsWith(PENDING)) ids.add(key.substring(PENDING.length()));
+            if (key.startsWith(prefix)) ids.add(key.substring(prefix.length()));
         }
         return ids;
     }
@@ -265,7 +275,7 @@ final class AniListStore {
         // Another account has its own progress.
         if (!user.equals(get(USER))) {
             state().keySet().removeIf(key -> ((String) key).startsWith(DONE)
-                    || ((String) key).startsWith(PENDING));
+                    || ((String) key).startsWith(PENDING) || ((String) key).startsWith(MARK));
         }
         state().setProperty(TOKEN, token);
         state().setProperty(USER, user);

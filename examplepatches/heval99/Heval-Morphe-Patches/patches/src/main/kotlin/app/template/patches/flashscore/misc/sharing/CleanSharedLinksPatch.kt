@@ -90,13 +90,13 @@ internal fun List<Instruction>.extraTextPutExtraCalls(): List<Int> = indices.fil
     this[lastWrite].isExtraTextString()
 }
 
-// A Patch settings feature (registered on, Manager default off). The news share's EXTRA_TEXT
+// A Patch settings feature (registered on, selected in Manager since 2026-12-27). The news share's EXTRA_TEXT
 // putExtra(Intent, key, text) becomes the extension's static with the same registers (the receiver is
 // the first argument); while the switch is on, the OneLink is removed with the line that introduces it
 // and the utm_* parameters (only those) are dropped from the Flashscore article address; unexpected
 // text is left alone. Off: the stock call.
 @Suppress("unused")
-val cleanSharedLinksPatch = flashscoreControls.featurePatch(CLEAN_SHARE_LINKS, default = false) {
+val cleanSharedLinksPatch = flashscoreControls.featurePatch(CLEAN_SHARE_LINKS) {
     classDefBy(FLASHSCORE_SHARE_LINKS)
 
     // Validate before the first edit: exactly one EXTRA_TEXT putExtra in the share.

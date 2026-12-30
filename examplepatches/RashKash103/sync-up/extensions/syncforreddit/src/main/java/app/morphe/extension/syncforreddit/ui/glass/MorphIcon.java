@@ -57,6 +57,9 @@ final class MorphIcon extends Drawable {
     }
 
     void setColor(int color) {
+        // Asked for on every frame, and a redraw asked for on every frame never ends: the viewer
+        // drew sixty times a second for as long as a picture was open.
+        if (line.getColor() == color && fill.getColor() == color) return;
         line.setColor(color);
         fill.setColor(color);
         invalidateSelf();

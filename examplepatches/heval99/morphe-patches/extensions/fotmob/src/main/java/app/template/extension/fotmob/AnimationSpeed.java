@@ -44,6 +44,8 @@ public final class AnimationSpeed {
     private static volatile boolean applying;
     private static volatile boolean loggedFailure;
     private static Method setDurationScale;
+    /** Held strongly: ValueAnimator keeps its listeners as weak references, so an unheld one is soon gone. */
+    private static Object scaleListener;
 
     private AnimationSpeed() {
     }
@@ -117,7 +119,7 @@ public final class AnimationSpeed {
     private static void registerListener(final Context context) {
         if (Build.VERSION.SDK_INT < 33 || listenerRegistered || !active()) return;
         listenerRegistered = true;
-        ValueAnimator.registerDurationScaleChangeListener(new ValueAnimator.DurationScaleChangeListener() {
+        ValueAnimator.DurationScaleChangeListener listener = new ValueAnimator.DurationScaleChangeListener() {
             @Override
             public void onChanged(float scale) {
                 if (applying) return;
@@ -127,7 +129,9 @@ public final class AnimationSpeed {
                     logOnce(failure);
                 }
             }
-        });
+        };
+        scaleListener = listener;
+        ValueAnimator.registerDurationScaleChangeListener(listener);
     }
 
     private static void logOnce(Throwable failure) {

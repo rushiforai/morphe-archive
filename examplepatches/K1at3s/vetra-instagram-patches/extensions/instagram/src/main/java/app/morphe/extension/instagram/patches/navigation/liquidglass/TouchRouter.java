@@ -13,6 +13,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 
+import app.morphe.extension.instagram.patches.reels.ReelsComfort;
+
 /**
  * Instagram's swipe navigation (feed / camera / DMs) intercepts horizontal drags at the
  * activity level and ignores requestDisallowInterceptTouchEvent, so a drag on the tab bar
@@ -65,7 +67,9 @@ final class TouchRouter implements InvocationHandler {
     /** @return the installed router, or null if a router already wraps the window callback. */
     static TouchRouter install(Window window, LiquidGlassLens lens) {
         Window.Callback original = window.getCallback();
-        if (original == null || Proxy.isProxyClass(original.getClass())) return null;
+        // The Reels gestures may have wrapped the window first; that is no reason to skip the lens.
+        Window.Callback under = ReelsComfort.innerOf(original);
+        if (under == null || Proxy.isProxyClass(under.getClass())) return null;
         TouchRouter router = new TouchRouter(original, lens);
         window.setCallback((Window.Callback) Proxy.newProxyInstance(
                 Window.Callback.class.getClassLoader(),

@@ -62,17 +62,31 @@ val disableExplorePatch =
                 parameters = listOf("Ljava/lang/String;"),
                 returnType = "V",
                 filters = listOf(fieldAccess(reference = pathField, opcode = Opcode.IPUT_OBJECT)),
-            ).originalMethod
-            val grid = Fingerprint(
+            ).originalMethodOrNull
+            val grid = setter?.let {
+                Fingerprint(
+                    returnType = requestType,
+                    filters = listOf(
+                        methodCall(reference = it),
+                        string("is_nonpersonalized_explore"),
+                        string("ExploreTopicalFeedNetworkHelper"),
+                    ),
+                ).matchOrNull()
+            } ?: Fingerprint(
                 returnType = requestType,
                 filters = listOf(
-                    methodCall(reference = setter),
+                    fieldAccess(reference = pathField, opcode = Opcode.IPUT_OBJECT),
                     string("is_nonpersonalized_explore"),
                     string("ExploreTopicalFeedNetworkHelper"),
                 ),
             ).match()
             val call = grid.instructionMatches.first()
-            val gridWrite = Triple(grid, call.index, call.instruction.registersUsed.last())
+            val gridPath = if (call.instruction.opcode == Opcode.IPUT_OBJECT) {
+                call.instruction.registersUsed.first()
+            } else {
+                call.instruction.registersUsed.last()
+            }
+            val gridWrite = Triple(grid, call.index, gridPath)
             for ((request, index, path) in directWrites + gridWrite) {
                 request.method.returnOfflineRequestIf(
                     index,

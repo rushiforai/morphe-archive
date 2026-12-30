@@ -317,19 +317,20 @@ public final class SpoilerFree {
         }
     }
 
-    /** Whether a long press on a row offers anything: spoiler-free mode or "Hide competitions" is on. */
+    /** Whether a long press on a row offers anything: one of the switches behind {@link #actions} is on. */
     private static boolean longPressWanted() {
-        return HevalSettings.isEnabled(FEATURE_ID) || HevalSettings.isEnabled(CompetitionFilter.FEATURE_ID);
+        return HevalSettings.isEnabled(FEATURE_ID) || HevalSettings.isEnabled(CompetitionFilter.FEATURE_ID) || MatchActions.wanted();
     }
 
     /**
      * Patched at the start of the app's "new updater" gate (sport id -> Compose match lists): true makes
      * the gate answer false, so the match lists are the legacy View lists whose rows carry the row hook.
-     * Wanted while spoiler-free mode or "Hide competitions" is on. A failure answers false (stock).
+     * Wanted while a long-press entry or a rule of {@link ListRules} is on or a country is picked: the Compose lists reach neither
+     * the row binder nor the event filter. A failure answers false (stock).
      */
     public static boolean legacyListsWanted() {
         try {
-            return longPressWanted();
+            return longPressWanted() || ListRules.first() != null || !CountryFilter.picks().none();
         } catch (Throwable failure) {
             Log.w(TAG, "legacyListsWanted failed: " + failure.getClass().getName());
             return false;
@@ -338,15 +339,17 @@ public final class SpoilerFree {
 
     /**
      * The feature a row hook failure is reported under: spoiler-free mode's list surface when its
-     * master switch is on, else "Hide competitions" (the only other feature that hooks the rows).
+     * master switch is on, else the first other switch that needs the long press.
      */
     private static String rowFeature() {
-        return HevalSettings.isEnabled(FEATURE_ID) ? LISTS : CompetitionFilter.FEATURE_ID;
+        if (HevalSettings.isEnabled(FEATURE_ID)) return LISTS;
+        if (HevalSettings.isEnabled(MatchActions.COPY_ID)) return MatchActions.COPY_ID;
+        return HevalSettings.isEnabled(MatchActions.CALENDAR_ID) ? MatchActions.CALENDAR_ID : CompetitionFilter.FEATURE_ID;
     }
 
     /**
      * Patched before the match row binder returns: masks the row when its match is marked and
-     * {@value #LISTS} is on, and (while the master switch or "Hide competitions" is on) installs the
+     * {@value #LISTS} is on, and (while a switch behind {@link #actions} is on) installs the
      * long press.
      */
     public static void maskRow(Object rowModel, Object holder) {
@@ -420,7 +423,7 @@ public final class SpoilerFree {
         return found.toArray(new TextView[0]);
     }
 
-    private static View find(View root, String name) {
+    static View find(View root, String name) {
         Integer cached = ids.get(name);
         int id;
         if (cached == null) {
@@ -890,22 +893,34 @@ public final class SpoilerFree {
     // Marking (long press on a row)
     // ---------------------------------------------------------------------------------------
 
-    /** One entry of the long-press dialog (spoiler-free mode's and "Hide competitions"'). */
+    /** One entry of the long-press dialog (spoiler-free mode's, "Hide competitions"' and {@link MatchActions}'). */
     interface Action {
         String title(Row row, String eventId);
 
         void run(Context context, View root, Row row, String eventId);
     }
 
+    /** Whether a mark hides everything the menu names, at the stage the row shows ({@link SpoilerMarks#menuTitle}). */
+    private static boolean hidesEverything(Row row, String eventId) {
+        try {
+            if (!HevalSettings.isEnabled(LISTS) || !HevalSettings.isEnabled(MATCH_PAGE) || !HevalSettings.isEnabled(NOTIFICATIONS)) return false;
+            Object model = row.model == null || !eventId.equals(row.eventId) ? null : eventModel(row.model);
+            return SpoilerMarks.hides(true, model == null ? knownStageType(eventId) : stageType(model), keepFinal());
+        } catch (Throwable unknown) {
+            return false;
+        }
+    }
+
     private static final Action TOGGLE_MATCH = new Action() {
         @Override
         public String title(Row row, String eventId) {
-            return isMarked(eventId) ? "Show score" : "Hide score and alerts";
+            return SpoilerMarks.menuTitle(isMarked(eventId), hidesEverything(row, eventId));
         }
 
         @Override
         public void run(Context context, View root, Row row, String eventId) {
             boolean mark = !isMarked(eventId);
+            boolean everything = hidesEverything(row, eventId);
             if (mark && HevalSettings.pickedHidden(MATCHES).size() >= HevalSettings.MAX_HIDDEN) {
                 toast(context, "The marked matches list is full (" + HevalSettings.MAX_HIDDEN
                     + "). Remove some or clear it in Patch settings, Scores and spoilers, Marked matches.");
@@ -933,15 +948,17 @@ public final class SpoilerFree {
                     HevalSettings.reportFailure(LISTS, failure);
                 }
             }
-            toast(context, mark ? "Score and alerts hidden for this match" : "Score shown again");
+            toast(context, SpoilerMarks.menuResult(mark, everything));
         }
     };
 
-    /** The dialog's entries for this row, in order: only those whose switch is on. */
-    private static List<Action> actions() {
-        List<Action> actions = new ArrayList<>(2);
+    /** The dialog's entries for this row, in order: only those whose switch is on (and that fit the match). */
+    private static List<Action> actions(Row row) {
+        List<Action> actions = new ArrayList<>(4);
         if (HevalSettings.isEnabled(FEATURE_ID)) actions.add(TOGGLE_MATCH);
         if (HevalSettings.isEnabled(CompetitionFilter.FEATURE_ID)) actions.add(CompetitionFilter.TOGGLE);
+        if (HevalSettings.isEnabled(MatchActions.COPY_ID)) actions.add(MatchActions.COPY);
+        if (HevalSettings.isEnabled(MatchActions.CALENDAR_ID) && MatchActions.offersCalendar(row)) actions.add(MatchActions.CALENDAR);
         return actions;
     }
 
@@ -953,8 +970,7 @@ public final class SpoilerFree {
                 final Row row = rows.get(root);
                 final String eventId = row == null ? null : row.eventId;
                 if (eventId == null || eventId.isEmpty()) return false;
-                showDialog(root, row, eventId);
-                return true;
+                return showDialog(root, row, eventId);
             } catch (Throwable failure) {
                 Log.w(TAG, "Spoiler-free long press failed: " + failure.getClass().getName());
                 return false;
@@ -962,10 +978,11 @@ public final class SpoilerFree {
         }
     };
 
-    private static void showDialog(final View root, final Row row, final String eventId) {
+    /** False (nothing shown) when no entry fits this match. */
+    private static boolean showDialog(final View root, final Row row, final String eventId) {
         final Context context = root.getContext();
-        final List<Action> actions = actions();
-        if (actions.isEmpty()) return;
+        final List<Action> actions = actions(row);
+        if (actions.isEmpty()) return false;
         String[] titles = new String[actions.size()];
         for (int i = 0; i < titles.length; i++) {
             titles[i] = actions.get(i).title(row, eventId);
@@ -984,22 +1001,29 @@ public final class SpoilerFree {
             })
             .setNegativeButton(android.R.string.cancel, null)
             .show();
+        return true;
     }
 
     /** "Home - Away" from the row's name views, else "Match <id>". */
     private static String matchLabel(Row row, String eventId) {
+        String[] names = shownNames(row);
+        return names == null ? "Match " + eventId : names[0] + " - " + names[1];
+    }
+
+    /** The two names the row shows, or null. */
+    static String[] shownNames(Row row) {
         try {
             Object holder = row.holder == null ? null : row.holder.get();
             TextView[] names = names(holder);
             if (names.length == 2) {
                 String home = names[0].getText().toString().trim();
                 String away = names[1].getText().toString().trim();
-                if (!home.isEmpty() && !away.isEmpty()) return home + " - " + away;
+                if (!home.isEmpty() && !away.isEmpty()) return new String[] {home, away};
             }
         } catch (Throwable ignored) {
-            // Fall back to the id below.
+            // The caller has a fallback.
         }
-        return "Match " + eventId;
+        return null;
     }
 
     static void toast(Context context, String text) {

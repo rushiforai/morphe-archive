@@ -11,10 +11,10 @@ React + TypeScript + Vite rewrite of the **GLYPHCHEMY** web catalogue and intera
 - **Stock Gboard vs. GLYPHCHEMY Comparison Matrix**: Live manifest-matched capability matrix grouped across 9 functional rows plus installation/delivery caveats.
 - **Build Signature Compatibility**: Coverage meters calculated from each patch's `compatiblePackages` field.
 - **Browser-Local Manifest Diff**: Compares the current manifest against the previous `localStorage` snapshot to track added, removed, and modified patches.
-- **Interactive Patch Roadmap & Idea Board**: Kanban and Grid board of 36 Gboard patch ideas mapped to existing manifest hooks, with local upvoting, stage moves, filtering, custom idea submission, cross-links into the Patch Library, and Markdown/JSON export.
+- **Interactive Patch Roadmap & Idea Board**: Kanban and Grid board of 52 Gboard patch ideas mapped to existing manifest hooks, with local upvoting, stage moves, filtering, custom idea submission, cross-links into the Patch Library, and Markdown/JSON export.
 - **Appearance Toggle**: Supports `System`, `Dark`, and `Light` themes persisted in `localStorage`.
 
-## Brainstormed Patch Roadmap (36 Ideas)
+## Brainstormed Patch Roadmap (58 Ideas)
 
 Proposed, non-overlapping Gboard patch concepts grounded in existing GLYPHCHEMY hooks (also interactive inside the app's **Roadmap** section).
 
@@ -36,11 +36,11 @@ Proposed, non-overlapping Gboard patch concepts grounded in existing GLYPHCHEMY 
 - **Multi-Locale Auto-Learn Expansion** (`Exploring` · Medium) — Expand local word learning beyond Arabic and English to any installed Gboard language, with one-tap sync to personal and Rambler voice dictionaries. *Builds on: Learn typed words, Rambler personal dictionary.*
 
 ### 3. Clipboard & Productivity
-- **Clipboard Auto-Categorization & Filter Tabs** (`Planned` · Quick win) — Local regex filter row above the clipboard grid (`All`, `Links`, `OTP / Codes`, `Images`, `Pinned`, `Long`). *Builds on: Clipboard history, Clear Unpinned Clipboard Button.*
+- **Clipboard Auto-Categorization & Filter Tabs** (`Planned` · Quick win) — Local regex filter row above the clipboard grid (`All`, `Links`, `OTP / Codes`, `Images`, `Pinned`, `Long`). Also extracts entity sub-chips (W11): OTP, phone, URL and email as separate one-tap paste chips. *Builds on: Clipboard history, Clear Unpinned Clipboard Button, Smart OTP Auto-Expire.*
 - **Smart OTP Auto-Expire** (`Planned` · Quick win) — Detects 4–8 digit verification codes, pins them to the first suggestion slot for 2 minutes, then auto-purges after paste or expiry. *Builds on: Clipboard history, Hidden Flags Override.*
 - **Paste-With-Transform Long-Press Menu** (`Exploring` · Medium) — Long-pressing a clipboard card offers plain single-line text, case changes, Markdown link, quote (`> `), or a custom QuickJS script before pasting. *Builds on: Clipboard Drag-to-Reorder, Snippets & Scripts.*
 - **Custom Link Cleaner Rules & Preview Diff** (`Exploring` · Quick win) — User-editable regex/domain rules (e.g., `x.com` → `fxtwitter.com`, trim Amazon URLs to `/dp/ID`, strip `amp`) with a subtle diff note and "paste raw" fallback. *Builds on: Clean clipboard links.*
-- **Sensitive Clipboard Masking (Blur-Until-Tap)** (`Planned` · Quick win) — Blurs clipboard grid previews matching API keys, card numbers, or passwords until tapped. *Builds on: Clipboard history.*
+- **Sensitive Clipboard Masking (Blur-Until-Tap)** (`Planned` · Quick win) — Blurs clipboard grid previews matching API keys, card numbers, or passwords until tapped. Also checks at paste time (W16): sensitive clips need a second tap within 4 seconds before pasting into a non-password field. *Builds on: Clipboard history, Field adaptation.*
 - **Multi-Item Batch Paste** (`Idea Backlog` · Quick win) — Adds a "Paste combined" action in clipboard multi-select mode with selectable separators (newline, comma, space, bullet list). *Builds on: Clipboard history, Toolbar Editing Buttons.*
 - **Inline Clipboard Search Bar** (`Idea Backlog` · Medium) — Compact filter input inside the clipboard header to locate older clips in long or permanent histories. *Builds on: Clipboard history, Web Clipboard.*
 
@@ -65,6 +65,36 @@ Proposed, non-overlapping Gboard patch concepts grounded in existing GLYPHCHEMY 
 - **Scheduled & Focus-Mode Profiles** (`Idea Backlog` · Medium) — Tie per-app keyboard profiles to time-of-day or Do Not Disturb schedules. *Builds on: Per-app profiles, AMOLED dark keyboard, Custom Key Sounds.*
 - **Sanitized Shareable Recipe Export** (`Exploring` · Quick win) — Export non-sensitive preset bundles (theme, key shape, toolbar layout, sound pack ref, public snippets) without leaking learned words or clipboard data. *Builds on: Backup & Restore, Suggested Settings.*
 - **Force-Incognito by Field Hint & Host** (`Exploring` · Medium) — Automatically engage incognito mode on banking/medical browser hosts or fields whose hint mentions sensitive terms (`otp`, `cvv`, `seed`, `recovery`). *Builds on: Per-app profiles, Field adaptation.*
+
+### 7. Round Three — wmkeyboard Port Suite (W01–W18)
+
+Ideas from [wasi-master/wmkeyboard](https://github.com/wasi-master/wmkeyboard) (MIT), target Gboard `18.8.3.1022711984-release-arm64-v8a`. W11 and W16 are deduped into section 3, so 16 entries appear here.
+- **W01 Autocorrect Preview on Spacebar** (`Planned` · Medium) — Shows the exact word Space is about to commit on the spacebar label; clears on declined fixes, selections, modifiers or sensitive fields. *Builds on: Toolbar Text Action Service Capture, Learn typed words.*
+- **W02 Remember Standalone Numbers** (`Planned` · Quick win) — Learns standalone 3–20 digit runs and completes them from the first two digits; skips passwords, incognito, dates, decimals and Luhn card numbers, LRU cap 100. *Builds on: Learn typed words, Suggestion Strip Slots.*
+- **W03 Numbers From Letter Keys** (`Idea Backlog` · Quick win) — Typing purely on digit-hinted top-row keys (`qwertyuiop` → `1234567890`) offers the spelled number in the last strip slot; never auto-committed. *Builds on: Hide Top Row Number Hints, Suggestion Strip Slots.*
+- **W04 Typing-Rhythm Autocorrect Guard** (`Exploring` · Medium) — Slow deliberate typing keeps the typed word; fast bursts keep autocorrect. Pauses over 2 seconds are ignored. *Builds on: Smart Backspace Un-Autocorrect Lock, Learn typed words.*
+- **W05 Tremor Debounce (Accessibility)** (`Idea Backlog` · Quick win) — Drops accidental repeat taps of the same key within 0–300 ms, scoped per key. *Builds on: Keypress Vibration Intensity Control.*
+- **W06 Volume Keys as Cursor Arrows** (`Planned` · Quick win) — While Gboard is visible, Volume Down/Up move the caret left/right; off by default, optional media skip. *Builds on: Enable cursor trackpad mode.*
+- **W07 Back Closes Keyboard First (Android 13+)** (`Planned` · Quick win) — Priority overlay Back callback closes an open panel or the keyboard before the app behind. *Builds on: Swipe Down to Dismiss Keyboard.*
+- **W08 Sticky Selection-Mode Toggle** (`Idea Backlog` · Quick win) — Toolbar toggle arms selection mode so caret moves and arrow keys extend selection until tapped again. *Builds on: Samsung Spacebar Gestures, Toolbar Editing Buttons.*
+- **W09 Left-Growing Selection Direction Fix** (`Exploring` · Quick win) — Keeps anchor/focus direction when Chromium or Jetpack Compose normalise a left-growing selection. *Builds on: Shift + Spacebar Drag to Select Text, Selection Caps Cycling.*
+- **W10 Context-Aware Selection Macros** (`Idea Backlog` · Medium) — Action bar for selected phone, link, email or prose: Call / WhatsApp, Open / Clean / QR, Mail, case, format, Read Back. *Builds on: Toolbar Text Action Buttons, Toolbar Text Action Service Capture.*
+- **W12 Indic Script Converter (Devanagari ↔ Gujarati ↔ Roman)** (`Planned` · Quick win) — Offline conversion between Devanagari, Gujarati, IAST and ITRANS for selected text. *Builds on: Rambler custom instructions, Toolbar Text Action Buttons.*
+- **W13 Read Back (Offline TTS Proofread)** (`Idea Backlog` · Quick win) — Reads selected text or the whole field aloud through Android TextToSpeech; tap again to stop. *Builds on: Toolbar Text Action Buttons.*
+- **W14 In-Keyboard QR Generator / Scanner** (`Idea Backlog` · Medium) — QR popup for a selected or copied link, or scan a QR/barcode into the text field. *Builds on: Enable OCR / Scan Text, Clean clipboard links.*
+- **W15 Broadcast / Tasker Macro Keys** (`Exploring` · Quick win) — User-authored toolbar keys that send a custom broadcast Intent for Tasker, MacroDroid or Home Assistant. *Builds on: Enter Key Tasker Event, Toolbar Editing Buttons.*
+- **W17 Passphrase-Encrypted & Scheduled Backups** (`Exploring` · Medium) — Optional AES-256-GCM passphrase-encrypted `.glyphbak` files and scheduled unattended exports. *Builds on: Backup & Restore, Scheduled & Focus-Mode Profiles.*
+- **W18 Biometric Settings App Lock** (`Exploring` · Quick win) — Optional biometric or device-PIN gate in front of settings and destructive reset/backup actions. *Builds on: Backup & Restore.*
+
+### 8. Round Four — GboardSamsung v4.22.0 Port Suite (GS01–GS06)
+
+Net-new ideas from [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) v4.22.0 (GPL-3.0) that are not already shipped or listed above.
+- **GS01 Samsung-Style Case-Sensitive Text Shortcuts** (`Planned` · Quick win) — Case-sensitive shortcuts expand on Space, show a one-tap pill above the suggestion strip, and have a toolbar tile; Backspace after expansion undoes it. *Builds on: Snippets & Scripts, At-Mention & Email Strip Suggestions, Toolbar Round Chips.*
+- **GS02 Play Store Update Lock** (`Exploring` · Quick win) — Optional patch option sets `versionCode` to 2147483647 so the Play Store stops offering updates when using the official Gboard package name. *Builds on: Change package name, Install a Copy.*
+- **GS03 Silence Rambler Voice Start/Stop Beep** (`Planned` · Quick win) — Mutes the Rambler voice microphone start and stop beep at any volume or ringer mode. *Builds on: Advanced Voice Typing, Voice & Rambler Flags (18.8.3).*
+- **GS04 Whole-Block Clipboard & Floating Backspace** (`Exploring` · Medium) — Keeps copied text as one card instead of splitting URL, date, phone and address cards, plus a floating hold-to-repeat Backspace button in the clipboard panel. *Builds on: Clipboard Enhancements, Clear Unpinned Clipboard Button, Clipboard Drag-to-Reorder.*
+- **GS05 Samsung Spacebar 2D Cursor & Swipe Modes** (`Exploring` · Medium) — Three language-swipe modes (fixed One UI cycle, recent order, free direction with rollback), 2D cursor control on long-press and optional `< Language >` chevrons. *Builds on: Samsung Spacebar Gestures, Swipe Space to Switch Language.*
+- **GS06 Full-Bottom Cursor Veil & Translate Cursor Routing** (`Planned` · Medium) — Dims down to the navigation bar during cursor control with an One UI-style veil, and routes spacebar slides in Gboard Translate to the translation box without dimming. *Builds on: Samsung Spacebar Gestures, Frosted Glass, Remove Translate Limit.*
 
 ## Note on Android Runtime Extensions
 

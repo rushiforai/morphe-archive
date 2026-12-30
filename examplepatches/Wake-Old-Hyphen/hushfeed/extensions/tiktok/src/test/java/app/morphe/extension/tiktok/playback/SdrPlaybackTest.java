@@ -312,7 +312,8 @@ public class SdrPlaybackTest {
 
     /**
      * Asking the video decoder for SDR output turned the picture green and pink on a Galaxy S23
-     * Ultra and blocky on a vivo (#624, #633), so no hook hands the extension a decoder's format.
+     * Ultra and blocky on a vivo (#624, #633), so no SDR hook hands the extension a decoder's
+     * format.
      */
     @Test public void theVideoDecoderIsLeftAsTikTokSetsItUp() {
         for (Method method : SdrPlayback.class.getDeclaredMethods()) {
@@ -394,6 +395,33 @@ public class SdrPlaybackTest {
         assertEquals(2, SdrPlayback.videoSurfaceGate("search_player_surface_view", 3));
         assertEquals(2, SdrPlayback.videoSurfaceGate("search_player_surface_view", 2));
         assertTrue(HookStatus.report().toString().contains(SdrPlayback.FAMILY));
+    }
+
+    /**
+     * 48.4.2's search player is always a TextureView, but opening a playing result can slide its
+     * video into the opened page on a SurfaceView laid over the screen, which neither the window's
+     * tone mapping nor the grayscale paint reaches. While videos are drawn in the window that
+     * slide is off; otherwise TikTok's answer stands.
+     */
+    @Test public void aSearchResultOpensWithoutTikToksOverlayLayerWhileVideosAreInTheWindow() {
+        String seamless = "search_detail_seamless_transition_v1";
+        SettingsStatus.sdrPlaybackEnabled = true;
+        Settings.PLAY_SDR.save(true);
+        SdrPlayback.sdkForTests = 33;
+        assertTrue(SdrPlayback.inWindow());
+        assertEquals(0, SdrPlayback.videoSurfaceGate(seamless, 1));
+        assertEquals(0, SdrPlayback.videoSurfaceGate(seamless, 0));
+
+        SdrPlayback.resetForTests();
+        SdrPlayback.sdkForTests = 33;
+        Settings.PLAY_SDR_IN_WINDOW.save(false);
+        assertFalse(SdrPlayback.inWindow());
+        assertEquals("the video keeps its own layer, so TikTok's slide stays", 1, SdrPlayback.videoSurfaceGate(seamless, 1));
+
+        SdrPlayback.resetForTests();
+        SdrPlayback.sdkForTests = 33;
+        Settings.PLAY_SDR.save(false);
+        assertEquals(1, SdrPlayback.videoSurfaceGate(seamless, 1));
     }
 
     @Test public void everyOtherKeyGoesThroughAsTikTokReadIt() {

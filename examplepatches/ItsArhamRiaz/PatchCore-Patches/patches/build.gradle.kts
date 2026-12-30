@@ -15,7 +15,7 @@ group = "app.nusuk"
 patches {
     about {
         name = "PatchCore Patches"
-        description = "Disables root detection and suppresses repeated permission prompts in Nusuk"
+        description = "Removes analytics and root detection, routes Google login through MicroG and suppresses repeated permission prompts in Nusuk"
         source = "https://github.com/ItsArhamRiaz/PatchCore-Patches"
         author = "ItsArhamRiaz"
         contact = "na"

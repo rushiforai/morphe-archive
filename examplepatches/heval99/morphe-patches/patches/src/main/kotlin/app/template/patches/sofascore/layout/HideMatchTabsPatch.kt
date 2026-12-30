@@ -1,6 +1,7 @@
 package app.template.patches.sofascore.layout
 
 import app.template.patches.shared.hevalcontrols.HevalFeature
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.eventHeadFlag
 import app.template.patches.sofascore.controls.eventTabGuardPatch
@@ -30,6 +31,8 @@ internal val MATCH_TAB_FEATURES: List<Pair<String, HevalFeature>> = listOf(
         id = "sofascore.hide_tab_$key",
         name = "Hide $title tab",
         description = "Hides the $title tab on match pages.",
+        checklist = "Hide match page tabs",
+        label = title,
         category = SofascoreControlsCategory.MATCH_PAGE,
         default = false,
     )
@@ -41,11 +44,11 @@ internal val MATCH_TAB_FEATURES: List<Pair<String, HevalFeature>> = listOf(
 val hideMatchTabsPatch = bytecodePatch(
     name = "Hide match tabs",
     description = "Adds switches to hide match page tabs.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
-    dependsOn(sofascoreControls.patch, eventTabGuardPatch)
+    dependsOn(sofascoreControls.patch, eventTabGuardPatch, previewPicturesPatch("sofascore", "hide_tab"))
 
     execute {
         // Validate every getter before the first edit.

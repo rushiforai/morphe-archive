@@ -1,0 +1,3756 @@
+[
+ {
+  "key": "sync_up_backup_auto",
+  "title": "Back up automatically",
+  "kind": "switch",
+  "screen": "Backup",
+  "category": "Automatic backups",
+  "summary": "Back up on its own as well as when you tap Backup now",
+  "default": "Off",
+  "link": "sync-settings://17-sync_up_backup_auto"
+ },
+ {
+  "key": "sync_up_backup_every",
+  "title": "How often",
+  "kind": "list",
+  "screen": "Backup",
+  "category": "Automatic backups",
+  "default": "Every week",
+  "choices": [
+   "Every day",
+   "Every week",
+   "Every two weeks",
+   "Every month"
+  ],
+  "values": [
+   "1",
+   "7",
+   "14",
+   "30"
+  ],
+  "link": "sync-settings://17-sync_up_backup_every"
+ },
+ {
+  "key": "sync_up_backup_keep",
+  "title": "How many to keep",
+  "kind": "list",
+  "screen": "Backup",
+  "category": "Automatic backups",
+  "default": "Keep them all",
+  "choices": [
+   "Keep them all",
+   "Keep the last 10",
+   "Keep the last 25",
+   "Keep the last 50"
+  ],
+  "values": [
+   "0",
+   "10",
+   "25",
+   "50"
+  ],
+  "link": "sync-settings://17-sync_up_backup_keep"
+ },
+ {
+  "key": "sync_up_s3_help",
+  "title": "How to set this up",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Step by step for Garage, Amazon S3, Cloudflare R2, Backblaze B2, and others.",
+  "link": "sync-settings://17-sync_up_s3_help"
+ },
+ {
+  "key": "sync_up_s3_endpoint",
+  "title": "Endpoint",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Not set.",
+  "link": "sync-settings://17-sync_up_s3_endpoint"
+ },
+ {
+  "key": "sync_up_s3_region",
+  "title": "Region",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "us-east-1 (the default)",
+  "link": "sync-settings://17-sync_up_s3_region"
+ },
+ {
+  "key": "sync_up_s3_bucket",
+  "title": "Bucket",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Not set.",
+  "link": "sync-settings://17-sync_up_s3_bucket"
+ },
+ {
+  "key": "sync_up_s3_folder",
+  "title": "Folder in the bucket",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "sync-up (the default)",
+  "link": "sync-settings://17-sync_up_s3_folder"
+ },
+ {
+  "key": "sync_up_s3_path_style",
+  "title": "Path-style addressing",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Off. The bucket is named in the host name, as Amazon S3 expects.",
+  "link": "sync-settings://17-sync_up_s3_path_style"
+ },
+ {
+  "key": "sync_up_s3_access_key",
+  "title": "Access key ID",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Not set.",
+  "link": "sync-settings://17-sync_up_s3_access_key"
+ },
+ {
+  "key": "sync_up_s3_secret_key",
+  "title": "Secret access key",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Not set.",
+  "link": "sync-settings://17-sync_up_s3_secret_key"
+ },
+ {
+  "key": "sync_up_s3_passphrase",
+  "title": "Encryption passphrase",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Not set, so backups are sent unencrypted.",
+  "link": "sync-settings://17-sync_up_s3_passphrase"
+ },
+ {
+  "key": "sync_up_s3_test",
+  "title": "Test the connection",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "S3 storage",
+  "summary": "Checks that the bucket can be reached with these keys.",
+  "link": "sync-settings://17-sync_up_s3_test"
+ },
+ {
+  "key": "sync_up_s3_auto",
+  "title": "Send automatically",
+  "kind": "switch",
+  "screen": "Backup",
+  "category": "Backups in S3",
+  "summary": "Each automatic backup is sent here as well.",
+  "default": "Off",
+  "link": "sync-settings://17-sync_up_s3_auto"
+ },
+ {
+  "key": "sync_up_s3_backup_now",
+  "title": "Back up to S3 now",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "Backups in S3",
+  "summary": "Sends a backup of this account's settings to the bucket.",
+  "link": "sync-settings://17-sync_up_s3_backup_now"
+ },
+ {
+  "key": "sync_up_s3_restore",
+  "title": "Restore from S3",
+  "kind": "row",
+  "screen": "Backup",
+  "category": "Backups in S3",
+  "summary": "Choose a backup in the bucket and restore it.",
+  "link": "sync-settings://17-sync_up_s3_restore"
+ },
+ {
+  "key": "sync_up_users_painted",
+  "title": "Painted users",
+  "kind": "row",
+  "screen": "Comments",
+  "category": "Painted and tagged users",
+  "summary": "Everyone you have painted, and the color of each",
+  "link": "sync-settings://26-sync_up_users_painted"
+ },
+ {
+  "key": "sync_up_users_tagged",
+  "title": "Tagged users",
+  "kind": "row",
+  "screen": "Comments",
+  "category": "Painted and tagged users",
+  "summary": "Everyone you have tagged, and the tag of each",
+  "link": "sync-settings://26-sync_up_users_tagged"
+ },
+ {
+  "key": "sync_up_comment_bar_order",
+  "title": "Comment bar buttons",
+  "kind": "row",
+  "screen": "Comment options",
+  "category": "Comment navigation bar",
+  "summary": "Which buttons the bar shows, and the order they stand in",
+  "link": "sync-settings://3-sync_up_comment_bar_order"
+ },
+ {
+  "key": "sync_up_comment_bar_shape",
+  "title": "Comment bar shape",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "Comment navigation bar",
+  "default": "Separate pieces, as Sync draws it",
+  "choices": [
+   "Separate pieces, as Sync draws it",
+   "One pill"
+  ],
+  "values": [
+   "pieces",
+   "pill"
+  ],
+  "link": "sync-settings://3-sync_up_comment_bar_shape"
+ },
+ {
+  "key": "sync_up_comment_bar_direction",
+  "title": "Comment bar direction",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "Comment navigation bar",
+  "default": "Horizontal",
+  "choices": [
+   "Horizontal",
+   "Vertical"
+  ],
+  "values": [
+   "horizontal",
+   "vertical"
+  ],
+  "link": "sync-settings://3-sync_up_comment_bar_direction"
+ },
+ {
+  "key": "sync_up_comment_bar_size",
+  "title": "Comment bar size",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "Comment navigation bar",
+  "default": "Regular",
+  "choices": [
+   "Smaller",
+   "Regular",
+   "Larger, as thick as the floating button"
+  ],
+  "values": [
+   "smaller",
+   "regular",
+   "larger"
+  ],
+  "link": "sync-settings://3-sync_up_comment_bar_size"
+ },
+ {
+  "key": "sync_up_comment_bar_colors",
+  "title": "Comment bar colors",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "Comment navigation bar",
+  "default": "Follow the style",
+  "choices": [
+   "Follow the style",
+   "The floating button's",
+   "Sync's theme"
+  ],
+  "values": [
+   "auto",
+   "button",
+   "theme"
+  ],
+  "link": "sync-settings://3-sync_up_comment_bar_colors"
+ },
+ {
+  "key": "sync_up_comment_bar_entrance",
+  "title": "Coming in",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "Comment navigation bar",
+  "default": "Fade and rise",
+  "choices": [
+   "Fade and rise",
+   "Grow from the floating button"
+  ],
+  "values": [
+   "rise",
+   "button"
+  ],
+  "link": "sync-settings://3-sync_up_comment_bar_entrance"
+ },
+ {
+  "key": "sync_up_comment_bar_separators",
+  "title": "Separate the buttons",
+  "kind": "switch",
+  "screen": "Comment options",
+  "category": "Comment navigation bar",
+  "summary": "Draws a line between them in one pill",
+  "default": "Off",
+  "link": "sync-settings://3-sync_up_comment_bar_separators"
+ },
+ {
+  "key": "sync_up_comment_swipe_rows",
+  "title": "Swipe actions for comments",
+  "kind": "row",
+  "screen": "Comment options",
+  "category": "Swipe actions",
+  "summary": "The three a long swipe steps through",
+  "link": "sync-settings://3-sync_up_comment_swipe_rows"
+ },
+ {
+  "key": "sync_up_inline_comment_media",
+  "title": "Show pictures and videos inline in comments",
+  "kind": "switch",
+  "screen": "Comment options",
+  "category": "General",
+  "summary": "Draw each picture and video linked in a comment where the link is, rather than a chip. Links to websites are Preview cards under links",
+  "default": "Off",
+  "link": "sync-settings://3-sync_up_inline_comment_media"
+ },
+ {
+  "key": "sync_up_inline_media_size",
+  "title": "Media size",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "General",
+  "default": "Its own size",
+  "choices": [
+   "Its own size",
+   "The same width",
+   "The same height"
+  ],
+  "values": [
+   "0",
+   "1",
+   "2"
+  ],
+  "link": "sync-settings://3-sync_up_inline_media_size"
+ },
+ {
+  "key": "sync_up_inline_media_max_width",
+  "title": "Largest media size",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "General",
+  "summary": ", where media is drawn at its own size",
+  "default": "The whole width",
+  "choices": [
+   "The whole width",
+   "75% of the width",
+   "50% of the width",
+   "25% of the width"
+  ],
+  "values": [
+   "100",
+   "75",
+   "50",
+   "25"
+  ],
+  "link": "sync-settings://3-sync_up_inline_media_max_width"
+ },
+ {
+  "key": "sync_up_inline_media_width",
+  "title": "Media width",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "General",
+  "summary": ", where media is drawn the same width",
+  "default": "The whole width",
+  "choices": [
+   "The whole width",
+   "75% of the width",
+   "50% of the width",
+   "25% of the width"
+  ],
+  "values": [
+   "100",
+   "75",
+   "50",
+   "25"
+  ],
+  "link": "sync-settings://3-sync_up_inline_media_width"
+ },
+ {
+  "key": "sync_up_inline_media_height",
+  "title": "Media height",
+  "kind": "list",
+  "screen": "Comment options",
+  "category": "General",
+  "summary": ", where media is drawn the same height",
+  "default": "200 dp",
+  "choices": [
+   "100 dp",
+   "150 dp",
+   "200 dp",
+   "250 dp"
+  ],
+  "values": [
+   "100",
+   "150",
+   "200",
+   "250"
+  ],
+  "link": "sync-settings://3-sync_up_inline_media_height"
+ },
+ {
+  "key": "sync_up_filter_comment_help",
+  "title": "How comment filters work",
+  "kind": "row",
+  "screen": "Filters",
+  "category": "Comment filters",
+  "summary": "Examples of words, regular expressions, users, and score limits",
+  "link": "sync-settings://11-sync_up_filter_comment_help"
+ },
+ {
+  "key": "sync_up_filter_comment_words_row",
+  "title": "Comment keyword filters",
+  "kind": "row",
+  "screen": "Filters",
+  "category": "Comment filters",
+  "summary": "Filter comments containing a word or phrase, such as spoiler. Start one with regex: for a regular expression, or r/movies: for one subreddit only",
+  "link": "sync-settings://11-sync_up_filter_comment_words_row"
+ },
+ {
+  "key": "sync_up_filter_comment_users_row",
+  "title": "Comment user filters",
+  "kind": "row",
+  "screen": "Filters",
+  "category": "Comment filters",
+  "summary": "Filter comments by who wrote them, such as u/AutoModerator, without blocking anyone",
+  "link": "sync-settings://11-sync_up_filter_comment_users_row"
+ },
+ {
+  "key": "sync_up_filter_comment_lowest",
+  "title": "Filter comments with a low score",
+  "kind": "list",
+  "screen": "Filters",
+  "category": "Comment filters",
+  "default": "Off",
+  "choices": [
+   "Off",
+   "Below -50",
+   "Below -20",
+   "Below -10"
+  ],
+  "values": [
+   "none",
+   "-50",
+   "-20",
+   "-10"
+  ],
+  "link": "sync-settings://11-sync_up_filter_comment_lowest"
+ },
+ {
+  "key": "sync_up_filter_comment_highest",
+  "title": "Filter comments with a high score",
+  "kind": "list",
+  "screen": "Filters",
+  "category": "Comment filters",
+  "default": "Off",
+  "choices": [
+   "Off",
+   "Above 5,000",
+   "Above 1,000",
+   "Above 500"
+  ],
+  "values": [
+   "none",
+   "5000",
+   "1000",
+   "500"
+  ],
+  "link": "sync-settings://11-sync_up_filter_comment_highest"
+ },
+ {
+  "key": "sync_up_filter_comment_mode",
+  "title": "How a filtered comment is shown",
+  "kind": "list",
+  "screen": "Filters",
+  "category": "Comment filters",
+  "default": "As [filtered] under its author",
+  "choices": [
+   "As [filtered] under its author",
+   "Left out, with its replies"
+  ],
+  "values": [
+   "stub",
+   "leave_out"
+  ],
+  "link": "sync-settings://11-sync_up_filter_comment_mode"
+ },
+ {
+  "key": "sync_up_mature_content",
+  "title": "Show mature content",
+  "kind": "row",
+  "screen": "Filters",
+  "category": "Mature content",
+  "summary": "Reddit hides NSFW posts from apps like Sync unless the account moderates a community. Sync Up can make you a private one and turn them on.",
+  "link": "sync-settings://11-sync_up_mature_content"
+ },
+ {
+  "key": "sync_up_preview_cover",
+  "title": "How a hidden preview is drawn",
+  "kind": "list",
+  "screen": "Filters",
+  "category": "Hidden previews",
+  "default": "A solid color, as Sync draws it",
+  "choices": [
+   "A solid color, as Sync draws it",
+   "A blur of the picture (Android 12 and later)"
+  ],
+  "values": [
+   "solid",
+   "blur"
+  ],
+  "link": "sync-settings://11-sync_up_preview_cover"
+ },
+ {
+  "key": "sync_up_cover_spoilers",
+  "title": "Hide spoiler previews too",
+  "kind": "switch",
+  "screen": "Filters",
+  "category": "Hidden previews",
+  "summary": "A post marked as a spoiler has its preview hidden as NSFW previews are",
+  "default": "Off",
+  "link": "sync-settings://11-sync_up_cover_spoilers"
+ },
+ {
+  "key": "sync_up_hide_in_thread",
+  "title": "Keep it hidden in the post too",
+  "kind": "switch",
+  "screen": "Filters",
+  "category": "Hidden previews",
+  "summary": "Cover the picture at the top of a hidden post once it is opened as well",
+  "default": "Off",
+  "link": "sync-settings://11-sync_up_hide_in_thread"
+ },
+ {
+  "key": "sync_up_tap_to_show_preview",
+  "title": "Tap a hidden preview to show it",
+  "kind": "switch",
+  "screen": "Filters",
+  "category": "Hidden previews",
+  "summary": "The first tap uncovers the picture where it is, and the next opens it",
+  "default": "Off",
+  "link": "sync-settings://11-sync_up_tap_to_show_preview"
+ },
+ {
+  "key": "sync_up_nav_buttons",
+  "title": "Bottom bar buttons",
+  "kind": "row",
+  "screen": "General",
+  "category": "Navigation buttons",
+  "summary": "Which buttons the bar shows, and their order",
+  "link": "sync-settings://5-sync_up_nav_buttons"
+ },
+ {
+  "key": "sync_up_nav_rail",
+  "title": "Side bar buttons",
+  "kind": "row",
+  "screen": "General",
+  "category": "Navigation buttons",
+  "summary": "The bottom bar's, the bottom bar's and more, or a list of its own",
+  "link": "sync-settings://5-sync_up_nav_rail"
+ },
+ {
+  "key": "sync_up_bar_floating",
+  "title": "Floating bar",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Bar style",
+  "summary": "Draws the bottom bar as a rounded bar floating over the feed",
+  "default": "Off",
+  "link": "sync-settings://5-sync_up_bar_floating"
+ },
+ {
+  "key": "sync_up_bar_glass",
+  "title": "Floating bar background",
+  "kind": "list",
+  "screen": "General",
+  "category": "Bar style",
+  "default": "Solid",
+  "choices": [
+   "Solid",
+   "See-through",
+   "Frosted (Android 17 QPR2 and later)"
+  ],
+  "values": [
+   "off",
+   "clear",
+   "frosted"
+  ],
+  "link": "sync-settings://5-sync_up_bar_glass"
+ },
+ {
+  "key": "sync_up_bar_shape",
+  "title": "Floating bar shape",
+  "kind": "list",
+  "screen": "General",
+  "category": "Bar style",
+  "default": "Pill",
+  "choices": [
+   "Pill",
+   "Rounded"
+  ],
+  "values": [
+   "pill",
+   "rounded"
+  ],
+  "link": "sync-settings://5-sync_up_bar_shape"
+ },
+ {
+  "key": "sync_up_bar_size",
+  "title": "Floating bar size",
+  "kind": "list",
+  "screen": "General",
+  "category": "Bar style",
+  "default": "Regular",
+  "choices": [
+   "Regular",
+   "Smaller",
+   "Smallest"
+  ],
+  "values": [
+   "regular",
+   "smaller",
+   "smallest"
+  ],
+  "link": "sync-settings://5-sync_up_bar_size"
+ },
+ {
+  "key": "sync_up_bar_beside",
+  "title": "Floating button with the bar",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Bar style",
+  "summary": "Draws Sync's floating button as part of the floating bar, in its color and glass, where chosen below",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_bar_beside"
+ },
+ {
+  "key": "sync_up_bar_button_size",
+  "title": "Size of the button beside the bar",
+  "kind": "list",
+  "screen": "General",
+  "category": "Bar style",
+  "default": "Same as the bar",
+  "choices": [
+   "Same as the bar",
+   "Regular",
+   "Smaller",
+   "Smallest"
+  ],
+  "values": [
+   "bar",
+   "regular",
+   "smaller",
+   "smallest"
+  ],
+  "link": "sync-settings://5-sync_up_bar_button_size"
+ },
+ {
+  "key": "sync_up_bar_button",
+  "title": "Where the floating button sits",
+  "kind": "list",
+  "screen": "General",
+  "category": "Bar style",
+  "default": "Beside the bar",
+  "choices": [
+   "Beside the bar",
+   "Joined to the bar",
+   "Above the bar"
+  ],
+  "values": [
+   "beside",
+   "joined",
+   "above"
+  ],
+  "link": "sync-settings://5-sync_up_bar_button"
+ },
+ {
+  "key": "sync_up_bar_button_rail",
+  "title": "Floating button in the side bar",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Bar style",
+  "summary": "In tablet mode, puts the floating button at the top of the side bar",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_bar_button_rail"
+ },
+ {
+  "key": "sync_up_bar_button_rail_order",
+  "title": "Floating button's place in the side bar",
+  "kind": "list",
+  "screen": "General",
+  "category": "Bar style",
+  "default": "Same as the floating button",
+  "choices": [
+   "Same as the floating button",
+   "Reversed"
+  ],
+  "values": [
+   "same",
+   "reversed"
+  ],
+  "link": "sync-settings://5-sync_up_bar_button_rail_order"
+ },
+ {
+  "key": "sync_up_fab_buttons",
+  "title": "Floating button actions",
+  "kind": "row",
+  "screen": "General",
+  "category": "Floating Action Button",
+  "summary": "What the button does, what stands beside it, and their order",
+  "link": "sync-settings://5-sync_up_fab_buttons"
+ },
+ {
+  "key": "sync_up_fab_orientation",
+  "title": "Orientation",
+  "kind": "list",
+  "screen": "General",
+  "category": "Floating Action Button",
+  "default": "Vertical",
+  "choices": [
+   "Vertical",
+   "Horizontal"
+  ],
+  "values": [
+   "0",
+   "1"
+  ],
+  "link": "sync-settings://5-sync_up_fab_orientation"
+ },
+ {
+  "key": "sync_up_fab_separators",
+  "title": "Separate the extra actions",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Floating Action Button",
+  "summary": "Draw a line between them",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_fab_separators"
+ },
+ {
+  "key": "sync_up_video_double_tap",
+  "title": "Double tap to play or pause",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Gestures",
+  "summary": "In a video or GIF, where a double tap would zoom",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_video_double_tap"
+ },
+ {
+  "key": "sync_up_video_seek",
+  "title": "Drag sideways to seek",
+  "kind": "list",
+  "screen": "General",
+  "category": "Gestures",
+  "default": "Outside galleries",
+  "choices": [
+   "Off",
+   "Outside galleries",
+   "Everywhere"
+  ],
+  "values": [
+   "0",
+   "1",
+   "2"
+  ],
+  "link": "sync-settings://5-sync_up_video_seek"
+ },
+ {
+  "key": "sync_up_video_seek_span",
+  "title": "Seek across a full drag",
+  "kind": "list",
+  "screen": "General",
+  "category": "Gestures",
+  "default": "90 seconds",
+  "choices": [
+   "30 seconds",
+   "1 minute",
+   "90 seconds",
+   "3 minutes"
+  ],
+  "values": [
+   "30",
+   "60",
+   "90",
+   "180"
+  ],
+  "link": "sync-settings://5-sync_up_video_seek_span"
+ },
+ {
+  "key": "sync_up_video_seek_precision",
+  "title": "Change seek precision while dragging",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Gestures",
+  "summary": "Drag down while seeking for finer steps, up for larger ones",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_video_seek_precision"
+ },
+ {
+  "key": "sync_up_video_seek_double_tap",
+  "title": "Double tap before seeking",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Gestures",
+  "summary": "Seek only after a double tap is held, not on any drag",
+  "default": "Off",
+  "link": "sync-settings://5-sync_up_video_seek_double_tap"
+ },
+ {
+  "key": "sync_up_video_volume",
+  "title": "Double tap and drag for volume",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Gestures",
+  "summary": "Up and down after a double tap, where it would zoom",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_video_volume"
+ },
+ {
+  "key": "sync_up_predictive_back_style",
+  "title": "Swiping back from a post",
+  "kind": "list",
+  "screen": "General",
+  "category": "Predictive back",
+  "default": "Slide the post away, with the feed beneath it",
+  "choices": [
+   "Off",
+   "Shrink the post, with the feed beside it",
+   "Slide the post away, with the feed beneath it"
+  ],
+  "values": [
+   "off",
+   "shrink",
+   "slide"
+  ],
+  "link": "sync-settings://5-sync_up_predictive_back_style"
+ },
+ {
+  "key": "sync_up_predictive_back_screens",
+  "title": "Swiping back from other screens",
+  "kind": "list",
+  "screen": "General",
+  "category": "Predictive back",
+  "default": "Slide the screen away, with the one beneath it",
+  "choices": [
+   "Off",
+   "Shrink the screen, with the one beneath beside it",
+   "Slide the screen away, with the one beneath it"
+  ],
+  "values": [
+   "off",
+   "shrink",
+   "slide"
+  ],
+  "link": "sync-settings://5-sync_up_predictive_back_screens"
+ },
+ {
+  "key": "sync_up_predictive_back_inside",
+  "title": "Going back inside the main screen",
+  "kind": "list",
+  "screen": "General",
+  "category": "Predictive back",
+  "default": "Shrink and fade, then grow in what was before",
+  "choices": [
+   "Off",
+   "Shrink and fade, then grow in what was before"
+  ],
+  "values": [
+   "off",
+   "on"
+  ],
+  "link": "sync-settings://5-sync_up_predictive_back_inside"
+ },
+ {
+  "key": "sync_up_predictive_back_sheets",
+  "title": "Back from sheets",
+  "kind": "list",
+  "screen": "General",
+  "category": "Predictive back",
+  "default": "Slide down with your finger",
+  "choices": [
+   "Off",
+   "Slide down with your finger"
+  ],
+  "values": [
+   "off",
+   "on"
+  ],
+  "link": "sync-settings://5-sync_up_predictive_back_sheets"
+ },
+ {
+  "key": "sync_up_predictive_back_menus",
+  "title": "Back from menus and pop-ups",
+  "kind": "list",
+  "screen": "General",
+  "category": "Predictive back",
+  "default": "Shrink toward the button they came from",
+  "choices": [
+   "Off",
+   "Shrink toward the button they came from"
+  ],
+  "values": [
+   "off",
+   "on"
+  ],
+  "link": "sync-settings://5-sync_up_predictive_back_menus"
+ },
+ {
+  "key": "sync_up_predictive_back_dialogs",
+  "title": "Back from dialogs",
+  "kind": "list",
+  "screen": "General",
+  "category": "Predictive back",
+  "default": "Shrink toward their middle",
+  "choices": [
+   "Off",
+   "Shrink toward their middle"
+  ],
+  "values": [
+   "off",
+   "on"
+  ],
+  "link": "sync-settings://5-sync_up_predictive_back_dialogs"
+ },
+ {
+  "key": "sync_up_predictive_back_viewer",
+  "title": "Back from the picture viewer",
+  "kind": "list",
+  "screen": "General",
+  "category": "Predictive back",
+  "default": "Shrink the picture in place",
+  "choices": [
+   "Off",
+   "Shrink the picture in place"
+  ],
+  "values": [
+   "off",
+   "shrink"
+  ],
+  "link": "sync-settings://5-sync_up_predictive_back_viewer"
+ },
+ {
+  "key": "sync_up_pill",
+  "title": "Show the navigation pill",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "A pill you can drag anywhere that moves a post, a comment, or a picture at a time, opens posts, and goes back",
+  "default": "Off",
+  "link": "sync-settings://5-sync_up_pill"
+ },
+ {
+  "key": "sync_up_pill_show_order",
+  "title": "Pill buttons",
+  "kind": "row",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "Which buttons the pill carries, and the order they stand in",
+  "link": "sync-settings://5-sync_up_pill_show_order"
+ },
+ {
+  "key": "sync_up_pill_style",
+  "title": "Pill style",
+  "kind": "list",
+  "screen": "General",
+  "category": "Navigation pill",
+  "default": "Always open",
+  "choices": [
+   "Always open",
+   "One button that opens it"
+  ],
+  "values": [
+   "always",
+   "button"
+  ],
+  "link": "sync-settings://5-sync_up_pill_style"
+ },
+ {
+  "key": "sync_up_pill_size",
+  "title": "Pill size",
+  "kind": "list",
+  "screen": "General",
+  "category": "Navigation pill",
+  "default": "Medium",
+  "choices": [
+   "Small",
+   "Medium",
+   "Large"
+  ],
+  "values": [
+   "small",
+   "medium",
+   "large"
+  ],
+  "link": "sync-settings://5-sync_up_pill_size"
+ },
+ {
+  "key": "sync_up_pill_direction",
+  "title": "Pill direction",
+  "kind": "list",
+  "screen": "General",
+  "category": "Navigation pill",
+  "default": "Vertical",
+  "choices": [
+   "Vertical",
+   "Horizontal"
+  ],
+  "values": [
+   "vertical",
+   "horizontal"
+  ],
+  "link": "sync-settings://5-sync_up_pill_direction"
+ },
+ {
+  "key": "sync_up_pill_opacity",
+  "title": "Pill opacity",
+  "kind": "list",
+  "screen": "General",
+  "category": "Navigation pill",
+  "default": "100%",
+  "choices": [
+   "100%",
+   "90%",
+   "80%",
+   "70%"
+  ],
+  "values": [
+   "100",
+   "90",
+   "80",
+   "70"
+  ],
+  "link": "sync-settings://5-sync_up_pill_opacity"
+ },
+ {
+  "key": "sync_up_pill_colors",
+  "title": "Pill colors",
+  "kind": "list",
+  "screen": "General",
+  "category": "Navigation pill",
+  "default": "Follow the style",
+  "choices": [
+   "Follow the style",
+   "The floating button's",
+   "Sync's theme"
+  ],
+  "values": [
+   "auto",
+   "button",
+   "theme"
+  ],
+  "link": "sync-settings://5-sync_up_pill_colors"
+ },
+ {
+  "key": "sync_up_pill_feeds",
+  "title": "On feeds",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "Up and down a post at a time",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_pill_feeds"
+ },
+ {
+  "key": "sync_up_pill_posts",
+  "title": "In a post",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "Up and down a comment at a time, following the comment navigation mode",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_pill_posts"
+ },
+ {
+  "key": "sync_up_pill_albums",
+  "title": "In an album",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "Back and forward a picture at a time",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_pill_albums"
+ },
+ {
+  "key": "sync_up_pill_fade",
+  "title": "Fade when not in use",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "Fades a few seconds after it was last touched",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_pill_fade"
+ },
+ {
+  "key": "sync_up_pill_close",
+  "title": "Close when not in use",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "With the one-button style, closes a few seconds after it was last touched",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_pill_close"
+ },
+ {
+  "key": "sync_up_pill_frost",
+  "title": "Frosted glass",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "Blurs what is behind the pill. Android 17 QPR2 and later",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_pill_frost"
+ },
+ {
+  "key": "sync_up_pill_snap",
+  "title": "Settle against the side",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Navigation pill",
+  "summary": "Moves to the nearer side of the screen when let go",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_pill_snap"
+ },
+ {
+  "key": "sync_up_icon_set",
+  "title": "Icon set",
+  "kind": "row",
+  "screen": "General",
+  "category": "Icons",
+  "summary": "Stock Sync",
+  "link": "sync-settings://5-sync_up_icon_set"
+ },
+ {
+  "key": "sync_up_haptics",
+  "title": "Haptic feedback (Experimental)",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Haptic feedback",
+  "summary": "Shaped taps when you vote, swipe, scroll, open things, and more, in place of Sync's own buzz. Follows Android's Touch feedback setting",
+  "default": "Off",
+  "link": "sync-settings://5-sync_up_haptics"
+ },
+ {
+  "key": "sync_up_font",
+  "title": "App font",
+  "kind": "row",
+  "screen": "General",
+  "category": "Font",
+  "summary": " ",
+  "link": "sync-settings://5-sync_up_font"
+ },
+ {
+  "key": "sync_up_font_everywhere",
+  "title": "Use the font everywhere",
+  "kind": "switch",
+  "screen": "General",
+  "category": "Font",
+  "summary": "Menus, sheets, dialogs, and settings too, as well as posts and comments",
+  "default": "On",
+  "link": "sync-settings://5-sync_up_font_everywhere"
+ },
+ {
+  "key": "sync_up_random_source",
+  "title": "Where a random subreddit comes from",
+  "kind": "list",
+  "screen": "General",
+  "category": "Random subreddit",
+  "default": "RedditRand, then Reddit search",
+  "choices": [
+   "RedditRand, then Reddit search",
+   "Reddit search only"
+  ],
+  "values": [
+   "redditrand",
+   "reddit"
+  ],
+  "link": "sync-settings://5-sync_up_random_source"
+ },
+ {
+  "key": "sync_up_search_links",
+  "title": "Open links typed into search",
+  "kind": "switch",
+  "screen": "History",
+  "category": "Links in search",
+  "summary": "A link, or the end of a Reddit address such as r/pics/comments/abc123, opens as if it had been tapped",
+  "default": "On",
+  "link": "sync-settings://18-sync_up_search_links"
+ },
+ {
+  "key": "sync_up_peek_album_swipe",
+  "title": "Slide through a gallery",
+  "kind": "switch",
+  "screen": "Media",
+  "category": "Peeking at a gallery",
+  "summary": "While holding a gallery to peek at it, slide your finger right to see its other pictures, and left to go back. Needs Peek media",
+  "default": "On",
+  "link": "sync-settings://10-sync_up_peek_album_swipe"
+ },
+ {
+  "key": "sync_up_picture_in_picture",
+  "title": "Keep videos playing in a small window",
+  "kind": "switch",
+  "screen": "Media",
+  "category": "Picture-in-picture",
+  "summary": "Leaving the viewer while a video plays keeps it playing in a small window over other apps",
+  "default": "Off",
+  "link": "sync-settings://10-sync_up_picture_in_picture"
+ },
+ {
+  "key": "sync_up_lightbox_alpha",
+  "title": "Keep transparency",
+  "kind": "switch",
+  "screen": "Media",
+  "category": "Deepzoom",
+  "summary": "Draw the see-through parts of a picture as the background behind it",
+  "default": "On",
+  "link": "sync-settings://10-sync_up_lightbox_alpha"
+ },
+ {
+  "key": "sync_up_ai_check",
+  "title": "Check on this phone",
+  "kind": "list",
+  "screen": "Media",
+  "category": "AI pictures",
+  "summary": "Nothing is uploaded. With Battery Saver on, only when you ask, from the picture's menu.",
+  "default": "Every picture I open",
+  "choices": [
+   "Every picture I open",
+   "Only when I ask",
+   "Never"
+  ],
+  "values": [
+   "every",
+   "asked",
+   "never"
+  ],
+  "link": "sync-settings://10-sync_up_ai_check"
+ },
+ {
+  "key": "sync_up_ai_online",
+  "title": "Also check online with",
+  "kind": "list",
+  "screen": "Media",
+  "category": "AI pictures",
+  "summary": "Uploads the picture, on your own account.",
+  "default": "Nothing",
+  "choices": [
+   "Nothing",
+   "OpenAI",
+   "Google Verify AI (Untested)"
+  ],
+  "values": [
+   "none",
+   "openai",
+   "google"
+  ],
+  "link": "sync-settings://10-sync_up_ai_online"
+ },
+ {
+  "key": "sync_up_ai_online_when",
+  "title": "When to check online",
+  "kind": "list",
+  "screen": "Media",
+  "category": "AI pictures",
+  "summary": "Every picture uses more of your account's quota and may cost more.",
+  "default": "Only when I ask",
+  "choices": [
+   "Only when I ask",
+   "Every picture I open"
+  ],
+  "values": [
+   "asked",
+   "every"
+  ],
+  "link": "sync-settings://10-sync_up_ai_online_when"
+ },
+ {
+  "key": "sync_up_ai_openai_key",
+  "title": "OpenAI API key",
+  "kind": "row",
+  "screen": "Media",
+  "category": "AI pictures",
+  "summary": "Not set",
+  "link": "sync-settings://10-sync_up_ai_openai_key"
+ },
+ {
+  "key": "sync_up_ai_google_account",
+  "title": "Google service account",
+  "kind": "row",
+  "screen": "Media",
+  "category": "AI pictures",
+  "summary": "Not set",
+  "link": "sync-settings://10-sync_up_ai_google_account"
+ },
+ {
+  "key": "sync_up_media_badge",
+  "title": "Where a preview's badge is drawn",
+  "kind": "list",
+  "screen": "Media",
+  "category": "Media badges",
+  "default": "In the middle, as Sync draws them",
+  "choices": [
+   "In the middle, as Sync draws them",
+   "In a corner, in words",
+   "In a corner, as icons where one says it"
+  ],
+  "values": [
+   "sync",
+   "words",
+   "icons"
+  ],
+  "link": "sync-settings://10-sync_up_media_badge"
+ },
+ {
+  "key": "sync_up_media_badge_details",
+  "title": "Show how long and how many",
+  "kind": "switch",
+  "screen": "Media",
+  "category": "Media badges",
+  "summary": "A badge in a corner says how long a video runs and how many pictures a gallery holds",
+  "default": "On",
+  "link": "sync-settings://10-sync_up_media_badge_details"
+ },
+ {
+  "key": "sync_up_instagram",
+  "title": "Instagram posts (Experimental)",
+  "kind": "switch",
+  "screen": "Link handling",
+  "category": "Mirrors",
+  "summary": "Read an Instagram post as a thread instead of leaving for a browser. Needs a Kittygram instance you host.",
+  "default": "Off",
+  "link": "sync-settings://7-sync_up_instagram"
+ },
+ {
+  "key": "sync_up_x",
+  "title": "X posts (Experimental)",
+  "kind": "switch",
+  "screen": "Link handling",
+  "category": "Mirrors",
+  "summary": "Read an X post as a thread instead of leaving for a browser. Needs a Shitter instance you host.",
+  "default": "Off",
+  "link": "sync-settings://7-sync_up_x"
+ },
+ {
+  "key": "sync_up_website_preview_size",
+  "title": "Website preview size",
+  "kind": "list",
+  "screen": "Link handling",
+  "category": "Link styles",
+  "default": "A card across the width",
+  "choices": [
+   "A card across the width",
+   "A row with a large picture",
+   "A row with a small picture",
+   "Just the pictures, side by side"
+  ],
+  "values": [
+   "card",
+   "wide_row",
+   "row",
+   "thumbnail"
+  ],
+  "link": "sync-settings://7-sync_up_website_preview_size"
+ },
+ {
+  "key": "sync_up_theme_dark_links",
+  "title": "Link color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_links"
+ },
+ {
+  "key": "sync_up_theme_dark_background",
+  "title": "Background color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_background"
+ },
+ {
+  "key": "sync_up_theme_dark_cards",
+  "title": "Card color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_cards"
+ },
+ {
+  "key": "sync_up_theme_dark_chips",
+  "title": "Chip and text box color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_chips"
+ },
+ {
+  "key": "sync_up_theme_dark_chip_icons",
+  "title": "Chip and button icon color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_chip_icons"
+ },
+ {
+  "key": "sync_up_theme_dark_bars",
+  "title": "Toolbar and bottom bar color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_bars"
+ },
+ {
+  "key": "sync_up_theme_dark_selected",
+  "title": "Selected tab color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_selected"
+ },
+ {
+  "key": "sync_up_theme_dark_rail",
+  "title": "Navigation rail color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_rail"
+ },
+ {
+  "key": "sync_up_theme_dark_divider",
+  "title": "Pane divider color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_divider"
+ },
+ {
+  "key": "sync_up_theme_dark_pill",
+  "title": "Navigation pill color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_pill"
+ },
+ {
+  "key": "sync_up_theme_dark_pill_icons",
+  "title": "Navigation pill icon color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Dark tweaks",
+  "link": "sync-settings://32-sync_up_theme_dark_pill_icons"
+ },
+ {
+  "key": "sync_up_theme_light_links",
+  "title": "Link color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_links"
+ },
+ {
+  "key": "sync_up_theme_light_background",
+  "title": "Background color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_background"
+ },
+ {
+  "key": "sync_up_theme_light_cards",
+  "title": "Card color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_cards"
+ },
+ {
+  "key": "sync_up_theme_light_chips",
+  "title": "Chip and text box color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_chips"
+ },
+ {
+  "key": "sync_up_theme_light_chip_icons",
+  "title": "Chip and button icon color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_chip_icons"
+ },
+ {
+  "key": "sync_up_theme_light_bars",
+  "title": "Toolbar and bottom bar color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_bars"
+ },
+ {
+  "key": "sync_up_theme_light_selected",
+  "title": "Selected tab color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_selected"
+ },
+ {
+  "key": "sync_up_theme_light_rail",
+  "title": "Navigation rail color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_rail"
+ },
+ {
+  "key": "sync_up_theme_light_divider",
+  "title": "Pane divider color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_divider"
+ },
+ {
+  "key": "sync_up_theme_light_pill",
+  "title": "Navigation pill color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_pill"
+ },
+ {
+  "key": "sync_up_theme_light_pill_icons",
+  "title": "Navigation pill icon color",
+  "kind": "row",
+  "screen": "Theme management",
+  "category": "Light tweaks",
+  "link": "sync-settings://32-sync_up_theme_light_pill_icons"
+ },
+ {
+  "key": "sync_up_client_id",
+  "title": "OAuth client ID",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Sync Up client",
+  "summary": "Sync signs in to Reddit with this.",
+  "link": "sync-settings://2-sync_up_client_id"
+ },
+ {
+  "key": "sync_up_redirect_uri",
+  "title": "Redirect URI",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Sync Up client",
+  "summary": "Where Reddit sends you back to after signing in.",
+  "link": "sync-settings://2-sync_up_redirect_uri"
+ },
+ {
+  "key": "sync_up_user_agent",
+  "title": "User agent",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Sync Up client",
+  "summary": "How Sync introduces itself to Reddit.",
+  "link": "sync-settings://2-sync_up_user_agent"
+ },
+ {
+  "key": "sync_up_imgur_client_id",
+  "title": "Imgur client ID",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Sync Up client",
+  "summary": "Used when you upload a picture to Imgur.",
+  "link": "sync-settings://2-sync_up_imgur_client_id"
+ },
+ {
+  "key": "sync_up_credit",
+  "title": "Sync Up patches",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Credits",
+  "summary": "RashKash103",
+  "link": "sync-settings://2-sync_up_credit"
+ },
+ {
+  "key": "sync_up_repository",
+  "title": "Sync Up on GitHub",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Credits",
+  "summary": "github.com/RashKash103/sync-up",
+  "link": "sync-settings://2-sync_up_repository"
+ },
+ {
+  "key": "sync_up_documentation",
+  "title": "Sync Up documentation",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Credits",
+  "summary": "What each patch does, with pictures, and every setting it adds",
+  "link": "sync-settings://2-sync_up_documentation"
+ },
+ {
+  "key": "sync_up_version",
+  "title": "Sync Up version",
+  "kind": "row",
+  "screen": "Everything else",
+  "category": "Credits",
+  "summary": "1.22.0-dev.4, a prerelease that may still have problems",
+  "link": "sync-settings://2-sync_up_version"
+ },
+ {
+  "key": "sync_up_report_in_menus",
+  "title": "Show it in menus",
+  "kind": "switch",
+  "screen": "Everything else",
+  "category": "Reporting a problem",
+  "summary": "Offer ",
+  "default": "On",
+  "link": "sync-settings://2-sync_up_report_in_menus"
+ },
+ {
+  "key": "sync_up_view_editing",
+  "title": "Which view to customize",
+  "kind": "row",
+  "screen": "View type",
+  "category": "View",
+  "summary": "Its settings are below",
+  "link": "sync-settings://14-sync_up_view_editing"
+ },
+ {
+  "key": "sync_up_view_default",
+  "title": "Default view",
+  "kind": "row",
+  "screen": "View type",
+  "category": "View",
+  "summary": "For every feed without a view of its own",
+  "link": "sync-settings://14-sync_up_view_default"
+ },
+ {
+  "key": "sync_up_view_feed",
+  "title": "View for this feed",
+  "kind": "row",
+  "screen": "View type",
+  "category": "View",
+  "summary": "Its own view, or the default",
+  "link": "sync-settings://14-sync_up_view_feed"
+ },
+ {
+  "key": "sync_up_view_feeds",
+  "title": "Feeds with their own view",
+  "kind": "row",
+  "screen": "View type",
+  "category": "View",
+  "summary": "Change or reset each",
+  "link": "sync-settings://14-sync_up_view_feeds"
+ },
+ {
+  "key": "sync_up_post_swipe_rows",
+  "title": "Swipe actions for posts",
+  "kind": "row",
+  "screen": "Post options",
+  "category": "Swipe actions",
+  "summary": "The three a long swipe steps through",
+  "link": "sync-settings://8-sync_up_post_swipe_rows"
+ },
+ {
+  "key": "sync_up_subreddit_banner",
+  "title": "Show a subreddit's banner",
+  "kind": "switch",
+  "screen": "Post options",
+  "category": "View tweaks",
+  "summary": "Draw the banner it sets at the top of its posts",
+  "default": "On",
+  "link": "sync-settings://8-sync_up_subreddit_banner"
+ },
+ {
+  "key": "sync_up_post_menu_rows",
+  "title": "Choose what the post menu shows",
+  "kind": "row",
+  "screen": "Post options",
+  "category": "Post menu",
+  "summary": "As Sync draws it",
+  "link": "sync-settings://8-sync_up_post_menu_rows"
+ },
+ {
+  "key": "sync_up_report_problem",
+  "title": "Report a Sync problem",
+  "kind": "row",
+  "screen": "Settings",
+  "category": "Other",
+  "summary": "Something wrong with Sync, or with the patches?",
+  "link": "sync-settings://0-sync_up_report_problem"
+ },
+ {
+  "key": "sync_up_pin",
+  "title": "Lock this account with a PIN",
+  "kind": "row",
+  "screen": "Security",
+  "category": "Locks",
+  "summary": "Asked for when this account is opened, beside any fingerprint",
+  "link": "sync-settings://20-sync_up_pin"
+ },
+ {
+  "key": "sync_up_pin_start",
+  "title": "Ask for the PIN whenever Sync opens",
+  "kind": "switch",
+  "screen": "Security",
+  "category": "Locks",
+  "summary": "Not only when this account is opened",
+  "default": "Off",
+  "link": "sync-settings://20-sync_up_pin_start"
+ },
+ {
+  "key": "sync_up_lock_mode",
+  "title": "When a PIN and a fingerprint are both set",
+  "kind": "list",
+  "screen": "Security",
+  "category": "Locks",
+  "default": "Ask for both",
+  "choices": [
+   "Ask for both",
+   "Ask for either"
+  ],
+  "values": [
+   "both",
+   "either"
+  ],
+  "link": "sync-settings://20-sync_up_lock_mode"
+ },
+ {
+  "key": "sync_up_expressive_locks",
+  "title": "Use the style's choices",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "The style's choices",
+  "summary": "Google Sans, Material Symbols icons, a floating bar round at both ends, and menus as dropdowns, whatever their own settings say. Turn off to use your own",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_locks"
+ },
+ {
+  "key": "sync_up_expressive_colors",
+  "title": "Material colors",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Material's tonal surfaces for every color left on Auto in Theme management. Turned off, those colors are Sync's own",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_colors"
+ },
+ {
+  "key": "sync_up_expressive_app_bars",
+  "title": "Status bar and navigation bar",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "The strip under the status bar, and the navigation bar, in the page's surface colors rather than Sync's gray",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_app_bars"
+ },
+ {
+  "key": "sync_up_expressive_bar",
+  "title": "Bottom bar and side bar",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "A shorter bottom bar, the side bar at Material's sizes, and the floating bar as a floating toolbar",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_bar"
+ },
+ {
+  "key": "sync_up_expressive_fab",
+  "title": "Floating button",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Material's sizes, corners, and colors for the floating button",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_fab"
+ },
+ {
+  "key": "sync_up_expressive_fab_menu",
+  "title": "Floating button menu",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "More actions on the floating button as labeled buttons stacked above it",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_fab_menu"
+ },
+ {
+  "key": "sync_up_expressive_fab_menu_on_tap",
+  "title": "Menu opens on tap",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "The floating button shows a plus and opens its menu when tapped, with what the button did as the item nearest it. Turned off, the menu is always open and the button keeps its own action. Needs Floating button menu",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_fab_menu_on_tap"
+ },
+ {
+  "key": "sync_up_expressive_press",
+  "title": "Buttons change shape when pressed",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Buttons in the header, under posts, and in the viewer squeeze as they are pressed",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_press"
+ },
+ {
+  "key": "sync_up_expressive_votes",
+  "title": "Votes as a button group",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "The up and down arrows joined, rounding where a vote is cast",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_votes"
+ },
+ {
+  "key": "sync_up_expressive_sheets",
+  "title": "Menus and sheets",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Sheets rounded at the top, their rows as groups with the chosen one a pill, and the search panel's results as groups",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_sheets"
+ },
+ {
+  "key": "sync_up_expressive_actions_editor",
+  "title": "Editing actions",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "The three dots on More actions open every action with a switch, and a handle to drag the shown ones into order",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_actions_editor"
+ },
+ {
+  "key": "sync_up_expressive_dialogs",
+  "title": "Dialogs",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Rounded dialogs on Material's container color",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_dialogs"
+ },
+ {
+  "key": "sync_up_expressive_comments",
+  "title": "Comments",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Each thread as a group of rows, as the settings are, and a comment's actions as a connected group of buttons",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_comments"
+ },
+ {
+  "key": "sync_up_expressive_stepped_replies",
+  "title": "Stepped replies",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Each reply's row starts further in than the comment it answers, in place of Sync's lines down the side. Needs Comments",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_stepped_replies"
+ },
+ {
+  "key": "sync_up_expressive_joined_replies",
+  "title": "Join replies",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "A thread's comments as one block with a fine line between each, rather than apart. Needs Comments",
+  "default": "Off",
+  "link": "sync-settings://8603-sync_up_expressive_joined_replies"
+ },
+ {
+  "key": "sync_up_expressive_inbox",
+  "title": "Inbox",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Each message as a rounded card",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_inbox"
+ },
+ {
+  "key": "sync_up_expressive_writing",
+  "title": "Writing a post",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "The title and text, the subreddit, and the switches as groups, and the formatting buttons as a floating toolbar",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_writing"
+ },
+ {
+  "key": "sync_up_expressive_settings",
+  "title": "Settings as groups",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Each category of a settings page as a group of rows, as in Android 16, under a toolbar in the container color",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_settings"
+ },
+ {
+  "key": "sync_up_expressive_loading",
+  "title": "Loading indicator",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "A shape that morphs as it turns, in place of the spinner",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_loading"
+ },
+ {
+  "key": "sync_up_expressive_type",
+  "title": "Emphasized type",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "Settings and sheet headings, and a feed's large title, a weight heavier",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_type"
+ },
+ {
+  "key": "sync_up_expressive_panes",
+  "title": "Pane handle",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "What is Expressive",
+  "summary": "The handle between two panes as a bar that grows as it is held",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_panes"
+ },
+ {
+  "key": "sync_up_expressive_view_list",
+  "title": "List",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "Each post a rounded row on the container, its thumbnail cut to the row's corners",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_view_list"
+ },
+ {
+  "key": "sync_up_expressive_view_compact",
+  "title": "Compact",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "Each post a rounded row on the container, its thumbnail rounded",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_view_compact"
+ },
+ {
+  "key": "sync_up_expressive_view_smaller_cards",
+  "title": "Smaller cards",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "Each post a rounded card with its thumbnail rounded inside it",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_view_smaller_cards"
+ },
+ {
+  "key": "sync_up_expressive_view_small_cards",
+  "title": "Small cards",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "Rounded cards, the thumbnail rounded inside, and Material's controls under each post",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_view_small_cards"
+ },
+ {
+  "key": "sync_up_expressive_view_cards",
+  "title": "Cards",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "Rounded cards, the picture inset, and under it the votes as a group, the comments, and save with a menu",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_view_cards"
+ },
+ {
+  "key": "sync_up_expressive_view_slides",
+  "title": "Slides",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "Material's controls under each post: the votes as a group, the comments as a pill, and save with a menu",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_view_slides"
+ },
+ {
+  "key": "sync_up_expressive_round_slides",
+  "title": "Rounded slides",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "Each slide a rounded card set in from the edges. Needs Slides",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_round_slides"
+ },
+ {
+  "key": "sync_up_expressive_thread_post",
+  "title": "The post in a thread",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "Views",
+  "summary": "The post at the top of a thread with the same controls as the feed's",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_thread_post"
+ },
+ {
+  "key": "sync_up_expressive_toolbar",
+  "title": "Floating bar colors",
+  "kind": "list",
+  "screen": "Expressive",
+  "category": "Colors and sizes",
+  "default": "Standard: the surface",
+  "choices": [
+   "Standard: the surface",
+   "Vibrant: the accent"
+  ],
+  "values": [
+   "standard",
+   "vibrant"
+  ],
+  "link": "sync-settings://8603-sync_up_expressive_toolbar"
+ },
+ {
+  "key": "sync_up_expressive_fab_color",
+  "title": "Floating button color",
+  "kind": "list",
+  "screen": "Expressive",
+  "category": "Colors and sizes",
+  "default": "Primary",
+  "choices": [
+   "Primary",
+   "Secondary",
+   "Tertiary"
+  ],
+  "values": [
+   "primary",
+   "secondary",
+   "tertiary"
+  ],
+  "link": "sync-settings://8603-sync_up_expressive_fab_color"
+ },
+ {
+  "key": "sync_up_expressive_fab_size",
+  "title": "Floating button size, when not beside the floating bar",
+  "kind": "list",
+  "screen": "Expressive",
+  "category": "Colors and sizes",
+  "default": "Standard",
+  "choices": [
+   "Standard",
+   "Medium"
+  ],
+  "values": [
+   "standard",
+   "medium"
+  ],
+  "link": "sync-settings://8603-sync_up_expressive_fab_size"
+ },
+ {
+  "key": "sync_up_expressive_matching",
+  "title": "Controls alike in every view",
+  "kind": "list",
+  "screen": "Expressive",
+  "category": "Colors and sizes",
+  "default": "Icons, colors, and type",
+  "choices": [
+   "Icons, colors, and type",
+   "Icons only",
+   "Off: each view as Sync draws it"
+  ],
+  "values": [
+   "all",
+   "icons",
+   "off"
+  ],
+  "link": "sync-settings://8603-sync_up_expressive_matching"
+ },
+ {
+  "key": "sync_up_expressive_wide_items",
+  "title": "Labels beside icons on wide screens",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "More",
+  "summary": "On a screen 600dp wide or more, each bottom bar label sits beside its icon. Needs Bottom bar and side bar",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_wide_items"
+ },
+ {
+  "key": "sync_up_expressive_split_sort",
+  "title": "Sort as a split button",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "More",
+  "summary": "The sort chip split into the sort and a menu button",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_split_sort"
+ },
+ {
+  "key": "sync_up_expressive_wavy",
+  "title": "Wavy progress",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "More",
+  "summary": "A download's progress, and a page's loading bar, as a wavy line. Needs Loading indicator",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_wavy"
+ },
+ {
+  "key": "sync_up_expressive_viewer",
+  "title": "Viewer controls",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "More",
+  "summary": "The video's position as Material's slider, and its buttons as icon buttons",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_viewer"
+ },
+ {
+  "key": "sync_up_expressive_wavy_seek",
+  "title": "Wavy video position",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "More",
+  "summary": "The part of the video played as a wave that moves as it plays. Needs Viewer controls",
+  "default": "Off",
+  "link": "sync-settings://8603-sync_up_expressive_wavy_seek"
+ },
+ {
+  "key": "sync_up_expressive_round_banner",
+  "title": "Rounded banner",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "More",
+  "summary": "A subreddit's banner set in from the edges with rounded ends",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_round_banner"
+ },
+ {
+  "key": "sync_up_expressive_shapes",
+  "title": "Shaped icons",
+  "kind": "switch",
+  "screen": "Expressive",
+  "category": "More",
+  "summary": "Subreddit icons and avatars in Material's cookie shape. Android 13 and later",
+  "default": "On",
+  "link": "sync-settings://8603-sync_up_expressive_shapes"
+ },
+ {
+  "key": "sync_up_look_feed",
+  "title": "Posts",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "Each post in a feed as a pane of its own",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_feed"
+ },
+ {
+  "key": "sync_up_look_comments",
+  "title": "Comments",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "Comments on panes of glass",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_comments"
+ },
+ {
+  "key": "sync_up_look_comment_panes",
+  "title": "Comment panes",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "What is glass",
+  "default": "One per thread, with etched lines",
+  "choices": [
+   "One per thread, with etched lines",
+   "One per comment"
+  ],
+  "values": [
+   "thread",
+   "comment"
+  ],
+  "link": "sync-settings://8600-sync_up_look_comment_panes"
+ },
+ {
+  "key": "sync_up_look_header",
+  "title": "Header buttons and chips",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "The buttons and chips at the top of a feed, and the chips under a post",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_header"
+ },
+ {
+  "key": "sync_up_look_settings",
+  "title": "Settings",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "Each category of a settings page as a card",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_settings"
+ },
+ {
+  "key": "sync_up_look_media",
+  "title": "Viewer and album",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "Glass controls over pictures and videos, and rounded tiles in an album",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_media"
+ },
+ {
+  "key": "sync_up_look_media_panes",
+  "title": "Panes behind the viewer's buttons",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "What is glass",
+  "default": "Buttons only",
+  "choices": [
+   "Solid",
+   "Glass",
+   "Nearly clear",
+   "Buttons only"
+  ],
+  "values": [
+   "solid",
+   "glass",
+   "clear",
+   "none"
+  ],
+  "link": "sync-settings://8600-sync_up_look_media_panes"
+ },
+ {
+  "key": "sync_up_look_sheets",
+  "title": "Menus and sheets",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "Sync's sheets as panes of glass",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_sheets"
+ },
+ {
+  "key": "sync_up_look_sheet_position",
+  "title": "Sheet position",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "What is glass",
+  "default": "Floating a little in from the edges",
+  "choices": [
+   "Floating a little in from the edges",
+   "Along the bottom, edge to edge"
+  ],
+  "values": [
+   "float",
+   "bottom"
+  ],
+  "link": "sync-settings://8600-sync_up_look_sheet_position"
+ },
+ {
+  "key": "sync_up_look_dialogs",
+  "title": "Dialogs and pop-ups",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "Sync's dialogs, and the ones these patches add, as panes of glass",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_dialogs"
+ },
+ {
+  "key": "sync_up_look_writing",
+  "title": "Writing",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "What is glass",
+  "summary": "Writing a comment, a reply, or a message on a pane of glass, with the formatting buttons floating beneath it",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_writing"
+ },
+ {
+  "key": "sync_up_look_corners",
+  "title": "Glass corners",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "Glass",
+  "default": "Rounded",
+  "choices": [
+   "Nearly square",
+   "Slightly rounded",
+   "Rounded",
+   "Very rounded"
+  ],
+  "values": [
+   "square",
+   "small",
+   "medium",
+   "large"
+  ],
+  "link": "sync-settings://8600-sync_up_look_corners"
+ },
+ {
+  "key": "sync_up_look_spacing",
+  "title": "Glass spacing",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "Glass",
+  "default": "Normal",
+  "choices": [
+   "Tight",
+   "Normal",
+   "Roomy"
+  ],
+  "values": [
+   "tight",
+   "normal",
+   "roomy"
+  ],
+  "link": "sync-settings://8600-sync_up_look_spacing"
+ },
+ {
+  "key": "sync_up_look_edge",
+  "title": "Light edge",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Glass",
+  "summary": "A fine bright line around each pane",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_edge"
+ },
+ {
+  "key": "sync_up_look_frosted",
+  "title": "Frosted posts",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Glass",
+  "summary": "Blurs what is behind each post. Android 17 QPR2 and later",
+  "default": "Off",
+  "link": "sync-settings://8600-sync_up_look_frosted"
+ },
+ {
+  "key": "sync_up_look_motion",
+  "title": "Motion",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Motion",
+  "summary": "Turn all of the movement below on or off",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_motion"
+ },
+ {
+  "key": "sync_up_look_arrive",
+  "title": "Posts arriving",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Motion",
+  "summary": "Posts move into place as they come onto the screen",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_arrive"
+ },
+ {
+  "key": "sync_up_look_arrival",
+  "title": "How posts arrive",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "Motion",
+  "default": "Rise and grow",
+  "choices": [
+   "Rise and grow",
+   "Rise",
+   "Grow",
+   "Fade"
+  ],
+  "values": [
+   "rise_scale",
+   "rise",
+   "scale",
+   "fade"
+  ],
+  "link": "sync-settings://8600-sync_up_look_arrival"
+ },
+ {
+  "key": "sync_up_look_speed",
+  "title": "Motion speed",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "Motion",
+  "default": "Normal",
+  "choices": [
+   "Slow",
+   "Normal",
+   "Fast"
+  ],
+  "values": [
+   "slow",
+   "normal",
+   "fast"
+  ],
+  "link": "sync-settings://8600-sync_up_look_speed"
+ },
+ {
+  "key": "sync_up_look_press",
+  "title": "Press",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Motion",
+  "summary": "Cards, chips, and buttons sink as they are pressed",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_press"
+ },
+ {
+  "key": "sync_up_look_morphs",
+  "title": "Morphing icons",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Motion",
+  "summary": "A button whose icon changes, such as play and pause, morphs from one to the other",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_morphs"
+ },
+ {
+  "key": "sync_up_look_waves",
+  "title": "Ripples",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Motion",
+  "summary": "Voting or saving sends a ripple across the post, which comes back off its edges",
+  "default": "On",
+  "link": "sync-settings://8600-sync_up_look_waves"
+ },
+ {
+  "key": "sync_up_look_tilt",
+  "title": "Tilt",
+  "kind": "switch",
+  "screen": "Glass",
+  "category": "Motion",
+  "summary": "The wash drifts and turns as the phone is tilted, so the glass seems to float above it",
+  "default": "Off",
+  "link": "sync-settings://8600-sync_up_look_tilt"
+ },
+ {
+  "key": "sync_up_look_depth",
+  "title": "How far a press sinks",
+  "kind": "list",
+  "screen": "Glass",
+  "category": "Motion",
+  "default": "Some",
+  "choices": [
+   "A little",
+   "Some",
+   "A lot"
+  ],
+  "values": [
+   "subtle",
+   "normal",
+   "deep"
+  ],
+  "link": "sync-settings://8600-sync_up_look_depth"
+ },
+ {
+  "key": "sync_up_look_wash_amount",
+  "title": "Wash strength",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Wash",
+  "summary": " ",
+  "link": "sync-settings://8602-sync_up_look_wash_amount"
+ },
+ {
+  "key": "sync_up_theme_glass_wash",
+  "title": "Color",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Wash",
+  "link": "sync-settings://8602-sync_up_theme_glass_wash"
+ },
+ {
+  "key": "sync_up_look_opacity",
+  "title": "Glass opacity",
+  "kind": "list",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "default": "Balanced",
+  "choices": [
+   "Very clear",
+   "Balanced",
+   "Nearly solid"
+  ],
+  "values": [
+   "light",
+   "medium",
+   "strong"
+  ],
+  "link": "sync-settings://8602-sync_up_look_opacity"
+ },
+ {
+  "key": "sync_up_theme_glass_light_highlight",
+  "title": "Highlight",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_highlight"
+ },
+ {
+  "key": "sync_up_theme_glass_light_text",
+  "title": "Text",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_text"
+ },
+ {
+  "key": "sync_up_theme_glass_light_secondary_text",
+  "title": "Secondary text",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_secondary_text"
+ },
+ {
+  "key": "sync_up_theme_glass_light_read",
+  "title": "Read posts",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_read"
+ },
+ {
+  "key": "sync_up_theme_glass_light_background",
+  "title": "Background",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_background"
+ },
+ {
+  "key": "sync_up_theme_glass_light_cards",
+  "title": "Posts and comments",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_cards"
+ },
+ {
+  "key": "sync_up_theme_glass_light_chips",
+  "title": "Chips",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_chips"
+ },
+ {
+  "key": "sync_up_theme_glass_light_chip_icons",
+  "title": "Chip and button icons",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_chip_icons"
+ },
+ {
+  "key": "sync_up_theme_glass_light_bars",
+  "title": "Bottom bar and rail",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_bars"
+ },
+ {
+  "key": "sync_up_theme_glass_light_selected",
+  "title": "Selected",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_selected"
+ },
+ {
+  "key": "sync_up_theme_glass_light_links",
+  "title": "Links",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Light mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_light_links"
+ },
+ {
+  "key": "sync_up_look_dark_opacity",
+  "title": "Glass opacity",
+  "kind": "list",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "default": "Clear",
+  "choices": [
+   "Very clear",
+   "Clear",
+   "Balanced",
+   "Nearly solid"
+  ],
+  "values": [
+   "dimmest",
+   "dim",
+   "balanced",
+   "bright"
+  ],
+  "link": "sync-settings://8602-sync_up_look_dark_opacity"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_highlight",
+  "title": "Highlight",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_highlight"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_text",
+  "title": "Text",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_text"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_secondary_text",
+  "title": "Secondary text",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_secondary_text"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_read",
+  "title": "Read posts",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_read"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_background",
+  "title": "Background",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_background"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_cards",
+  "title": "Posts and comments",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_cards"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_chips",
+  "title": "Chips",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_chips"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_chip_icons",
+  "title": "Chip and button icons",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_chip_icons"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_bars",
+  "title": "Bottom bar and rail",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_bars"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_selected",
+  "title": "Selected",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_selected"
+ },
+ {
+  "key": "sync_up_theme_glass_dark_links",
+  "title": "Links",
+  "kind": "row",
+  "screen": "Glass colors",
+  "category": "Dark mode",
+  "link": "sync-settings://8602-sync_up_theme_glass_dark_links"
+ },
+ {
+  "key": "sync_up_haptics_votes",
+  "title": "Voting",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "A rise when you vote up, a fall when you vote down, and a light tap when you take a vote back",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_votes"
+ },
+ {
+  "key": "sync_up_haptics_saves",
+  "title": "Saving",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "A tap when you save or unsave a post or a comment",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_saves"
+ },
+ {
+  "key": "sync_up_haptics_joins",
+  "title": "Joining subreddits",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "A tap when you join or leave a subreddit",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_joins"
+ },
+ {
+  "key": "sync_up_haptics_sending",
+  "title": "Sending",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "A lift and a landing when a comment, an edit, a post, or a message is sent, or two knocks if Reddit refuses it",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_sending"
+ },
+ {
+  "key": "sync_up_haptics_switches",
+  "title": "Settings switches",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "A tap when you turn a switch in the settings on or off",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_switches"
+ },
+ {
+  "key": "sync_up_haptics_errors",
+  "title": "Error messages",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "Two knocks when Sync pops up a message saying something went wrong, such as Error loading album",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_errors"
+ },
+ {
+  "key": "sync_up_haptics_copying",
+  "title": "Copying",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "A double tap when something is copied to the clipboard",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_copying"
+ },
+ {
+  "key": "sync_up_haptics_eyedropper",
+  "title": "Picking a color",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Buttons and actions",
+  "summary": "A tap when a color taken from the screen or a picture goes into a color picker",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_eyedropper"
+ },
+ {
+  "key": "sync_up_haptics_refresh",
+  "title": "Pull to refresh",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Gestures",
+  "summary": "A snap as a pull passes the point of refreshing, a fall if it is pulled back, and a spin as the refresh starts",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_refresh"
+ },
+ {
+  "key": "sync_up_haptics_swipe_actions",
+  "title": "Swipe actions",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Gestures",
+  "summary": "A snap as a swipe on a post or a comment passes the point of acting, in place of Sync's own buzz. Off, the swipe is silent",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_swipe_actions"
+ },
+ {
+  "key": "sync_up_haptics_folding",
+  "title": "Collapsing comments",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Gestures",
+  "summary": "A closing tone when you collapse a comment thread, and an opening one when you expand it",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_folding"
+ },
+ {
+  "key": "sync_up_haptics_peek",
+  "title": "Image peek",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Gestures",
+  "summary": "A tick as a held finger moves between the buttons of a picture's peek, in place of Sync's own buzz. Off, it is silent",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_peek"
+ },
+ {
+  "key": "sync_up_haptics_drag_out",
+  "title": "Dragging a picture out",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Gestures",
+  "summary": "A lift when a picture in the viewer is long-pressed and picked up to drop into another app",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_drag_out"
+ },
+ {
+  "key": "sync_up_haptics_posts_opening",
+  "title": "Opening a post",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Opening and closing",
+  "summary": "A tap as a post opens, on its own or beside the feed",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_posts_opening"
+ },
+ {
+  "key": "sync_up_haptics_media_opening",
+  "title": "Opening media",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Opening and closing",
+  "summary": "A short pop as a picture, an album, or a video opens in the viewer",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_media_opening"
+ },
+ {
+  "key": "sync_up_haptics_sheets",
+  "title": "Menus and sheets",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Opening and closing",
+  "summary": "A soft swell as a menu, the search panel, or another of Sync's sheets slides up",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_sheets"
+ },
+ {
+  "key": "sync_up_haptics_swipe_back",
+  "title": "Swiping a post away",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Opening and closing",
+  "summary": "Felt all the way while you drag a post sideways to close it, firmer the faster and further it goes",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_swipe_back"
+ },
+ {
+  "key": "sync_up_haptics_swipe_away",
+  "title": "Swiping media away",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Opening and closing",
+  "summary": "Felt all the way while you drag a picture or a video up or down to close it",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_swipe_away"
+ },
+ {
+  "key": "sync_up_haptics_back_gesture",
+  "title": "Back gesture",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Opening and closing",
+  "summary": "Felt while Android's back gesture is pulled out, then a snap if it closes the screen, or slack if you let it go back",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_back_gesture"
+ },
+ {
+  "key": "sync_up_haptics_scroll",
+  "title": "Tick past each post",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Moving around",
+  "summary": "A soft tick for each post or comment scrolled past, and a firmer one going back up",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_scroll"
+ },
+ {
+  "key": "sync_up_haptics_album",
+  "title": "Turning album pages",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Moving around",
+  "summary": "A tick for each picture turned to in an album, firmer going back",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_album"
+ },
+ {
+  "key": "sync_up_haptics_bar",
+  "title": "Bars and buttons",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Moving around",
+  "summary": "The same tick for every button on the bottom bar, the side bar, the floating button and its actions, and the comment navigation bar",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_bar"
+ },
+ {
+  "key": "sync_up_haptics_pill",
+  "title": "Navigation pill",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Moving around",
+  "summary": "Each button felt as what it does, a refusal where there is nowhere further to go, a lift as the pill is picked up, and a landing as it settles",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_pill"
+ },
+ {
+  "key": "sync_up_haptics_video_buttons",
+  "title": "Video buttons",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Video",
+  "summary": "A stop, a start, an off or an on tap, and a step down or up for the pause, play, volume, speed, and back-to-start buttons",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_video_buttons"
+ },
+ {
+  "key": "sync_up_haptics_scrubbing",
+  "title": "Position bar",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Video",
+  "summary": "A notch every fortieth of the video as you drag its position bar, firmer going forward",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_scrubbing"
+ },
+ {
+  "key": "sync_up_haptics_seeking",
+  "title": "Seeking by swiping",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Video",
+  "summary": "A notch every fortieth of the video, or every second, as you swipe sideways across it to seek",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_seeking"
+ },
+ {
+  "key": "sync_up_haptics_volume",
+  "title": "Volume by swiping",
+  "kind": "switch",
+  "screen": "Haptic feedback",
+  "category": "Video",
+  "summary": "A firm click at each step the volume takes as you double-tap and drag up or down",
+  "default": "On",
+  "link": "sync-settings://8500-sync_up_haptics_volume"
+ },
+ {
+  "key": "sync_up_instagram_row",
+  "title": "Address",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "Your instance",
+  "summary": "Not set",
+  "link": "sync-settings://8220-sync_up_instagram_row"
+ },
+ {
+  "key": "sync_up_instagram_try",
+  "title": "Try it",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "Your instance",
+  "summary": "Asks the instance whether it is there and says what came back",
+  "link": "sync-settings://8220-sync_up_instagram_try"
+ },
+ {
+  "key": "sync_up_instagram_basic",
+  "title": "Send a username and password",
+  "kind": "switch",
+  "screen": "Instagram mirror",
+  "category": "If it asks for a password",
+  "summary": "For an instance behind something asking for one (HTTP Basic authentication)",
+  "default": "Off",
+  "link": "sync-settings://8220-sync_up_instagram_basic"
+ },
+ {
+  "key": "sync_up_instagram_user",
+  "title": "Username",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "If it asks for a password",
+  "summary": "Not set",
+  "link": "sync-settings://8220-sync_up_instagram_user"
+ },
+ {
+  "key": "sync_up_instagram_password",
+  "title": "Password",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "If it asks for a password",
+  "summary": "Not set",
+  "link": "sync-settings://8220-sync_up_instagram_password"
+ },
+ {
+  "key": "sync_up_instagram_mtls",
+  "title": "Send a client certificate",
+  "kind": "switch",
+  "screen": "Instagram mirror",
+  "category": "If it asks for a certificate",
+  "summary": "For an instance that asks for one (mTLS)",
+  "default": "Off",
+  "link": "sync-settings://8220-sync_up_instagram_mtls"
+ },
+ {
+  "key": "sync_up_instagram_certificate",
+  "title": "Certificate",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "If it asks for a certificate",
+  "summary": "Not set",
+  "link": "sync-settings://8220-sync_up_instagram_certificate"
+ },
+ {
+  "key": "sync_up_instagram_project",
+  "title": "Kittygram",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "About Kittygram",
+  "summary": "The front end your instance runs, and what this reads an Instagram post out of. Tap to open the project on Codeberg.",
+  "link": "sync-settings://8220-sync_up_instagram_project"
+ },
+ {
+  "key": "sync_up_instagram_json",
+  "title": "It needs ALLOW_JSON=true",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "About Kittygram",
+  "summary": "Start your instance with ALLOW_JSON set to true. It is off by default, and without it the instance serves its website but answers nothing here.",
+  "link": "sync-settings://8220-sync_up_instagram_json"
+ },
+ {
+  "key": "sync_up_instagram_selfhost",
+  "title": "You have to run your own",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "About Kittygram",
+  "summary": "There are public instances, and this does not offer them: a public one sees every post you open and is shared with whoever else found it, which is most of what a front end exists to avoid. Running one is a container and a port.",
+  "link": "sync-settings://8220-sync_up_instagram_selfhost"
+ },
+ {
+  "key": "sync_up_instagram_note",
+  "title": "Where this is kept",
+  "kind": "row",
+  "screen": "Instagram mirror",
+  "category": "Kept out of a backup",
+  "summary": "The address, the password, and the certificate are kept in a file of their own rather than in Sync's settings, so that Sync's Backup cannot write them out. The address of a server you run says that you run one and where.",
+  "link": "sync-settings://8220-sync_up_instagram_note"
+ },
+ {
+  "key": "sync_up_record_start",
+  "title": "Start recording",
+  "kind": "row",
+  "screen": "Record a problem",
+  "category": "Record",
+  "summary": "Records what Sync does while you make the problem happen. Stop it here or from the notification.",
+  "link": "sync-settings://8300-sync_up_record_start"
+ },
+ {
+  "key": "sync_up_record_now",
+  "title": "Save what just happened",
+  "kind": "row",
+  "screen": "Record a problem",
+  "category": "Record",
+  "summary": "Saves what Sync logged over the last few minutes, without recording again.",
+  "link": "sync-settings://8300-sync_up_record_now"
+ },
+ {
+  "key": "sync_up_record_last",
+  "title": "The last recording",
+  "kind": "row",
+  "screen": "Record a problem",
+  "category": "Record",
+  "summary": "Share it, save it, report with it, or throw it away.",
+  "link": "sync-settings://8300-sync_up_record_last"
+ },
+ {
+  "key": "sync_up_record_screen",
+  "title": "Record the screen",
+  "kind": "switch",
+  "screen": "Record a problem",
+  "category": "What to include",
+  "summary": "Keeps the last minute or so, whatever it runs for. The whole screen is recorded, so close anything private first. Android asks first, and shows that it is recording.",
+  "default": "Off",
+  "link": "sync-settings://8300-sync_up_record_screen"
+ },
+ {
+  "key": "sync_up_record_settings",
+  "title": "Include my settings",
+  "kind": "switch",
+  "screen": "Record a problem",
+  "category": "What to include",
+  "summary": "Without keys, addresses, or anything about other people, such as tags and filters, which are only counted.",
+  "default": "On",
+  "link": "sync-settings://8300-sync_up_record_settings"
+ },
+ {
+  "key": "sync_up_record_animations",
+  "title": "Slow down animations",
+  "kind": "row",
+  "screen": "Record a problem",
+  "category": "Glitches too quick to see",
+  "summary": "Opens Developer options. Set Animator duration scale to 5x or 10x so a quick glitch can be seen and recorded.",
+  "link": "sync-settings://8300-sync_up_record_animations"
+ },
+ {
+  "key": "sync_up_record_taps",
+  "title": "Show taps",
+  "kind": "row",
+  "screen": "Record a problem",
+  "category": "Glitches too quick to see",
+  "summary": "Opens Developer options. Turn on Show taps so a recording shows where you touched.",
+  "link": "sync-settings://8300-sync_up_record_taps"
+ },
+ {
+  "key": "sync_up_record_help",
+  "title": "How recording works",
+  "kind": "row",
+  "screen": "Record a problem",
+  "category": "What a recording holds",
+  "summary": "What is recorded, what is taken out, and how to send it",
+  "link": "sync-settings://8300-sync_up_record_help"
+ },
+ {
+  "key": "sync_up_redirect",
+  "title": "Redirect blocked services",
+  "kind": "switch",
+  "screen": "Redirects",
+  "category": "General",
+  "summary": "Reach content another way where the service refuses this part of the world. Each service is off until it is turned on below.",
+  "default": "On",
+  "link": "sync-settings://8200-sync_up_redirect"
+ },
+ {
+  "key": "sync_up_redirect_imgur_ddg",
+  "title": "Use the DuckDuckGo proxy",
+  "kind": "switch",
+  "screen": "DuckDuckGo proxy",
+  "category": "DuckDuckGo proxy",
+  "summary": "Fetches a picture through DuckDuckGo, which is already fetching pictures for its own image search. Nothing to set up and no third party to choose, so it is tried first.",
+  "default": "On",
+  "link": "sync-settings://8211-sync_up_redirect_imgur_ddg"
+ },
+ {
+  "key": "sync_up_redirect_imgur_ddg_share",
+  "title": "Share and copy through the proxy",
+  "kind": "switch",
+  "screen": "DuckDuckGo proxy",
+  "category": "DuckDuckGo proxy",
+  "summary": "Hands out the proxy's address for a picture instead of Imgur's, so that what you send works where Imgur is refused. Only for a picture — an album or a video is shared as the Imgur address, since the proxy cannot serve one.",
+  "default": "Off",
+  "link": "sync-settings://8211-sync_up_redirect_imgur_ddg_share"
+ },
+ {
+  "key": "sync_up_redirect_imgur_ddg_note",
+  "title": "What it cannot do",
+  "kind": "row",
+  "screen": "DuckDuckGo proxy",
+  "category": "DuckDuckGo proxy",
+  "summary": "One picture at a time. It will not serve a video or an album, so those need Rimgo or a proxy.",
+  "link": "sync-settings://8211-sync_up_redirect_imgur_ddg_note"
+ },
+ {
+  "key": "sync_up_redirect_imgur_ddg_credit",
+  "title": "ImgurUnblocker",
+  "kind": "row",
+  "screen": "DuckDuckGo proxy",
+  "category": "Reference",
+  "summary": "How this route works was taken from HexedHero's ImgurUnblocker, the browser extension that does the same thing. Tap to open it on GitHub.",
+  "link": "sync-settings://8211-sync_up_redirect_imgur_ddg_credit"
+ },
+ {
+  "key": "sync_up_redirect_imgur",
+  "title": "Unblock Imgur",
+  "kind": "switch",
+  "screen": "Imgur",
+  "category": "General",
+  "summary": "Load Imgur pictures and videos another way. Imgur refuses whole regions, the United Kingdom among them, and answers with a notice instead of the picture.",
+  "default": "Off",
+  "link": "sync-settings://8210-sync_up_redirect_imgur"
+ },
+ {
+  "key": "sync_up_redirect_imgur_when",
+  "title": "When to take another route",
+  "kind": "list",
+  "screen": "Imgur",
+  "category": "General",
+  "default": "Always",
+  "choices": [
+   "Always",
+   "Only once Imgur refuses"
+  ],
+  "values": [
+   "always",
+   "refused"
+  ],
+  "link": "sync-settings://8210-sync_up_redirect_imgur_when"
+ },
+ {
+  "key": "sync_up_redirect_imgur_last",
+  "title": "What answered last",
+  "kind": "row",
+  "screen": "Imgur",
+  "category": "What is happening",
+  "summary": "Nothing has been asked for yet",
+  "link": "sync-settings://8210-sync_up_redirect_imgur_last"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy",
+  "title": "Use a proxy",
+  "kind": "switch",
+  "screen": "Proxy",
+  "category": "Proxy",
+  "summary": "Carries the request itself, so it can answer anything Imgur serves, its API included. Only Imgur requests go through it; the rest of the app is untouched.",
+  "default": "Off",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_kind",
+  "title": "Proxy type",
+  "kind": "list",
+  "screen": "Proxy",
+  "category": "Proxy",
+  "default": "HTTP",
+  "choices": [
+   "HTTP",
+   "SOCKS"
+  ],
+  "values": [
+   "http",
+   "socks"
+  ],
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_kind"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_address",
+  "title": "Address",
+  "kind": "row",
+  "screen": "Proxy",
+  "category": "Proxy",
+  "summary": "Not set",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_address"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_user",
+  "title": "Username",
+  "kind": "row",
+  "screen": "Proxy",
+  "category": "Proxy",
+  "summary": "Not set",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_user"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_password",
+  "title": "Password",
+  "kind": "row",
+  "screen": "Proxy",
+  "category": "Proxy",
+  "summary": "Not set",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_password"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_mtls",
+  "title": "Send a client certificate",
+  "kind": "switch",
+  "screen": "Proxy",
+  "category": "Client certificate",
+  "summary": "For a proxy that asks for one (mTLS)",
+  "default": "Off",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_mtls"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_certificate",
+  "title": "Certificate",
+  "kind": "row",
+  "screen": "Proxy",
+  "category": "Client certificate",
+  "summary": "Not set",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_certificate"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_certificate_password",
+  "title": "Certificate password",
+  "kind": "row",
+  "screen": "Proxy",
+  "category": "Client certificate",
+  "summary": "Not set",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_certificate_password"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_try",
+  "title": "Try the proxy",
+  "kind": "row",
+  "screen": "Proxy",
+  "category": "Check",
+  "summary": "Asks Imgur for a picture through it and says what happened",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_try"
+ },
+ {
+  "key": "sync_up_redirect_imgur_proxy_note",
+  "title": "Where this is kept",
+  "kind": "row",
+  "screen": "Proxy",
+  "category": "Kept out of a backup",
+  "summary": "The address, what it is logged into with, and the certificate are kept in a file of their own rather than in Sync's settings, so that Sync's Backup cannot write them out.",
+  "link": "sync-settings://8213-sync_up_redirect_imgur_proxy_note"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo",
+  "title": "Use Rimgo",
+  "kind": "switch",
+  "screen": "Rimgo",
+  "category": "Rimgo",
+  "summary": "A front end for Imgur that others run. It serves pictures, videos, and albums alike. Off until an instance has been chosen, since this means asking someone else's server for your pictures.",
+  "default": "Off",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_share",
+  "title": "Share and copy through an instance",
+  "kind": "switch",
+  "screen": "Rimgo",
+  "category": "Rimgo",
+  "summary": "Hands out the instance's address instead of Imgur's, for pictures, videos, and albums alike, so that what you send works where Imgur is refused.",
+  "default": "Off",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_share"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_instances",
+  "title": "Instances",
+  "kind": "row",
+  "screen": "Rimgo",
+  "category": "Instances",
+  "summary": "None chosen",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_instances"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_published",
+  "title": "Published list",
+  "kind": "row",
+  "screen": "Rimgo",
+  "category": "Instances",
+  "summary": "Not fetched yet",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_published"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_check",
+  "title": "Check them as the list opens",
+  "kind": "switch",
+  "screen": "Rimgo",
+  "category": "Instances",
+  "summary": "Asks each instance for a picture, so that what is working is known before one is needed",
+  "default": "On",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_check"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_mtls_note",
+  "title": "Instances behind mTLS",
+  "kind": "row",
+  "screen": "Rimgo",
+  "category": "Instances",
+  "summary": "Long-press an instance to attach a client certificate. It is offered to that instance alone: a certificate names whoever holds it, and the server decides when to ask for one.",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_mtls_note"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_project",
+  "title": "Rimgo",
+  "kind": "row",
+  "screen": "Rimgo",
+  "category": "About Rimgo",
+  "summary": "The front end every one of these instances is running. Tap to open the project on Codeberg.",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_project"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_selfhost",
+  "title": "Running your own is better",
+  "kind": "row",
+  "screen": "Rimgo",
+  "category": "About Rimgo",
+  "summary": "Public instances are run by whoever cares to and are often unreliable — rate limited by Imgur, overloaded, or simply gone. One of your own answers only to you. It has to run somewhere Imgur is not refusing, though: an instance hosted in the United Kingdom is refused exactly as this app is, and would be no use at all.",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_selfhost"
+ },
+ {
+  "key": "sync_up_redirect_imgur_rimgo_list_credit",
+  "title": "LibRedirect",
+  "kind": "row",
+  "screen": "Rimgo",
+  "category": "About Rimgo",
+  "summary": "The published list of instances is the one LibRedirect keeps for its own extension. Tap to open it on GitHub.",
+  "link": "sync-settings://8212-sync_up_redirect_imgur_rimgo_list_credit"
+ },
+ {
+  "key": "sync_up_style",
+  "title": "Style",
+  "kind": "list",
+  "screen": "Style",
+  "category": "Style",
+  "choices": [
+   "Stock",
+   "Glass",
+   "Expressive"
+  ],
+  "values": [
+   "stock",
+   "glass",
+   "expressive"
+  ],
+  "link": "sync-settings://8601-sync_up_style"
+ },
+ {
+  "key": "sync_up_menus_dropdowns",
+  "title": "Menus as dropdowns",
+  "kind": "switch",
+  "screen": "Style",
+  "category": "Menus",
+  "summary": "Every menu drops down from the button pressed rather than rising as a sheet: the sorts, Change view, a post's or a comment's menu, the inbox filter, the flair list, and the rest",
+  "default": "Off",
+  "link": "sync-settings://8601-sync_up_menus_dropdowns"
+ },
+ {
+  "key": "sync_up_x_row",
+  "title": "Address",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "Your instance",
+  "summary": "Not set",
+  "link": "sync-settings://8230-sync_up_x_row"
+ },
+ {
+  "key": "sync_up_x_try",
+  "title": "Try it",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "Your instance",
+  "summary": "Asks the instance whether it is there and says what came back",
+  "link": "sync-settings://8230-sync_up_x_try"
+ },
+ {
+  "key": "sync_up_x_basic",
+  "title": "Send a username and password",
+  "kind": "switch",
+  "screen": "X mirror",
+  "category": "If it asks for a password",
+  "summary": "For an instance behind something asking for one (HTTP Basic authentication)",
+  "default": "Off",
+  "link": "sync-settings://8230-sync_up_x_basic"
+ },
+ {
+  "key": "sync_up_x_user",
+  "title": "Username",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "If it asks for a password",
+  "summary": "Not set",
+  "link": "sync-settings://8230-sync_up_x_user"
+ },
+ {
+  "key": "sync_up_x_password",
+  "title": "Password",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "If it asks for a password",
+  "summary": "Not set",
+  "link": "sync-settings://8230-sync_up_x_password"
+ },
+ {
+  "key": "sync_up_x_mtls",
+  "title": "Send a client certificate",
+  "kind": "switch",
+  "screen": "X mirror",
+  "category": "If it asks for a certificate",
+  "summary": "For an instance that asks for one (mTLS)",
+  "default": "Off",
+  "link": "sync-settings://8230-sync_up_x_mtls"
+ },
+ {
+  "key": "sync_up_x_certificate",
+  "title": "Certificate",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "If it asks for a certificate",
+  "summary": "Not set",
+  "link": "sync-settings://8230-sync_up_x_certificate"
+ },
+ {
+  "key": "sync_up_x_project",
+  "title": "Shitter",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "About Shitter",
+  "summary": "The front end your instance runs, and what this reads an X post out of. Tap to open the project on Codeberg.",
+  "link": "sync-settings://8230-sync_up_x_project"
+ },
+ {
+  "key": "sync_up_x_signin",
+  "title": "It needs an X account",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "About Shitter",
+  "summary": "Shitter is a Nitter fork, and X removed guest access in 2024 — so an instance can only read posts while signed in to a real account. Its own documentation covers making session tokens. X has been known to ban accounts used this way, so do not use one you care about.",
+  "link": "sync-settings://8230-sync_up_x_signin"
+ },
+ {
+  "key": "sync_up_x_note",
+  "title": "Where this is kept",
+  "kind": "row",
+  "screen": "X mirror",
+  "category": "Kept out of a backup",
+  "summary": "The address, the password, and the certificate are kept in a file of their own rather than in Sync's settings, so that Sync's Backup cannot write them out. The address of a server you run says that you run one and where.",
+  "link": "sync-settings://8230-sync_up_x_note"
+ },
+ {
+  "key": "sync_up_panes_resize",
+  "title": "Drag to resize the panes",
+  "kind": "switch",
+  "screen": "Tablet",
+  "category": "Pane widths",
+  "summary": "Drag the dots between the two panes to make one wider. Double-tap them to even the panes out.",
+  "default": "On",
+  "link": "sync-settings://30-sync_up_panes_resize"
+ },
+ {
+  "key": "sync_up_panes_rail_resize",
+  "title": "Drag to widen the side bar",
+  "kind": "switch",
+  "screen": "Tablet",
+  "category": "Pane widths",
+  "summary": "Drag the dots beside the side bar to show each button's name. Double-tap them to narrow it again.",
+  "default": "On",
+  "link": "sync-settings://30-sync_up_panes_rail_resize"
+ },
+ {
+  "key": "sync_up_panes_handles_shown",
+  "title": "Show the handles",
+  "kind": "switch",
+  "screen": "Tablet",
+  "category": "Pane widths",
+  "summary": "Draws the dots and a gap beside each handle. Turned off, the panes look as Sync draws them, and the dots show only while you drag.",
+  "default": "On",
+  "link": "sync-settings://30-sync_up_panes_handles_shown"
+ },
+ {
+  "key": "sync_up_translate",
+  "title": "Translate posts and comments",
+  "kind": "switch",
+  "screen": "Translation",
+  "category": "General",
+  "summary": "Adds translation to the post and comment menus",
+  "default": "On",
+  "link": "sync-settings://8100-sync_up_translate"
+ },
+ {
+  "key": "sync_up_translate_service",
+  "title": "Translate with",
+  "kind": "list",
+  "screen": "Translation",
+  "category": "General",
+  "default": "On this device",
+  "choices": [
+   "On this device",
+   "DeepL",
+   "Google Cloud"
+  ],
+  "values": [
+   "device",
+   "deepl",
+   "google"
+  ],
+  "link": "sync-settings://8100-sync_up_translate_service"
+ },
+ {
+  "key": "sync_up_translate_language",
+  "title": "Translate into",
+  "kind": "list",
+  "screen": "Translation",
+  "category": "General",
+  "default": "English (US)",
+  "choices": [
+   "English (US)",
+   "English (UK)",
+   "Arabic",
+   "Bulgarian"
+  ],
+  "values": [
+   "en-US",
+   "en-GB",
+   "ar",
+   "bg"
+  ],
+  "link": "sync-settings://8100-sync_up_translate_language"
+ },
+ {
+  "key": "sync_up_translate_deepl_key",
+  "title": "DeepL API key",
+  "kind": "row",
+  "screen": "Translation",
+  "category": "DeepL",
+  "summary": "Not set",
+  "link": "sync-settings://8100-sync_up_translate_deepl_key"
+ },
+ {
+  "key": "sync_up_translate_deepl_usage",
+  "title": "DeepL usage",
+  "kind": "row",
+  "screen": "Translation",
+  "category": "DeepL",
+  "summary": "Checking…",
+  "link": "sync-settings://8100-sync_up_translate_deepl_usage"
+ },
+ {
+  "key": "sync_up_translate_deepl_context",
+  "title": "Context sent with a comment",
+  "kind": "list",
+  "screen": "Translation",
+  "category": "DeepL",
+  "default": "The post and the comments above it",
+  "choices": [
+   "None",
+   "The post",
+   "The post and the comments above it"
+  ],
+  "values": [
+   "none",
+   "post",
+   "thread"
+  ],
+  "link": "sync-settings://8100-sync_up_translate_deepl_context"
+ },
+ {
+  "key": "sync_up_translate_deepl_instructions_on",
+  "title": "Send custom instructions",
+  "kind": "switch",
+  "screen": "Translation",
+  "category": "DeepL",
+  "default": "Off",
+  "link": "sync-settings://8100-sync_up_translate_deepl_instructions_on"
+ },
+ {
+  "key": "sync_up_translate_deepl_instructions",
+  "title": "Custom instructions",
+  "kind": "row",
+  "screen": "Translation",
+  "category": "DeepL",
+  "summary": "Not set",
+  "link": "sync-settings://8100-sync_up_translate_deepl_instructions"
+ },
+ {
+  "key": "sync_up_translate_google_key",
+  "title": "Google Cloud API key",
+  "kind": "row",
+  "screen": "Translation",
+  "category": "Google Cloud",
+  "summary": "Not set",
+  "link": "sync-settings://8100-sync_up_translate_google_key"
+ },
+ {
+  "key": "sync_up_translate_keep",
+  "title": "Keep translations for",
+  "kind": "list",
+  "screen": "Translation",
+  "category": "Cache",
+  "default": "A month",
+  "choices": [
+   "A day",
+   "A week",
+   "A month",
+   "Three months"
+  ],
+  "values": [
+   "1",
+   "7",
+   "30",
+   "90"
+  ],
+  "link": "sync-settings://8100-sync_up_translate_keep"
+ },
+ {
+  "key": "sync_up_translate_cache_clear",
+  "title": "Clear the translation cache",
+  "kind": "row",
+  "screen": "Translation",
+  "category": "Cache",
+  "summary": "Empty",
+  "link": "sync-settings://8100-sync_up_translate_cache_clear"
+ },
+ {
+  "key": "sync_up_kofi",
+  "title": "Support on Ko-fi",
+  "kind": "row",
+  "screen": "Sync Up",
+  "category": "Other",
+  "summary": "If you like the Sync Up patches, please consider supporting them"
+ },
+ {
+  "key": "sync_up_documentation_page",
+  "title": "What these patches do",
+  "kind": "row",
+  "screen": "Sync Up",
+  "category": "Documentation",
+  "summary": "Each patch and every setting it adds, with pictures, on the documentation site"
+ },
+ {
+  "key": "ultra_default_to_logged_out",
+  "title": "Log out on exit",
+  "kind": "switch",
+  "screen": "Privacy",
+  "category": "Extended privacy",
+  "summary": "Default to logged out on exit (handy if you don't want to leave your alt signed in...)",
+  "default": "Off",
+  "sync": true,
+  "link": "sync-settings://19-ultra_default_to_logged_out"
+ },
+ {
+  "key": "ultra_website_previews",
+  "title": "Preview cards under links",
+  "kind": "switch",
+  "screen": "Link handling",
+  "category": "Link styles",
+  "summary": "A card with a website's picture and description under each link to it, in a post or a comment. Pictures and videos are Show pictures and videos inline in comments",
+  "sync": true,
+  "link": "sync-settings://7-ultra_website_previews"
+ }
+]

@@ -12,6 +12,9 @@ import app.morphe.patches.googlephotos.misc.backup.dcimAndBackupControlPatch
 import app.morphe.patches.googlephotos.misc.backup.timelineFilterPatch
 import app.morphe.patches.googlephotos.misc.engine.aiModelSeederPatch
 import app.morphe.patches.googlephotos.misc.engine.storyFontsAndMemoriesPatch
+import app.morphe.patches.googlephotos.misc.extras.backupHealthPatch
+import app.morphe.patches.googlephotos.misc.extras.fullSpeedNetworkPatch
+import app.morphe.patches.googlephotos.misc.extras.libraryPowerPatch
 import app.morphe.patches.googlephotos.misc.features.pixelXlBuildInfo
 import app.morphe.patches.googlephotos.misc.features.spoofFeaturesPatch
 import app.morphe.patches.googlephotos.misc.flags.floatingTabBarPatch
@@ -398,6 +401,13 @@ class BytecodeAndGmsTests {
         )
         assertEquals(16, patches.size)
         assertEquals(16, patches.map { it.name }.toSet().size)
+
+        val extraPatches = listOf(fullSpeedNetworkPatch, backupHealthPatch, libraryPowerPatch)
+        assertEquals(3, extraPatches.size)
+        assertEquals(3, extraPatches.map { it.name }.toSet().size)
+        extraPatches.forEach { patch ->
+            assertFalse("Expected ${patch.name} default=false", patch.default)
+        }
 
         // Every patch defaults to true except opt-in Custom branding and Auto-download AI models
         assertFalse(customBrandingPatch.default)

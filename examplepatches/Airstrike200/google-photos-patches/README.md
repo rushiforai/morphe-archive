@@ -42,6 +42,26 @@ Open it from **Morphe Settings → Storage**.
 
 Real Pixel 8/9 Pro users need to switch *Backup Storage Profile* to **Original device** temporarily for cloud Video Boost. *"Free up space"* percentage shows local `/data` usage, not cloud quota.
 
+## Version 1.8.2: Ultra HDR photos keep their HDR
+
+Tested with real files this time: 154 photos and videos through the code that marks a copy, compared with exiftool and by decoded pixels; and full runs (whole library, one folder, one album; connection drops; Photos closed half way) with the real database code on SQLite and a stand-in for Photos and its server. Not yet tested on a device.
+
+- **Fixed: an Ultra HDR photo lost its HDR on the copy.** Its gain map is a second picture at the end of the file, found by its distance from a header; the mark that keeps a copy apart was put between the two. It now goes in front of both. The same holds for other JPEGs with a second picture. Pixels, dates, GPS, motion photos and videos were not affected. Also in upstream.
+- A JPEG without a usable date gets one through Android's own EXIF writer, which drops a few rare tags (lens name, Windows title and keywords).
+- *Back up photos only* was applied by Morphe's patcher to a look-alike of the backup query and run: videos are left out in every folder, photos and panoramas are not.
+
+## Version 1.8.1: fixes from a stress test
+
+No new features. The queue code of 1.8.0 was run against a stand-in for the phone and for Photos under load: thousands of items, the queue page opened again and again, connection changes, pauses, refused and late answers from Photos, and Photos closed about a hundred times half way. Nothing was trashed too early in any run. Not yet tested on a device.
+
+- **Photos could crash in large runs**, or stop checking and trashing until it was restarted: a check that ran just as a copy was saved could list the item twice. Also in upstream.
+- **The queue could be lost, or go back a few seconds, if Photos was closed at the wrong moment**: two saves at once shared one temporary file, and the later one deleted the queue file. Also in upstream.
+- **An item could stay at "confirmed" until Photos restarted** when two checks overlapped, for example while one waited for albums and the queue page was opened. Came in with 1.4.7.
+- **Pausing while the run waited for a lost connection marked items as failed.** They now go on after *Resume*. Also in upstream.
+- **A copy saved just before Photos closed was never uploaded**, so its original went on using storage. A resumed run now picks it up. Also in upstream.
+- **"Trash local originals" could skip up to 50 files** if Photos was closed while their batch was on its way to the trash. Each file is now handled as soon as its cloud original shows as trashed.
+- An error in a background check is logged instead of closing Photos.
+
 ## Version 1.8.0: Wi-Fi only
 
 A new switch on the Free up Google storage page, **on by default**: a run downloads and uploads only on Wi-Fi. On mobile data, on a metered Wi-Fi (another phone's hotspot) or offline the queue waits, says "Waiting for Wi-Fi", and goes on by itself. Checked by running the queue, download and connection code against a stand-in for the phone and for Photos (Wi-Fi lost during downloads, during uploads, at the start, many times in a row, across a restart); not yet tested on a device.
@@ -184,7 +204,7 @@ Based on kasimeka/morphe-patches v1.3.1, licensed GPLv3 with the Morphe section 
 - Google Photos only: the Busuu and CIB Pay patches and their sources were removed.
 - Original dates are kept on re-uploaded copies (above), with unit tests in `extensions/shared/library/src/test`.
 - **Back up photos only** brings back the video part of upstream's *Backup folder control* patch, which upstream removed before its first release. The camera folder part is left out.
-- Renamed (the NOTICE does not allow the Morphe name as a project's name), new metadata and version `1.8.0`, new release workflow, CI also runs the extension unit tests.
+- Renamed (the NOTICE does not allow the Morphe name as a project's name), new metadata and version `1.8.2`, new release workflow, CI also runs the extension unit tests.
 
 All other behaviour, including every option in the storage toolkit, is unchanged.
 
@@ -203,8 +223,8 @@ The patches file is written to `patches/build/libs/patches-<version>.mpp`. `scri
 ## Publishing a release
 
 1. Create `Airstrike200/google-photos-patches` on GitHub and push this repository to its default branch (`main`).
-2. Make sure `version` in `gradle.properties` is the one you want (currently `1.8.0`).
-3. `git tag v1.8.0 && git push origin v1.8.0`.
+2. Make sure `version` in `gradle.properties` is the one you want (currently `1.8.2`).
+3. `git tag v1.8.2 && git push origin v1.8.2`.
 
 The Release workflow builds and tests, attaches `patches-1.7.0.mpp` to a GitHub release, and commits the regenerated `patches-bundle.json` and `patches-list.json` back to the default branch. The committed copies of those two files point at the v1.4.5 release that step creates, so they are only valid once it has run.
 

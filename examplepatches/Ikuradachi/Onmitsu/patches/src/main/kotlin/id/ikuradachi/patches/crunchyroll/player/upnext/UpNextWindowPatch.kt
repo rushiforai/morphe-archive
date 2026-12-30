@@ -11,14 +11,14 @@ import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYR
 val upNextWindowPatch = bytecodePatch(
     name = "Up Next banner window",
     description = "Customizes how many seconds before the end of an episode the Up Next banner appears.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
     category("Player")
 
     val upNextWindowSeconds = intOption(
         key = "upNextWindowSeconds",
-        default = 10,
+        default = 0,
         title = "Up Next banner window (seconds)",
         description = "Seconds before the end of playback when the Up Next banner appears. Set to 0 to suppress early appearance.",
         validator = { it != null && it >= 0 },

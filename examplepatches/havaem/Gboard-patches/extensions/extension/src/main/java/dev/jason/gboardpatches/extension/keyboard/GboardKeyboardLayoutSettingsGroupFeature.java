@@ -10,6 +10,9 @@ import dev.jason.gboardpatches.extension.accessibilitylayout.GboardAccessibility
 import dev.jason.gboardpatches.extension.accesspointcount.GboardAccessPointCountSettingsFeature;
 import dev.jason.gboardpatches.extension.closeproactivesuggestions.GboardCloseProactiveSuggestionsSettingsFeature;
 import dev.jason.gboardpatches.extension.customstickers.GboardCustomStickersSettingsFeature;
+import dev.jason.gboardpatches.extension.customsymbols.GboardCustomSymbolsSettingsFeature;
+import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
+import dev.jason.gboardpatches.extension.toprowswipe.GboardTopRowSwipeReorderDialog;
 import dev.jason.gboardpatches.extension.customtheme.GboardCustomThemeSettingsFeature;
 import dev.jason.gboardpatches.extension.frostedglass.GboardFrostedGlassSettingsFeature;
 import dev.jason.gboardpatches.extension.hidelongpressaccents.GboardHideLongPressAccentsSettingsFeature;
@@ -58,7 +61,11 @@ public final class GboardKeyboardLayoutSettingsGroupFeature
                         new GboardFrostedGlassSettingsFeature(context),
                         new GboardSecondToolbarSettingsFeature(context),
                         new GboardHideLongPressAccentsSettingsFeature(context),
-                        new GboardShowAllEmojiSettingsFeature(context)));
+                        new GboardShowAllEmojiSettingsFeature(context),
+                        new GboardCustomSymbolsSettingsFeature(context,
+                                owner -> GboardPatchesFeatureAvailability.hasFeature(owner,
+                                        GboardPatchesFeatureAvailability.FEATURE_CUSTOM_SYMBOLS),
+                                owner -> true, GboardTopRowSwipeReorderDialog::showNamedGroups)));
     }
 
     @Override

@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-28T09:03:27",
-  "description": "## [1.19.0](https://github.com/JoFSlash/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-28)\n\n### New features\n\n* **MEGA:** Add Hide promo banners ([#203](https://github.com/JoFSlash/morphe-patches/issues/203)) ([d0870f1](https://github.com/JoFSlash/morphe-patches/commit/d0870f1a4299d04563ff748ee5a92cade5e1f684))\n\n### Bug fixes\n\n* Keep Google's next generation ads blocked after a server rule ([#202](https://github.com/JoFSlash/morphe-patches/issues/202)) ([a536637](https://github.com/JoFSlash/morphe-patches/commit/a5366373bc991d571d9c30b82732aaafa7eec1f0))",
-  "download_url": "https://github.com/JoFSlash/morphe-patches/releases/download/v1.19.0/patches-1.19.0.mpp",
+  "created_at": "2026-12-29T09:20:07",
+  "description": "## [1.19.1](https://github.com/JoFSlash/morphe-patches/compare/v1.19.0...v1.19.1) (2026-12-29)\n\n### Updated app support\n\n* Support LingQ 7.1.0 ([#206](https://github.com/JoFSlash/morphe-patches/issues/206)) ([37b412d](https://github.com/JoFSlash/morphe-patches/commit/37b412d9a61c2df1b4f07173686e9de35fd4b467))",
+  "download_url": "https://github.com/JoFSlash/morphe-patches/releases/download/v1.19.1/patches-1.19.1.mpp",
   "signature_download_url": "",
-  "version": "1.19.0",
+  "version": "1.19.1",
   "public_key": "6o26XXb4INiEloW0QBZMMvS5LpprhmdRvqs1F/4sLbQ="
 }

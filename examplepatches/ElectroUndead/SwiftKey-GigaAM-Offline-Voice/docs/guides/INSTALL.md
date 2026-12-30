@@ -9,7 +9,13 @@
 
 ## Step 1. Add the source in Morphe Manager
 
-In Morphe Manager open **Sources → Add → Remote source** and paste the URL you need (you can connect both sources at once):
+Tap the button below to add **SwiftKey Reborn** in one tap (toggle **Pre-release patches** on inside the source card to switch between stable `main` and beta `dev`):
+
+<p>
+  <a href="https://morphe.software/add-source?github=ElectroUndead/SwiftKey-GigaAM-Offline-Voice&amp;name=SwiftKey%20Reborn"><img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20INSTALL-1a73e8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
+</p>
+
+Or open **Sources → Add → Remote source** in Morphe Manager and paste the URL you need (you can connect both sources at once):
 
 - **Release `9.13.21.4` (`com.touchtype.swiftkey`):**
   ```text

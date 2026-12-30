@@ -1,3 +1,27 @@
+## [1.2.2](https://github.com/Juankyyy/morphe-patches/compare/v1.2.1...v1.2.2) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* update WaterMinder patches for 5.12 ([0c0be55](https://github.com/Juankyyy/morphe-patches/commit/0c0be55c5020c4901bfc0bd73132f63523db67eb))
+
+## [1.2.2-dev.1](https://github.com/Juankyyy/morphe-patches/compare/v1.2.1...v1.2.2-dev.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* update WaterMinder patches for 5.12 ([0c0be55](https://github.com/Juankyyy/morphe-patches/commit/0c0be55c5020c4901bfc0bd73132f63523db67eb))
+
+## [1.2.1](https://github.com/Juankyyy/morphe-patches/compare/v1.2.0...v1.2.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* update Remote Mouse patches for 5.322 ([aff3940](https://github.com/Juankyyy/morphe-patches/commit/aff3940b991ab6703e9519ad573c86f121359e02))
+
+## [1.2.1-dev.1](https://github.com/Juankyyy/morphe-patches/compare/v1.2.0...v1.2.1-dev.1) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* update Remote Mouse patches for 5.322 ([aff3940](https://github.com/Juankyyy/morphe-patches/commit/aff3940b991ab6703e9519ad573c86f121359e02))
+
 ## [1.2.0](https://github.com/Juankyyy/morphe-patches/compare/v1.1.0...v1.2.0) (2026-10-15)
 
 ### 🐛 Bug Fixes

@@ -5,20 +5,23 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.zip.ZipFile
 
 private const val PKG = "org.mozilla.firefox"
+private const val PAYWALL_EXTENSION = "Lapp/template/extension/firefox/PaywallBypass;"
+private const val PAYWALL_ASSETS = "assets/extensions/bypasspaywalls"
 private const val SETTINGS = "Lorg/mozilla/fenix/utils/Settings;"
 private const val HTTP_STATUS = "Lmozilla/telemetry/glean/internal/UploadResult\$HttpStatus;"
 private const val PING_UPLOADER = "Lmozilla/telemetry/glean/net/PingUploader;"
@@ -30,6 +33,12 @@ private const val GECKO_PROCESS_TYPE = "Lorg/mozilla/gecko/process/GeckoProcessT
 private const val ONBOARDING_CARD_TYPE = "Lorg/mozilla/fenix/nimbus/OnboardingCardType;"
 private const val CUSTOM_EXTENSION_COLLECTION = "customExtensionCollectionFeature"
 private const val SETTINGS_FRAGMENT = "Lorg/mozilla/fenix/settings/SettingsFragment;"
+private const val CORE = "Lorg/mozilla/fenix/components/Core;"
+private const val ENGINE_VIEW = "Lmozilla/components/browser/engine/gecko/GeckoEngineView;"
+private const val DARK_COVER = -14013906
+private const val VPN_MENU_ITEM = "Lorg/mozilla/fenix/ipprotection/VpnMenuItemProvider;"
+private const val VPN_HELPER = "morpheVpnEligibilityWhileInUse"
+private const val TRUST_PANEL_FRAGMENT = "Lorg/mozilla/fenix/settings/trustpanel/TrustPanelFragment;"
 private const val SET_AS_DEFAULT_PROMPT_LAMBDA = "Lorg/mozilla/fenix/HomeActivity\$maybeShowSetAsDefaultBrowserPrompt\$1;"
 
 class FirefoxSmokeTest {
@@ -37,12 +46,8 @@ class FirefoxSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.typeRef(): String? = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
     private fun Instruction.registerA(): Int = (this as OneRegisterInstruction).registerA
     private fun Instruction.literal(): Int = (this as NarrowLiteralInstruction).narrowLiteral
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
     private fun Method.p(index: Int): Int = implementation!!.registerCount - params().size - 1 + index
 
     private fun assertReturnsNull(method: Method, label: String) {
@@ -83,7 +88,7 @@ class FirefoxSmokeTest {
     }
 
     @Test
-    fun `Firefox telemetry, sponsored content, about-config, secret settings, prompts, background tabs and DNS are patched`() {
+    fun `Firefox telemetry, sponsored content, about-config, secret settings, prompts, background tabs, duplicate tabs, tab search, DNS, OLED theme and VPN are patched`() {
         val root = repoRoot()
         val apk = File(root, "apks/firefox/base.apk")
 
@@ -91,11 +96,12 @@ class FirefoxSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        var patchedApk: File? = null
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "162.0.1",
+            version = "162.0.2",
             patchNames = setOf(
                 "Disable telemetry",
                 "Hide sponsored content",
@@ -103,14 +109,61 @@ class FirefoxSmokeTest {
                 "Unlock secret settings",
                 "Hide promotional prompts",
                 "Keep background tabs loaded",
+                "Close duplicate tabs",
+                "Close tabs from tab search",
                 DNS_FILTER,
+                "Enable OLED theme",
+                "Hide built-in VPN",
+                "Bypass paywalls",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
+            onPatchedApk = { patchedApk = it },
         )
         val byType = classes.associateBy { it.type }
         fun classDef(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes")
         fun method(type: String, name: String, params: List<String>): Method = classDef(type).method(name, params)
         val settings = classDef(SETTINGS)
+
+        // ── Bypass paywalls ────────────────────────────────────────────────────────────────────
+        ZipFile(patchedApk ?: error("patched APK was not captured")).use { zip ->
+            fun text(path: String): String {
+                val entry = zip.getEntry("$PAYWALL_ASSETS/$path") ?: error("$PAYWALL_ASSETS/$path not in the patched APK")
+                return zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }
+            }
+            val manifest = text("manifest.json")
+            assertTrue(manifest.contains("\"name\": \"Bypass Paywalls Clean\""), "paywall manifest name")
+            assertTrue(manifest.contains("\"version\": \"4.5.1.5\""), "paywall manifest version")
+            assertTrue(!manifest.contains("update_url"), "paywall manifest still has update_url")
+            assertTrue(text("background.js").contains("var optin_update = false;"), "paywall update check is on by default")
+            for (file in listOf(
+                "sites.js", "contentScript.js", "contentScript_once.js", "contentScript_once_var.js",
+                "cs_local/contentScript_en.js", "cs_local/contentScript_fr.js", "cs_local/contentScript_de.js",
+                "options/options.html", "options/popup.html", "custom/sites_custom.json", "LICENSE",
+            )) {
+                assertTrue(zip.getEntry("$PAYWALL_ASSETS/$file") != null, "$PAYWALL_ASSETS/$file missing")
+            }
+        }
+        val paywallCreate = method(
+            "Lorg/mozilla/geckoview/GeckoRuntime;", "create",
+            listOf("Landroid/content/Context;", "Lorg/mozilla/geckoview/GeckoRuntimeSettings;"),
+        )
+        val paywallInsns = paywallCreate.instructions()
+        val paywallCall = paywallInsns.indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC && insn.methodRef()?.let {
+                it.definingClass == PAYWALL_EXTENSION && it.name == "install" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") && it.returnType == "V"
+            } == true
+        }
+        assertTrue(paywallCall >= 0, "GeckoRuntime.create does not install the paywall add-on")
+        val paywallHelper = classDef("Lapp/template/extension/firefox/PaywallBypass;")
+        assertTrue(
+            paywallHelper.methods.any { it.name == "install" && it.params() == listOf("Ljava/lang/Object;") && it.returnType == "V" },
+            "the paywall extension helper class or install method is missing",
+        )
+        assertTrue(
+            paywallInsns.drop(paywallCall + 1).firstOrNull { it.opcode == Opcode.RETURN_OBJECT } != null,
+            "the paywall add-on install is after GeckoRuntime.create's return",
+        )
 
         // ── Disable telemetry ──────────────────────────────────────────────────────────────
         // 1. Every PingUploader that builds an HttpStatus answers HttpStatus(200) at once.
@@ -321,6 +374,50 @@ class FirefoxSmokeTest {
         } ?: error("stock ShowReviewPromptBinding.onState has no Unit singleton return")
         assertReturnsStatic(onState, unit.definingClass, unit.name, "ShowReviewPromptBinding.onState")
 
+        // 8. No "set as default browser" banner in the menu; the menu item still asks this getter.
+        assertForcedBoolean(settings.method("getShouldShowMenuBanner", emptyList()), false, "Settings.getShouldShowMenuBanner")
+        assertTrue(
+            classDef("Lorg/mozilla/fenix/browser/DefaultBrowserMenuItemProvider;").methods.single { it.name == "<init>" }
+                .instructions().any { it.methodRef()?.name == "getShouldShowMenuBanner" },
+            "the menu banner no longer depends on getShouldShowMenuBanner",
+        )
+
+        // ── Enable OLED theme ──────────────────────────────────────────────────────────────
+        assertOledRowShown(settings, ::classDef)
+        val engineSettings = classDef(CORE).methods.single { m -> m.instructions().any { it.fieldRef()?.name == "fx_mobile_surface" } }
+        val getColor = engineSettings.instructions().indexOfFirst { it.fieldRef()?.name == "fx_mobile_surface" } + 1
+        assertEquals("getColor", engineSettings.instructions()[getColor].methodRef()?.name, "Core's clear colour")
+        assertBlackWhenOled(
+            engineSettings,
+            start = getColor + 2,
+            color = engineSettings.instructions()[getColor + 1].registerA(),
+            context = (engineSettings.instructions()[getColor] as FiveRegisterInstruction).registerC,
+            label = "Core's clear colour",
+        )
+        val colorScheme = classDef(ENGINE_VIEW).methods.single { m -> m.instructions().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == DARK_COVER } }
+        val colorSchemeInsns = colorScheme.instructions()
+        val dark = colorSchemeInsns.indexOfFirst { (it as? NarrowLiteralInstruction)?.narrowLiteral == DARK_COVER }
+        assertEquals("getContext", colorSchemeInsns[dark + 1].methodRef()?.name, "GeckoEngineView's cover takes the view's context")
+        val cover = colorSchemeInsns.drop(dark).first { it.methodRef()?.name == "coverUntilFirstPaint" } as FiveRegisterInstruction
+        assertEquals(cover.registerC, (colorSchemeInsns[dark + 1] as FiveRegisterInstruction).registerC, "the view asked for its context")
+        assertEquals(colorSchemeInsns[dark].registerA(), cover.registerD, "the painted cover colour")
+        assertBlackWhenOled(
+            colorScheme,
+            start = dark + 3,
+            color = cover.registerD,
+            context = colorSchemeInsns[dark + 2].registerA(),
+            label = "GeckoEngineView's page cover",
+            written = 10,
+        )
+
+        // ── Hide built-in VPN ──────────────────────────────────────────────────────────────
+        assertVpnEntriesHidden(::classDef)
+        assertForcedBoolean(
+            method("Lorg/mozilla/fenix/ipprotection/store/DefaultIPProtectionPromptRepository;", "canShowIPProtectionPrompt", emptyList()),
+            false,
+            "canShowIPProtectionPrompt",
+        )
+
         // ── Keep background tabs loaded ────────────────────────────────────────────────────
         val instanceInfo = classDef(INSTANCE_INFO)
         val helper = instanceInfo.methods.single { it.name == "morpheKeepContentProcessPriority" }
@@ -351,6 +448,12 @@ class FirefoxSmokeTest {
         )
         assertForcedBoolean(settings.method("getTabReloadCoverEnabled", emptyList()), true, "Settings.getTabReloadCoverEnabled")
 
+        // ── Close duplicate tabs ───────────────────────────────────────────────────────────
+        assertDuplicatesEntry(::classDef)
+
+        // ── Close tabs from tab search ─────────────────────────────────────────────────────
+        assertSearchCloseButtons(classes, ::classDef)
+
         // ── DNS filter ─────────────────────────────────────────────────────────────────────
         // Default options: GeckoView TRR only (3) with the default resolver, the stored choice
         // reads as Max protection and the Settings entry is hidden.
@@ -363,7 +466,7 @@ class FirefoxSmokeTest {
         assertDohEntryHidden(classes.first { it.type == SETTINGS_FRAGMENT })
 
         // Fallback mode and another resolver: TRR first (2) and Increased protection.
-        val fallback = applyDnsFilterFallback(apk, workDir, PKG, "162.0.1")
+        val fallback = applyDnsFilterFallback(apk, workDir, PKG, "162.0.2")
         assertGeckoViewDnsForced(fallback, OTHER_DOH_URL, trrMode = 2)
         val fallbackSettings = fallback.first { it.type == SETTINGS }
         val increasedMode = fallback.first { it.type == "Lorg/mozilla/fenix/settings/doh/ProtectionLevel\$Increased;" }
@@ -372,6 +475,170 @@ class FirefoxSmokeTest {
         val getFallbackMode = fallbackSettings.method("getDohSettingsMode", emptyList())
         assertReturnsStatic(getFallbackMode, getFallbackMode.returnType, increasedMode, "Settings.getDohSettingsMode (fallback)")
         assertDohEntryHidden(fallback.first { it.type == SETTINGS_FRAGMENT })
+    }
+
+    /** getEnableOledTheme() returns getPreferences().getBoolean(<the delegate's key>, true), and still decides the row. */
+    private fun assertOledRowShown(settings: ClassDef, classDef: (String) -> ClassDef) {
+        val getter = settings.method("getEnableOledTheme", emptyList())
+        assertChangedFromStock(getter, "Settings.getEnableOledTheme")
+        val insns = getter.instructions()
+        assertEquals(
+            listOf(
+                Opcode.IGET_OBJECT, Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+                Opcode.CONST_4, Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.RETURN,
+            ),
+            insns.take(8).map { it.opcode },
+            "getEnableOledTheme",
+        )
+        val delegate = insns[0].fieldRef()!!
+        val key = insns[1].fieldRef()!!
+        assertEquals("enableOledTheme\$delegate", delegate.name, "the OLED row's stored setting")
+        assertTrue(
+            key.definingClass == delegate.type && key.type == "Ljava/lang/String;" &&
+                insns[1].registerA() == insns[0].registerA() && (insns[1] as TwoRegisterInstruction).registerB == insns[0].registerA(),
+            "the key is not read from the delegate: $key",
+        )
+        // The stock delegate reads that same field as its preference key.
+        assertTrue(
+            classDef(delegate.type).method("getValue").instructions().any { it.fieldRef()?.name == key.name },
+            "${delegate.type}.getValue does not use ${key.name}",
+        )
+        assertEquals("getPreferences", insns[2].methodRef()?.name, "the preferences asked")
+        val getBoolean = insns[5] as FiveRegisterInstruction
+        assertTrue(
+            insns[4].literal() == 1 && insns[5].methodRef()?.name == "getBoolean" &&
+                listOf(getBoolean.registerC, getBoolean.registerD, getBoolean.registerE) == listOf(insns[3], insns[1], insns[4]).map { it.registerA() } &&
+                insns[7].registerA() == insns[6].registerA(),
+            "getEnableOledTheme does not return getBoolean(key, true)",
+        )
+        // setupPreferences shows the row when the getter says so.
+        val setup = classDef("Lorg/mozilla/fenix/settings/CustomizationFragment;").methods.single { it.name == "setupPreferences" }.instructions()
+        val asked = setup.indexOfFirst { it.methodRef()?.name == "getEnableOledTheme" }
+        assertTrue(
+            asked >= 0 && setup.drop(asked).take(4).any { insn ->
+                insn.methodRef()?.name == "setVisible" && (insn as FiveRegisterInstruction).registerD == setup[asked + 1].registerA()
+            },
+            "CustomizationFragment.setupPreferences does not show a row by getEnableOledTheme",
+        )
+    }
+
+    /**
+     * From [start]: getComponents(v[context]).getSettings().getShouldUseOledTheme(), and only then v[color] = black.
+     * The scratch register must hold nothing the stock code still reads. [written] counts the patch's instructions.
+     */
+    private fun assertBlackWhenOled(method: Method, start: Int, color: Int, context: Int, label: String, written: Int = 8) {
+        assertChangedFromStock(method, label)
+        val insns = method.instructions()
+        assertEquals(
+            listOf("getComponents", "getSettings", "getShouldUseOledTheme"),
+            listOf(start, start + 2, start + 4).map { insns[it].methodRef()?.name },
+            label,
+        )
+        assertEquals(context, (insns[start] as FiveRegisterInstruction).registerC, "$label: context register")
+        val scratch = insns[start + 1].registerA()
+        assertTrue(
+            listOf(start + 3, start + 5, start + 6).all { insns[it].registerA() == scratch } &&
+                listOf(start + 2, start + 4).all { (insns[it] as FiveRegisterInstruction).registerC == scratch },
+            "$label: the check does not stay in v$scratch",
+        )
+        val (jump, black) = insns[start + 6] to insns[start + 7]
+        assertTrue(
+            jump.opcode == Opcode.IF_EQZ && (jump as OffsetInstruction).codeOffset == jump.codeUnits + black.codeUnits,
+            "$label: any other theme does not skip exactly the black",
+        )
+        assertTrue(
+            black.opcode == Opcode.CONST_HIGH16 && black.literal() == 0xFF000000.toInt() && black.registerA() == color && color != scratch,
+            "$label is not set to opaque black",
+        )
+        val after = start + 8
+        val stock = StockMethods.find(method) ?: error("$label: no stock method")
+        assertEquals(stock.instructions().size + written, insns.size, "$label: instructions added")
+        assertEquals(
+            stock.instructions().drop(after - written).take(10).map { it.opcode },
+            insns.drop(after).take(10).map { it.opcode },
+            "$label: the stock code after the check",
+        )
+        // Straight-line: the next stock use of the scratch register is a write, or the method returns first.
+        for (insn in insns.drop(after)) {
+            if (insn.opcode == Opcode.RETURN_VOID) return
+            val writes = insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == scratch
+            val reads = when (insn) {
+                is FiveRegisterInstruction ->
+                    scratch in listOf(insn.registerC, insn.registerD, insn.registerE, insn.registerF, insn.registerG).take(insn.registerCount)
+                is RegisterRangeInstruction -> scratch in insn.startRegister until insn.startRegister + insn.registerCount
+                is TwoRegisterInstruction -> insn.registerB == scratch || (insn.registerA == scratch && !writes)
+                is OneRegisterInstruction -> insn.registerA == scratch && !writes
+                else -> false
+            }
+            assertTrue(!reads, "$label: v$scratch was still in use (${insn.opcode})")
+            if (writes) return
+            assertTrue(insn !is OffsetInstruction, "$label: v$scratch reaches a branch")
+        }
+        error("$label: no end found for v$scratch")
+    }
+
+    /** Menu item, Settings row and site panel compare the helper's answer; the VPN's own readers keep the real state. */
+    private fun assertVpnEntriesHidden(classDef: (String) -> ClassDef) {
+        val provider = classDef(VPN_MENU_ITEM)
+        val helper = provider.methods.single { it.name == VPN_HELPER }
+        val state = helper.params().single()
+        assertTrue(
+            AccessFlags.STATIC.isSet(helper.accessFlags) && AccessFlags.PUBLIC.isSet(helper.accessFlags) && AccessFlags.PUBLIC.isSet(provider.accessFlags),
+            "the VPN helper cannot be called from the other entries",
+        )
+        val insns = helper.instructions()
+        assertEquals(
+            listOf(
+                Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.CONST_4,
+                Opcode.IF_GE, Opcode.CONST_4, Opcode.RETURN_OBJECT, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT,
+            ),
+            insns.map { it.opcode },
+            "the VPN helper",
+        )
+        // The threshold is the ordinal of Activating: Disabled and everything before it hides the entries.
+        val status = insns[0].methodRef()!!
+        val names = classDef(status.returnType).method("<clinit>").instructions()
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        assertEquals("Activating", names[insns[4].literal()], "the first status that keeps the entries")
+        assertEquals("Disabled", names[insns[4].literal() - 1], "the last status that hides the entries")
+        assertTrue(
+            (insns[5] as TwoRegisterInstruction).let { it.registerA == insns[3].registerA() && it.registerB == insns[4].registerA() } &&
+                (insns[5] as OffsetInstruction).codeOffset == insns.subList(5, 8).sumOf { it.codeUnits },
+            "a VPN in use does not go to the real eligibility",
+        )
+        assertEquals(0, insns[6].literal(), "the answer while the VPN is off")
+        val eligibility = insns[8].fieldRef()!!
+        assertEquals(state, eligibility.definingClass, "the eligibility's owner")
+
+        for (type in listOf(VPN_MENU_ITEM, SETTINGS_FRAGMENT, TRUST_PANEL_FRAGMENT)) {
+            val others = classDef(type).methods.filter { it.name != VPN_HELPER }
+            assertTrue(
+                others.none { m -> m.instructions().any { it.fieldRef()?.let { f -> f.definingClass == state && f.name == eligibility.name } == true } },
+                "$type still reads the eligibility itself",
+            )
+            val entry = others.single { m -> m.instructions().any { it.methodRef()?.name == VPN_HELPER } }
+            val patched = entry.instructions()
+            val call = patched.indexOfFirst { it.methodRef()?.name == VPN_HELPER }
+            val stock = (StockMethods.find(entry) ?: error("$type: no stock method")).instructions()
+            val read = stock.first { it.fieldRef()?.let { f -> f.definingClass == state && f.name == eligibility.name } == true } as TwoRegisterInstruction
+            val range = patched[call] as RegisterRangeInstruction
+            assertTrue(range.registerCount == 1 && range.startRegister == read.registerB, "$type does not pass the VPN state")
+            assertTrue(
+                patched[call + 1].opcode == Opcode.MOVE_RESULT_OBJECT && patched[call + 1].registerA() == read.registerA,
+                "$type does not take the helper's answer in the stock register",
+            )
+            val equal = patched[call + 3] as FiveRegisterInstruction
+            assertTrue(
+                patched[call + 2].opcode == Opcode.SGET_OBJECT && patched[call + 3].opcode == Opcode.INVOKE_STATIC &&
+                    equal.registerC == read.registerA && equal.registerD == patched[call + 2].registerA(),
+                "$type does not compare the answer with Eligible",
+            )
+        }
+        // The status function itself still reads the real eligibility.
+        assertTrue(
+            classDef(status.definingClass).methods.any { m -> m.instructions().any { it.fieldRef()?.name == eligibility.name && it.fieldRef()?.definingClass == state } },
+            "the VPN status no longer uses the real eligibility",
+        )
     }
 
     /** SettingsFragment.onResume: the getShowDohEntryPoint() result is overwritten with false right before setVisible(Z). */

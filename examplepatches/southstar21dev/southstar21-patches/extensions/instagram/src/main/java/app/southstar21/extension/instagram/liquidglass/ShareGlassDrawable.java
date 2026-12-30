@@ -11,6 +11,7 @@ import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.RecordingCanvas;
@@ -21,10 +22,11 @@ import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
-import android.os.SystemClock;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+
+import app.southstar21.extension.shared.liquidglass.Siblings;
 
 /**
  * The share sheet's glass, iOS 26 style: a sheet of frosted glass as wide as the screen with
@@ -87,11 +89,6 @@ final class ShareGlassDrawable extends Drawable {
     private int outlineW = -1, outlineH = -1;
     private int drawnH;
 
-    /** How often to look again for SurfaceViews below the sheet. */
-    private static final long SURFACE_SCAN_MS = 500;
-    private final java.util.ArrayList<SurfaceView> surfaces = new java.util.ArrayList<>();
-    private long surfacesAt = -SURFACE_SCAN_MS;
-
     /** The share menu's glass. */
     ShareGlassDrawable(View host, float density) {
         this(host, density, GlassLook.SHARE);
@@ -151,6 +148,42 @@ final class ShareGlassDrawable extends Drawable {
     /** The glass as last drawn, in the host's coordinates, or null before the first draw. */
     RenderNode sheetNode() {
         return sheet != null && drawnH > 0 ? sheet : null;
+    }
+
+    /** Jelly mode's bend of the top edge, or null for a straight one. */
+    private SheetRise rise;
+    private final Path edge = new Path(), edgeRim = new Path();
+    private boolean bent;
+
+    /**
+     * @param samePlace whether only the edge moves: what's behind the sheet needn't be recorded again
+     */
+    void setRise(SheetRise rise, boolean samePlace) {
+        this.rise = rise;
+        this.samePlace = samePlace;
+    }
+
+    private boolean samePlace;
+
+    /** Whether the top edge isn't the plain one now. Only Android 13 clips to such a shape. */
+    private boolean bends() {
+        return rise != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && (rise.sides() > 0f || rise.dip() > 0f || rise.behind() > 0f);
+    }
+
+    private final float[] at = new float[10];
+
+    /** The sheet's outline with its top edge as {@link SheetRise} bends it, {@code in} px inside it. */
+    private void placeEdge(Path out, float w, float bottom, float in) {
+        rise.edge(at, w, cornerPx(), in);
+        out.rewind();
+        out.moveTo(at[0], bottom);
+        out.lineTo(at[0], at[1]);
+        out.cubicTo(at[2], at[3], at[4], at[5], at[6], at[7]);
+        out.quadTo(at[8], at[9], w - at[6], at[7]);
+        out.cubicTo(w - at[4], at[5], w - at[2], at[3], w - at[0], at[1]);
+        out.lineTo(w - at[0], bottom);
+        out.close();
     }
 
     /** What the backdrop recorded, so the sheet's glass never draws itself (see {@link RenderLoop}). */
@@ -242,17 +275,22 @@ final class ShareGlassDrawable extends Drawable {
         int nw = Math.max(1, (int) Math.ceil((right - left) * SCALE));
         int nh = Math.max(1, (int) Math.ceil((bottom - top) * SCALE));
 
-        backdrop.setPosition(0, 0, nw, nh);
-        RecordingCanvas rc = backdrop.beginRecording(nw, nh);
-        loop.begin();
-        try {
-            rc.scale(SCALE, SCALE);
-            rc.translate(-left, -top);
-            recordBelow(rc, left, top, right, bottom);
-            rc.drawColor(dark ? Color.BLACK : Color.WHITE, PorterDuff.Mode.DST_OVER);
-        } finally {
-            loop.end();
-            backdrop.endRecording();
+        boolean again = samePlace && backdrop.hasDisplayList()
+                && backdrop.getWidth() == nw && backdrop.getHeight() == nh;
+        samePlace = false;
+        if (!again) {
+            backdrop.setPosition(0, 0, nw, nh);
+            RecordingCanvas rc = backdrop.beginRecording(nw, nh);
+            loop.begin();
+            try {
+                rc.scale(SCALE, SCALE);
+                rc.translate(-left, -top);
+                recordBelow(rc, left, top, right, bottom);
+                rc.drawColor(dark ? Color.BLACK : Color.WHITE, PorterDuff.Mode.DST_OVER);
+            } finally {
+                loop.end();
+                backdrop.endRecording();
+            }
         }
         int blurPx = Math.max(1, Math.round(blur * SCALE));
         if (effect == null || effectBlur != blurPx) {
@@ -266,7 +304,15 @@ final class ShareGlassDrawable extends Drawable {
 
         float r = cornerPx();
         sheet.setPosition(0, 0, w, h);
-        if (w != outlineW || h != outlineH) {
+        bent = bends();
+        if (bent) {
+            // Another shape on every frame; the plain one is set again after it.
+            outlineW = -1;
+            placeEdge(edge, w, h + r, 0f);
+            outline.setPath(edge);
+            sheet.setOutline(outline);
+            sheet.setClipToOutline(true);
+        } else if (w != outlineW || h != outlineH) {
             outlineW = w;
             outlineH = h;
             // Rounded at the top only: the bottom corners are past the node's bottom edge.
@@ -305,16 +351,24 @@ final class ShareGlassDrawable extends Drawable {
             rimPaint.setShader(rimShader);
         }
         float sheen = SHEEN_DP * density;
+        float top = bent ? rise.behind() : 0f;
         matrix.setScale(1f, sheen);
+        matrix.postTranslate(0f, top);
         sheenShader.setLocalMatrix(matrix);
-        c.drawRect(0, 0, w, Math.min(h, sheen), sheenPaint);
+        c.drawRect(0, top, w, Math.min(h, top + sheen), sheenPaint);
 
         float stroke = Math.max(1f, 0.8f * density);
         rimPaint.setStrokeWidth(stroke);
         float fade = RIM_FADE_DP * density;
         matrix.setScale(1f, fade);
+        matrix.postTranslate(0f, top);
         rimShader.setLocalMatrix(matrix);
         float half = stroke / 2f;
+        if (bent) {
+            placeEdge(edgeRim, w, h + r, half);
+            c.drawPath(edgeRim, rimPaint);
+            return;
+        }
         rect.set(half, half, w - half, h + r);
         // Square corners (Roundness 0) mustn't get a negative radius.
         float rr = Math.max(0f, r - half);
@@ -326,7 +380,6 @@ final class ShareGlassDrawable extends Drawable {
      * ancestors, up to the window, that overlaps the recorded area.
      */
     private void recordBelow(RecordingCanvas rc, float minX, float minY, float maxX, float maxY) {
-        findSurfaces();
         View path = host;
         // The host's top left in the current parent's coordinates.
         float px = host.getLeft() + host.getTranslationX();
@@ -367,40 +420,6 @@ final class ShareGlassDrawable extends Drawable {
     }
 
     /**
-     * The SurfaceViews in the window (a reel playing in Instagram's SurfaceView player), looked
-     * for again at most every {@link #SURFACE_SCAN_MS}.
-     */
-    private void findSurfaces() {
-        long now = SystemClock.uptimeMillis();
-        if (now - surfacesAt < SURFACE_SCAN_MS) return;
-        surfacesAt = now;
-        surfaces.clear();
-        collectSurfaces(host.getRootView());
-    }
-
-    private void collectSurfaces(View v) {
-        if (v == host || v.getVisibility() != View.VISIBLE) return;
-        if (v instanceof SurfaceView) {
-            surfaces.add((SurfaceView) v);
-            return;
-        }
-        if (v instanceof ViewGroup) {
-            ViewGroup g = (ViewGroup) v;
-            for (int i = 0, n = g.getChildCount(); i < n; i++) collectSurfaces(g.getChildAt(i));
-        }
-    }
-
-    /** Whether {@code v} is one of the SurfaceViews found, or holds one. */
-    private boolean holdsSurface(View v) {
-        for (int i = 0, n = surfaces.size(); i < n; i++) {
-            for (Object p = surfaces.get(i); p instanceof View; p = ((View) p).getParent()) {
-                if (p == v) return true;
-            }
-        }
-        return false;
-    }
-
-    /**
      * Draws {@code v}, at the canvas origin, without the SurfaceViews in it. A SurfaceView draws a
      * hole down to its video layer, and recorded into the glass that hole would cut through the
      * whole sheet: the video showed through it sharp, around a stray square of backdrop (issue
@@ -410,7 +429,7 @@ final class ShareGlassDrawable extends Drawable {
     private void drawWithoutSurfaces(RecordingCanvas rc, View v) {
         if (v instanceof SurfaceView) return;
         RenderLoop.recorded(v);
-        if (surfaces.isEmpty() || !(v instanceof ViewGroup) || !holdsSurface(v)) {
+        if (!(v instanceof ViewGroup) || !Siblings.holdsSurface(v)) {
             v.draw(rc);
             return;
         }
@@ -516,6 +535,8 @@ final class ShareGlassDrawable extends Drawable {
                     || !canvas.isHardwareAccelerated()) return;
             RenderNode sheet = glass.sheetNode();
             if (sheet == null || !offsetIn(view, sheetHost, off) || !glass.drawsIn(view)) return;
+            // In Jelly mode what's on the sheet can be a little behind its glass.
+            off[1] -= sheetHost.getScrollY();
             float fade = Math.min(b.height() / 3f, FADE_DP * density);
 
             int save = canvas.saveLayer(b.left, b.top, b.right, b.bottom, null);

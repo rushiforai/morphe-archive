@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 Lokesh Sparrow
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Modified for Jigar Morphe, 2026-12-18 (see NOTICE).
+ */
+
 rootProject.name = "jigar-morphe"
 
 pluginManagement {

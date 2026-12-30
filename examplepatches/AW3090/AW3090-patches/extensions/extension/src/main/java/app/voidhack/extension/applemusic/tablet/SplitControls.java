@@ -9,6 +9,8 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.FrameLayout;
@@ -29,6 +31,8 @@ public final class SplitControls extends FrameLayout {
     private int touchSlop;
     private final View.OnLayoutChangeListener clearQueuePadding =
             (v, l, t, r, b, ol, ot, or, ob) -> clearQueueBottomPadding(queueList);
+    private static final String TRACK_ROW_TAG = "voidhack_track_row";
+    private final ViewTreeObserver.OnGlobalLayoutListener alignEnds = () -> post(this::alignEnds);
     private final Runnable autoHideSplitPill = () -> {
         autoHideScheduled = false;
         if (keepPillVisible || isTouchExplorationEnabled()) return;
@@ -74,6 +78,22 @@ public final class SplitControls extends FrameLayout {
 
     public static boolean isInstalled(View page) {
         return findControls(page) != null;
+    }
+
+    private static long queueOpenedAt;
+
+    /** Tablet: the player opens with the queue tab already showing. */
+    static void showQueue(View page) {
+        if (page == null || page.getResources().getConfiguration().smallestScreenWidthDp < 600) return;
+        page.post(() -> {
+            if (!isInstalled(page)) return;
+            View queue = namedView(page, "player_queue");
+            long now = android.os.SystemClock.uptimeMillis();
+            // Several pages hear the same expansion; a second click would close the tab again.
+            if (queue == null || queue.isSelected() || !queue.isShown() || now - queueOpenedAt < 800) return;
+            queueOpenedAt = now;
+            queue.performClick();
+        });
     }
 
     /** Returns the active-line top inset fraction for timed lyrics. */
@@ -249,6 +269,99 @@ public final class SplitControls extends FrameLayout {
         return am != null && am.isTouchExplorationEnabled();
     }
 
+    private static View findProgress(View view) {
+        if (view instanceof android.widget.ProgressBar) return view;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findProgress(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Tablet split view: the title row and the bottom buttons end where the seek bar ends. The
+     * lyrics and queue pages keep these controls in the left column, the song page spans both.
+     */
+    private void alignEnds() {
+        if (!isAttachedToWindow() || !(getParent() instanceof View page)) return;
+        if (page.getResources().getConfiguration().smallestScreenWidthDp < 600) return;
+        View seek = namedView(this, "seek_bar_controls");
+        if (seek == null || !seek.isShown() || seek.getWidth() == 0) return;
+        View bar = findProgress(seek);
+        View edge = bar != null && bar.getWidth() > 0 ? bar : seek;
+        int[] at = new int[2];
+        edge.getLocationInWindow(at);
+        int left = at[0] + edge.getPaddingLeft();
+        int right = at[0] + edge.getWidth() - edge.getPaddingRight();
+        alignTitleRow(page, left, right);
+        alignButtons(page, left, right);
+    }
+
+    private void alignTitleRow(View page, int left, int right) {
+        View header = namedView(page, "current_player_item");
+        if (!(header instanceof ViewGroup headerGroup) || header.getWidth() == 0) return;
+        View row = header.findViewWithTag(TRACK_ROW_TAG);
+        if (row == null || !(row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams params)) return;
+        if (row.isLayoutRequested()) return;
+        // Measured from what is drawn, so margins inside the title and buttons are included.
+        int[] content = {Integer.MAX_VALUE, Integer.MIN_VALUE};
+        contentEnds(row, content);
+        if (content[0] >= content[1]) return;
+        int start = content[0] - left;
+        int end = right - content[1];
+        if (Math.abs(start) <= 1 && Math.abs(end) <= 1) return;
+        // The row may reach into the header padding, so the padding must not clip it.
+        headerGroup.setClipToPadding(false);
+        params.leftMargin -= start;
+        params.rightMargin -= end;
+        row.setLayoutParams(params);
+    }
+
+    private static void contentEnds(View view, int[] ends) {
+        if (view.getVisibility() != VISIBLE || view.getWidth() == 0) return;
+        if (view instanceof ViewGroup group && group.getChildCount() > 0) {
+            for (int i = 0; i < group.getChildCount(); i++) contentEnds(group.getChildAt(i), ends);
+            return;
+        }
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        ends[0] = Math.min(ends[0], at[0] + view.getPaddingLeft());
+        ends[1] = Math.max(ends[1], at[0] + view.getWidth() - view.getPaddingRight());
+    }
+
+    /** Spreads the five bottom buttons so the outer one touches the seek bar ends. */
+    private void alignButtons(View page, int left, int right) {
+        View first = namedView(page, "translations_button");
+        View last = namedView(page, "vocal_ctrl");
+        if (last == null || last.getVisibility() != VISIBLE || last.getWidth() == 0) {
+            last = namedView(page, "voidhack_sing_slot");
+        }
+        boolean fromLast = last != null && last.getVisibility() == VISIBLE && last.getWidth() > 0;
+        View outer = fromLast ? last : first;
+        if (outer == null || outer.getWidth() == 0) return;
+        int[] at = new int[2];
+        outer.getLocationInWindow(at);
+        float x = at[0] - outer.getTranslationX();
+        float shift = fromLast
+                ? right - (x + outer.getWidth() - outer.getPaddingRight())
+                : x + outer.getPaddingLeft() - left;
+        // A large gap means this is not the layout these buttons were placed for.
+        if (Math.abs(shift) > outer.getWidth() * 2) return;
+        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        float out = rtl ? -shift : shift;
+        translate(first, -out);
+        translate(namedView(this, "player_lyrics"), -out / 2);
+        translate(namedView(this, "player_queue"), out / 2);
+        translate(namedView(page, "vocal_ctrl"), out);
+        translate(namedView(page, "voidhack_sing_slot"), out);
+    }
+
+    private static void translate(View view, float x) {
+        if (view != null && view.getTranslationX() != x) view.setTranslationX(x);
+    }
+
     private static void clearQueueBottomPadding(View view) {
         if (view != null && view.getPaddingBottom() != 0) {
             view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), 0);
@@ -257,6 +370,8 @@ public final class SplitControls extends FrameLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        getViewTreeObserver().addOnGlobalLayoutListener(alignEnds);
+        post(this::alignEnds);
         if (getParent() instanceof View page) {
             View list = namedView(page, "lyrics_main_content");
             if (list != null) {
@@ -287,6 +402,7 @@ public final class SplitControls extends FrameLayout {
             setSystemNavHidden(false);
         }
         removeOnLayoutChangeListener(clearQueuePadding);
+        getViewTreeObserver().removeOnGlobalLayoutListener(alignEnds);
         if (lyricsList != null) {
             lyricsList.setOnTouchListener(null);
             lyricsList = null;

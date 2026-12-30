@@ -13,7 +13,7 @@ import app.template.patches.shared.misc.ads.neuterAdHooks
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads."
+    description = "Removes all ads. Rewarded videos no longer give rewards."
 ) {
     compatibleWith(COMPATIBILITY_BOOKLY)
 

@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 
 class RunTimelineTest {
     private val log = """
-        |   0.012  tw.pamogug.manager 0.1.0, pid 1
+        |   0.012  tw.pamogug.app 0.1.0, pid 1
         |   2.252  Patches: a, b; x86_64, 480 dpi
         |   2.255  Heap: peak 60 of 576 MB; process: peak 261 MB
         |   2.256  == LOADING

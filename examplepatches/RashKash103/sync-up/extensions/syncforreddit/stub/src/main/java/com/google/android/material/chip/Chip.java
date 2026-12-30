@@ -27,4 +27,9 @@ public class Chip extends CheckBox {
     public void T(float width) {
         throw new UnsupportedOperationException("Stub");
     }
+
+    /** setChipIconResource. */
+    public void Q(int icon) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

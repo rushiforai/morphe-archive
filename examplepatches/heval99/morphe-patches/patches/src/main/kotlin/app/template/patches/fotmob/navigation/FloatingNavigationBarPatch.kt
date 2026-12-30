@@ -51,14 +51,14 @@ internal val FLOATING_NAVIGATION_BAR_PAGE = HevalPageFeature(
     icon = "sliders",
 )
 
-// A Heval Controls feature (2026-12-14, 245). The patch and the switch are both off by default, since
+// A Heval Controls feature (2026-12-14, 245). The switch is off by default, since
 // it changes the look of the whole main screen. Everything else happens at run time in the extension: it moves the inflated bar out of
 // the list column into the glass wrapper at the bottom of the screen's root FrameLayout (no layout is
 // edited, no placeholder keeps the bar's id) and pads the page's lists above the glass.
 @Suppress("unused")
 val floatingNavigationBarPatch = fotMobControls.featurePatch(
     FLOATING_NAVIGATION_BAR,
-    default = false,
+    default = true,
 ) {
     classDefBy(FLOATING_NAVIGATION_BAR_CLASS)
 

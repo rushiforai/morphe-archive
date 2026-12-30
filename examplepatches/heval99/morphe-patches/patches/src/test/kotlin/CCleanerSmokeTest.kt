@@ -1,14 +1,16 @@
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -111,6 +113,37 @@ class CCleanerSmokeTest {
             "GMA banner load",
         )
 
+        // Disable ads: the Tools tab's sections go into an array; only the promo one is no longer put there.
+        val promo = "Lcom/avast/android/cleaner/tools/model/section/ToolsXPromoSection;"
+        val tools = classes.theMethod("the Tools tab sections") { m ->
+            m.name == "invokeSuspend" && m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && it.code().endsWith(" $promo") }
+        }
+        val stockTools = stockOf(tools).instructions()
+        val made = stockTools.indices.single { stockTools[it].opcode == Opcode.NEW_INSTANCE && stockTools[it].code().endsWith(" $promo") }
+        val stored = (made until stockTools.size).single {
+            stockTools[it].opcode == Opcode.APUT_OBJECT && stockTools[it].registerOf() == stockTools[made].registerOf()
+        }
+        assertRemoved("the Tools tab sections", tools, setOf(stored))
+        val list = stockTools[stored + 1].methodRef() ?: error("the sections are not listed right after the promo section is stored")
+        assertTrue(list.returnType == "Ljava/util/ArrayList;" && list.definingClass.startsWith("Lkotlin/collections/"), "the sections go to $list")
+
+        // Disable ads: the home toolbar's state is made with both buttons off; the licence is still read as in stock.
+        val toolbarState = "Lcom/avast/android/cleaner/dashboard/view/DashboardToolbarUiState;"
+        val toolbar = classes.theMethod("the home toolbar's buttons") { m ->
+            "premiumUpsellEnabled" in m.strings() && m.instructions().any { it.methodRef()?.definingClass == toolbarState }
+        }
+        val stockToolbar = stockOf(toolbar).instructions()
+        val makeState = stockToolbar.indices.single {
+            stockToolbar[it].methodRef()?.let { ref -> ref.definingClass == toolbarState && ref.name == "<init>" } == true
+        }
+        val buttons = (stockToolbar[makeState] as FiveRegisterInstruction).let { listOf(it.registerD, it.registerE) }
+        assertInserted("the home toolbar's buttons", toolbar, mapOf(makeState to buttons.map { "const/4 v$it #0" }), takesJumps = false)
+        // The two flags are upgrade and upsell, and nothing after the new state is made reads their registers.
+        val shown = classes.single { it.type == toolbarState }.methods.single { it.name == "toString" }.strings()
+        assertEquals(listOf("DashboardToolbarUiState(showToolbarUpgradeButton=", ", showToolbarUpsellButton=", ")"), shown)
+        val publish = stockToolbar[makeState + 1] as FiveRegisterInstruction
+        assertTrue(listOf(publish.registerC, publish.registerD, publish.registerE).none { it in buttons }, "a button register is read again")
+
         // Disable telemetry: both Firebase trackers and the manager do nothing, Crashlytics too.
         for (type in listOf(FIREBASE_TRACKER, FIREBASE_TRACKER_PROXY)) {
             val targets = klass(type).voidMethods()
@@ -133,8 +166,6 @@ class CCleanerSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_sessions_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

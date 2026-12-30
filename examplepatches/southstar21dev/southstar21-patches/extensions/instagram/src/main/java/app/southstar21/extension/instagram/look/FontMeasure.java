@@ -10,6 +10,7 @@ import android.text.TextPaint;
 import android.text.style.CharacterStyle;
 import android.text.style.MetricAffectingSpan;
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Instagram makes names bold with spans that only change the typeface while the text is drawn

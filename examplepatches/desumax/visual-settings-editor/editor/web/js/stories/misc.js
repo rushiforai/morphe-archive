@@ -1,13 +1,34 @@
 "use strict";
 // Stories: rolling numbers, exit fullscreen, ads, app look, snackbar, playback, DeArrow.
 import "./miniplayer-gestures.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { ext, expose } from "../env.js";
+import { expose, ext } from "../env.js";
 import { $ } from "../dom.js";
-import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, replaced,
-  V, C } from "../core.js";
+import {
+  A,
+  ART,
+  C,
+  GROUPS,
+  I,
+  P,
+  PREF,
+  SECTIONS,
+  V,
+  VIDEOS,
+  av,
+  def,
+  esc,
+  hintOk,
+  isNewKey,
+  mode,
+  replaced,
+  section,
+  selected,
+  thumb,
+} from "../core.js";
+import { SWAP_KEY, isShown } from "../btnorder.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
-import { glassPaint, glassAlpha, liquid, liquidPaint, headerLogo } from "../scenes/nav.js";
-import { SCN, SCN_KNOWS, scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
+import { glassAlpha, glassPaint, headerLogo, liquid, liquidPaint } from "../scenes/nav.js";
+import { SCN, SCN_KNOWS, at, device, fingerTo, playerArea, scen, situation, tapF } from "./kit.js";
 import { inVersion } from "./version.js";
 import { inkOn } from "./sponsorblock.js";
 import { DEMOS } from "../demos/gestures.js";
@@ -67,6 +88,8 @@ const newOrigin = k => {
   const o = sectionOf(k);
   return o && o !== NEW_TAB && SCENES[o] ? o : null;
 };
+// the screen the preview draws: on New, the pressed setting's own (null before one is pressed)
+const stageSection = (key = selected) => section === NEW_TAB ? newOrigin(key) : section;
 // (read when the stage is drawn: no picture while nothing new is pressed, so the stage stays closed)
 Object.defineProperty(SCENES, NEW_TAB, { enumerable: true, get: () => { const o = newOrigin(selected); return o ? () => SCENES[o]() : undefined; } });
 // (called by select before it redraws: the tab's picture is the pressed setting's page)
@@ -130,10 +153,22 @@ function statusBar() {
 //   14 Morphe snaps it to its 256-colour palette; the preview is the Realme GT 8 Pro on Android 16.)
 // - Change foreground colour: text and icons YouTube draws in its foreground white (#F1F1F1) / black
 //   (#0F0F0F) take the other theme's colour, unless the theme shown is App default.
-const THEME_FIXED_DARK = { APP_DEFAULT: "#0f0f0f", PURE_BLACK: "#000000", MATERIAL_YOU_PURE_BLACK: "#000000", CATPPUCCIN_MOCHA: "#181825",
-  CLASSIC_YOUTUBE: "#212121", DARK_PINK: "#290025", DARK_BLUE: "#001029", DARK_GREEN: "#002905", DARK_YELLOW: "#282900", DARK_ORANGE: "#291800", DARK_RED: "#290000" };
-const THEME_FIXED_LIGHT = { APP_DEFAULT: "#ffffff", WHITE: "#ffffff", MATERIAL_YOU_WHITE: "#ffffff", CATPPUCCIN_LATTE: "#e6e9ef",
-  LIGHT_PINK: "#fccff3", LIGHT_BLUE: "#d1e0ff", LIGHT_GREEN: "#ccffcc", LIGHT_YELLOW: "#fdffcc", LIGHT_ORANGE: "#ffe6cc", LIGHT_RED: "#ffd6d6" };
+// Morphe's presets [name, listed background or null (one of its own), background, text, accent]
+const RED = "#FF0000";
+const THEME_PRESETS = {
+  dark: [["Pure black", "PURE_BLACK", "#000000", "#FFFFFF", RED], ["App default", "APP_DEFAULT", "#0F0F0F", "#FFFFFF", RED], ["Classic YouTube", "CLASSIC_YOUTUBE", "#212121", "#FFFFFF", RED],
+    ["Catppuccin (Mocha)", "CATPPUCCIN_MOCHA", "#181825", "#CDD6F4", "#F38BA8"], ["Dark blue", "DARK_BLUE", "#001029", "#E0E8FF", "#7AA2F7"], ["Dark pink", "DARK_PINK", "#290025", "#FFE0F7", "#FF6EC7"],
+    ["Dark green", "DARK_GREEN", "#002905", "#E0FFE4", "#4CD964"], ["Dark yellow", "DARK_YELLOW", "#282900", "#FFFFE0", "#FFD60A"], ["Dark orange", "DARK_ORANGE", "#291800", "#FFF0E0", "#FF9F0A"],
+    ["Dark red", "DARK_RED", "#290000", "#FFE0E0", "#FF453A"], ["Nord", null, "#2E3440", "#ECEFF4", "#88C0D0"], ["Solarized", null, "#002B36", "#EEE8D5", "#CB4B16"]],
+  light: [["White", "WHITE", "#FFFFFF", "#000000", RED], ["App default", "APP_DEFAULT", "#FFFFFF", "#000000", RED], ["Catppuccin (Latte)", "CATPPUCCIN_LATTE", "#E6E9EF", "#4C4F69", "#D20F39"],
+    ["Light blue", "LIGHT_BLUE", "#D1E0FF", "#0A1A3A", "#2F5FD0"], ["Light pink", "LIGHT_PINK", "#FCCFF3", "#3A0030", "#C2185B"], ["Light green", "LIGHT_GREEN", "#CCFFCC", "#0A2A0F", "#2E7D32"],
+    ["Light yellow", "LIGHT_YELLOW", "#FDFFCC", "#2A2A00", "#8A6D00"], ["Light orange", "LIGHT_ORANGE", "#FFE6CC", "#3A1F00", "#C25E00"], ["Light red", "LIGHT_RED", "#FFD6D6", "#3A0000", "#C62828"],
+    ["Nord", null, "#ECEFF4", "#2E3440", "#5E81AC"], ["Solarized", null, "#FDF6E3", "#073642", "#CB4B16"]],
+};
+// the listed backgrounds, and Material You's black and white
+const themeFixed = (t, you, bg) => Object.fromEntries([...THEME_PRESETS[t].filter(p => p[1]).map(p => [p[1], p[2].toLowerCase()]), [you, bg]]);
+const THEME_FIXED_DARK = themeFixed("dark", "MATERIAL_YOU_PURE_BLACK", "#000000");
+const THEME_FIXED_LIGHT = themeFixed("light", "MATERIAL_YOU_WHITE", "#ffffff");
 const THEME_YOU = { MATERIAL_YOU_NEUTRAL: ["n1", 4], MATERIAL_YOU_PRIMARY: ["a1", 36], MATERIAL_YOU_SECONDARY: ["a2", 16], MATERIAL_YOU_TERTIARY: ["a3", 24] };
 const ANDROID_COLOR_NAMES = { black: "#000000", darkgray: "#444444", gray: "#888888", lightgray: "#cccccc", white: "#ffffff", red: "#ff0000", green: "#00ff00", blue: "#0000ff", yellow: "#ffff00", cyan: "#00ffff", magenta: "#ff00ff",
   aqua: "#00ffff", fuchsia: "#ff00ff", darkgrey: "#444444", grey: "#888888", lightgrey: "#cccccc", lime: "#00ff00", maroon: "#800000", navy: "#000080", olive: "#808000", purple: "#800080", silver: "#c0c0c0", teal: "#008080" };
@@ -221,20 +256,23 @@ SCENE_SEL.look = (k, prev) => { if (k === THEME_ROW && prev !== k) themeAt = per
 const THEME_SHOW = [[["#2e3440", "#eceff4", "#88c0d0"], ["#eceff4", "#2e3440", "#5e81ac"]], [["#290025", "#ffe0f7", "#ff6ec7"], ["#fccff3", "#3a0030", "#c2185b"]], [["#002905", "#e0ffe4", "#4cd964"], ["#ccffcc", "#0a2a0f", "#2e7d32"]]]; // Nord, pink, green
 const THEME_SHOW_MS = 5600;
 let themeAt = -1e9;
+// the bell of these pages' top bar as the toolbar's settings leave it: hidden, or Create in its place (Swap Create with Notifications)
+const bellNow = (bell, plus) => { const swap = V(SWAP_KEY); return isShown(`morphe_hide_toolbar_${swap ? "create" : "notification"}_button`) ? swap ? plus : bell : ""; };
 function themeLook() {
   const age = performance.now() - themeAt, play = age < THEME_SHOW_MS;
   // each colour holds a while and glides on to the next
   const keys = (name, prop, i, r, own) => `@keyframes ${name}{${[own, ...THEME_SHOW.map(p => p[i][r]), own].map((c, n) => `${[0, 17, 41, 65, 89][n]}%,${[8, 32, 56, 80, 100][n]}%{${prop}:${c}}`).join("")}}`;
+  const icon = n => I(n, "ico", 'style="width:20px;height:20px;fill:currentColor"');
   const panel = i => {
     const dark = !i, own = [themeColor(dark), themeInk(dark), themeRole("accent", dark) || "#ff0033"], n = VIDEOS[i ? 4 : 2];
     const run = r => play ? `;animation:thm${i}${r} ${THEME_SHOW_MS}ms ease-in-out ${-Math.round(age)}ms both` : "";
     const red = (css, html = "") => `<i class="tha7" style="display:block;font-style:normal;background:${own[2]};${css}${run(2)}">${html}</i>`;
     return `<div class="thp7" style="flex:1;min-width:0;overflow:hidden;background:${own[0]}${run(0)}"><div style="color:${own[1]}${run(1)}">
       <div style="display:flex;align-items:center;gap:6px;padding:12px 10px 10px">${red("width:22px;height:16px;border-radius:5px;flex:none")}<b style="font-size:14px;letter-spacing:-.4px;flex:1">${headerLogo()[0]}</b>
-        <span style="position:relative">${I("bell", "ico", 'style="width:20px;height:20px;fill:currentColor"')}${red("position:absolute;right:-1px;top:-1px;width:8px;height:8px;border-radius:50%")}</span></div>
+        ${bellNow(`<span style="position:relative">${icon("bell")}${red("position:absolute;right:-1px;top:-1px;width:8px;height:8px;border-radius:50%")}</span>`, icon("plus"))}</div>
       <div style="position:relative">${thumb(i ? 4 : 2, "border-radius:0")}${red("position:absolute;left:0;bottom:0;width:58%;height:3px")}</div>
       <div style="padding:9px 10px"><div style="font-size:13px;font-weight:500;line-height:1.3">${esc(n.t)}</div><div style="font-size:11px;opacity:.68;margin-top:3px">${esc(n.c)}</div>
-        <div style="display:flex;gap:14px;margin-top:14px">${["like", "share", "save"].map(x => I(x, "ico", 'style="width:20px;height:20px;fill:currentColor"')).join("")}</div></div>
+        <div style="display:flex;gap:14px;margin-top:14px">${["like", "share", "save"].map(icon).join("")}</div></div>
       </div>${play ? `<style>${[["background-color", 0], ["color", 1], ["background-color", 2]].map(([p, r]) => keys(`thm${i}${r}`, p, i, r, own[r])).join("")}</style>` : ""}</div>`;
   };
   return `<div data-live="${THEME_ROW}" style="display:flex;height:330px">${panel(0)}${panel(1)}</div>`; // (data-live: its icons take the colour too, never greyed)
@@ -255,8 +293,8 @@ SCENES.look = () => {
     <div data-proxy="morphe_hide_status_bar">${statusBar()}</div>
     <div style="display:flex;align-items:center;gap:8px;padding:6px 10px 6px 12px">
       ${extra ? "" : `<div style="width:24px;height:17px;border-radius:5px;background:${headerLogo()[1]};flex:none"></div><b style="font-size:16px;letter-spacing:-.4px">${headerLogo()[0]}</b>${wide ? "" : `<div style="flex:1"></div>`}`}
-      ${C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:${extra ? 250 : 0}px;white-space:nowrap;overflow:hidden">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? `flex:1;min-width:0${extra ? "" : ";margin-left:8px"}` : "" })}
-      <div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>
+      ${!wide && !isShown("morphe_hide_toolbar_search_button") ? "" : C("searchbar_type", wide ? `<div style="flex:1;display:flex;align-items:center;gap:8px;height:34px;border-radius:17px;background:${soft}.1);padding:0 12px;color:${dark ? "#aaa" : "#606060"};font-size:13px;min-width:${extra ? 250 : 0}px;white-space:nowrap;overflow:hidden">${I("search", "ico", 'style="width:18px;height:18px;fill:#aaa"')}Search YouTube</div>` : `<div class="pbtn">${I("search")}</div>`, { style: wide ? `flex:1;min-width:0${extra ? "" : ";margin-left:8px"}` : "" })}
+      ${bellNow(`<div style="position:relative"><div class="pbtn">${I("bell")}</div><b class="ncount7" style="position:absolute;right:3px;top:4px;min-width:14px;height:14px;padding:0 3px;box-sizing:border-box;border-radius:7px;background:${(indicatorColor(dark) || {}).bg || "#cc0000"};color:${(indicatorColor(dark) || {}).ink || "#fff"};font-size:9px;line-height:14px;font-weight:500;text-align:center;font-family:Roboto,sans-serif">9+</b></div>`, `<div class="pbtn">${I("plus")}</div>`)}
     </div>
     ${C("gradient_loading_screen", `<div style="margin:6px 12px;height:110px;border-radius:12px;background:${ph}"></div>
       <div style="margin:8px 12px;height:12px;width:70%;border-radius:6px;background:${ph}"></div><div style="margin:6px 12px;height:12px;width:45%;border-radius:6px;background:${ph}"></div>`, { blk: 1 })}
@@ -279,14 +317,13 @@ SCENES.snackbar = () => {
   // are not used, the custom corners are
   const glass = !!V("morphe_snackbar_glass") && !V("morphe_hide_snackbar") && (liquid("snackbar") ? liquidPaint(1, { blur: 5 }) : glassPaint(glassAlpha()));
   const stroke = custom ? String(V("morphe_custom_snackbar_stroke_color") || "#00000000") : "#00000000";
-  const hex8 = h => { const m = /^#(..)(......)$/.exec(h); return m ? `#${m[2]}${m[1]}` : h; };
   const panel = lite => {
     const bg = custom ? String(V(lite ? "morphe_custom_snackbar_color_light" : "morphe_custom_snackbar_color_dark") || (lite ? "#F1F1F1" : "#212121")) : lite ? "#212121" : "#F1F1F1";
     return `<div style="flex:1;min-width:0;position:relative;overflow:hidden;background:${lite ? "#fff;color:#0f0f0f" : "#0f0f0f"}">
       ${thumb(0, "border-radius:0")}
       <div style="display:flex;gap:7px;padding:8px 8px">${av(0, 22)}<div style="min-width:0"><div class="t1" style="font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:10px${lite ? ";color:#606060" : ""}">${VIDEOS[0].c}</div></div></div>
       ${glass || selected === "morphe_snackbar_glass" ? `<div style="position:absolute;left:0;right:0;bottom:0">${thumb(3, "border-radius:0")}</div>` : ""}
-      ${C("hide_snackbar", `<div style="display:flex;align-items:center;gap:6px;padding:9px 9px;${glass ? `${lite ? glass.replace(/rgba\((?:49,49,49|26,28,34),([\d.]+)/, (m, a) => `rgba(245,245,245,${Math.min(1, +a + .4)}`) : glass};color:${lite ? "#0f0f0f" : "#fff"};border-radius:${r}px` : `background:${hex8(bg)};color:${inkOn(hex8(bg).slice(0, 7))};border-radius:${r}px;border:1px solid ${hex8(stroke)};box-shadow:0 4px 12px rgba(0,0,0,${lite ? .18 : .5})`};font-size:10.5px;white-space:nowrap">Saved to Watch later<span style="margin-left:auto;color:#3ea6ff;font-weight:500">Change</span></div>`, { style: "position:absolute;left:6px;right:6px;bottom:12px", also: "custom_snackbar_theme snackbar_glass" })}
+      ${C("hide_snackbar", `<div style="display:flex;align-items:center;gap:6px;padding:9px 9px;${glass ? `${lite ? glass.replace(/rgba\((?:49,49,49|26,28,34),([\d.]+)/, (m, a) => `rgba(245,245,245,${Math.min(1, +a + .4)}`) : glass};color:${lite ? "#0f0f0f" : "#fff"};border-radius:${r}px` : `background:${cssColor(bg)};color:${inkOn(cssColor(bg).slice(0, 7))};border-radius:${r}px;border:1px solid ${cssColor(stroke)};box-shadow:0 4px 12px rgba(0,0,0,${lite ? .18 : .5})`};font-size:10.5px;white-space:nowrap">Saved to Watch later<span style="margin-left:auto;color:#3ea6ff;font-weight:500">Change</span></div>`, { style: "position:absolute;left:6px;right:6px;bottom:12px", also: "custom_snackbar_theme snackbar_glass" })}
     </div>`;
   };
   return `<div style="display:flex;height:300px;position:relative;overflow:hidden">${panel(false)}${panel(true)}</div>`;
@@ -295,17 +332,52 @@ def("snackbar", "vis", "hide_snackbar");
 def("snackbar", "style", "snackbar_glass custom_snackbar_theme custom_snackbar_color_dark custom_snackbar_color_light custom_snackbar_corner_radius custom_snackbar_stroke_color");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { NEW_TAB, syncNewTab, newOrigin, lchHex, youHue, hexHue, youColor, themeColor, themeRole, indicatorColor,
-  playerInk, themeInk };
-expose({ NEW_TAB: () => NEW_TAB, newKeys: () => newKeys, syncNewTab: () => syncNewTab, newOrigin: () => newOrigin,
-  statusBar: () => statusBar, THEME_FIXED_DARK: () => THEME_FIXED_DARK, THEME_FIXED_LIGHT: () => THEME_FIXED_LIGHT,
-  THEME_YOU: () => THEME_YOU, ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES, androidColor: () => androidColor,
-  lchHex: () => lchHex, YOU_SEED_HUE: () => YOU_SEED_HUE, youHue: () => youHue, hexHue: () => hexHue,
-  youColor: () => youColor, themeColor: () => themeColor, THEME_ROLE_OWN: () => THEME_ROLE_OWN,
-  themeRole: () => themeRole, indicatorColor: () => indicatorColor, playerInk: () => playerInk,
-  themeInk: () => themeInk, LIGHT_LOOK: () => LIGHT_LOOK, THEME_ROW: () => THEME_ROW, THEME_SHOW: () => THEME_SHOW,
-  THEME_SHOW_MS: () => THEME_SHOW_MS, themeAt: () => themeAt, themeLook: () => themeLook },
-  { syncNewTab: v => (syncNewTab = v), statusBar: v => (statusBar = v), androidColor: v => (androidColor = v),
-  lchHex: v => (lchHex = v), youHue: v => (youHue = v), hexHue: v => (hexHue = v), youColor: v => (youColor = v),
-  themeColor: v => (themeColor = v), themeRole: v => (themeRole = v), indicatorColor: v => (indicatorColor = v),
-  themeInk: v => (themeInk = v), themeAt: v => (themeAt = v), themeLook: v => (themeLook = v) });
+export {
+  NEW_TAB,
+  THEME_PRESETS,
+  hexHue,
+  indicatorColor,
+  lchHex,
+  playerInk,
+  stageSection,
+  syncNewTab,
+  themeColor,
+  themeInk,
+  themeRole,
+  youColor,
+  youHue,
+};
+expose({
+  ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES,
+  LIGHT_LOOK: () => LIGHT_LOOK,
+  NEW_TAB: () => NEW_TAB,
+  RED: () => RED,
+  THEME_FIXED_DARK: () => THEME_FIXED_DARK,
+  THEME_FIXED_LIGHT: () => THEME_FIXED_LIGHT,
+  THEME_PRESETS: () => THEME_PRESETS,
+  THEME_ROLE_OWN: () => THEME_ROLE_OWN,
+  THEME_ROW: () => THEME_ROW,
+  THEME_SHOW: () => THEME_SHOW,
+  THEME_SHOW_MS: () => THEME_SHOW_MS,
+  THEME_YOU: () => THEME_YOU,
+  YOU_SEED_HUE: () => YOU_SEED_HUE,
+  androidColor: () => androidColor,
+  bellNow: () => bellNow,
+  hexHue: () => hexHue,
+  indicatorColor: () => indicatorColor,
+  lchHex: () => lchHex,
+  newKeys: () => newKeys,
+  newOrigin: () => newOrigin,
+  playerInk: () => playerInk,
+  stageSection: () => stageSection,
+  statusBar: () => statusBar,
+  syncNewTab: () => syncNewTab,
+  themeAt: () => themeAt,
+  themeColor: () => themeColor,
+  themeFixed: () => themeFixed,
+  themeInk: () => themeInk,
+  themeLook: () => themeLook,
+  themeRole: () => themeRole,
+  youColor: () => youColor,
+  youHue: () => youHue,
+}, { themeAt: v => (themeAt = v) });

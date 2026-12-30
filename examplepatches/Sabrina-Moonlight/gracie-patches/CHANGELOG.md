@@ -1,3 +1,151 @@
+## [1.49.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.48.0...v1.49.0) (2026-12-30)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([52e8fac](https://github.com/Sabrina-Moonlight/gracie-patches/commit/52e8fac402170dcbceeed3266f3c4aedb72ea9ed))
+
+## [1.48.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.47.0...v1.48.0) (2026-12-30)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([707402b](https://github.com/Sabrina-Moonlight/gracie-patches/commit/707402b85f5f27d7a587cf3f24fc1e30c3fba320))
+
+## [1.47.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.46.0...v1.47.0) (2026-12-30)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([de1eb4a](https://github.com/Sabrina-Moonlight/gracie-patches/commit/de1eb4a668be449942cc6cfde070a467d8183496))
+
+## [1.46.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.45.0...v1.46.0) (2026-12-30)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([7e833b8](https://github.com/Sabrina-Moonlight/gracie-patches/commit/7e833b8ee2827fc7a84da44aebf57536c3897fd6))
+
+## [1.45.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.44.0...v1.45.0) (2026-12-30)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([68215b6](https://github.com/Sabrina-Moonlight/gracie-patches/commit/68215b6518faf1d4da06f2507bf705458f873434))
+* update patches from uploaded ZIP ([16903b4](https://github.com/Sabrina-Moonlight/gracie-patches/commit/16903b4d67bf76912ef0f28fd2525e7c1ac88658))
+* update patches from uploaded ZIP ([150e65d](https://github.com/Sabrina-Moonlight/gracie-patches/commit/150e65dfa679f376642718b3793abe86c64d39b2))
+* update patches from uploaded ZIP ([d11e72e](https://github.com/Sabrina-Moonlight/gracie-patches/commit/d11e72e9adcd0a4e049217e35c95197a726ad808))
+
+## [1.44.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.43.0...v1.44.0) (2026-12-30)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([46f3a26](https://github.com/Sabrina-Moonlight/gracie-patches/commit/46f3a26c2dfe5faf4668bcbe7b92758c248d3a97))
+
+## [1.43.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.42.0...v1.43.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([0d567c6](https://github.com/Sabrina-Moonlight/gracie-patches/commit/0d567c6441bd295f82c8fcd75707bc144df0ca1a))
+
+## [1.42.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.41.0...v1.42.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([bfbd26c](https://github.com/Sabrina-Moonlight/gracie-patches/commit/bfbd26c434ce022c2500e0e42af9f54c1e972e85))
+
+## [1.41.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.40.0...v1.41.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([d32028e](https://github.com/Sabrina-Moonlight/gracie-patches/commit/d32028ebaff824532c51a7756e358fd847c0e120))
+
+## [1.40.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.39.0...v1.40.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([225f543](https://github.com/Sabrina-Moonlight/gracie-patches/commit/225f543a9f72ee5d92ef4a821bb53130a6199eb1))
+
+## [1.39.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.38.0...v1.39.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([c505a76](https://github.com/Sabrina-Moonlight/gracie-patches/commit/c505a76c5d9efdd8cc3177f3346b99052d516124))
+
+## [1.38.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.37.0...v1.38.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([1d55ce7](https://github.com/Sabrina-Moonlight/gracie-patches/commit/1d55ce7d546c029750811924dd0a9159f6446b15))
+* update patches from uploaded ZIP ([afaa712](https://github.com/Sabrina-Moonlight/gracie-patches/commit/afaa71241d7a560b1484809c9197a95b4c20511d))
+
+## [1.37.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.36.0...v1.37.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([fcf67a4](https://github.com/Sabrina-Moonlight/gracie-patches/commit/fcf67a448eb92b0594dd3dd7ef599b5d007e1207))
+
+## [1.36.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.35.0...v1.36.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([88a4e14](https://github.com/Sabrina-Moonlight/gracie-patches/commit/88a4e14357e0484ec8ae78a0404da3547e5060cc))
+
+## [1.35.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.34.0...v1.35.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([8a4950d](https://github.com/Sabrina-Moonlight/gracie-patches/commit/8a4950d8a23afb190cbec4e1f4186aa2736c7597))
+
+## [1.34.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.33.0...v1.34.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([14ae11f](https://github.com/Sabrina-Moonlight/gracie-patches/commit/14ae11fa1d9714b9bd98ae9d64ffbe63798bc4ac))
+
+## [1.33.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.32.0...v1.33.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([2dce926](https://github.com/Sabrina-Moonlight/gracie-patches/commit/2dce926031e667daff5808ae9caf142de6ad0aa4))
+
+## [1.32.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.31.0...v1.32.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([6100160](https://github.com/Sabrina-Moonlight/gracie-patches/commit/610016041067bea6d216f89621725a05e15c8b71))
+
+## [1.31.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.30.0...v1.31.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([b62e981](https://github.com/Sabrina-Moonlight/gracie-patches/commit/b62e981aefee66efbb7b5fbea6fee39dedf4a164))
+
+## [1.30.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.29.0...v1.30.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([45069e3](https://github.com/Sabrina-Moonlight/gracie-patches/commit/45069e3d15f963d64b4c1f108f919f6fadff9a4f))
+
+## [1.29.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.28.0...v1.29.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([6e80d32](https://github.com/Sabrina-Moonlight/gracie-patches/commit/6e80d3231ec819ce6fb973275e6e853b96d2e39e))
+
+## [1.28.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.27.0...v1.28.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([33ee810](https://github.com/Sabrina-Moonlight/gracie-patches/commit/33ee8104a94b2d01fa07d7f9909ac54084913495))
+
+## [1.27.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.26.0...v1.27.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([0fc6aff](https://github.com/Sabrina-Moonlight/gracie-patches/commit/0fc6aff3eee627eb065fba68a269944599b7c099))
+
+## [1.26.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.25.0...v1.26.0) (2026-12-29)
+
+### ✨ New Features
+
+* update patches from uploaded ZIP ([bc658f1](https://github.com/Sabrina-Moonlight/gracie-patches/commit/bc658f148ddff1b2927f521d784bf675dfeafd65))
+
 ## [1.25.0](https://github.com/Sabrina-Moonlight/gracie-patches/compare/v1.24.0...v1.25.0) (2026-12-29)
 
 ### ✨ New Features

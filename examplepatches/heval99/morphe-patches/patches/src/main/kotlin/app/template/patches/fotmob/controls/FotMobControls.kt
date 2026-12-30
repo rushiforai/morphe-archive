@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.shared.Constants.COMPATIBILITY_FOTMOB
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.hevalControlsPatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -27,8 +28,9 @@ internal object FotMobControlsCategory {
     const val MATCH_PAGE = "Match page"
     const val MATCH_FACTS = "Match facts"
     const val SPOILER_FREE = "Spoiler-free"
-    const val LEAGUES = "Leagues"
+    const val LEAGUES = HevalGroup.MATCH_FILTERS
     const val TABS = "Bottom bar"
+    const val PAGES = "League, team and player pages"
 
     // Heval Controls 2.0 (2026-12-19): sections the home screen files under Performance and Navigation and
     // behaviour. Only titles move; feature ids, and so saved choices, stay.

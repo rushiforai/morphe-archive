@@ -748,10 +748,18 @@ final class SettingsNavigation extends BaseAdapter {
         return rows;
     }
 
-    /** A tab per category, for the strip at the top of a category page. */
+    /**
+     * A tab per category, for the strip at the top of a category page, group by group in the order
+     * the main page's cards list them.
+     */
     private List<CategoryStrip.Chip> chips() {
         List<CategoryStrip.Chip> chips = new ArrayList<>();
-        for (Section section : sections) chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle()));
+        for (int group = 0; group < CategoryTiles.GROUPS; group++) {
+            for (Section section : sections) {
+                if (CategoryTiles.groupOf(section.id) != group) continue;
+                chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle()));
+            }
+        }
         return chips;
     }
 

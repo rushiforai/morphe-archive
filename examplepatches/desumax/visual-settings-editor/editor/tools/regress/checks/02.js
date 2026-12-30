@@ -832,7 +832,7 @@ module.exports = [
       // sight), and it shows once the WebView has the page's first screen (its visual state callback).
       const J = path.join(VE, "..", "extensions", "visualeditor", "src", "main", "java", "app", "morphe", "extension", "youtube", "visualeditor");
       const dlg = fs.readFileSync(path.join(J, "WebEditorDialog.java"), "utf8");
-      const ctor = dlg.slice(dlg.indexOf("WebEditorDialog(Activity activity) {"), dlg.indexOf("public void show() {"));
+      const ctor = dlg.slice(dlg.indexOf("WebEditorDialog(Activity activity"), dlg.indexOf("public void show() {"));
       const reveal = dlg.slice(dlg.indexOf("private void reveal() {"), dlg.indexOf("private static final long ENTER_MS"));
       ok(!/root\.setAlpha\(0f\)/.test(ctor), "the editor's view is hidden with alpha 0, so its WebView draws nothing until the reveal");
       ok(/lp\.alpha = 0f;[\s\S]*setAttributes\(lp\)/.test(ctor) && /lp\.alpha = 1f;[\s\S]*setAttributes\(lp\)/.test(reveal), "the editor's window is not what hides it until the reveal");

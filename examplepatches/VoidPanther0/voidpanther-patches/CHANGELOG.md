@@ -1,3 +1,22 @@
+## [2.5.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v2.4.0...v2.5.0) (2026-12-30)
+
+### ✨ New Features
+
+* add Vianet 3.2.3 patches (20 targets, com.app.vianet) ([832f96c](https://github.com/VoidPanther0/voidpanther-patches/commit/832f96c0a89eb859b23036b199d88a70bd767069))
+
+## [2.4.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v2.3.0...v2.4.0) (2026-12-29)
+
+### ✨ New Features
+
+* add MLBB patch settings and smoke test infrastructure ([72ff90d](https://github.com/VoidPanther0/voidpanther-patches/commit/72ff90d192ec159f2e8599b7a71ac61839ee4a73))
+* add MlbbPatchSettings class for managing runtime patch configurations ([11abe01](https://github.com/VoidPanther0/voidpanther-patches/commit/11abe019b10710d32de39fc2c0b6be906d4407bf))
+
+## [2.3.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v2.2.0...v2.3.0) (2026-12-29)
+
+### ✨ New Features
+
+* add MLBB game patches and IL2CPP dumper integration ([f0180a4](https://github.com/VoidPanther0/voidpanther-patches/commit/f0180a4dc76a2253f76c7ffa7464498605f10529))
+
 ## [2.2.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v2.1.0...v2.2.0) (2026-12-29)
 
 ### ✨ New Features

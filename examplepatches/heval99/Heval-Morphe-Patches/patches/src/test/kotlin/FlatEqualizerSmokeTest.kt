@@ -23,11 +23,6 @@ class FlatEqualizerSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings() =
-        instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-
     @Test
     fun `Enable Premium, Disable ads and Disable telemetry change the real code`() {
         val root = repoRoot()
@@ -152,6 +147,7 @@ class FlatEqualizerSmokeTest {
         }
         check(splashClass.type != waitClass.type) { "the wait helper should not be in the splash class itself" }
 
+        assertFirebaseSwitchesForced(patched, analytics = true, crashlytics = true, sessions = true, performance = false)
         // Disable telemetry 1: deactivated flag reads TRUE, Crashlytics getter false, sessions FALSE.
         for ((cls, m) in deactivatedReaders) {
             check(patchedMethod(cls, m).instructions().any {

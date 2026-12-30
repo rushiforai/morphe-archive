@@ -63,8 +63,9 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
 
     private static boolean on() {
         if (!LiquidGlassNavBarPatch.barActive()) return false;
-        if (LiquidGlassNavBarPatch.solidChosen()) {
-            return LiquidGlassNavBarPatch.extendContentBehindBar() && LiquidGlassNavBarPatch.SOLID_REELS.get();
+        if (LiquidGlassNavBarPatch.solidNow()) {
+            return LiquidGlassNavBarPatch.solidFullScreen()
+                    || LiquidGlassNavBarPatch.EXTEND_CONTENT.get() && LiquidGlassNavBarPatch.SOLID_REELS.get();
         }
         return LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.REELS_BLUR)
                 && LiquidGlassNavBarPatch.BLUR_VIDEOS.get() && ReelsBlur.frostSupported();
@@ -90,7 +91,7 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
             }
             // Only a Reels viewer Instagram reported in this window counts: a chat costs nothing.
             boolean opened = on() && reels.shownViewer() != null;
-            relaid = reels.onPreDraw(opened, true, LiquidGlassNavBarPatch.solidChosen(), -1);
+            relaid = reels.onPreDraw(opened, true, LiquidGlassNavBarPatch.solidNow(), -1);
             if (enforceGap(opened && reels.behindNavigation())) relaid = true;
         } catch (Throwable t) {
             failed = true;
@@ -113,15 +114,15 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         if (!want) {
             if (takenGap < 0) return false;
             // Only over the 0 set here: a value Instagram has set since is its own.
-            if (taken != null && gapOf(taken, gapWasPadding) == 0) setGap(taken, gapWasPadding, takenGap);
+            if (taken != null && LiquidGlassController.gapOf(taken, gapWasPadding) == 0) LiquidGlassController.setGap(taken, gapWasPadding, takenGap);
             takenGap = -1;
             gapView = null;
             return true;
         }
         if (takenGap >= 0) {
             // Instagram may put it back on its own (a sheet opening or closing): take it again.
-            if (taken != null && gapOf(taken, gapWasPadding) == takenGap) {
-                setGap(taken, gapWasPadding, 0);
+            if (taken != null && LiquidGlassController.gapOf(taken, gapWasPadding) == takenGap) {
+                LiquidGlassController.setGap(taken, gapWasPadding, 0);
                 return true;
             }
             return false;
@@ -133,11 +134,11 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         if (gap <= 0) return false;
         for (int depth = 0; depth < 8 && view != null; depth++) {
             View parent = view.getParent() instanceof View ? (View) view.getParent() : null;
-            if (gapOf(view, false) == gap) {
+            if (LiquidGlassController.gapOf(view, false) == gap) {
                 take(view, false, gap);
                 return true;
             }
-            if (parent != null && gapOf(parent, true) == gap) {
+            if (parent != null && LiquidGlassController.gapOf(parent, true) == gap) {
                 take(parent, true, gap);
                 return true;
             }
@@ -150,7 +151,7 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
         takenGap = gap;
         gapWasPadding = padding;
         gapView = new WeakReference<>(view);
-        setGap(view, padding, 0);
+        LiquidGlassController.setGap(view, padding, 0);
     }
 
     /**
@@ -161,9 +162,9 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
     public void onGlobalLayout() {
         if (takenGap <= 0) return;
         View view = gapView != null ? gapView.get() : null;
-        if (view == null || !view.isAttachedToWindow() || gapOf(view, gapWasPadding) != takenGap) return;
+        if (view == null || !view.isAttachedToWindow() || LiquidGlassController.gapOf(view, gapWasPadding) != takenGap) return;
         try {
-            setGap(view, gapWasPadding, 0);
+            LiquidGlassController.setGap(view, gapWasPadding, 0);
             int left = view.getLeft(), top = view.getTop(), right = view.getRight();
             int bottom = view.getBottom() + (gapWasPadding ? 0 : takenGap);
             view.measure(View.MeasureSpec.makeMeasureSpec(right - left, View.MeasureSpec.EXACTLY),
@@ -171,26 +172,6 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
             view.layout(left, top, right, bottom);
         } catch (Throwable t) {
             Log.w(LiquidGlassNavBarPatch.TAG, "Chat reel gap not kept", t);
-        }
-    }
-
-    private static int gapOf(View view, boolean padding) {
-        if (padding) return view.getPaddingBottom();
-        return view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
-                ? ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin : -1;
-    }
-
-    private static void setGap(View view, boolean padding, int value) {
-        if (padding) {
-            if (view.getPaddingBottom() != value) {
-                view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), value);
-            }
-        } else if (view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
-            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
-            if (lp.bottomMargin != value) {
-                lp.bottomMargin = value;
-                view.setLayoutParams(lp);
-            }
         }
     }
 
@@ -219,7 +200,9 @@ final class ModalReels implements ViewTreeObserver.OnPreDrawListener, ViewTreeOb
             try {
                 if (!modal(activity)) return;
                 // The comments and the share menu open in this activity's own sheets.
-                if (LiquidGlassNavBarPatch.EFFECTS.isActive()) ShareSheetGlass.watch(activity);
+                if ((LiquidGlassNavBarPatch.EFFECTS.isActive() || LiquidGlassNavBarPatch.barActive())
+                        && !LiquidGlassNavBarPatch.sheetsYield()) ShareSheetGlass.watch(activity);
+                if (LiquidGlassNavBarPatch.barActive()) ExpressiveScreen.watch(activity);
                 if (watched.containsKey(activity) || !on()) return;
                 ModalReels m = new ModalReels(activity);
                 watched.put(activity, m);

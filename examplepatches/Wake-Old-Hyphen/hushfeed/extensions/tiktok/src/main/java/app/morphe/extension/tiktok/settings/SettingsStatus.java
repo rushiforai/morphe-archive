@@ -31,6 +31,8 @@ public class SettingsStatus {
     public static void enableCaptionsAvailable() { captionsAvailableEnabled = true; }
     public static boolean promoSkipEnabled;
     public static void enablePromoSkip() { promoSkipEnabled = true; }
+    public static boolean sponsorReadsEnabled;
+    public static void enableSponsorReads() { sponsorReadsEnabled = true; }
     public static boolean screenCaptureEnabled;
     public static void enableScreenCapture() { screenCaptureEnabled = true; }
     // Volatile because FeatureGateLearnMode reads it before taking its monitor, on TikTok's own
@@ -51,6 +53,8 @@ public class SettingsStatus {
     public static void enableSdrPlayback() { sdrPlaybackEnabled = true; }
     public static boolean h264PlaybackEnabled;
     public static void enableH264Playback() { h264PlaybackEnabled = true; }
+    public static boolean decoderPriorityEnabled;
+    public static void enableDecoderPriority() { decoderPriorityEnabled = true; }
     public static boolean advancedDownloadsEnabled;
     public static void enableAdvancedDownloads() { advancedDownloadsEnabled = true; }
     public static boolean doubleTapEnabled;
@@ -234,6 +238,9 @@ public class SettingsStatus {
     public static boolean lengthLimitsEnabled = false;
     public static boolean keepFavoritesTabEnabled = false;
     public static boolean followStatusEnabled = false;
+    /** Show follow status's Use default photo row in TikTok's Change photo sheet (#815), which a
+     *  build other than the declared ones can leave out while the rest of the patch applies. */
+    public static boolean defaultPhotoRowEnabled = false;
     public static boolean copyIdsEnabled = false;
     public static boolean hideFeedLiveButtonEnabled = false;
     /** The side menu half of Hide feed LIVE button, which a build other than the declared one
@@ -246,6 +253,8 @@ public class SettingsStatus {
      *  the sound preview seek bar. */
     public static boolean seekbarExtrasEnabled = false;
     public static boolean storySeekbarEnabled = false;
+    /** Smooth progress bar: the App AB float boundary that answers TikTok's own glide (#777). */
+    public static boolean seekbarSmoothEnabled = false;
     public static boolean soundSeekbarEnabled = false;
     public static boolean sanitizeShareUrlsEnabled = false;
     public static boolean contactListBlockerEnabled = false;
@@ -365,6 +374,13 @@ public class SettingsStatus {
 
     public static void enableTranslateInto() {
         translateIntoEnabled = true;
+    }
+
+    /** Translate comments hooked where TikTok keeps a comment's translation, so another service can write it (#852). */
+    public static boolean translationServiceEnabled = false;
+
+    public static void enableTranslationService() {
+        translationServiceEnabled = true;
     }
 
     /** Translate comments hooked the gates and toggle behind TikTok's translate button in the comment header. */
@@ -595,6 +611,10 @@ public class SettingsStatus {
 
     public static void enableStorySeekbar() {
         storySeekbarEnabled = true;
+    }
+
+    public static void enableSeekbarSmooth() {
+        seekbarSmoothEnabled = true;
     }
 
     public static void enableSoundSeekbar() {
@@ -1040,6 +1060,10 @@ public class SettingsStatus {
         followStatusEnabled = true;
     }
 
+    public static void enableDefaultPhotoRow() {
+        defaultPhotoRowEnabled = true;
+    }
+
     public static void enableCopyIds() {
         copyIdsEnabled = true;
     }
@@ -1429,6 +1453,9 @@ public class SettingsStatus {
     public static void enableNoScreenCaptureDetection() { noScreenCaptureDetectionEnabled = true; }
     public static boolean noLoginRequirementEnabled = false;
     public static void enableNoLoginRequirement() { noLoginRequirementEnabled = true; }
+    /** Watch LIVEs signed out: a LIVE entry's signed-out branch asks the extension first (#823). */
+    public static boolean liveSignedOutEnabled = false;
+    public static void enableLiveSignedOut() { liveSignedOutEnabled = true; }
     public static boolean googleLoginFixEnabled = false;
     public static void enableGoogleLoginFix() { googleLoginFixEnabled = true; }
     public static boolean spotifyLoginFixEnabled = false;

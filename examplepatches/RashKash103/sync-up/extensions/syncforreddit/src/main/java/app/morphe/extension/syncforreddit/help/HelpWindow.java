@@ -180,11 +180,11 @@ final class HelpWindow {
 
         String version = Help.version();
         TextView about = textView((version.isEmpty() ? "" : "Sync Up " + version + " · ")
-                + "View this page on GitHub", 13, secondary);
+                + "Read this page on the documentation site", 13, secondary);
         about.setPadding(0, dp(12), 0, 0);
         SpannableStringBuilder words = new SpannableStringBuilder(about.getText());
-        int from = words.length() - "View this page on GitHub".length();
-        words.setSpan(link(Help.onGitHub(page)), from, words.length(),
+        int from = words.length() - "Read this page on the documentation site".length();
+        words.setSpan(link(Help.onTheSite(page)), from, words.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         about.setText(words);
         about.setMovementMethod(LinkMovementMethod.getInstance());

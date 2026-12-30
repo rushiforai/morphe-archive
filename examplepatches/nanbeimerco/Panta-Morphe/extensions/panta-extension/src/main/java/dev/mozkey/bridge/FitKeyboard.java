@@ -1043,7 +1043,7 @@ final class FitKeyboard {
             if (s == state[i] && color[i] != 0 && !v.isPressed()) return color[i];
             int c = sample(v);
             state[i] = s;
-            if (c != 0) color[i] = c;
+            color[i] = c;  // 0 too: a borderless key let go has no colour again
             return color[i];
         }
 

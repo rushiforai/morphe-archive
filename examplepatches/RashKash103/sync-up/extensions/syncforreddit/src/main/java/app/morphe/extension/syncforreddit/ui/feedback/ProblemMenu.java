@@ -9,9 +9,8 @@ import com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.material_dialog
 import java.lang.reflect.Field;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * The way in to a report from one of Sync's list menus.
@@ -80,9 +79,9 @@ public final class ProblemMenu {
             about = Problems.Area.valueOf(area);
             link = linkOf(sheet);
 
-            int icon = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, ICON);
+            int icon = Ids.drawable(ICON);
             if (icon == 0) {
-                icon = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, FALLBACK_ICON);
+                icon = Ids.drawable(FALLBACK_ICON);
             }
 
             ((AbstractSelectionDialogBottomSheet) sheet).t4(

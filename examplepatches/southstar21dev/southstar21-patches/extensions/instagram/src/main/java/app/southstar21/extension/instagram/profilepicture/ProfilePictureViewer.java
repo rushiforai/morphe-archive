@@ -1,6 +1,6 @@
 package app.southstar21.extension.instagram.profilepicture;
 
-import app.southstar21.extension.instagram.Background;
+import app.southstar21.extension.shared.Background;
 
 import android.Manifest;
 import android.animation.ValueAnimator;
@@ -63,6 +63,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Locale;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Fullscreen viewer for a profile picture: shows the small picture straight away, swaps in
@@ -174,12 +175,12 @@ final class ProfilePictureViewer {
         bar.setBackground(shade);
 
         IconButton close = new IconButton(activity, IconButton.CLOSE);
-        close.setContentDescription("Close");
+        close.setContentDescription(Tr.t("Close"));
         close.setOnClickListener(v -> close());
         bar.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         TextView title = new TextView(activity);
-        title.setText(username != null ? username : "Profile picture");
+        title.setText(Tr.t(username != null ? username : "Profile picture"));
         title.setTextColor(Color.WHITE);
         title.setTextSize(16);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
@@ -189,7 +190,7 @@ final class ProfilePictureViewer {
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         saveButton = new IconButton(activity, IconButton.DOWNLOAD);
-        saveButton.setContentDescription("Save");
+        saveButton.setContentDescription(Tr.t("Save"));
         saveButton.setOnClickListener(v -> save());
         saveButton.setEnabled(false);
         bar.addView(saveButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
@@ -246,7 +247,7 @@ final class ProfilePictureViewer {
                 close();
             }
         };
-        dialog.setContentView(root);
+        dialog.setContentView(app.southstar21.extension.shared.settings.Dims.inMenuDirection(root));
         // Goes with the activity, if it's destroyed or recreated, instead of leaking its window.
         View decor = activity.getWindow().getDecorView();
         View.OnAttachStateChangeListener onActivityGone = new View.OnAttachStateChangeListener() {
@@ -616,13 +617,13 @@ final class ProfilePictureViewer {
                     : fullSizePending ? ", loading full size…"
                     : fullSizeFailed ? ", full size failed to load"
                     : ", full size not available";
-            info.setText(shownSize + fullSize);
+            info.setText(shownSize + Tr.t(fullSize));
         } else if (fullSizePending) {
-            info.setText("Loading full size…");
+            info.setText(Tr.t("Loading full size…"));
         } else if (!fullSizeFailed) {
-            info.setText("Full size picture not available");
+            info.setText(Tr.t("Full size picture not available"));
         } else if (!smallPending) {
-            info.setText("Couldn't load the picture");
+            info.setText(Tr.t("Couldn't load the picture"));
         }
     }
 
@@ -779,7 +780,7 @@ final class ProfilePictureViewer {
     }
 
     private void toast(String text) {
-        Toast.makeText(activity, text, Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, Tr.t(text), Toast.LENGTH_SHORT).show();
     }
 
     private int dp(float value) {

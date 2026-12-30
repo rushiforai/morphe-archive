@@ -126,10 +126,10 @@ private val commentBarSettingsPatch = resourcePatch(
                     "Which buttons the bar shows, and the order they stand in")
                 style.appendChild(row)
             }
-            list(style, "${KEY}_shape", "Shape", "pieces")
-            list(style, "${KEY}_direction", "Direction", "horizontal")
-            list(style, "${KEY}_size", "Size", "regular")
-            list(style, "${KEY}_colors", "Colors", "auto")
+            list(style, "${KEY}_shape", "Comment bar shape", "pieces")
+            list(style, "${KEY}_direction", "Comment bar direction", "horizontal")
+            list(style, "${KEY}_size", "Comment bar size", "regular")
+            list(style, "${KEY}_colors", "Comment bar colors", "auto")
             list(style, "${KEY}_entrance", "Coming in", "rise")
             document.createElement(CHECK_BOX).let { row ->
                 row.setAttribute("android:key", "${KEY}_separators")

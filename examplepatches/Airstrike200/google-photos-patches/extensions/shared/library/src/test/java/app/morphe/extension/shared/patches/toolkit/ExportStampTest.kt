@@ -2,6 +2,7 @@ package app.morphe.extension.shared.patches.toolkit
 
 import java.io.File
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -57,6 +58,31 @@ class ExportStampTest {
 
         assertTrue(file.length() > JPEG.size)
         assertEquals(FIXED_DATE, file.lastModified())
+    }
+
+    // An Ultra HDR photo keeps its gain map in a second picture behind the first, and a header among
+    // the first segments says how far away it is.
+    @Test
+    fun `tagging moves nothing in a photo relative to its own header`() {
+        val file = File(dir, "a.jpg").also { it.writeBytes(JPEG) }
+
+        assertTrue(DedupBreaker.tag(file, "morphe-reupload:abc"))
+
+        val tagged = file.readBytes()
+        assertArrayEquals(
+            JPEG.copyOfRange(2, JPEG.size),
+            tagged.copyOfRange(tagged.size - JPEG.size + 2, tagged.size),
+        )
+    }
+
+    @Test
+    fun `a photo whose header does not parse is not tagged`() {
+        val broken = JPEG.copyOf(12)
+        val file = File(dir, "a.jpg").also { it.writeBytes(broken) }
+
+        assertFalse(DedupBreaker.tag(file, "morphe-reupload:abc"))
+
+        assertArrayEquals(broken, file.readBytes())
     }
 
     private companion object {

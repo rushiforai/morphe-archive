@@ -11,6 +11,7 @@ import static app.morphe.extension.instagram.utils.IgStr.str;
 import android.content.Context;
 import android.app.Dialog;
 import android.content.DialogInterface;
+import android.view.View;
 import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.concurrent.Callable;
@@ -160,6 +161,9 @@ public class ProfileMoreOption {
             button.setMargins(marginPx, Dim.dp6, marginPx, Dim.dp8);
 
             IgdsButton igdsButton = button.getIgdsButton();
+            if (igdsButton.getId() == View.NO_ID) {
+                igdsButton.setId(View.generateViewId());
+            }
             viewGroup.addView(igdsButton);
             igdsButton.bringToFront();
             viewGroup.requestLayout();

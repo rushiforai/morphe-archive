@@ -11,6 +11,7 @@ import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.view.View;
 
 /**
  * iOS 26 glass circle behind a header icon button (Home's + and heart, Explore's Saved and
@@ -88,6 +89,17 @@ final class GlassButtonDrawable extends Drawable {
     final float[] lastUniforms = new float[HeaderGlass.UNIFORMS];
     boolean uniformsSet;
 
+    /** Jelly mode's motion of the circle, made with the first one, and whether it's the one in use. */
+    private ButtonGrow grow;
+    private boolean jelly;
+    private boolean wasDown;
+    private float lastReveal = Float.NaN;
+    /** Where the finger is across the button and where it came down, NaN until it says so. */
+    private float hotspot = Float.NaN, hotspotFrom = Float.NaN;
+    /** How far the button is pulled over, as last written to the view. */
+    float appliedPull;
+
+    private final float density;
     private final HeaderGlass group;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -99,6 +111,7 @@ final class GlassButtonDrawable extends Drawable {
 
     GlassButtonDrawable(float density, HeaderGlass group) {
         this.group = group;
+        this.density = density;
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1f, 0.6f * density));
         scale.snap(1f);
@@ -132,17 +145,79 @@ final class GlassButtonDrawable extends Drawable {
 
     /** The scale the button is drawn at: 1 at rest, a little more while pressed. */
     float scaleValue() {
-        return scale.value;
+        return jelly ? grow.swell.value : scale.value;
+    }
+
+    /** Whether Jelly mode moves it. */
+    boolean jelly() {
+        return jelly;
+    }
+
+    /** The circle's diameter now: Jelly mode grows it in. */
+    float size() {
+        return jelly ? diameter * grow.size() : diameter;
+    }
+
+    /** How much of the circle shows, 0 to 1. */
+    float shown() {
+        return jelly ? grow.shown() : reveal;
+    }
+
+    /** How far a finger pulls the button over, px. */
+    float pull() {
+        return jelly ? grow.pull() : 0f;
+    }
+
+    /** What the circle is stretched by, across and down. */
+    float stretchX() {
+        return jelly ? grow.stretchX() : 1f;
+    }
+
+    float stretchY() {
+        return jelly ? grow.stretchY() : 1f;
+    }
+
+    /** Whether Jelly mode moves the circle from here on, asked as each motion starts. */
+    private void chooseMotion(boolean down) {
+        boolean starts = down != wasDown || reveal != lastReveal;
+        if (!starts || jelly && !grow.atRest() || !scale.isAtRest()) return;
+        boolean on = getCallback() instanceof View
+                && LiquidGlassNavBarPatch.jelly(((View) getCallback()).getContext());
+        if (on && !jelly) {
+            if (grow == null) grow = new ButtonGrow(density);
+            // A circle seen for the first time is as it is; it only grows with a scroll.
+            grow.snap(Float.isNaN(lastReveal) ? reveal : lastReveal);
+        }
+        jelly = on;
+    }
+
+    @Override
+    public void setHotspot(float x, float y) {
+        super.setHotspot(x, y);
+        // In the button's own coordinates, which go along as it's pulled and swollen around its middle.
+        hotspot = (x - getBounds().exactCenterX()) * scaleValue() + pull();
+        if (Float.isNaN(hotspotFrom)) hotspotFrom = hotspot;
     }
 
     /** Moves the springs on by {@code dt} seconds; true while they still move. */
     boolean step(float dt) {
         boolean down = pressed && reveal > 0.01f;
-        scale.target = down ? PRESS_SCALE : 1f;
+        chooseMotion(down);
+        boolean growing = false;
+        if (jelly) {
+            if (!down) hotspotFrom = Float.NaN;
+            float finger = down && !Float.isNaN(hotspotFrom) ? hotspot - hotspotFrom : 0f;
+            grow.step(dt, reveal, down, finger);
+            growing = !grow.atRest();
+            if (growing) invalidateSelf();
+        }
+        wasDown = down;
+        lastReveal = reveal;
+        scale.target = down && !jelly ? PRESS_SCALE : 1f;
         press.target = down ? 1f : 0f;
         scale.step(dt);
         press.step(dt);
-        return !scale.isAtRest() || !press.isAtRest();
+        return growing || !scale.isAtRest() || !press.isAtRest();
     }
 
     @Override
@@ -158,6 +233,7 @@ final class GlassButtonDrawable extends Drawable {
         }
         if (now == pressed) return false;
         pressed = now;
+        if (!now) hotspotFrom = Float.NaN;
         invalidateSelf();
         return true;
     }
@@ -165,7 +241,7 @@ final class GlassButtonDrawable extends Drawable {
     @Override
     public void draw(Canvas canvas) {
         Rect b = getBounds();
-        if (b.isEmpty() || diameter <= 0 || reveal <= 0.01f) return;
+        if (b.isEmpty() || diameter <= 0 || shown() <= 0.01f) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && group != null
                 && canvas.isHardwareAccelerated() && group.draw(canvas, this)) {
             return;
@@ -175,7 +251,8 @@ final class GlassButtonDrawable extends Drawable {
     }
 
     private void drawFlat(Canvas canvas, Rect b) {
-        float r = diameter / 2f;
+        float r = size() / 2f;
+        float reveal = shown();
         float cx = b.exactCenterX();
         float cy = b.exactCenterY();
 
@@ -192,8 +269,11 @@ final class GlassButtonDrawable extends Drawable {
         fill.setColor(scaleAlpha(fillColor, reveal));
         rim.setColor(scaleAlpha(rimColor, reveal));
 
+        int save = canvas.save();
+        canvas.scale(stretchX(), stretchY(), cx, cy);
         canvas.drawCircle(cx, cy, r, fill);
         canvas.drawCircle(cx, cy, r - rim.getStrokeWidth() / 2f, rim);
+        canvas.restoreToCount(save);
     }
 
     private static int scaleAlpha(int color, float factor) {

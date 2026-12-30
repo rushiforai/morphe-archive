@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.misc.comment.replace
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCallingInto
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.util.readOnly
@@ -95,27 +96,26 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  *  - the method that draws the header from a state takes the session and the state, and reads the
  *    state's list of buttons, which the state's constructor keeps from its first parameter;
  *  - the one private method taking an ImageView and a button wires an image button's click, so its
- *    second parameter is the image button type, whose constructor takes the kind (an Integer up to
- *    459, an enum constant in 460), the label and the icon, and stores that icon in an int field;
+ *    second parameter is the image button type, whose constructor takes the kind (an enum constant),
+ *    the label and the icon, and stores that icon in an int field;
  *  - the drawing method asks, by type, whether each button is the image button or the notifications
- *    heart, which is the only other type it asks about of the same kind: both extend one class up to
- *    459, and 460 made that class an interface both implement;
+ *    heart, which is the only other type it asks about that implements an interface the image button
+ *    implements;
  *  - the drawing method adds the heart's view, cast to [TOASTING_BADGE], to one of the header's
- *    LinearLayout fields (through a static (ViewGroup, View) helper up to 458, ViewGroup.addView in
- *    459), and that field is the end row;
+ *    LinearLayout fields through ViewGroup.addView, and that field is the end row;
  *  - where Instagram's newer header centers its logo, the drawing method gives two of the header's
  *    LinearLayout fields the same minimum width: the end row and the start row;
  *  - the header has one field of [TITLE_VIEW], the view between the two rows.
  */
 internal fun findHomeHeader(): HomeHeaderHook {
     val bar = classDefByOrNull(MAIN_FEED_ACTION_BAR) ?: refuse("this Instagram build has no $MAIN_FEED_ACTION_BAR")
-    // 459 added a trailing boolean (whether the floating header may take over), so flags may follow the state.
+    // 460's draw takes a trailing boolean (whether the floating header may take over), so flags may follow the state.
     val draws = bar.methods.filter { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size >= 3 &&
             method.parameterTypes[1].toString() == SESSION && method.parameterTypes[2].toString().startsWith("L") &&
             !method.parameterTypes[2].toString().startsWith("Landroid/") &&
             method.parameterTypes.drop(3).all { it.toString().length == 1 }
-    }
+    }.ifEmpty { drawsOutsideTheHeader() }
     val draw = draws.singleOrNull() ?: refuse("expected one method in $MAIN_FEED_ACTION_BAR drawing the header from a state, found ${draws.size}")
     val stateType = draw.parameterTypes[2].toString()
     val state = classDefByOrNull(stateType) ?: refuse("the header's state $stateType isn't in the app")
@@ -144,26 +144,31 @@ internal fun findHomeHeader(): HomeHeaderHook {
     val wiring = bar.methods.filter { method ->
         method.returnType == "V" && method.parameterTypes.size == 2 && method.parameterTypes[0].toString() == IMAGE_VIEW &&
             method.parameterTypes[1].toString().startsWith("L")
+    }.ifEmpty {
+        // The newer 460 builds make it static, taking the header between the ImageView and the button (A02 on 386614048).
+        bar.methods.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.size == 3 &&
+                method.parameterTypes[0].toString() == IMAGE_VIEW && method.parameterTypes[1].toString() == MAIN_FEED_ACTION_BAR &&
+                method.parameterTypes[2].toString().startsWith("L")
+        }
     }
     val wire = wiring.singleOrNull() ?: refuse("expected one method in $MAIN_FEED_ACTION_BAR wiring an image button, found ${wiring.size}")
-    val image = wire.parameterTypes[1].toString()
+    val image = wire.parameterTypes.last().toString()
     val asked = draw.code().filter { it.opcode == Opcode.INSTANCE_OF }
         .mapNotNull { (it as ReferenceInstruction).reference as? TypeReference }.map { it.type }.toSet()
     if (image !in asked) refuse("the header doesn't ask whether a button is its image button $image, it asked about $asked")
     val imageClass = classDefByOrNull(image) ?: refuse("the image button type $image isn't in the app")
-    // The other kind of button extends the same class as the image button, or implements the same interface; the
-    // other types it asks about don't.
-    val base = imageClass.superclass.takeIf { it != OBJECT }
+    // The other kind of button implements the same interface as the image button; the other types it asks about don't.
     val siblings = (asked - image).filter { type ->
         val other = classDefByOrNull(type) ?: return@filter false
-        if (base != null) other.superclass == base else other.superclass == OBJECT && other.interfaces.any { it in imageClass.interfaces }
+        other.superclass == OBJECT && other.interfaces.any { it in imageClass.interfaces }
     }
     val badge = siblings.singleOrNull()
         ?: refuse("expected the header to ask about one button type besides $image, found $siblings among $asked")
     val builders = imageClass.methods.filter { method ->
         val parameters = method.parameterTypes.map(CharSequence::toString)
         method.name == "<init>" && parameters.size == 3 && parameters.drop(1) == listOf(INTEGER, "I") &&
-            (parameters[0] == INTEGER || classDefByOrNull(parameters[0])?.superclass == ENUM)
+            classDefByOrNull(parameters[0])?.superclass == ENUM
     }
     val builder = builders.singleOrNull() ?: refuse("expected one constructor of $image taking a kind, a label and an icon, found ${builders.size}")
     val iconRegister = builder.parameterRegisterNumber(2)
@@ -173,7 +178,7 @@ internal fun findHomeHeader(): HomeHeaderHook {
                 it.definingClass == image && it.type == "I"
         }
     }
-    // 450 stores the icon twice, in the field the button draws from and in the one that names the button; either reads it.
+    // 460 stores the icon twice, in the field the button draws from and in the one that names the button; either reads it.
     val icon = icons.firstOrNull() ?: refuse("expected $image's constructor to store its icon in an int field, found ${icons.size}")
     val field = imageClass.fields.singleOrNull { it.name == icon.name && it.type == "I" }
         ?: refuse("$image has no int field ${icon.name}")
@@ -229,6 +234,20 @@ internal fun findHomeHeader(): HomeHeaderHook {
 }
 
 /**
+ * Where the newer 460 builds (386614048 to 386614051) move the draw out of the header: a static
+ * method of another class calling into it (05dE.A08 on 386614048), taking the header first and the
+ * state third, any flags after, with no session among them. The hook's p0 is still the header.
+ */
+private fun drawsOutsideTheHeader(): List<Method> = classesCallingInto(MAIN_FEED_ACTION_BAR).flatMap { owner ->
+    owner.methods.filter { method ->
+        val parameters = method.parameterTypes.map(CharSequence::toString)
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && parameters.size >= 3 &&
+            parameters[0] == MAIN_FEED_ACTION_BAR && parameters[2].startsWith("L") && !parameters[2].startsWith("Landroid/") &&
+            parameters[2] != MAIN_FEED_ACTION_BAR && parameters.drop(3).all { it.length == 1 }
+    }
+}
+
+/**
  * The header's LinearLayout fields the draw method gives a minimum width: the field an iget-object
  * last read into the register a View.setMinimumWidth(I) call is made on, looking back from the call.
  * Instagram's newer header does it to its two rows of buttons, so the title between them sits in
@@ -253,21 +272,15 @@ internal fun widenedRows(code: List<Instruction>): List<FieldReference> = code.i
 
 /**
  * The header's LinearLayout fields the draw method adds the heart's view to: an add of a view the last
- * write to was a cast to [TOASTING_BADGE] to a register the last write to was a read of the field.
- * Up to 458 the add is a static (ViewGroup, View)V helper straight after the read; 459 calls
- * ViewGroup.addView(View) on a row it read at the top of the method. Image buttons go to the start or
+ * write to was a cast to [TOASTING_BADGE] to a register the last write to was a read of the field:
+ * ViewGroup.addView(View) on a row read at the top of the method. Image buttons go to the start or
  * the end row by a server flag; the heart always goes to the end row.
  */
 internal fun endRows(code: List<Instruction>): List<FieldReference> = code.indices.mapNotNull { index ->
     val add = code[index]
     val method = (add as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
-    val parameters = method.parameterTypes.map(CharSequence::toString)
-    val adds = when (add.opcode) {
-        Opcode.INVOKE_STATIC -> method.returnType == "V" && parameters == listOf(VIEW_GROUP, VIEW)
-        Opcode.INVOKE_VIRTUAL -> method.definingClass in setOf(VIEW_GROUP, LINEAR_LAYOUT) && method.name == "addView" &&
-            method.returnType == "V" && parameters == listOf(VIEW)
-        else -> false
-    }
+    val adds = add.opcode == Opcode.INVOKE_VIRTUAL && method.definingClass in setOf(VIEW_GROUP, LINEAR_LAYOUT) &&
+        method.name == "addView" && method.returnType == "V" && method.parameterTypes.map(CharSequence::toString) == listOf(VIEW)
     if (!adds) return@mapNotNull null
     val registers = add as FiveRegisterInstruction
     fun lastWrite(register: Int) =

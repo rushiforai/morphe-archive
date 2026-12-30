@@ -21,7 +21,8 @@ module.exports = [{
             const was = await at(); if (!was) continue; // (not in this YouTube version, or locked)
             seen.push(k);
             for (let i = 0; i < 2; i++) {
-              const xy = await p.evaluate(s => { const r = document.querySelector(s), q = r.getBoundingClientRect(), under = $("tabs").getBoundingClientRect().bottom + 8; if (q.top < under || q.bottom > 800) $("scroller").scrollTop += q.top - under; const b = r.querySelector(":scope > .side > :is(.lt7, .sw)").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel);
+              // (scrolled before the first tap only: while a tapped card opens, the list holds it where it was)
+              const xy = await p.evaluate(([s, i]) => { const r = document.querySelector(s), q = r.getBoundingClientRect(), under = $("tabs").getBoundingClientRect().bottom + 8; if (!i && (q.top < under || q.bottom > 700)) $("scroller").scrollTop += q.top - under; const b = r.querySelector(":scope > .side > :is(.lt7, .sw)").getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, [sel, i]);
               await p.touchscreen.tap(...xy); await p.waitForTimeout(380);
               const now = await at(); if (now !== was) moved.push(`${design} ${k}, tap ${i + 1}: ${was} -> ${now}`);
             }

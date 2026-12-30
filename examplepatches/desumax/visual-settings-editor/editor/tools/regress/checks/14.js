@@ -52,7 +52,7 @@ module.exports = [
     { ...APP, ...fakeApp({ values: { morphe_hide_general_ads: false, morphe_sb_enabled: true, morphe_sb_api_url: "https://my.sb.example" },
       meta: { morphe_hide_general_ads: { type: "boolean", default: true }, morphe_sb_enabled: { type: "boolean", default: true }, morphe_sb_api_url: { type: "string", default: "https://sponsor.ajay.app", custom: true } } }) }, async p => {
     const r = await p.evaluate(() => { const k = "morphe_sb_api_url", exp = exportText(); importText(exp.replace("my.sb.example", "other.example")); return [PREF[k].type, exp, state[k]]; });
-    ok(r[0] == null && r[1].includes('"morphe_sb_api_url":"https://my.sb.example"') && r[2] === "https://other.example", `the row stays Morphe's, its value is in the text and is read back (type, text, value after an import): ${JSON.stringify(r)}`);
+    ok(r[0] == null && r[1].includes('"sb_api_url":"https://my.sb.example"') && r[2] === "https://other.example", `the row stays Morphe's, its value is in the text and is read back (type, text, value after an import): ${JSON.stringify(r)}`);
   }),
   on("a-failed-import-shows-its-text-as-text", HUNT + "a pasted backup with \"<\" in it was drawn as HTML in the \"Import failed\" message.", "index.html", WEB, async p => {
     const r = await p.evaluate(async () => { setPicker(false); importText('"a": <b>bold</b>'); await __rt.wait(200); return [$("snackMsg").children.length, $("snackMsg").textContent]; });

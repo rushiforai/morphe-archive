@@ -802,11 +802,11 @@ private fun patchNoteBubbleRendering(
                 name = "setGameContent",
             ).method,
         )
-        add(
+        addAll(
             Fingerprint(
                 definingClass = NOTE_BUBBLE_VIEW_CLASS,
                 name = "setMusicContent",
-            ).method,
+            ).matchAll().map { it.method },
         )
         add(
             Fingerprint(
@@ -916,12 +916,18 @@ internal fun resolvePlaybackColorBindings(
     val ctorSearchEnd = minOf(insns.lastIndex, primaryCallIdx + 16)
     val ctorIdx = (primaryCallIdx + 1..ctorSearchEnd).firstOrNull { idx ->
         val inst = insns[idx]
-        if (inst.opcode != Opcode.INVOKE_DIRECT && inst.opcode != Opcode.INVOKE_DIRECT_RANGE) return@firstOrNull false
         val ref = (inst as? ReferenceInstruction)?.reference as? MethodReference ?: return@firstOrNull false
-        ref.name == "<init>" &&
+        val isCtor = (inst.opcode == Opcode.INVOKE_DIRECT || inst.opcode == Opcode.INVOKE_DIRECT_RANGE) &&
+            ref.name == "<init>" &&
             !ref.definingClass.startsWith("Ljava/") &&
             ref.parameterTypes.size == 1 &&
             ref.parameterTypes[0].toString() == "J"
+        val isColorFactory = (inst.opcode == Opcode.INVOKE_STATIC || inst.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            !ref.returnType.startsWith("Ljava/") &&
+            ref.returnType.startsWith("L") &&
+            ref.parameterTypes.size == 1 &&
+            ref.parameterTypes[0].toString() == "I"
+        isCtor || isColorFactory
     } ?: throw PatchException("Failed to locate Compose Color wrapper constructor after ${primaryColorMethod.name}")
 
     val composeColorCtor = (insns[ctorIdx] as ReferenceInstruction).reference as MethodReference
@@ -964,10 +970,27 @@ private fun addSyncPlaybackColorHelper(
         "${bindings.playbackColorStateField.definingClass}->${bindings.playbackColorStateField.name}:${bindings.playbackColorStateField.type}"
     val primaryMethodDesc =
         "${bindings.primaryColorMethod.definingClass}->${bindings.primaryColorMethod.name}($creationFragmentClass)I"
-    val colorClass = bindings.composeColorCtor.definingClass
-    val colorCtorDesc = "$colorClass-><init>(J)V"
+    val colorMethod = bindings.composeColorCtor
     val setStateDesc =
         "${bindings.setStateMethod.definingClass}->${bindings.setStateMethod.name}(Ljava/lang/Object;)V"
+    val buildAndSetColorSmali = if (colorMethod.name == "<init>") {
+        val colorClass = colorMethod.definingClass
+        """
+            int-to-long v1, v1
+            const/16 v3, 0x20
+            shl-long/2addr v1, v3
+            new-instance v3, $colorClass
+            invoke-direct {v3, v1, v2}, $colorClass-><init>(J)V
+            invoke-interface {v0, v3}, $setStateDesc
+        """.trimIndent()
+    } else {
+        val factoryDesc = "${colorMethod.definingClass}->${colorMethod.name}(I)${colorMethod.returnType}"
+        """
+            invoke-static {v1}, $factoryDesc
+            move-result-object v3
+            invoke-interface {v0, v3}, $setStateDesc
+        """.trimIndent()
+    }
 
     val helper = ImmutableMethod(
         creationFragmentClass,
@@ -991,12 +1014,7 @@ private fun addSyncPlaybackColorHelper(
                 if-eqz v0, :melo_done
                 invoke-static {p0}, $primaryMethodDesc
                 move-result v1
-                int-to-long v1, v1
-                const/16 v3, 0x20
-                shl-long/2addr v1, v3
-                new-instance v3, $colorClass
-                invoke-direct {v3, v1, v2}, $colorCtorDesc
-                invoke-interface {v0, v3}, $setStateDesc
+                $buildAndSetColorSmali
             """.trimIndent(),
             ExternalLabel("melo_done", doneLabel),
         )

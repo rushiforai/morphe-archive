@@ -118,16 +118,27 @@ final class RamblerSettingsSearch {
             this.shownIsFromInside = shownIsFromInside;
             this.score = score;
         }
+
+        int score() {
+            return score;
+        }
     }
 
     static final class Result {
         final List<Match> matches;
         /** False when nothing contained every word, and these are only the closest settings. */
         final boolean exact;
+        /** True when results came from natural-language intent matching. */
+        final boolean intentMatched;
 
         Result(List<Match> matches, boolean exact) {
+            this(matches, exact, false);
+        }
+
+        Result(List<Match> matches, boolean exact, boolean intentMatched) {
             this.matches = matches;
             this.exact = exact;
+            this.intentMatched = intentMatched;
         }
     }
 
@@ -190,10 +201,52 @@ final class RamblerSettingsSearch {
             return new Result(matches, true);
         }
         matches = find(entries, query, tokens, true, tokens.length);
-        if (matches.isEmpty() && tokens.length > 1) {
-            matches = findClosest(entries, tokens);
+        if (!matches.isEmpty()) {
+            return new Result(matches, false);
         }
-        return new Result(matches, false);
+
+        // Natural-language fallback: combine multilingual intent matching + stop-word-stripped /
+        // CJK-bigram closest matches so "describe what you want" works in en/ru/uk/zh-Hant.
+        List<Match> intentMatches = RamblerSmartSearch.matchIntents(entries, rawQuery);
+        List<String> contentList = RamblerSmartSearch.extractContentTokens(rawQuery);
+        String[] closestTokens = !contentList.isEmpty()
+                ? contentList.toArray(new String[0])
+                : tokens;
+        List<Match> closest = (closestTokens.length > 1 || RamblerSmartSearch.containsCjk(query))
+                ? findClosest(entries, closestTokens)
+                : Collections.<Match>emptyList();
+
+        if (!intentMatches.isEmpty()) {
+            List<Match> merged = mergeMatches(intentMatches, closest);
+            return new Result(merged, false, true);
+        }
+        if (!closest.isEmpty()) {
+            return new Result(closest, false, false);
+        }
+        return new Result(Collections.<Match>emptyList(), false, false);
+    }
+
+    private static List<Match> mergeMatches(List<Match> primary, List<Match> secondary) {
+        final int intentPriorityFloor = 100_000;
+        Map<Entry, Match> byEntry = new LinkedHashMap<Entry, Match>();
+        for (Match m : primary) {
+            byEntry.put(m.entry, new Match(
+                    m.entry, m.shown, m.shownIsFromInside, intentPriorityFloor + m.score));
+        }
+        for (Match m : secondary) {
+            Match existing = byEntry.get(m.entry);
+            if (existing == null) {
+                byEntry.put(m.entry, m);
+            } else {
+                // Boost entries confirmed by both intent matching and token overlap
+                byEntry.put(m.entry, new Match(
+                        existing.entry, existing.shown, existing.shownIsFromInside,
+                        existing.score + Math.min(80, m.score)));
+            }
+        }
+        List<Match> merged = new ArrayList<Match>(byEntry.values());
+        Collections.sort(merged, (a, b) -> Integer.compare(b.score, a.score));
+        return merged;
     }
 
     private static List<Match> find(

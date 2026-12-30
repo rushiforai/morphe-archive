@@ -13,7 +13,6 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
-import android.net.Uri;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,21 +32,21 @@ import java.util.Set;
 /**
  * "Spoiler-free mode" for 365Scores: the user marks a match on its match page or a whole
  * competition on its page, and the app then posts no notification for that match and shows its
- * kickoff time instead of the score.
+ * kickoff time instead of the score while it is played.
  *
- * <p>Everything lives in one SharedPreferences file, {@value #PREFS}, on the phone only:
- * <ul>
- *   <li>{@value #KEY_MATCHES}: the marked game ids (string set);</li>
- *   <li>{@value #KEY_COMPETITIONS}: the marked competition ids (string set);</li>
- * </ul>
+ * <p>A marked match hides from kickoff to full time ({@link #hidesScore}): its result shows again on
+ * its own, also after extra time or penalties, unless {@value #KEEP_FINAL} keeps it hidden until the
+ * user un-marks it. {@link SpoilerTabs} has the match page's tabs and cards, {@link SpoilerScores} the
+ * scores on the other screens and {@link SpoilerTables} the standings.
+ *
+ * <p>The marks are two Patch settings lists, {@value #MATCHES} (game ids) and {@value #COMPETITIONS}
+ * (competition ids), so the user can remove entries there. Marks saved before 2026-12-25 are moved over
+ * from the extension's own file {@value #PREFS} once ({@link #moveOldMarks}).
  * Each surface is a Patch settings switch ({@link #SURFACE_FEATURES}, all on by default, all off
  * while the master switch {@value #FEATURE_MASTER} is off): each hook checks its own surface through
  * {@link #isSurfaceOn(int)}.
- * The file is read once into an immutable {@link Snapshot}; every write replaces the snapshot, so
- * the hot paths (list rows, the match header, each push) never touch the disk.
  *
- * <p>A mark only hides a match that has started: a match that has not started shows its kickoff
- * time anyway. An error while finding out whether a match is marked (or in a notification) gives
+ * <p>An error while finding out whether a match is marked (or in a notification) gives
  * stock behaviour; an error once a match is known to be marked keeps its score hidden. Each such
  * error is logged once per call site ({@link SpoilerFailures}).
  */
@@ -56,19 +55,31 @@ public final class SpoilerFree {
     private static final String TAG = "Morphe-365Spoiler";
 
     static final String PREFS = "morphe_spoiler_free";
-    static final String KEY_MATCHES = "matches";
-    static final String KEY_COMPETITIONS = "competitions";
+    /** The marks as they were saved before 2026-12-25 (string sets in {@value #PREFS}). */
+    private static final String OLD_MATCHES = "matches";
+    private static final String OLD_COMPETITIONS = "competitions";
 
-    /** Goal, card and result notifications of a marked match. */
+    /** The Patch settings lists with the marks. */
+    static final String MATCHES = "scores365.spoiler_events";
+    static final String COMPETITIONS = "scores365.spoiler_competitions";
+
+    /** The Patch settings switch that keeps marked matches hidden after full time. */
+    static final String KEEP_FINAL = "scores365.spoiler_keep_final";
+
+    /** Every notification and in-app alert about a marked match. */
     public static final int SURFACE_NOTIFICATIONS = 0;
     /** The score text of the match list rows. */
     public static final int SURFACE_LISTS = 1;
-    /** The score in the match page header. */
+    /** The match page: the score in its header, its tabs and its cards. */
     public static final int SURFACE_MATCH_HEADER = 2;
-    /** The status text ("FT", the minute) of the list rows and the match page header. */
+    /** The status text ("FT", the minute, the clock) of the list rows and the match page header. */
     public static final int SURFACE_STATUS = 3;
     /** The winner hints: the row's result description and qualify icons, the header's winner marks. */
     public static final int SURFACE_WINNER = 4;
+    /** The scores on every other screen ({@link SpoilerScores}). */
+    public static final int SURFACE_OTHER = 5;
+    /** Standings tables ({@link SpoilerTables}). */
+    public static final int SURFACE_STANDINGS = 6;
 
     /** The Patch settings master switch; the surface switches depend on it. */
     public static final String FEATURE_MASTER = "scores365.spoiler_free";
@@ -80,10 +91,11 @@ public final class SpoilerFree {
             "scores365.spoiler_match_header",
             "scores365.spoiler_status",
             "scores365.spoiler_winner",
+            "scores365.spoiler_other",
+            "scores365.spoiler_standings",
     };
 
     private static final String GAME_OBJ = "com.scores365.entitys.GameObj";
-    private static final String ENTITY_TYPE = "com.scores365.entitys.eDashboardEntityType";
     private static final String DASHBOARD_ACTIVITY = "com.scores365.dashboard.singleEntity.SingleEntityDashboardActivity";
     private static final String GAME_CENTER_ACTIVITY = "com.scores365.gameCenter.GameCenterBaseActivity";
     private static final String TOGGLE_TAG = "morphe_spoiler_free_toggle";
@@ -97,6 +109,7 @@ public final class SpoilerFree {
     // Store
     // ---------------------------------------------------------------------------------------
 
+    /** Tests only: marks that stand in for the Patch settings lists. */
     private static final class Snapshot {
         final Set<String> matches;
         final Set<String> competitions;
@@ -105,13 +118,13 @@ public final class SpoilerFree {
             this.matches = Collections.unmodifiableSet(matches);
             this.competitions = Collections.unmodifiableSet(competitions);
         }
-
-        boolean isEmpty() {
-            return matches.isEmpty() && competitions.isEmpty();
-        }
     }
 
-    private static volatile Snapshot snapshot;
+    private static volatile Snapshot testMarks;
+    private static volatile Boolean testKeepFinal;
+    private static volatile SharedPreferences testPrefs;
+    /** Set once both lists have been handled, so nobody reads a list that is still being filled. */
+    private static volatile boolean oldMarksMoved;
     private static volatile Context appContext;
 
     private static Context context() {
@@ -129,26 +142,69 @@ public final class SpoilerFree {
         return context;
     }
 
-    private static SharedPreferences prefs() {
+    static SharedPreferences prefs() {
+        SharedPreferences test = testPrefs;
+        if (test != null) return test;
         Context context = context();
         return context == null ? null : context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    private static Snapshot snapshot() {
-        Snapshot current = snapshot;
-        if (current != null) return current;
+    /**
+     * Moves the marks of the old file into the Patch settings lists, once per app start. Another thread that asks for
+     * the marks meanwhile waits here, else it would find a list that is still empty and show a score. Marks that
+     * cannot be saved stay in the old file for the next app start. Patch settings never calls back into this class,
+     * so the two locks are always taken in this order.
+     */
+    private static void moveOldMarks() {
+        if (oldMarksMoved || !HevalSettings.isReady()) return;
         synchronized (SpoilerFree.class) {
-            if (snapshot != null) return snapshot;
+            if (oldMarksMoved) return;
             SharedPreferences prefs = prefs();
-            if (prefs == null) {
-                // Not cached: the next call retries once the application exists.
-                return new Snapshot(new HashSet<String>(), new HashSet<String>());
+            // No application yet: the next call retries.
+            if (prefs == null) return;
+            try {
+                moveOldMarks(prefs, OLD_MATCHES, MATCHES);
+                moveOldMarks(prefs, OLD_COMPETITIONS, COMPETITIONS);
+            } catch (Throwable failure) {
+                SpoilerFailures.report("moveOldMarks", FEATURE_MASTER, failure);
+            } finally {
+                oldMarksMoved = true;
             }
-            snapshot = new Snapshot(
-                    new HashSet<>(prefs.getStringSet(KEY_MATCHES, Collections.<String>emptySet())),
-                    new HashSet<>(prefs.getStringSet(KEY_COMPETITIONS, Collections.<String>emptySet())));
-            return snapshot;
         }
+    }
+
+    private static void moveOldMarks(SharedPreferences prefs, String key, String list) {
+        Set<String> old = prefs.getStringSet(key, null);
+        if (old == null) return;
+        Set<String> marks = new HashSet<>(HevalSettings.pickedHidden(list));
+        if (marks.addAll(old) && !HevalSettings.setHidden(list, marks)) return;
+        prefs.edit().remove(key).apply();
+    }
+
+    /** The marked game ids; empty while the master switch is off. */
+    static Set<String> markedMatches() {
+        Snapshot test = testMarks;
+        if (test != null) return test.matches;
+        moveOldMarks();
+        return HevalSettings.getHidden(MATCHES);
+    }
+
+    /** The marked competition ids; empty while the master switch is off. */
+    private static Set<String> markedCompetitions() {
+        Snapshot test = testMarks;
+        if (test != null) return test.competitions;
+        moveOldMarks();
+        return HevalSettings.getHidden(COMPETITIONS);
+    }
+
+    static boolean anyMarks() {
+        return !markedMatches().isEmpty() || !markedCompetitions().isEmpty();
+    }
+
+    /** Whether marked matches stay hidden after full time. */
+    static boolean keepsFinal() {
+        Boolean test = testKeepFinal;
+        return test != null ? test : HevalSettings.isEnabled(KEEP_FINAL);
     }
 
     /**
@@ -174,48 +230,52 @@ public final class SpoilerFree {
         }
     }
 
-    /** Tests only: replaces the in-memory marks (null drops them, so the next read loads the file again). */
-    static void useMarks(Set<String> matches, Set<String> competitions) {
-        snapshot = matches == null ? null : new Snapshot(new HashSet<>(matches), new HashSet<>(competitions));
+    /** Tests only: marks and the keep-final switch instead of Patch settings; null goes back to Patch settings. */
+    static void useMarks(Set<String> matches, Set<String> competitions, Boolean keepFinal) {
+        testMarks = matches == null ? null : new Snapshot(new HashSet<>(matches), new HashSet<>(competitions));
+        testKeepFinal = keepFinal;
+    }
+
+    /** Tests only: {@code prefs} is the old marks' file of an app that has just started; null goes back to the phone's. */
+    static void useOldMarks(SharedPreferences prefs) {
+        testPrefs = prefs;
+        oldMarksMoved = false;
     }
 
     /** Whether game {@code gameId} of competition {@code competitionId} (0 when unknown) is marked. */
     public static boolean isSpoilerGame(int gameId, int competitionId) {
-        Snapshot current = snapshot();
-        if (gameId > 0 && current.matches.contains(Integer.toString(gameId))) return true;
-        return competitionId > 0 && current.competitions.contains(Integer.toString(competitionId));
+        return gameId > 0 && markedMatches().contains(Integer.toString(gameId)) || isSpoilerComp(competitionId);
     }
 
     /** Whether competition {@code competitionId} is marked. */
     public static boolean isSpoilerComp(int competitionId) {
-        return competitionId > 0 && snapshot().competitions.contains(Integer.toString(competitionId));
+        return competitionId > 0 && markedCompetitions().contains(Integer.toString(competitionId));
     }
 
-    /** Marks or un-marks game {@code gameId}; returns the new state, or null when it could not be saved. */
-    public static Boolean toggleGame(int gameId) {
-        return toggle(true, gameId);
-    }
-
-    /** Marks or un-marks competition {@code competitionId}; returns the new state, or null when it could not be saved. */
-    public static Boolean toggleComp(int competitionId) {
-        return toggle(false, competitionId);
-    }
-
-    private static synchronized Boolean toggle(boolean match, int id) {
+    /**
+     * Marks or un-marks {@code id} in {@code list}, named {@code label} in Patch settings (null keeps the id);
+     * returns the new state, or null when it could not be saved.
+     */
+    private static Boolean toggle(String list, int id, String label) {
         if (id <= 0) return null;
-        SharedPreferences prefs = prefs();
-        if (prefs == null) return null;
-        Snapshot old = snapshot();
-        Set<String> matches = new HashSet<>(old.matches);
-        Set<String> competitions = new HashSet<>(old.competitions);
-        Set<String> target = match ? matches : competitions;
         String key = Integer.toString(id);
-        boolean marked = !target.remove(key);
-        if (marked) target.add(key);
-        prefs.edit()
-                .putStringSet(match ? KEY_MATCHES : KEY_COMPETITIONS, new HashSet<>(target))
-                .apply();
-        snapshot = new Snapshot(matches, competitions);
+        boolean marked = !HevalSettings.pickedHidden(list).contains(key);
+        if (marked && label != null) HevalSettings.reportOptionsSeen(list, key, label);
+        return HevalSettings.setHidden(list, key, marked) ? marked : null;
+    }
+
+    /** Marks or un-marks {@code game}; returns the new state, or null when it could not be saved. */
+    private static Boolean toggleGame(Object game, int id) {
+        String label = null;
+        try {
+            label = MatchCopy.team(game, 0) + " - " + MatchCopy.team(game, 1);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("matchLabel", FEATURE_MASTER, failure);
+        }
+        Boolean marked = toggle(MATCHES, id, label);
+        String key = Integer.toString(id);
+        if (Boolean.TRUE.equals(marked)) SpoilerTables.seen(key, game, state(game));
+        else if (marked != null) SpoilerTables.forget(key);
         return marked;
     }
 
@@ -223,59 +283,124 @@ public final class SpoilerFree {
     // Model access (Gson model names the patch checks: they are kept by R8)
     // ---------------------------------------------------------------------------------------
 
-    private static volatile Method gameId, gameCompetition, gameStartTime, gameStatus, statusNotStarted;
+    private static volatile Method gameId, gameCompetition, gameStartTime, gameStatus,
+            statusNotStarted, statusActive, statusAbnormal, statusAlias, statusFinished;
 
     private static void resolveGame(Object game) throws Exception {
-        if (statusNotStarted != null) return;
+        if (statusFinished != null) return;
         Class<?> type = Class.forName(GAME_OBJ, false, game.getClass().getClassLoader());
         gameId = type.getMethod("getID");
         gameCompetition = type.getMethod("getCompetitionID");
         gameStartTime = type.getMethod("getSTime");
         gameStatus = type.getMethod("getStatusObj");
-        statusNotStarted = gameStatus.getReturnType().getMethod("getIsNotStarted");
+        Class<?> status = gameStatus.getReturnType();
+        statusNotStarted = status.getMethod("getIsNotStarted");
+        statusActive = status.getMethod("getIsActive");
+        statusAbnormal = status.getMethod("getIsAbnormal");
+        statusAlias = status.getMethod("getAliasName");
+        // Last: resolveGame() takes it as "all of them are there".
+        statusFinished = status.getMethod("getIsFinished");
+    }
+
+    /** What a match is doing: before kickoff, playing (breaks and stoppages too), over, or not readable. */
+    static final int NOT_STARTED = 0, LIVE = 1, FINISHED = 2, UNKNOWN = 3;
+
+    /** The rule, pure: a marked match hides from kickoff to its end, or for good with {@code keepFinal}. */
+    static boolean hidesScore(boolean marked, int state, boolean keepFinal) {
+        return marked && state != NOT_STARTED && (keepFinal || state != FINISHED);
+    }
+
+    /** The server's name of a match that is broken off and goes on another day; the app asks for it first too. */
+    private static final String TO_FINISH = "ToFinish";
+
+    /**
+     * What an abnormal status means here, by the names the app itself knows (AbnormalGameStatusTexts): a match that is
+     * not played shows its text ("Postponed"), one that is over shows its result, one that goes on stays hidden.
+     */
+    static int abnormalState(String alias) {
+        if (alias == null) return UNKNOWN;
+        switch (alias) {
+            case "Postponed":
+            case "Cancelled":
+            case "Delayed":
+                return NOT_STARTED;
+            case "Abandoned":
+            case "Awarded":
+            case "WalkOver":
+            case "Player1Ret":
+            case "Player2Ret":
+                return FINISHED;
+            case "Suspended":
+            case "Interrupted":
+            case TO_FINISH:
+                return LIVE;
+            default:
+                return UNKNOWN;
+        }
     }
 
     /**
-     * Whether {@code game} (a GameObj) is marked and has started. A failure while finding out
+     * The state of {@code game}, asked in the app's own order (StatusExtKt); the app calls a match finished once extra
+     * time and penalties are over too. An abnormal status with a name nobody knows is UNKNOWN, unless the app says
+     * the match has not started.
+     */
+    static int state(Object game) {
+        try {
+            resolveGame(game);
+            Object status = gameStatus.invoke(game);
+            if (status == null) return UNKNOWN;
+            String alias = (String) statusAlias.invoke(status);
+            if (TO_FINISH.equals(alias)) return LIVE;
+            if ((Boolean) statusFinished.invoke(status)) return FINISHED;
+            if ((Boolean) statusActive.invoke(status)) return LIVE;
+            boolean abnormal = (Boolean) statusAbnormal.invoke(status);
+            int known = abnormal ? abnormalState(alias) : UNKNOWN;
+            if (known != UNKNOWN) return known;
+            if ((Boolean) statusNotStarted.invoke(status)) return NOT_STARTED;
+            return abnormal ? UNKNOWN : LIVE;
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hidesGame.marked", FEATURE_MASTER, failure);
+            return UNKNOWN;
+        }
+    }
+
+    /**
+     * Whether the score of {@code game} (a GameObj) is hidden right now. A failure while finding out
      * whether it is marked shows the score (one error must not hide every score); once it is known
-     * to be marked, a failure hides it ({@link #startedMarkedGame}). Both are logged once.
+     * to be marked, an unreadable status hides it. Both are logged once.
      */
     static boolean hidesGame(Object game) {
         if (game == null) return false;
         try {
-            if (snapshot().isEmpty()) return false;
+            if (!anyMarks()) return false;
             resolveGame(game);
             int id = (Integer) gameId.invoke(game);
-            int competition = (Integer) gameCompetition.invoke(game);
-            if (!isSpoilerGame(id, competition)) return false;
+            String key = Integer.toString(id);
+            boolean match = markedMatches().contains(key);
+            if (!match && !isSpoilerComp((Integer) gameCompetition.invoke(game))) return false;
+            int state = state(game);
+            if (match) SpoilerTables.seen(key, game, state);
+            return hidesScore(true, state, keepsFinal());
         } catch (Throwable failure) {
             SpoilerFailures.report("hidesGame.marks", FEATURE_MASTER, failure);
             return false;
         }
-        return startedMarkedGame(game);
     }
 
-    /** For a marked game: whether it has started; fails closed (the user asked for no score). */
-    static boolean startedMarkedGame(Object game) {
-        try {
-            resolveGame(game);
-            Object status = gameStatus.invoke(game);
-            return status != null && !((Boolean) statusNotStarted.invoke(status));
-        } catch (Throwable failure) {
-            SpoilerFailures.report("hidesGame.marked", FEATURE_MASTER, failure);
-            return true;
-        }
+    /** The id of one of the app's objects (a team), or 0 for none. */
+    static int idOf(Object owner) throws Exception {
+        return owner == null ? 0 : (Integer) owner.getClass().getMethod("getID").invoke(owner);
     }
 
     /**
-     * The kickoff time of {@code game} in the phone's time format, or "" when unknown. Only asked
-     * for a game whose score is hidden, so a failure answers a blank (a no-break space), never ""
+     * The kickoff time of {@code game} in the phone's time format. Only asked for a game whose score
+     * is hidden, so an unknown time and a failure answer a blank (a no-break space), never ""
      * (the row formatter would then show the stock score).
      */
     static String kickoff(Object game) {
         try {
             Date start = (Date) gameStartTime.invoke(game);
-            if (start == null) return "";
+            if (start == null) return NBSP;
             Context context = context();
             java.text.DateFormat format = context != null
                     ? android.text.format.DateFormat.getTimeFormat(context)
@@ -306,7 +431,8 @@ public final class SpoilerFree {
      * Patched at the entry of the notification manager's per-notification handler: true drops the
      * notification. {@code notification} is a GCMNotificationObj; a match notification carries its
      * game in the Game field (NotificationGameObj: GameID, CompetitionID) and the competition in
-     * competitionId. Notifications without a game (news, transfers) always pass.
+     * competitionId. Notifications without a game (news, transfers) always pass. Nothing in the
+     * object says whether it is the full-time result, so that one is dropped too.
      */
     public static boolean blocksNotification(Object notification) {
         if (!isSurfaceOn(SURFACE_NOTIFICATIONS)) return false;
@@ -316,7 +442,7 @@ public final class SpoilerFree {
     /** Whether notification {@code notification} is about a marked game; false (and logged once) on a failure. */
     static boolean notificationMarked(Object notification) {
         try {
-            if (notification == null || snapshot().isEmpty()) return false;
+            if (notification == null || !anyMarks()) return false;
             Object game = declaredField(notification, "Game");
             if (game == null) return false;
             Field gameIdField = game.getClass().getDeclaredField("GameID");
@@ -336,8 +462,22 @@ public final class SpoilerFree {
     }
 
     /**
+     * Patched at the entry of the method that shows the app's own alert banner over any screen (a goal, a card):
+     * true shows nothing. The same rule as {@link #blocksNotification}: every alert of a marked match.
+     */
+    public static boolean blocksInAppAlert(int game, int competition) {
+        try {
+            return isSurfaceOn(SURFACE_NOTIFICATIONS) && isSpoilerGame(game, competition);
+        } catch (Throwable failure) {
+            // Never drop an alert because of an error.
+            SpoilerFailures.report("blocksInAppAlert", SURFACE_FEATURES[SURFACE_NOTIFICATIONS], failure);
+            return false;
+        }
+    }
+
+    /**
      * Patched at the entry of the list rows' score formatter (GameObj, boolean, abnormal texts):
-     * the kickoff time for a marked match that has started, else null (the stock text).
+     * the kickoff time for a match that is hidden right now, else null (the stock text).
      */
     public static String rowScoreText(Object game) {
         if (!isSurfaceOn(SURFACE_LISTS)) return null;
@@ -370,6 +510,26 @@ public final class SpoilerFree {
         }
     }
 
+    /**
+     * Patched at the entry of the app's own status texts (GameExtensionsKt), which rows, cards and the match page
+     * header show: a blank for a match that is hidden right now, else null (the stock text). The app uses the same
+     * blank for a match without a status, so its line keeps its height.
+     */
+    public static CharSequence statusText(Object game) {
+        return isSurfaceOn(SURFACE_STATUS) && hidesGame(game) ? NBSP : null;
+    }
+
+    /**
+     * Patched at the entry of the two methods that write the running clock themselves (match page header: every
+     * second; match rows): true leaves {@code clock} blank.
+     */
+    public static boolean blanksClock(Object game, TextView clock) {
+        if (statusText(game) == null) return false;
+        // The header asks every second: only a changed text costs a new layout.
+        if (clock != null && !NBSP.contentEquals(clock.getText())) clock.setText(NBSP);
+        return true;
+    }
+
     /** The score box being bound (main thread only; ScoreBoxView.a does not re-enter itself). */
     private static Object scoreBoxView, scoreBoxGame;
 
@@ -383,7 +543,7 @@ public final class SpoilerFree {
     }
 
     /**
-     * Patched before every return of ScoreBoxView.a(GameObj) (the match page header): for a marked
+     * Patched before every return of ScoreBoxView.a(GameObj) (the score box of cards and pop-ups): for a marked
      * match the score line (gameStateTitle) shows the kickoff time, the status label is blank and
      * the winner marks (bold name, winner icons) are cleared.
      */
@@ -453,7 +613,8 @@ public final class SpoilerFree {
                         toast(host, "The whole competition is spoiler-free. Turn it off on the competition page.");
                         return;
                     }
-                    report(host, toggleGame(id));
+                    report(host, toggleGame(game, id));
+                    refresh(host);
                 }
             });
         } catch (Throwable failure) {
@@ -464,25 +625,20 @@ public final class SpoilerFree {
     /**
      * Patched where the entity page header adds its follow bell to its toolbar group (after the
      * bell). Acts only on SingleEntityDashboardActivity showing a competition: the entity id and
-     * type come from its intent ("entityIdTag"/"entityTypeTag", or the deep link's
-     * "entityid"/"entitytype"), and the type is resolved with eDashboardEntityType.create(int).
+     * type come from its intent ("entityIdTag"/"entityTypeTag"). The activity writes both there for a
+     * deep link too, before it builds the page. The type is the app's own enum of pages, not
+     * eDashboardEntityType: {@link #competitionType()}. {@code page} is the app's page fragment, for the name.
      */
-    public static void addCompetitionToggle(ViewGroup group) {
+    public static void addCompetitionToggle(ViewGroup group, final Object page) {
         try {
             if (group == null || !isMasterOn()) return;
             final Activity host = activityOf(group.getContext());
             if (host == null || !DASHBOARD_ACTIVITY.equals(host.getClass().getName())) return;
             Intent intent = host.getIntent();
             if (intent == null) return;
-            int id = intent.getIntExtra("entityIdTag", -1);
-            int type = intent.getIntExtra("entityTypeTag", -1);
-            Uri data = intent.getData();
-            if ((id <= 0 || type < 0) && data != null) {
-                id = parse(data.getQueryParameter("entityid"));
-                type = parse(data.getQueryParameter("entitytype"));
-            }
-            if (id <= 0 || !isCompetitionType(host, type)) return;
-            final int competition = id;
+            final int competition = intent.getIntExtra("entityIdTag", -1);
+            if (!isCompetitionPage(competition, intent.getIntExtra("entityTypeTag", -1), competitionType())) return;
+            if (isSpoilerComp(competition)) nameMark(competition, page);
             addToggle(group, new Toggle() {
                 @Override
                 public boolean isOn() {
@@ -491,7 +647,7 @@ public final class SpoilerFree {
 
                 @Override
                 public void flip() {
-                    report(host, toggleComp(competition));
+                    report(host, toggle(COMPETITIONS, competition, competitionName(competition, pageEntity(page))));
                 }
             });
         } catch (Throwable failure) {
@@ -499,20 +655,59 @@ public final class SpoilerFree {
         }
     }
 
-    private static boolean isCompetitionType(Activity host, int type) throws Exception {
-        if (type < 0) return false;
-        Class<?> types = Class.forName(ENTITY_TYPE, false, host.getClass().getClassLoader());
-        Object resolved = types.getMethod("create", int.class).invoke(null, type);
-        return resolved instanceof Enum && "Competition".equals(((Enum<?>) resolved).name());
+    /** Names a competition that was marked without a name, so its row in Patch settings is no bare number. */
+    private static void nameMark(int competition, Object page) {
+        String name = competitionName(competition, pageEntity(page));
+        if (name != null) HevalSettings.reportOptionsSeen(COMPETITIONS, Integer.toString(competition), name);
     }
 
-    private static int parse(String value) {
-        if (value == null) return -1;
+    /**
+     * The name of {@code competition}: the one "Hide competitions" has seen (with its country), else that of
+     * {@code entity}, the competition its page shows; null when neither knows it.
+     */
+    static String competitionName(int competition, Object entity) {
+        String key = Integer.toString(competition);
+        String seen = HevalSettings.options(ListFilters.COMPETITIONS).get(key);
+        // A picked competition without a name is listed by its number.
+        if (seen != null && !seen.equals(key)) return seen;
         try {
-            return Integer.parseInt(value.trim());
-        } catch (NumberFormatException notANumber) {
-            return -1;
+            if (entity == null || idOf(entity) != competition) return null;
+            String name = (String) entity.getClass().getMethod("getName").invoke(entity);
+            return name == null || name.trim().isEmpty() ? null : name.trim();
+        } catch (Throwable failure) {
+            SpoilerFailures.report("competitionName", FEATURE_MASTER, failure);
+            return null;
         }
+    }
+
+    /** The team or competition a page fragment shows. Empty here; the patch writes the app's own getter call. */
+    static Object pageEntity(Object page) {
+        return null;
+    }
+
+    /** Runs the open match page's own update, so its score, tabs and cards follow the mark at once. */
+    private static void refresh(final Activity page) {
+        page.getWindow().getDecorView().post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Object game = gameOf(page);
+                    if (game != null) SpoilerTabs.refreshPage(page, game);
+                } catch (Throwable failure) {
+                    SpoilerFailures.report("refreshPage", SURFACE_FEATURES[SURFACE_MATCH_HEADER], failure);
+                }
+            }
+        });
+    }
+
+    /** Whether an entity page with these intent values shows a competition ({@code league}: its type value). */
+    static boolean isCompetitionPage(int id, int type, int league) {
+        return id > 0 && league > 0 && type == league;
+    }
+
+    /** "entityTypeTag" of a competition page. No value here; the patch writes the read of the app's enum. */
+    static int competitionType() {
+        return -1;
     }
 
     private static boolean isGameCenter(Class<?> type) {
@@ -522,7 +717,7 @@ public final class SpoilerFree {
         return false;
     }
 
-    private static Object gameOf(Activity activity) throws Exception {
+    static Object gameOf(Object activity) throws Exception {
         for (Class<?> type = activity.getClass(); type != null && type != Activity.class; type = type.getSuperclass()) {
             for (Field field : type.getDeclaredFields()) {
                 if (GAME_OBJ.equals(field.getType().getName()) && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {

@@ -37,7 +37,7 @@ public final class BarCard extends FrameLayout {
 
     /** Lighter menu changed: live bars become stills, or move again. */
     public static void refreshAll() {
-        boolean live = app.southstar21.extension.instagram.preview.Hero.lively();
+        boolean live = app.southstar21.extension.shared.settings.HeroView.lively();
         for (BarCard card : new java.util.ArrayList<>(ALIVE)) {
             if (card.stage == null || card.stage.preview == null) continue;
             if (live) card.stage.preview.unstill();

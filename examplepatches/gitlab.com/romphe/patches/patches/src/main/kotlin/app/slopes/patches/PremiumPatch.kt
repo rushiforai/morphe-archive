@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 // Slopes keeps its pass/membership status in one obfuscated controller class
-// (2026.16: Li3/d;, 2026.19: Lr3/d;, 2026.21/2026.22: Lz2;). Class and method names are renamed on
+// (2026.16: Li3/d;, 2026.19: Lr3/d;, 2026.21/2026.22/2026.23: Lz2;). Class and method names are renamed on
 // every build, so all fingerprints anchor on ordered calls into stable,
 // non-obfuscated types: java.time.Instant and the app's Moshi data classes
 // AccountPurchases / UnusedPass, whose class names survive R8 because Moshi's
@@ -118,6 +118,7 @@ val unlockPremiumPatch = patch(
                 AppTarget(version = "2026.19", versionCode = 3662, isExperimental = false, minSdk = 26),
                 AppTarget(version = "2026.21", versionCode = 3915, isExperimental = false, minSdk = 32),
                 AppTarget(version = "2026.22", versionCode = 4091, isExperimental = false, minSdk = 32),
+                AppTarget(version = "2026.23", versionCode = 4131, isExperimental = false, minSdk = 32),
             ),
         ),
     )
@@ -128,6 +129,7 @@ val unlockPremiumPatch = patch(
             "2026.19" to "3662",
             "2026.21" to "3915",
             "2026.22" to "4091",
+            "2026.23" to "4131",
         )
         if (packageMetadata.packageName != "com.consumedbycode.slopes" ||
             supported[packageMetadata.versionName] != packageMetadata.versionCode
@@ -135,7 +137,7 @@ val unlockPremiumPatch = patch(
             throw PatchException(
                 "Unlock premium supports only Slopes 2026.16 (version code 2821), " +
                     "2026.19 (version code 3662), 2026.21 (version code 3915), " +
-                    "and 2026.22 (version code 4091).",
+                    "2026.22 (version code 4091), and 2026.23 (version code 4131).",
             )
         }
 

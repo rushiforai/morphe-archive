@@ -26,7 +26,7 @@ import java.util.Map;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ManagerSettingsTest {
-    private static final String MANAGER = "tw.pamogug.manager";
+    private static final String MANAGER = "tw.pamogug.app";
     private final Context context = RuntimeEnvironment.getApplication();
 
     public static class Provider extends ContentProvider {
@@ -46,7 +46,7 @@ public class ManagerSettingsTest {
     }
 
     @Before public void setUp() {
-        Robolectric.setupContentProvider(Provider.class, "tw.pamogug.manager.settings");
+        Robolectric.setupContentProvider(Provider.class, "tw.pamogug.app.settings");
         PackageInfo info = new PackageInfo();
         info.packageName = MANAGER;
         Shadows.shadowOf(context.getPackageManager()).installPackage(info);

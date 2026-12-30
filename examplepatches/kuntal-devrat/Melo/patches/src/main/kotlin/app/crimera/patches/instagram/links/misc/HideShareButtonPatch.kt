@@ -15,6 +15,7 @@ import app.crimera.patches.instagram.utils.storyBindingFingerprint
 import app.crimera.patches.instagram.utils.storyComponentType
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.fieldAccess
@@ -68,7 +69,7 @@ val hideShareButtonPatch = patch(
         val storyComponent = storyComponentType("StoryReshareButtonViewComponent")
         // The component has separate button and label visibility gates, shared by
         // both layouts. Leave its independent layout-selection boolean untouched.
-        val storyStates = listOf(
+        val storyTails = listOf(
             listOf(
                 opcode(Opcode.IF_NEZ, location = MatchAfterImmediately()),
                 fieldAccess(definingClass = storyComponent, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
@@ -77,7 +78,8 @@ val hideShareButtonPatch = patch(
                 fieldAccess(definingClass = storyComponent, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
                 methodCall(name = "getValue", parameters = emptyList(), returnType = "Ljava/lang/Object;", location = MatchAfterImmediately()),
             ),
-        ).map { tail ->
+        )
+        val storyStates = storyTails.map { tail ->
             storyBindingFingerprint(
                 storyComponent,
                 filters = listOf(
@@ -87,23 +89,80 @@ val hideShareButtonPatch = patch(
                 ) + tail,
             )
         }
-        storyStates.sortedByDescending { it.instructionMatches[1].index }.forEach { fingerprint ->
-            val read = fingerprint.instructionMatches[1]
-            val registers = read.instruction.registersUsed
-            if (registers.size != 2 || fingerprint.instructionMatches[2].instruction.registersUsed != listOf(registers[0])) {
-                throw PatchException("Unexpected story share visibility branch")
+        val legacyMatches = storyStates.map { it.matchOrNull() }
+        if (legacyMatches.all { it != null }) {
+            legacyMatches.filterNotNull().sortedByDescending { it.instructionMatches[1].index }.forEach { fingerprint ->
+                val read = fingerprint.instructionMatches[1]
+                val registers = read.instruction.registersUsed
+                if (registers.size != 2 || fingerprint.instructionMatches[2].instruction.registersUsed != listOf(registers[0])) {
+                    throw PatchException("Unexpected story share visibility branch")
+                }
+                val visible = registers[0]
+                fingerprint.method.addInstructions(
+                    read.index + 1,
+                    """
+                    if-eqz v$visible, :original
+                    $PREF_CALL_DESCRIPTOR->hideStoryShareButton()Z
+                    move-result v$visible
+                    xor-int/lit8 v$visible, v$visible, 0x1
+                    """.trimIndent(),
+                    ExternalLabel("original", fingerprint.method.getInstruction(read.index + 1)),
+                )
             }
-            val visible = registers[0]
-            fingerprint.method.addInstructions(
-                read.index + 1,
-                """
-                if-eqz v$visible, :original
-                $PREF_CALL_DESCRIPTOR->hideStoryShareButton()Z
-                move-result v$visible
-                xor-int/lit8 v$visible, v$visible, 0x1
-                """.trimIndent(),
-                ExternalLabel("original", fingerprint.method.getInstruction(read.index + 1)),
-            )
+        } else {
+            val buttonHide459 = storyBindingFingerprint(
+                storyComponent,
+                filters = listOf(
+                    opcode(Opcode.CHECK_CAST),
+                    fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
+                    opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
+                    opcode(Opcode.CONST_16, location = MatchAfterImmediately()),
+                    opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
+                    opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+                    fieldAccess(definingClass = storyComponent, opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+                    methodCall(name = "setVisibility", parameters = listOf("I"), returnType = "V", location = MatchAfterWithin(2)),
+                    fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN, location = MatchAfterWithin(2)),
+                    opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+                ),
+            ).match()
+            val labelShow459 = storyBindingFingerprint(
+                storyComponent,
+                filters = listOf(
+                    opcode(Opcode.CHECK_CAST),
+                    fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
+                    opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+                ) + storyTails[1],
+            ).match()
+
+            data class StoryShareEdit(val method: app.morphe.patcher.util.proxy.mutableTypes.MutableMethod, val index: Int, val reg: Int, val hideWhenZero: Boolean)
+            val edits = listOf(
+                StoryShareEdit(buttonHide459.method, buttonHide459.instructionMatches[1].index, buttonHide459.instructionMatches[1].instruction.registersUsed[0], true),
+                StoryShareEdit(buttonHide459.method, buttonHide459.instructionMatches[8].index, buttonHide459.instructionMatches[8].instruction.registersUsed[0], true),
+                StoryShareEdit(labelShow459.method, labelShow459.instructionMatches[1].index, labelShow459.instructionMatches[1].instruction.registersUsed[0], false),
+            ).sortedByDescending { it.index }
+
+            edits.forEach { edit ->
+                val v = edit.reg
+                val body = if (edit.hideWhenZero) {
+                    """
+                    if-nez v$v, :original
+                    $PREF_CALL_DESCRIPTOR->hideStoryShareButton()Z
+                    move-result v$v
+                    """.trimIndent()
+                } else {
+                    """
+                    if-eqz v$v, :original
+                    $PREF_CALL_DESCRIPTOR->hideStoryShareButton()Z
+                    move-result v$v
+                    xor-int/lit8 v$v, v$v, 0x1
+                    """.trimIndent()
+                }
+                edit.method.addInstructions(
+                    edit.index + 1,
+                    body,
+                    ExternalLabel("original", edit.method.getInstruction(edit.index + 1)),
+                )
+            }
         }
         enableSettings("hideShareButton")
     }

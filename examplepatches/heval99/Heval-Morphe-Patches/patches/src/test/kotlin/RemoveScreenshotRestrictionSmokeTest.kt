@@ -60,7 +60,7 @@ class RemoveScreenshotRestrictionSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.flyersoft.moonreader",
-            version = "10.8",
+            version = "11.0",
             patchNames = setOf("Remove screenshot restriction"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             filterByCompatibility = false,

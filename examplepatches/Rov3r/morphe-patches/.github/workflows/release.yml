@@ -3,21 +3,41 @@ name: Release
 on:
   workflow_dispatch:
   push:
+    branches: [main, dev]
+
+# Serialize publishing and backmerges across both release branches.
+concurrency:
+  group: publish-patch-bundle
+  cancel-in-progress: false
 
 jobs:
   release:
     name: Release
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
+    environment: release
     permissions:
       contents: write
-      packages: write
+      packages: read
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
     steps:
+      # Optional dedicated GitHub App for protected-branch release commits.
+      # Configure its credentials only in the branch-restricted release environment.
+      - name: Create scoped release token
+        if: vars.RELEASE_APP_CLIENT_ID != ''
+        id: release-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          token: ${{ steps.release-token.outputs.token || github.token }}
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -32,7 +52,7 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
@@ -40,7 +60,8 @@ jobs:
         uses: cycjimmy/semantic-release-action@v6
         id: release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.release-token.outputs.token || github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       # Keep published builds in testing status until the project is ready for stable releases.
       - name: Mark release as pre-release
@@ -59,10 +80,3 @@ jobs:
           subject-name: 'Rov3r Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
-      - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon

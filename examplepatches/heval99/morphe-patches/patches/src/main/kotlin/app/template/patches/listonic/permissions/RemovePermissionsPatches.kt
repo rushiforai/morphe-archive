@@ -1,3 +1,8 @@
+// Based on JoFSlash/morphe-patches (GPL-3.0), https://github.com/JoFSlash/morphe-patches:
+// patches/src/main/kotlin/app/jofslash/patches/listonic/permissions/RemovePermissionsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: shorter permission list, location access is a separate
+// patch.
+
 package app.template.patches.listonic.permissions
 
 import app.morphe.patcher.patch.PatchException

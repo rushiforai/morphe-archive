@@ -31,6 +31,7 @@ import java.util.WeakHashMap;
 import app.southstar21.extension.instagram.IgIds;
 import app.southstar21.extension.instagram.consciousgate.ConsciousGatePatch.Reason;
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Finds the gated screens of one activity, frosts them, and keeps the gate over the one on

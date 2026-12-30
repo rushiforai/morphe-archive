@@ -36,7 +36,6 @@ show_as_grid	以格狀顯示分類
 show_as_rows	以列顯示分類
 header_version	版本 %1$s，適用於 Messenger %2$s
 header_version_alone	版本 %s
-reopen	部分變更需透過「應用程式 > 重新啟動 Messenger」才會生效。
 quick_access	快速存取
 access_help	長按主畫面上的 Messenger 圖示，即可選擇「Patch controls（修補功能控制）」或「Restart Messenger（重新啟動 Messenger）」。你也可以從應用程式抽屜開啟 HushMessenger 設定。
 hide_drawer_icon	隱藏應用程式抽屜圖示

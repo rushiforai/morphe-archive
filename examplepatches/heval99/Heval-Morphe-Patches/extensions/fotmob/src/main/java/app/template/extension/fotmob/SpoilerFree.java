@@ -172,6 +172,32 @@ public final class SpoilerFree {
         return hides(match, LISTS);
     }
 
+    /** A goal, penalty or red card count a list row reads from {@code match}: 0 while its score is hidden there. */
+    public static int countInLists(Object match, int count) {
+        return count != 0 && hides(match, LISTS) ? 0 : count;
+    }
+
+    /** The score text of a team form line ("2 - 1"): "? - ?" while the match's score is hidden. */
+    public static String maskScoreInLists(String text, Object match) {
+        return hides(match, LISTS) ? SpoilerRules.maskScore(text) : text;
+    }
+
+    /**
+     * A score of a match among the search suggestions, which are no Match objects: null while the match is marked
+     * (by its id or the league id of the suggestion) and hidden, so the row draws none.
+     */
+    public static Integer scoreInSearch(Integer score, String matchId, String leagueId, Object status) {
+        if (score == null) return null;
+        try {
+            if (!HevalSettings.isEnabled(FEATURE_ID) || !HevalSettings.isEnabled(LISTS)) return score;
+        } catch (Throwable failure) {
+            SpoilerFailures.report("scoreInSearch", LISTS, failure);
+            return score;
+        }
+        if (!isMarked(matchId, parseId(leagueId), 0)) return score;
+        return SpoilerRules.hides(true, status instanceof Enum ? ((Enum<?>) status).name() : null, keepsFinalOrHides()) ? null : score;
+    }
+
     /** The match page header: the "match page" switch. */
     public static boolean hidesScoreOnMatchPage(Object match) {
         return hides(match, MATCH_PAGE);
@@ -232,6 +258,11 @@ public final class SpoilerFree {
      */
     public static String maskScoreInTeamWidget(String text, Object match) {
         return hidesScoreInWidget(match) ? SpoilerRules.maskScore(text) : text;
+    }
+
+    /** The large team widget's previous match: null, as for a team without one, while its score is hidden. */
+    public static Object matchInTeamWidget(Object match) {
+        return hidesScoreInWidget(match) ? null : match;
     }
 
     /**
@@ -296,7 +327,8 @@ public final class SpoilerFree {
             Object list = legs.get(matchup);
             if (!(list instanceof java.util.List)) return false;
             for (Object leg : (java.util.List<?>) list) {
-                if (hidesScoreInLists(leg)) return true;
+                // A leg that has not been played has no result, so it does not hide the other leg's.
+                if (hidesScoreInLists(leg) && SpoilerRules.hidesTable(true, statusName(leg), true)) return true;
             }
             return false;
         } catch (Throwable failure) {

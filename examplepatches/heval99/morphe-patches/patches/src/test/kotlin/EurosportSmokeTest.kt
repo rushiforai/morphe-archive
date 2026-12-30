@@ -9,16 +9,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -42,22 +38,7 @@ class EurosportSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? =
-        (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? =
-        (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Instruction.stringRef(): String? =
-        ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
     private fun Instruction.register(): Int? = (this as? OneRegisterInstruction)?.registerA
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringRef() }
-
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
     private fun Instruction.isConstZero(register: Int) =
         this is NarrowLiteralInstruction && narrowLiteral == 0 && this.register() == register &&
@@ -302,8 +283,6 @@ class EurosportSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_analytics_collection_deactivated") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

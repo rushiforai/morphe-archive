@@ -1,0 +1,1 @@
+package com.horizon.android.feature.search.search.api; import java.util.List; public final class LrpItemsRequest { public final LrpItemsRequest copy(List<String> t, LrpSearchRequest r){return null;} public final LrpSearchRequest getSearchRequest(){return null;} public final List<String> getSupportedTypes(){return null;} }

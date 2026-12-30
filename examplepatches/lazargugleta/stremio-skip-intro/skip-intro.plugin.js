@@ -1,7 +1,7 @@
 /**
  * @name Skip Intro
  * @description Skip intros, recaps, credits, previews and sponsor breaks. Scan playback locally or use chapters, Jellyfin, AniSkip and TheIntroDB.
- * @version 0.7.1
+ * @version 0.7.2
  * @author stremio-skip-intro
  * @updateUrl https://raw.githubusercontent.com/lazargugleta/stremio-skip-intro/main/skip-intro.plugin.js
  */
@@ -18,7 +18,7 @@
   // Constants
   // ---------------------------------------------------------------------------
 
-  const VERSION = '0.7.1';
+  const VERSION = '0.7.2';
   const UNDO_SECONDS = 5;
   const ANISKIP_API = 'https://api.aniskip.com/v2';
   const TIDB_API = 'https://api.theintrodb.org/v4';
@@ -829,7 +829,7 @@
    */
   function alignToChapters(list, chapters, duration) {
     const near = (t, tol) => chapters.find((c) => Math.abs(c - t) <= tol);
-    const votes = (type) => list.filter((s) => s.type === type && isPlausible(s, duration)).sort((x, y) => y.votes - x.votes)[0];
+    const votes = (type, from = list) => from.filter((s) => s.type === type && isPlausible(s, duration)).sort((x, y) => y.votes - x.votes)[0];
     let out = list;
 
     const recap = chapters[1];
@@ -852,10 +852,15 @@
     }
 
     // An intro at the very start is sometimes filed as "credits". Use it when a chapter has the same length.
+    // It also replaces a listed intro that no chapter confirms and that has no more votes: those times are for another release.
     const misfiled = list.find((s) => s.type === 'outro' && s.start < 1 && s.end >= 30 && s.end <= 150);
-    if (misfiled && !votes('intro')) {
+    const intro = votes('intro', out);
+    if (misfiled && (!intro || (intro.votes <= misfiled.votes && near(intro.end, 5) === undefined))) {
       const i = [0, 1].find((n) => Math.abs(chapters[n + 1] - chapters[n] - misfiled.end) <= 6);
-      if (i !== undefined) out = out.concat({ type: 'intro', start: chapters[i], end: chapters[i + 1], source: misfiled.source, votes: misfiled.votes });
+      if (i !== undefined) {
+        out = out.filter((s) => s.type !== 'intro')
+          .concat({ type: 'intro', start: chapters[i], end: chapters[i + 1], source: misfiled.source, votes: misfiled.votes });
+      }
     }
     return out;
   }

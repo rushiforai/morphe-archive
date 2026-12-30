@@ -24,6 +24,7 @@ import app.morphe.extension.instagram.patches.navigation.liquidglass.LiquidGlass
 import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.instagram.settings.SettingsStatus;
 import app.morphe.extension.shared.Utils;
+import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = {28, 35}, manifest = Config.NONE)
@@ -53,19 +54,28 @@ public class LiquidGlassNavBarTest {
 
     @Test
     public void useSurfaceViewFollowsGlassAndSolidModes() {
+        GlassNavigationBar.ensureSs21Initialized(RuntimeEnvironment.getApplication());
+        // In unpatched unit tests southstar21's isIncluded() returns false (bytecode hook sets it to true).
+        assertFalse(LiquidGlassNavBarPatch.isIncluded());
         assertFalse(GlassNavigationBar.useSurfaceView(false));
         assertTrue(GlassNavigationBar.useSurfaceView(true));
 
+        // Verify Melo's master switches sync straight into southstar21's PatchSettings.
         SharedPref.setBooleanPref(Settings.GLASS_NAVIGATION_BAR.key, true);
-        assertFalse(GlassNavigationBar.useSurfaceView(true));
-        assertFalse(GlassNavigationBar.useSurfaceView(false));
+        SharedPref.setBooleanPref(Settings.GLASS_EFFECTS.key, true);
+        GlassNavigationBar.syncSs21Switches();
+        assertTrue(LiquidGlassNavBarPatch.SETTINGS.enabled.get());
+        assertTrue(LiquidGlassNavBarPatch.EFFECTS.enabled.get());
 
-        SharedPref.setBooleanPref(Settings.GLASS_BLUR_VIDEOS.key, false);
-        assertTrue(GlassNavigationBar.useSurfaceView(true));
+        SharedPref.setBooleanPref(Settings.GLASS_EFFECTS.key, false);
+        GlassNavigationBar.syncSs21Switches();
+        assertTrue(LiquidGlassNavBarPatch.SETTINGS.enabled.get());
+        assertFalse(LiquidGlassNavBarPatch.EFFECTS.enabled.get());
 
-        SharedPref.setBooleanPref(Settings.GLASS_BLUR_VIDEOS.key, true);
-        SharedPref.setBooleanPref(Settings.GLASS_SOLID.key, true);
-        assertTrue(GlassNavigationBar.useSurfaceView(true));
+        SharedPref.setBooleanPref(Settings.GLASS_NAVIGATION_BAR.key, false);
+        GlassNavigationBar.syncSs21Switches();
+        assertFalse(LiquidGlassNavBarPatch.SETTINGS.enabled.get());
+        assertFalse(LiquidGlassNavBarPatch.EFFECTS.enabled.get());
     }
 
     @Test

@@ -136,7 +136,7 @@ private val PAGE = listOf(
         Choice("${KEY}_fab_color", "Floating button color", listOf(
             "primary" to "Primary", "secondary" to "Secondary", "tertiary" to "Tertiary"),
             "primary"),
-        Choice("${KEY}_fab_size", "Floating button size", listOf(
+        Choice("${KEY}_fab_size", "Floating button size, when not beside the floating bar", listOf(
             "standard" to "Standard", "medium" to "Medium"), "standard"),
         Choice("${KEY}_matching", "Controls alike in every view", listOf(
             "all" to "Icons, colors, and type", "icons" to "Icons only",

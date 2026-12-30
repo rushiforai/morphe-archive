@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.hevalReturnEarly
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
 
@@ -44,8 +45,8 @@ val hidePredictionsPatch = sofascoreControls.featurePatch(
     HIDE_PREDICTIONS,
     name = "Hide predictions and challenges",
     description = "Hides fan predictions, Pick'em and the weekly challenge reminders.",
-    default = false,
-    dependencies = setOf(detailModulesHookPatch, quickLinksHookPatch),
+    default = true,
+    dependencies = setOf(detailModulesHookPatch, quickLinksHookPatch, previewPicturesPatch("sofascore", "hide_predictions")),
 ) {
     val alarm = WeeklyAlarmReceiverFingerprint.method
     val worker = WeeklyChallengeWorkerCheckFingerprint.method

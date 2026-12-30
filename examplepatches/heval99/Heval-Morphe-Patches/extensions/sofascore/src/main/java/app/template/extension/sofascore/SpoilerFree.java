@@ -10,8 +10,10 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.RemoteViews;
+import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
@@ -34,11 +36,12 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * "Spoiler-free mode" (Patch settings switch {@value #FEATURE_ID}, on by default): the user marks
  * a match on its match page or a whole competition on its page, and Sofascore then hides that
  * match's score where the user chose to (one Patch settings switch per surface, each on by default
- * and each depending on the master switch): {@value #NOTIFICATIONS} drops its pushes,
+ * and each depending on the master switch): {@value #NOTIFICATIONS} drops its pushes (for a marked
+ * competition those of the matches the app has shown, see {@link EventCompetitions}),
  * {@value #LISTS} blanks the score and status cells of its match list rows (and hides its search
- * result score), {@value #WIDGET} blanks the scores of its home-screen widget row and shows the
+ * result score and the scores of the match card on team and competition pages, the team calendar and the Never Miss cards), {@value #WIDGET} blanks the scores of its home-screen widget row and shows the
  * kickoff time as its status, {@value #MATCH_PAGE} hides the match page's header score, score
- * tables, score tabs and incidents (and the share card's) until full time, and
+ * tables, score tabs and incidents (and the share card's, and the score in the shared text) until full time, and
  * {@link SpoilerStandings#STANDINGS} drops the standings tables a marked match would move (2026-12-15,
  * see {@link SpoilerStandings}).
  *
@@ -75,13 +78,17 @@ public final class SpoilerFree {
     private static final int ITEM_ORDER = 1000;
 
     /** Push targets ("open" -> "target") whose "id" is the event id. */
-    private static final String[] EVENT_TARGETS = {"details", "highlights", "lineups"};
+    private static final String[] EVENT_TARGETS = {"details", "highlights", "lineups", "event-player"};
 
     /** The widget row's score cells (layout widget_row_event); the patch checks the names exist. */
     private static final String[] WIDGET_SCORE_IDS = {
         "first_main", "second_main", "first_secondary", "second_secondary", "first_penalties", "second_penalties",
     };
     private static final String WIDGET_STATUS_ID = "status_text";
+
+    /** The match card's texts with a score or how the match goes (layout featured_match_layout); the patch checks them. */
+    private static final String[] FEATURED_SCORE_IDS = {"primary_score_home", "primary_score_away", "additional_text"};
+    private static final String FEATURED_STATUS_ID = "bottom_text";
 
     private SpoilerFree() {
     }
@@ -165,6 +172,8 @@ public final class SpoilerFree {
             // A marked match's teams and status for the standings rule (fills in marks made before 2026-12-15).
             if (match) SpoilerStandings.seen(key, event);
             competition = !match && isCompetitionMarked(competitionKey(event));
+            // Its alerts only name the match (the match lists are not the only place that shows one).
+            if (competition) SpoilerStandings.noteCompetition(event);
         } catch (Throwable failure) {
             SpoilerFailures.report("hidesScore.marks", FEATURE_ID, failure);
             return false;
@@ -207,7 +216,7 @@ public final class SpoilerFree {
     /** The push "icon" of the full-time result; every other icon (goal, start, half time, cards...) is live. */
     static final String FINISH_ICON = "finish";
 
-    /** Which event ids are marked; {@link #blocksPush(String, Marks, boolean)} takes it so it stays pure. */
+    /** Which event ids are marked, by themselves or by their competition; {@link #blocksPush(String, Marks, boolean)} takes it so it stays pure. */
     interface Marks {
         boolean isMatchMarked(String eventId);
     }
@@ -215,9 +224,15 @@ public final class SpoilerFree {
     private static final Marks SETTINGS_MARKS = new Marks() {
         @Override
         public boolean isMatchMarked(String eventId) {
-            return SpoilerFree.isMatchMarked(eventId);
+            return SpoilerFree.isMatchMarked(eventId) || isInMarkedCompetition(eventId);
         }
     };
+
+    /** A match the app has never shown has no known competition: its alert passes. */
+    static boolean isInMarkedCompetition(String eventId) {
+        if (HevalSettings.getHidden(COMPETITIONS).isEmpty()) return false;
+        return isCompetitionMarked(SpoilerStandings.competitionOf(eventId));
+    }
 
     /**
      * Patched into FCMListenerService.onMessageReceived, behind {@value #NOTIFICATIONS}: true drops
@@ -227,7 +242,9 @@ public final class SpoilerFree {
     public static boolean blocksPush(Bundle message) {
         try {
             if (message == null) return false;
-            return blocksPush(message.getString("notification"), SETTINGS_MARKS, HevalSettings.isEnabled(KEEP_FINAL_HIDDEN));
+            String json = message.getString("notification");
+            noteFinished(json);
+            return blocksPush(json, SETTINGS_MARKS, HevalSettings.isEnabled(KEEP_FINAL_HIDDEN));
         } catch (Throwable failure) {
             // Never drop a push because of an error.
             SpoilerFailures.report("blocksPush", NOTIFICATIONS, failure);
@@ -235,14 +252,60 @@ public final class SpoilerFree {
         }
     }
 
+    /** Tells the standings rule that a marked match is over; never keeps the push from being judged. */
+    static void noteFinished(String json) {
+        try {
+            String match = finishedMatch(json);
+            if (isMatchMarked(match)) SpoilerStandings.finished(match, System.currentTimeMillis());
+        } catch (Throwable failure) {
+            SpoilerFailures.report("noteFinished", SpoilerStandings.STANDINGS, failure);
+        }
+    }
+
+    /** The event id of a full-time push, or null for every other push. */
+    static String finishedMatch(String json) {
+        if (json == null || !json.contains(FINISH_ICON)) return null;
+        try {
+            JSONObject push = new JSONObject(json);
+            JSONObject open = push.optJSONObject("open");
+            if (open == null || !FINISH_ICON.equals(push.opt("icon")) || !isEventTarget(open.optString("target"))) return null;
+            return key(open.optInt("id"));
+        } catch (JSONException unreadable) {
+            return null;
+        }
+    }
+
+    /**
+     * Whether the push's "notification" JSON opens a match: a goal, card, line-ups, kick-off, half-time or
+     * full-time alert, or one of a player in a match. News, transfers, tournaments and offers answer false, and so
+     * does JSON that cannot be read.
+     */
+    static boolean opensMatch(String json) {
+        if (json == null || json.isEmpty()) return false;
+        try {
+            JSONObject open = new JSONObject(json).optJSONObject("open");
+            return open != null && isEventTarget(open.optString("target"));
+        } catch (JSONException unreadable) {
+            return false;
+        }
+    }
+
+    private static boolean isEventTarget(String target) {
+        for (String candidate : EVENT_TARGETS) {
+            if (candidate.equals(target)) return true;
+        }
+        return false;
+    }
+
     /**
      * The push rule, pure. {@code json} is the push's "notification" JSON: its "open" object names the
-     * target ("details", "highlights", "lineups") and the event "id", its "icon" the kind of alert
+     * target (one of {@link #EVENT_TARGETS}) and the event "id", its "icon" the kind of alert
      * ("finish" is the full-time result; goals, kick-off, half time, cards and the rest are live). A
      * push of a marked match is dropped, except the full-time result while {@code keepFinalHidden} is
      * off (the score shows again at full time, like every other surface). A push of a marked match
-     * without a readable icon is dropped (the safe side). Pushes carry no competition id, so only
-     * marked matches are matched here, not marked competitions. Unreadable JSON passes (stock).
+     * without a readable icon is dropped (the safe side). Pushes carry no competition id: whether the
+     * match's competition is marked is asked by its event id ({@link #isInMarkedCompetition}, 2026-12-26).
+     * Unreadable JSON passes (stock).
      */
     static boolean blocksPush(String json, Marks marks, boolean keepFinalHidden) {
         try {
@@ -250,12 +313,7 @@ public final class SpoilerFree {
             JSONObject push = new JSONObject(json);
             JSONObject open = push.optJSONObject("open");
             if (open == null) return false;
-            String target = open.optString("target");
-            boolean eventTarget = false;
-            for (String candidate : EVENT_TARGETS) {
-                if (candidate.equals(target)) eventTarget = true;
-            }
-            if (!eventTarget || !marks.isMatchMarked(key(open.optInt("id")))) return false;
+            if (!isEventTarget(open.optString("target")) || !marks.isMatchMarked(key(open.optInt("id")))) return false;
             Object icon = push.opt("icon");
             boolean finalResult = icon instanceof String && FINISH_ICON.equals(icon);
             return keepFinalHidden || !finalResult;
@@ -365,7 +423,7 @@ public final class SpoilerFree {
             if (event == null) return;
             // Every mapped Event passes here, also with the lists switch off: the standings rule's sighting.
             SpoilerStandings.seenIfMarked(event);
-            // The knockout tree rule's competition of each event id (only while a competition is marked).
+            // The competition of each event id, for alerts and knockout trees, which only name the match.
             SpoilerStandings.noteCompetition(event);
             if (!HevalSettings.isEnabled(LISTS)) return;
             Object id = CountryFilter.call(event, "getId");
@@ -521,13 +579,63 @@ public final class SpoilerFree {
                 if (id != 0) row.setTextViewText(id, "");
             }
             int status = context.getResources().getIdentifier(WIDGET_STATUS_ID, "id", pkg);
-            Object start = CountryFilter.call(event, "getStartTimestamp");
-            if (status != 0 && start instanceof Long) {
-                row.setTextViewText(status, DateFormat.getTimeFormat(context).format(new Date((Long) start * 1000L)));
-            }
+            String kickoff = kickoffTime(context, event);
+            if (status != 0 && kickoff != null) row.setTextViewText(status, kickoff);
         } catch (Throwable failure) {
             HevalSettings.reportFailure(WIDGET, failure);
         }
+    }
+
+    /** The kickoff time as the phone writes it, or null when it cannot be read. */
+    private static String kickoffTime(Context context, Object event) throws Exception {
+        Object start = CountryFilter.call(event, "getStartTimestamp");
+        return start instanceof Long ? DateFormat.getTimeFormat(context).format(new Date((Long) start * 1000L)) : null;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // The match card on team and competition pages (2026-12-26)
+    // ---------------------------------------------------------------------------------------
+
+    /** Whether the match card shows how a match with this status goes: it leaves the scores out of a match that is not played. */
+    static boolean cardShowsResult(String statusType) {
+        return !NOT_STARTED.equals(statusType) && !"postponed".equals(statusType) && !"canceled".equals(statusType);
+    }
+
+    /**
+     * Patched before every return of FeaturedMatchView's bind, with the card and its match ({@value #LISTS}, read
+     * here): while {@link #hidesScore(Object)} holds, both scores and the series score are emptied and the
+     * status shows the kickoff time, like the widget row. The bind sets every one of these texts itself, so
+     * the next bind brings them back.
+     */
+    public static void maskFeaturedMatch(Object card, Object event) {
+        try {
+            if (!(card instanceof View) || !HevalSettings.isEnabled(LISTS) || !hidesScore(event) || !cardShowsResult(statusType(event))) return;
+            View view = (View) card;
+            for (String name : FEATURED_SCORE_IDS) setCardText(view, name, "");
+            setCardText(view, FEATURED_STATUS_ID, kickoffTime(view.getContext(), event));
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(LISTS, failure);
+        }
+    }
+
+    /**
+     * Patched into the builders of the team calendar's days and of the Never Miss cards' match, right after
+     * they read a display score or the winner code of {@code event} ({@value #LISTS}, read here): null, the
+     * app's own value for a match without a score, while {@link #hidesScore(Object)} holds. Added 2026-12-26.
+     */
+    public static Integer listScore(Object event, Integer value) {
+        try {
+            return value != null && HevalSettings.isEnabled(LISTS) && hidesScore(event) ? null : value;
+        } catch (Throwable failure) {
+            HevalSettings.reportFailure(LISTS, failure);
+            return value;
+        }
+    }
+
+    private static void setCardText(View card, String name, String text) {
+        int id = card.getResources().getIdentifier(name, "id", card.getContext().getPackageName());
+        View part = id == 0 ? null : card.findViewById(id);
+        if (part instanceof TextView) ((TextView) part).setText(text);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -719,6 +827,21 @@ public final class SpoilerFree {
         return event != null && HevalSettings.isEnabled(MATCH_PAGE) && hidesScore(event) && !NOT_STARTED.equals(statusType(event));
     }
 
+    /**
+     * Patched into the share button, right after it asked whether the match has not started: true shares
+     * "Home - Away" (the app's own text for a match without a score), so the shared text of a hidden match
+     * says no more than its shared picture. Added 2026-12-26.
+     */
+    public static boolean sharesNoScore(boolean notStarted, Object event) {
+        try {
+            return notStarted || matchPageHides(event);
+        } catch (Throwable failure) {
+            // Whether the match is marked is unknown (hidesScore handles its own failures).
+            SpoilerFailures.report("sharesNoScore", MATCH_PAGE, failure);
+            return notStarted;
+        }
+    }
+
     /** The Activity behind {@code host} (a Context, unwrapped through ContextWrapper), or null. */
     static Activity activityOf(Object host) {
         Object current = host;
@@ -857,6 +980,36 @@ public final class SpoilerFree {
             if (incidents != null) clearWhen(incidents, matchPageHides(event));
         } catch (Throwable failure) {
             HevalSettings.reportFailure(MATCH_PAGE, failure);
+        }
+    }
+
+    /**
+     * Patched into the Details tab's esports block (2026-12-21) with the match, right after the app's own
+     * best-of check: true takes the app's "skip the series block" branch, so the best-of strip (which
+     * fills in the series score), the games title and every game row (map score and winner) are not
+     * added, while the match page rule of {@link #matchPageHides} (master switch on) hides the score.
+     */
+    public static boolean hidesEsportsSeries(Object event) {
+        try {
+            return event != null && HevalSettings.isEnabled(FEATURE_ID) && matchPageHides(event);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("hidesEsportsSeries", MATCH_PAGE, failure);
+            return false;
+        }
+    }
+
+    /**
+     * Patched into the Details tab's point-by-point loader (2026-12-24) with the list the response holds
+     * and the match: a new empty list (the loader's own answer when there is none, so the tennis card with
+     * the games of each set is not built) while {@link #matchPageHides} (master switch on) hides the score,
+     * else {@code points} unchanged. The stock list is never changed.
+     */
+    public static List<?> pointByPoint(List<?> points, Object event) {
+        try {
+            return incidentsFor(points, event != null && HevalSettings.isEnabled(FEATURE_ID) && matchPageHides(event));
+        } catch (Throwable failure) {
+            SpoilerFailures.report("pointByPoint", MATCH_PAGE, failure);
+            return points;
         }
     }
 
@@ -1031,7 +1184,10 @@ public final class SpoilerFree {
             Page page = page(host);
             if (page == null || subject == null) return;
             page.subject = subject;
-            if (match && isEvent(subject)) SpoilerStandings.seenIfMarked(subject);
+            if (match && isEvent(subject)) {
+                SpoilerStandings.seenIfMarked(subject);
+                SpoilerStandings.noteCompetition(subject);
+            }
             refresh(page, match);
         } catch (Throwable failure) {
             Log.w(TAG, "Spoiler-free subject not set: " + failure.getClass().getName());
@@ -1078,6 +1234,7 @@ public final class SpoilerFree {
         // The standings rule's match data (teams, competition, kickoff) next to the mark.
         if (match && mark) SpoilerStandings.seen(key, subject);
         if (match && !mark) SpoilerStandings.forget(key);
+        if (!match && mark) SpoilerStandings.keepCompetition(key);
         toast(activity, mark ? "Spoiler-free on: scores and alerts are hidden" : "Spoiler-free off");
     }
 

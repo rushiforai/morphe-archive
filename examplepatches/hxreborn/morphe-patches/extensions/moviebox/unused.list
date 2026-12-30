@@ -6,6 +6,7 @@ hx/background/StoppedWorkers
 hx/dash/CdnClient
 hx/dash/CdnCookies
 hx/dash/CdnFile
+hx/dash/CdnRelay
 hx/dash/CdnRequest
 hx/dash/ConnectionLimit
 hx/dash/DashFile
@@ -37,11 +38,15 @@ hx/downloads/DownloadsSheet$1
 hx/downloads/DownloadTable
 hx/downloads/ExportProgress
 hx/downloads/ExportQueue
+hx/downloads/FasterDownloads
 hx/downloads/HeaderButton
 hx/downloads/MovieExport
 hx/downloads/SaveDownloads
 hx/downloads/SaveDownloadsConfig
 hx/downloads/SheetOpener
+hx/downloads/VideosAtOnce
+hx/downloads/VideosAtOnceKeeper
+hx/gateway/BlockedGuestInterceptor
 hx/gateway/BuildTag
 hx/gateway/BuildTagFormat
 hx/gateway/BuildTagFormat$1
@@ -58,6 +63,8 @@ hx/gateway/Digests
 hx/gateway/GatewayClient
 hx/gateway/GatewayHeaders
 hx/gateway/GatewaySignature
+hx/gateway/GuestAccount
+hx/gateway/GuestLogin
 hx/gateway/HostCooldowns
 hx/gateway/LinkProfile
 hx/gateway/LinkProfiles
@@ -97,6 +104,7 @@ hx/okhttp/AppNetwork
 hx/okhttp/ChainInterceptor
 hx/okhttp/ClientInterceptors
 hx/okhttp/ResponseBodies
+hx/platform/AppGuestAccount
 hx/platform/AssetMarker
 hx/platform/HostConfig
 hx/platform/HotPatches

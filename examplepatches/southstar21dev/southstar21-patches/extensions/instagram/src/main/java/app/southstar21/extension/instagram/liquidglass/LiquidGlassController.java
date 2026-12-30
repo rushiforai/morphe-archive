@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import app.southstar21.extension.instagram.compat.Yields;
 import app.southstar21.extension.shared.liquidglass.BackdropSampler;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.ColorMath;
@@ -45,6 +46,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private final LiquidGlassDrawable glass;
     private final LiquidGlassLens lens;
     private final int reelsTabId;
+    /** Instagram's own page containers under the bar: the pager of the tabs, and the one beside it. */
+    private final int tabPagerId, mainContainerId;
     /** Siblings whose bottom margin reserves room for the tab bar, and which we now manage. */
     private final java.util.WeakHashMap<View, Boolean> managedContent = new java.util.WeakHashMap<>();
     private final BackdropSampler sampler;
@@ -55,6 +58,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private final float density;
     /** Progressive blur behind the pill. Null if it can't be added. */
     private EdgeBlurView bottomBlur;
+    /** Painted behind a floating bar where the page ends above it (see {@link #enforceBacking}). */
+    private View backing;
     /** Progressive blur under the Home and Explore headers. Null when switched off or in a preview. */
     private HeaderBlurController headerBlur;
     /**
@@ -103,6 +108,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     private static final long SWITCH_COPY_PAUSE_MS = 300;
     /** How far above the pill the Reels strip (and the caption's bottom) starts, like iOS. */
     private static final int REELS_STRIP_ABOVE_PILL_DP = 26;
+    /** The room between a floating Expressive bar and the seek bar above it on Reels. */
+    private static final int REELS_ABOVE_EXPRESSIVE_DP = 12;
 
     LiquidGlassController(ViewGroup bar, View shadow, boolean extendContent) {
         this(bar, shadow, extendContent, NavbarStyle::get);
@@ -118,6 +125,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         this.glass = new LiquidGlassDrawable(bar, density, styleSource);
         this.lens = new LiquidGlassLens(bar.getContext(), bar, glass, density, styleSource);
         this.reelsTabId = reelsTabId(bar);
+        this.tabPagerId = instagramId(bar, "swipeable_tab_view_pager");
+        this.mainContainerId = instagramId(bar, "layout_container_main");
         this.sampler = new BackdropSampler(bar, glass::setBackdropLuminance);
         this.snapshots = new SurfaceSnapshots(bar);
         glass.setSnapshots(snapshots);
@@ -129,9 +138,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
     /** The Reels tab's id, under Instagram's package or, renamed, the app's own. 0 if none. */
     static int reelsTabId(View view) {
+        return instagramId(view, "clips_tab");
+    }
+
+    private static int instagramId(View view, String name) {
         android.content.res.Resources res = view.getResources();
-        int id = res.getIdentifier("clips_tab", "id", "com.instagram.android");
-        return id != 0 ? id : res.getIdentifier("clips_tab", "id", view.getContext().getPackageName());
+        int id = res.getIdentifier(name, "id", "com.instagram.android");
+        return id != 0 ? id : res.getIdentifier(name, "id", view.getContext().getPackageName());
     }
 
     /** Installs on Instagram's bar: also routes the window's touches and samples the backdrop. */
@@ -165,6 +178,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             bottomBlur.setSnapshots(snapshots);
             parent.addView(bottomBlur, parent.indexOfChild(bar),
                     new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, android.view.Gravity.BOTTOM));
+            if (!preview) {
+                backing = new View(bar.getContext());
+                backing.setVisibility(View.GONE);
+                parent.addView(backing, parent.indexOfChild(bottomBlur),
+                        new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, android.view.Gravity.BOTTOM));
+            }
         }
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
@@ -183,7 +202,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             lens.setOutlineProvider(null);
         }
 
-        if (!preview && LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.HEADER_BLUR)) {
+        if (!preview && LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.HEADER_BLUR)
+                && !Yields.yields(Yields.Part.HEADER_GLASS)) {
             headerBlur = new HeaderBlurController(bar.getRootView(), density,
                     LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS));
             // 0 while Shrink is the choice, so the header is not moved.
@@ -198,7 +218,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         // The solid bar's plain strip doesn't copy the video, so it needs neither of those, only
         // its own switch (off by default: solid bars kept stock Reels before it existed).
         solidReels = extendContent && LiquidGlassNavBarPatch.SOLID_REELS.get();
-        if (!preview && (glassReels || solidReels)) {
+        if (!preview && (glassReels || solidReels || LiquidGlassNavBarPatch.solidFullScreen())) {
             ReelsBlur reels = new ReelsBlur(bar.getRootView(), density);
             if (reels.usable()) reelsBlur = reels;
         }
@@ -508,10 +528,14 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     // the glass bar's frost under the caption. The solid bar's strip is only a
                     // shade, so its caption and seek bar stay where stock Reels has them, right
                     // on top of the bar, instead of floating a strip's height above the pill.
+                    // The Expressive bars float with round ends: a line all across the screen
+                    // touching them looked cramped, so they get a little room.
                     int barTop = location[1] + bar.getTop();
-                    int stripTop = solid ? barTop
+                    int stripTop = solid ? barTop - (styleSource.get().floating() ? dp(REELS_ABOVE_EXPRESSIVE_DP) : 0)
                             : barTop + Math.round(glass.getPill().top) - dp(REELS_STRIP_ABOVE_PILL_DP);
-                    if (reelsBlur.onPreDraw(on, opened, solid, slidOff ? -1 : stripTop)) relaidOut = true;
+                    // The docked bar lies under the reel, not over it.
+                    boolean over = !slidOff && !styleSource.get().docked();
+                    if (reelsBlur.onPreDraw(on, opened, solid, over ? stripTop : -1)) relaidOut = true;
                     // The reel may have just gone under (or come out from) the comment bar: the
                     // gap above the navigation bar goes in the same frame, not one later, so the
                     // reel settles in one step.
@@ -527,6 +551,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                     Health.report(REELS_GLASS, t);
                 }
             }
+            if (!preview && isReelsSelected() && isBarShown()) BarSizes.note(bar);
             if (sheetFill != null) {
                 try {
                     sheetFill.onPreDraw(contentBehindBar());
@@ -552,6 +577,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 lens.releaseStatusBar();
             } catch (Throwable ignored) {
             }
+            putPagesBack();
         }
         // A frame drawn now would still show the old layout: the reel's video blanks and the
         // feed and reel swap back and forth while it opens or closes. Skip it and draw once the
@@ -652,8 +678,44 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         lens.applyScrollHide();
         enforceContentMargins();
         enforceReelBehindNavigation();
+        enforceBacking();
         enforceEdgeBlurs(live);
         enforceFloating();
+    }
+
+    /**
+     * A page that ends above the bar (Reels under the solid bar) leaves the strip around the
+     * floating pill to nobody. Where nothing above the bar's container has a background either,
+     * those pixels keep whatever the graphics memory held, and on some phones the strip flickered
+     * with pieces of other frames (#168). Paint it there, in the page's own black or white.
+     */
+    private void enforceBacking() {
+        if (backing == null) return;
+        ViewGroup parent = (ViewGroup) bar.getParent();
+        boolean shown = isBarShown() && !styleSource.get().docked() && contentMarginTarget() > 0
+                && !paintedBehind(parent);
+        int visibility = shown ? View.VISIBLE : View.GONE;
+        if (backing.getVisibility() != visibility) backing.setVisibility(visibility);
+        if (!shown) return;
+        int color = isReelsSelected() || themeDark() ? Color.BLACK : Color.WHITE;
+        Drawable bg = backing.getBackground();
+        if (!(bg instanceof ColorDrawable) || ((ColorDrawable) bg).getColor() != color) backing.setBackgroundColor(color);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) backing.getLayoutParams();
+        int height = contentMarginTarget() + bottomInset;
+        if (lp.height == height && lp.bottomMargin == -bottomInset) return;
+        lp.height = height;
+        lp.bottomMargin = -bottomInset;
+        backing.setLayoutParams(lp);
+        relaidOut = true;
+    }
+
+    /** Whether {@code view} or something it is in fills its place with a solid background. */
+    private static boolean paintedBehind(View view) {
+        for (Object v = view; v instanceof View; v = ((View) v).getParent()) {
+            Drawable bg = ((View) v).getBackground();
+            if (bg != null && bg.getOpacity() == android.graphics.PixelFormat.OPAQUE) return true;
+        }
+        return false;
     }
 
     /** Keeps what Instagram pins to a page's bottom corner clear of the bar and its blur. */
@@ -673,7 +735,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             // The lip is under the pill. Stop the stack at the bar's top (the 8dp added below
             // would otherwise sink into it), not at the lip, or it would sit under the bar.
             int top;
-            if (bottomBlur != null && bottomBlur.getVisibility() == View.VISIBLE && bottomBlur.edgeOnly()) {
+            if (styleSource.get().docked()
+                    || bottomBlur != null && bottomBlur.getVisibility() == View.VISIBLE && bottomBlur.edgeOnly()) {
                 top = bar.getTop() - dp(8);
             } else if (blurLaidOut) {
                 top = bottomBlur.getTop();
@@ -930,7 +993,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             // Only a size or margin needs the padding again. A preview dragging a slider makes a
             // new version every frame, and a needless relayout would throw that frame away.
             long geometry = ((long) style.sideMarginDp << 48) ^ ((long) style.tabInsetDp << 32)
-                    ^ ((long) style.bottomGapDp << 16) ^ style.heightDp;
+                    ^ ((long) style.bottomGapDp << 16) ^ style.heightDp ^ ((long) style.expressive << 56);
             if (geometry != appliedGeometry) {
                 appliedGeometry = geometry;
                 appliedForWidth = -1;
@@ -1002,12 +1065,20 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             }
         }
 
+        int usable = width - padLeft - padRight;
+        // The Expressive bars are as wide as their tabs need, which can change with them.
+        int expressiveWidth = style.expressive == ExpressiveLayout.NONE ? 0
+                : lens.expressive().width(style, usable);
+        if (expressiveWidth != appliedExpressiveWidth) {
+            appliedExpressiveWidth = expressiveWidth;
+            appliedForWidth = -1;
+        }
         if (appliedForWidth == width) return;
 
         int side = dp(style.sideMarginDp);
         int maxPill = dp(MAX_PILL_WIDTH_DP);
-        int usable = width - padLeft - padRight;
         if (usable - 2 * side > maxPill) side = (usable - maxPill) / 2;
+        if (expressiveWidth > 0) side = Math.max(0, (usable - expressiveWidth) / 2);
 
         int inner = dp(style.tabInsetDp);
         appliedPadLeft = padLeft + side + inner;
@@ -1025,6 +1096,8 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         bar.invalidateOutline();
     }
 
+    /** The width the Expressive bar asked for when the padding was last applied. */
+    private int appliedExpressiveWidth;
     /** The bottom padding of Instagram's the padding was last applied with (see keptPadBottom()). */
     private int keptPadBottom = -1;
 
@@ -1101,7 +1174,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
      * end up behind the pill. Everywhere else content scrolls underneath the glass.
      */
     private boolean contentBehindBar() {
-        return extendContent && (!isReelsSelected() || reelsBlurShown());
+        return extendContent && !styleSource.get().docked() && (!isReelsSelected() || reelsBlurShown());
     }
 
     /** Reels runs behind the bar, with a strip per reel (see ReelsBlur). */
@@ -1111,10 +1184,12 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
     /**
      * Whether Reels may run behind the bar in this style: each style has its own switch for it,
-     * Reels glass for the glass bar and Reels behind solid bar for the solid one.
+     * Reels glass for the glass bar, and Reels behind solid bar or Full screen Reels for the
+     * solid ones (with the docked one, only up behind the status bar).
      */
     private boolean reelsBehindBar(boolean solid) {
-        return solid ? solidReels : glassReels;
+        if (!solid) return glassReels;
+        return solidReels && !styleSource.get().docked() || LiquidGlassNavBarPatch.solidFullScreen();
     }
 
     /** False while Instagram hides the bar (gone, collapsed or slid off screen). */
@@ -1157,6 +1232,16 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
 
 
     /**
+     * Whether a bottom margin is the room Instagram leaves for its tab bar. On its own page
+     * containers any margin is: with its newer floating bar Instagram works that room out apart
+     * from the bar's height, 0 on most pages and more on Reels, and the two can differ (with
+     * Samsung's gesture hint hidden, for one). Elsewhere only a margin of the bar's exact height.
+     */
+    static boolean isBarMargin(int margin, int barHeight, boolean pageContainer) {
+        return margin > 0 && (pageContainer || margin == barHeight);
+    }
+
+    /**
      * Siblings under the bar (the main container, and the ViewPager2 holding the feed) stop
      * at the top of the tab bar with a bottom margin equal to its height, some set in XML and
      * some in code. Drop those margins so content scrolls underneath the glass, or grow them
@@ -1169,11 +1254,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         int barIndex = parent.indexOfChild(bar);
         for (int i = 0; i < barIndex; i++) {
             View child = parent.getChildAt(i);
-            if (child == shadow || child instanceof EdgeBlurView) continue;
+            if (child == shadow || child == backing || child instanceof EdgeBlurView) continue;
             if (!(child.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) continue;
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) child.getLayoutParams();
             // Only take over the tab bar margin, leave other margins Instagram may set alone.
-            if (lp.bottomMargin == baseHeight && managedContent.put(child, Boolean.TRUE) == null) {
+            boolean page = child.getId() != View.NO_ID
+                    && (child.getId() == tabPagerId || child.getId() == mainContainerId);
+            if (isBarMargin(lp.bottomMargin, baseHeight, page) && managedContent.put(child, Boolean.TRUE) == null) {
                 child.addOnLayoutChangeListener(marginKeeper);
             }
             if (!managedContent.containsKey(child)) continue;
@@ -1222,6 +1309,28 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
     /** The view the gap was taken from: its bottom margin, or (gapWasPadding) its bottom padding. */
     private java.lang.ref.WeakReference<View> gapView;
     private boolean gapWasPadding;
+
+    /** Nothing runs per frame any more: what the header and the reels changed on the pages goes back. */
+    private void putPagesBack() {
+        HeaderBlurController header = headerBlur;
+        headerBlur = null;
+        try {
+            if (header != null) header.release();
+        } catch (Throwable ignored) {
+            // The reels still go back.
+        }
+        ReelsBlur reels = reelsBlur;
+        reelsBlur = null;
+        try {
+            if (reels != null) {
+                reels.release();
+                bar.setAlpha(1f);
+            }
+            enforceReelBehindNavigation();
+        } catch (Throwable ignored) {
+            // The bar stays as it is.
+        }
+    }
 
     /**
      * While the bar is hidden Instagram ends its main container above the navigation bar, so a
@@ -1331,13 +1440,13 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         relaidOut = true;
     }
 
-    private static int gapOf(View view, boolean padding) {
+    static int gapOf(View view, boolean padding) {
         if (padding) return view.getPaddingBottom();
         return view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams
                 ? ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).bottomMargin : -1;
     }
 
-    private static void setGap(View view, boolean padding, int value) {
+    static void setGap(View view, boolean padding, int value) {
         if (padding) {
             if (view.getPaddingBottom() != value) {
                 view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), value);

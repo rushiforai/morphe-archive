@@ -20,7 +20,7 @@ final class DiscordApp {
     static final String SCOPES = "openid identify sdk.social_layer_presence";
     static final String USER_AGENT = "Discord-Android/1.0 (chess.com)";
     /** What Discord puts before the details line; the application's own name wins where it has one. */
-    static final String NAME = "chess.com";
+    static final String NAME = "Chess.com";
 
     private static String clientId;
 

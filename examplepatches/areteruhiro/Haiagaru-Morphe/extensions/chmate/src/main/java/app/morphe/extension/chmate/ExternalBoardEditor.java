@@ -53,6 +53,7 @@ public final class ExternalBoardEditor {
         rewrite(o,infoFields(),false);
     }
     public static String rewriteInfoUrl(Object info,String value) {
+        value=MissingThreadHost.repair(info,value);
         value=SiteNativeBoards.rewriteInfoUrl(info,value);
         if(routes.isEmpty() || value==null) return value;
         try {

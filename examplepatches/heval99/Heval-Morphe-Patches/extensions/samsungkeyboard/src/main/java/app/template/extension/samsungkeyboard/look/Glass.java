@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/Glass.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: package renamed and wired to the "Frosted glass" switch in
+// Patch settings.
+
 package app.template.extension.samsungkeyboard.look;
 
 import android.app.Dialog;
@@ -146,6 +151,18 @@ public final class Glass {
         } catch (Throwable t) {
             Log.w(TAG, "apply", t);
         }
+    }
+
+    /**
+     * The colour [view]'s plain background had before the glass made it see-through, or null: not one of ours, not a plain
+     * colour, or see-through by itself. Called on the main thread, like everything here.
+     */
+    public static Integer ownColor(View view) {
+        for (Backdrop b : backdrops) {
+            if (b.view.get() != view || b.drawable != view.getBackground() || !(b.drawable instanceof ColorDrawable)) continue;
+            return Look.ownColor(((ColorDrawable) b.drawable).getColor(), b.alpha);
+        }
+        return null;
     }
 
     /** A background made see-through, with the opacity to give back. */

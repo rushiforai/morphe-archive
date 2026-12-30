@@ -13,6 +13,7 @@ val songTempoKeyPatch = bytecodePatch(
     description = "Shows the tempo and key of the current song below the audio quality badge on Now Playing.",
     default = false,
 ) {
+    dependsOn(recordApplied("Song tempo and key"))
     category("Now Playing")
 
     compatibleWith(appleMusicCompatibility)

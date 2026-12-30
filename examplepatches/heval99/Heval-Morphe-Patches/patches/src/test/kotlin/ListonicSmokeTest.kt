@@ -3,7 +3,6 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -188,11 +187,9 @@ class ListonicSmokeTest {
         assertForcedBoolean(facebook.method("getAdvertiserIDCollectionEnabled"), expected = false, label = "FacebookSdk.getAdvertiserIDCollectionEnabled")
 
         // ---- Prompts, offers and layout ----
-        fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-        fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
         // The one method whose code has a const-string starting with [prefix] (a Compose trace name).
         fun methodWithPrefix(prefix: String): Method {
-            val found = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.string()?.startsWith(prefix) == true } } }
+            val found = classes.flatMap { c -> c.methods.filter { m -> m.instructions().any { it.stringRef()?.startsWith(prefix) == true } } }
             assertEquals(1, found.size, "expected one method with \"$prefix\", found ${found.map { "${it.definingClass}->${it.name}" }}")
             return found.single()
         }
@@ -208,7 +205,7 @@ class ListonicSmokeTest {
         val reg = register.instructions()
         val regCount = register.implementation!!.registerCount
         val scratch = (reg[0] as OneRegisterInstruction).registerA
-        assertTrue(reg[0].opcode == Opcode.CONST_STRING && reg[0].string() == "ReviewTrap", "register must start with const-string \"ReviewTrap\"")
+        assertTrue(reg[0].opcode == Opcode.CONST_STRING && reg[0].stringRef() == "ReviewTrap", "register must start with const-string \"ReviewTrap\"")
         assertTrue(scratch < regCount - 4, "the scratch v$scratch must be a local, not a parameter (registers $regCount)")
         val equals = reg[1] as FiveRegisterInstruction
         assertTrue(
@@ -265,7 +262,7 @@ class ListonicSmokeTest {
         // Hide Premium offers: the campaign emitter <init>(campaign, repository, continuation) starts
         // by clearing p1, then stores it as before.
         fun typesWith(value: String, toStringOnly: Boolean) = classes.filter { c ->
-            c.methods.any { m -> (!toStringOnly || m.name == "toString") && m.instructions().any { it.string() == value } }
+            c.methods.any { m -> (!toStringOnly || m.name == "toString") && m.instructions().any { it.stringRef() == value } }
         }.map { it.type }.toSet()
         val promotionData = typesWith("PremiumPromotionData(setId=", toStringOnly = true)
         val repositories = typesWith("FlashSaleUser", toStringOnly = false)
@@ -285,7 +282,7 @@ class ListonicSmokeTest {
         )
 
         // Hide Premium buttons 1: no new PremiumBadge is added to the top-bar icon list.
-        val badge = classes.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.string() == "PremiumBadge(state=" } } }.type
+        val badge = classes.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef() == "PremiumBadge(state=" } } }.type
         var badgeSites = 0
         var badgeNops = 0
         for (c in classes) for (m in c.methods) {

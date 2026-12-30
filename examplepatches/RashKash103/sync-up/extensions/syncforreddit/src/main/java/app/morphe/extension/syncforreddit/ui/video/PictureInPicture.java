@@ -89,8 +89,11 @@ public final class PictureInPicture {
                 public void run() {
                     Activity it = held.get();
                     if (it == null || it.isFinishing() || TICKS.get(it) != this) return;
-                    keepAutoEnter(it);
-                    root.postDelayed(this, EVERY_MS);
+                    boolean on = SyncUpSettings.flag(ON, false);
+                    // Off, the window is only told so where it was told otherwise before. The
+                    // switch is on another screen, and coming back from it starts this again.
+                    if (on || Boolean.TRUE.equals(autoEnter.get(it))) keepAutoEnter(it);
+                    if (on) root.postDelayed(this, EVERY_MS);
                 }
             };
             TICKS.put(viewer, tick);

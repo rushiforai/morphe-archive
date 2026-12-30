@@ -6,9 +6,11 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21c
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction21s
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction22b
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodProtoReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11n
 import com.android.tools.smali.dexlib2.immutable.instruction.ImmutableInstruction11x
@@ -77,8 +79,27 @@ class SmokeTestAssertionsTest {
 
     @Test
     fun `call assertion rejects a method reference that is never invoked`() {
+        // Built without smali text: the patcher itself refuses to compile this sequence.
+        val neverInvoked = MutableMethod(
+            ImmutableMethod(
+                "Lprobe/ReturnValue;", "value", emptyList(), "Ljava/lang/Object;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+                ImmutableMethodImplementation(
+                    4,
+                    listOf(
+                        ImmutableInstruction21c(
+                            Opcode.CONST_METHOD_TYPE, 0,
+                            ImmutableMethodProtoReference(emptyList(), "Ljava/lang/Object;"),
+                        ),
+                        ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 2),
+                        ImmutableInstruction11x(Opcode.RETURN_OBJECT, 2),
+                    ),
+                    null, null,
+                ),
+            ),
+        )
         assertThrows<AssertionError> {
-            assertCall("const-method-type v0, ()Ljava/lang/Object;\nmove-result-object v2\nreturn-object v2")
+            assertReturnsMethodCall(neverInvoked, "Lprobe/Factory;", "create", "factory")
         }
     }
 

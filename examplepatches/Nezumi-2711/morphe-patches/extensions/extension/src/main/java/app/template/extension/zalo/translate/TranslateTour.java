@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -394,59 +393,10 @@ public final class TranslateTour extends TourScreen {
         return avatar;
     }
 
-    /** {@code size} in dp: the picture does not follow the phone's font size. */
-    private TextView label(String value, float size, int color) {
-        TextView text = ZaloUi.text(context, value, dark);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size);
-        text.setTextColor(color);
-        text.setIncludeFontPadding(false);
-        return text;
-    }
-
-    private ImageView image(String name, int color) {
-        ImageView image = new ImageView(context);
-        image.setImageDrawable(icon(name, color));
-        return image;
-    }
-
-    /** One of Zalo's line icons, or null when it is gone. */
-    private Drawable icon(String name, int color) {
-        int id = identifier("zds_ic_" + name, "drawable");
-        Drawable icon = id == 0 ? null : context.getDrawable(id);
-        if (icon == null) return null;
-        icon = icon.mutate();
-        icon.setTint(color);
-        return icon;
-    }
-
     /** A colour of Zalo's palette or, for the two themed ones, of its theme. */
     private int color(String name) {
         int id = identifier(name, "color");
         return id == 0 ? ZaloUi.attrColor(context, name, soft) : context.getColor(id);
-    }
-
-    private String string(String name, String vietnamese, String english) {
-        int id = identifier(name, "string");
-        return id == 0 ? vi ? vietnamese : english : context.getString(id);
-    }
-
-    private int identifier(String name, String type) {
-        return context.getResources().getIdentifier(name, type, context.getPackageName());
-    }
-
-    private GradientDrawable rounded(int color, float radius) {
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(color);
-        shape.setCornerRadius(px(radius));
-        return shape;
-    }
-
-    /** In dp, or one of the {@code LayoutParams} constants for a size. */
-    private FrameLayout.LayoutParams at(int left, int top, int width, int height) {
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width < 0 ? width : px(width), height < 0 ? height : px(height));
-        params.leftMargin = px(left);
-        params.topMargin = px(top);
-        return params;
     }
 
     /** At its own size, however small its parent is for now. */

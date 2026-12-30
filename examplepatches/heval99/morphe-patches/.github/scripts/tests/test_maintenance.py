@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from maintenance import classify as C  # noqa: E402
 from maintenance import dashboard, issues, signature, sources  # noqa: E402
+from maintenance import config as config_file  # noqa: E402
 from maintenance import run as R  # noqa: E402
 from maintenance import state as S  # noqa: E402
 from maintenance import verify_public as V  # noqa: E402
@@ -55,6 +56,14 @@ def ok(source, version, developer=False, **kw):
             "developer": developer, "confidence": "high" if developer else "medium", **kw}
 
 
+class NotificationTest(unittest.TestCase):
+    def test_a_reached_version_is_no_news(self):
+        old = {"version": "2", "verify": {"version": "2", "status": C.REGRESSION}}
+        for status in (C.CURRENT, C.SOURCE_BEHIND):
+            self.assertIsNone(C.notification_fingerprint(dict(old, status=status)))
+        self.assertIn(C.REGRESSION, C.notification_fingerprint(dict(old, status=C.NEWER_CONFIRMED)))
+
+
 class TargetsTest(unittest.TestCase):
     def test_sample(self):
         e = {x["constant"]: x for x in parse_constants(text=SAMPLE)}
@@ -71,20 +80,6 @@ class TargetsTest(unittest.TestCase):
             self.assertTrue(e["package"], e["constant"])
             self.assertGreaterEqual(len(e["targets"]), 1, e["constant"])
             self.assertTrue(e["signers"], f"{e['constant']} has no signer pin")
-
-    def test_parity_with_local_update_scout(self):
-        scout_dir = ROOT / ".claude" / "tools"
-        if not (scout_dir / "update_scout.py").is_file():
-            self.skipTest("private Update Scout not present (CI)")
-        sys.path.insert(0, str(scout_dir))
-        try:
-            import update_scout  # noqa: PLC0415
-        except Exception as e:  # noqa: BLE001 - optional local dependency chain
-            self.skipTest(f"update_scout not importable: {e}")
-        mine = {e["constant"]: (e["package"], verified_target(e)) for e in parse_constants(CONSTANTS)}
-        theirs = {e["constant"]: (e["package"], update_scout.verified_target(e))
-                  for e in update_scout.parse_constants(str(CONSTANTS))}
-        self.assertEqual(mine, theirs)
 
 
 class VersionsTest(unittest.TestCase):
@@ -126,16 +121,34 @@ class ClassifyTest(unittest.TestCase):
         r = C.discovery(self.e, [ok("apkpure", "20.1", ordering_confident=False)])
         self.assertEqual(r["status"], C.AMBIGUOUS)  # different version scheme
 
-    def test_lagging_mirror_is_unknown_not_current(self):
+    def test_lagging_mirror_is_behind_not_current(self):
         r = C.discovery(self.e, [ok("apkpure", "1.9", ordering_confident=True)])
-        self.assertEqual((r["status"], r["version"]), (C.UNKNOWN, None))
+        self.assertEqual((r["status"], r["confidence"]), (C.SOURCE_BEHIND, None))
         r = C.discovery(self.e, [ok("apkpure", "2.0.1", ordering_confident=True)])
         self.assertEqual((r["status"], r["confidence"]), (C.CURRENT, "low"))
 
     def test_developer_older_than_target(self):
         r = C.discovery(self.e, [ok("github", "2.0.0", developer=True)])
-        self.assertEqual(r["status"], C.CURRENT)
+        self.assertEqual((r["status"], r["version"], r["confidence"]), (C.SOURCE_BEHIND, "2.0.0", None))
         self.assertIn("older", r["note"])
+
+    def test_a_stored_answer_is_judged_against_todays_target(self):
+        def stored(status, version, source="play", **kw):
+            return dict({"status": status, "version": version, "source": source, "verified": "1.9", "history": [],
+                         "last_checked": "2026-12-20T00:00:00Z", "next_due": "2026-12-25T00:00:00Z"}, **kw)
+        for app, want in ((stored(C.NEWER_CONFIRMED, "2.0.1"), C.CURRENT), (stored(C.NEWER_REPORTED, "2.0.0"), C.SOURCE_BEHIND),
+                          (stored(C.CURRENT, "2.0.0"), C.SOURCE_BEHIND), (stored(C.CURRENT, "2.0.2"), C.NEWER_CONFIRMED),
+                          (stored(C.NEWER_CONFIRMED, "2.0.2", "apkpure"), C.NEWER_CONFIRMED),
+                          (stored(C.NEWER_REPORTED, "2.0.2", "apkpure"), C.NEWER_REPORTED)):
+            state = {"apps": {"COMPATIBILITY_FOO": app}}
+            self.assertEqual(R.rejudge(state, {"COMPATIBILITY_FOO": self.e}, S.now()), ["COMPATIBILITY_FOO"])
+            new = state["apps"]["COMPATIBILITY_FOO"]
+            self.assertEqual((new["status"], new["verified"]), (want, "2.0.1"))
+            self.assertEqual((new["last_checked"], new["next_due"]), (app["last_checked"], app["next_due"]))
+            self.assertEqual(R.rejudge(state, {"COMPATIBILITY_FOO": self.e}, S.now()), [])  # settled
+        for status in (C.UNKNOWN, C.PROVIDER_FAILED, C.EXCLUDED):
+            self.assertIsNone(C.rejudge(self.e, stored(status, "2.0.1")))
+        self.assertEqual(R.rejudge({"apps": {"X": stored(C.CURRENT, "9")}}, {"X": self.e}, S.now(), {"com.foo": "frozen"}), [])
 
     def test_failures(self):
         r = C.discovery(self.e, [{"kind": "rate-limited", "source": "play", "error": "429"}])
@@ -163,6 +176,15 @@ class MetricsTest(unittest.TestCase):
         app = S.update_app(app, {"status": C.CURRENT, "version": "2.0", "verified": "2.0"}, later)
         self.assertNotIn("caught_up", app)  # counted once
 
+    def test_only_a_new_version_counts_as_a_release_seen(self):
+        at = S.now()
+        app = S.update_app(None, {"status": C.NEWER_CONFIRMED, "version": "2.0"}, at)
+        later = at + timedelta(days=1)
+        for result in ({"status": C.NEWER_CONFIRMED, "version": "2.0"}, {"status": C.UNKNOWN, "version": None},
+                       {"status": C.SOURCE_BEHIND, "version": "1.9"}):
+            new = S.update_app(app, result, later)
+            self.assertEqual((new["history"], new["first_seen"]), (app["history"], S.iso(at)))
+
     def test_run_metrics_are_kept_bounded_and_sanitised(self):
         state = S.empty()
         report = {"seconds": 44.8, "targets": 119, "due": 119, "checked": 119, "answered": 108,
@@ -184,6 +206,61 @@ class MetricsTest(unittest.TestCase):
         self.assertIn("Recent runs", body)
         decoded, note = S.decode(body)
         self.assertEqual(len(decoded["metrics"]), S.METRICS - 1)
+
+
+class KnownUpdateTest(unittest.TestCase):
+    """GitHub names 2.1.0; then GitHub does not answer while the Play page still shows the target."""
+    def setUp(self):
+        self.e = {x["constant"]: x for x in parse_constants(text=SAMPLE)}["COMPATIBILITY_FOO"]
+        self.at = S.now()
+        self.target = C.discovery(self.e, [])["verified"]
+        self.app = self.step({}, [ok("github", self.target, developer=True)], 0)
+        self.app = self.step(self.app, [ok("github", "2.1.0", developer=True)], 1)
+
+    def step(self, app, found, day):
+        out = C.keep_known(app, C.discovery(self.e, found), {r["source"] for r in found if not r.get("whole")})
+        return S.update_app(app, out, self.at + timedelta(days=day))
+
+    def test_another_channel_cannot_take_it_back(self):
+        app = self.step(self.app, [{"kind": "error", "source": "github", "error": "timeout"},
+                                   ok("play", self.target, developer=True)], 16)
+        self.assertEqual((app["status"], app["version"], app["source"]), (C.NEWER_CONFIRMED, "2.1.0", "github"))
+        self.assertNotIn("caught_up", app)
+
+    def test_its_own_channel_can_and_that_is_no_lead_time(self):
+        app = self.step(self.app, [ok("github", self.target, developer=True)], 16)
+        self.assertEqual(app["status"], C.CURRENT)
+        self.assertNotIn("caught_up", app)  # nobody supported 2.1.0
+
+    def test_a_channel_whose_releases_are_all_gone_does_not_hold_it(self):
+        gone = {"kind": "no-data", "source": "github", "error": "no stable release matched", "whole": True}
+        self.assertEqual(self.step(self.app, [gone, ok("play", self.target, developer=True)], 16)["status"], C.CURRENT)
+
+    def test_only_a_list_without_any_stable_release_is_an_empty_channel(self):
+        """The file got another name: the release is still there, so nothing was taken back."""
+        cfg = {"github": "o/r", "asset_regex": r"^app-arm64.*\.apk$"}
+        rel = {"tag_name": "v2.1.0", "assets": [{"name": "App_arm64.apk"}]}
+        for releases, whole in (([rel], False), ([dict(rel, prerelease=True)], True), ([dict(rel, draft=True)], True), ([], True)):
+            got = sources.github_lookup(type("C", (), {"json": lambda *a, **k: releases})(), "x", cfg)
+            self.assertEqual((got["kind"], got["whole"]), ("no-data", whole))
+            app = self.step(self.app, [got, ok("play", self.target, developer=True)], 16)
+            self.assertEqual(app["status"], C.CURRENT if whole else C.NEWER_CONFIRMED)
+
+    def test_a_channel_that_is_no_longer_asked_does_not_hold_it(self):
+        self.assertEqual(self.step(self.app, [ok("play", self.target, developer=True)], 16)["status"], C.CURRENT)
+
+
+class ReleaseTitleTest(unittest.TestCase):
+    def pick(self, tag, name):
+        return sources.github_pick([{"tag_name": "v5.2", "assets": []}, {"tag_name": tag, "name": name, "assets": []}], {})
+
+    def test_words_in_a_title_do_not_hide_a_stable_release(self):
+        for name in ("v5.3: link preview fixed", "5.3, thanks to all beta testers", "Dev tools 5.3", "5.3", None):
+            self.assertEqual(self.pick("v5.3", name)["version"], "5.3", name)
+
+    def test_a_pre_release_by_tag_or_by_its_whole_title(self):
+        for tag, name in (("v5.3-beta1", None), ("v5.3", "App 5.3 beta 2"), ("v5.3", "5.3-rc1"), ("5.3", "App 5.3 (Preview)")):
+            self.assertEqual((self.pick(tag, name)["version"], bool(self.pick(tag, name)["prerelease"])), ("5.2", True), name)
 
 
 class ModeSwitchTest(unittest.TestCase):
@@ -220,6 +297,23 @@ class VerifyRetryTest(unittest.TestCase):
             self.assertEqual(matrix(), [])  # deterministic results are final
             state["apps"]["COMPATIBILITY_F"]["version"] = "3"
             self.assertEqual(len(matrix()), 1)  # a new version is verified again
+
+
+class PatchNamesTest(unittest.TestCase):
+    def test_a_patch_that_needs_a_file_of_the_user_is_left_out_and_named(self):
+        # Brave 1.101.68: the wallpaper patch had no image, failed, and the update looked like a regression.
+        def patch(name, package="x", **option):
+            return {"name": name, "compatiblePackages": [{"packageName": package}],
+                    "options": [option] if option else []}
+        doc = {"patches": [patch("Wallpaper", key="wallpaperFile", required=True, default=""),
+                           patch("Font", key="fontFile", required=True, default=None),
+                           patch("Accent", key="colour", required=True, default="#FFFFFF"),
+                           patch("Label", key="label", required=False, default=""),
+                           patch("Plain"), patch("Other app", package="y")]}
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "patches-list.json"
+            path.write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(V.patch_names("x", path), (["Accent", "Label", "Plain"], ["Font", "Wallpaper"]))
 
 
 class BumpConstantsTest(unittest.TestCase):
@@ -401,6 +495,25 @@ class SourcesTest(unittest.TestCase):
                          "no-data")
         self.assertEqual(sources.play_lookup("p", scraper=lambda *a, **k: {"version": "3.1"})["version"], "3.1")
 
+    def test_play_is_asked_in_the_country_of_the_app(self):
+        asked = []
+        play = lambda package, country: asked.append((package, country)) or {"kind": "no-data", "source": "play"}  # noqa: E731
+        lookups = R.Lookups(None, {"play_country": {"com.dk": "dk"}, "apkpure": False}, play=play)
+        lookups.get("com.dk"), lookups.get("com.foo")
+        self.assertEqual(asked, [("com.dk", "dk"), ("com.foo", "us")])
+        seen = []
+        sources.play_lookup("p", scraper=lambda p, lang, country: seen.append(country) or {}, country="dk")
+        self.assertEqual(seen, ["dk"])
+
+    def test_a_play_country_is_two_letters_and_belongs_to_a_supported_app(self):
+        with tempfile.TemporaryDirectory() as d:
+            for bad in ("DK", "Denmark", 45, None):
+                (Path(d) / "c.json").write_text(json.dumps({"play_country": {"com.foo": bad}}), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "com.foo"):
+                    config_file.load(Path(d) / "c.json")
+        packages = {e["package"] for e in parse_constants(path=CONSTANTS)}
+        self.assertLessEqual(set(config_file.load()["play_country"]), packages)
+
 
 class NetTest(unittest.TestCase):
     def test_retries_then_succeeds_and_etag(self):
@@ -540,6 +653,28 @@ class RunTest(unittest.TestCase):
         self.assertTrue(rep["stopped_early"])
         self.assertLess(rep["checked"], rep["due"])
 
+    def test_a_withdrawn_release_is_given_up_in_a_real_run(self):
+        def status(found):
+            self.cycle({"com.foo": found, "com.wear": []}, force_all=True)
+            return json.loads((self.dir / "state.json").read_text())["apps"]["COMPATIBILITY_FOO"]["status"]
+        old = C.discovery({x["constant"]: x for x in parse_constants(text=SAMPLE)}["COMPATIBILITY_FOO"], [])["verified"]
+        page = ok("play", old, developer=True)
+        self.assertEqual(status([ok("github", "2.1.0", developer=True)]), C.NEWER_CONFIRMED)
+        self.assertEqual(status([{"kind": "error", "source": "github", "error": "timeout"}, page]), C.NEWER_CONFIRMED)
+        nightly = [{"tag_name": f"v3.0-nightly{i}", "prerelease": True, "assets": []} for i in range(sources.PAGE)]
+        for releases, after in ((nightly, C.NEWER_CONFIRMED), (nightly[1:], C.CURRENT)):
+            client = SimpleNamespace(json=lambda url, cache=False, releases=releases: releases)
+            answer = sources.github_lookup(client, "com.foo", {"github": "o/r"})
+            self.assertEqual(answer["kind"], "no-data")
+            self.assertEqual(status([answer, page]), after)  # 40 nightlies say nothing about older releases
+
+    def test_an_unusable_source_map_ends_before_any_lookup(self):
+        bad = self.dir / "bad.json"
+        bad.write_text("[]", encoding="utf-8")
+        lookups = FakeLookups({})
+        self.assertEqual(R.discover(self.args(config=str(bad)), gh=FakeGitHub(), lookups=lookups), 2)
+        self.assertEqual(lookups.calls, [])
+
     def test_live_conflict_refuses_to_write(self):
         st = S.empty()
         st["revision"] = 5
@@ -603,6 +738,28 @@ class VerifyFlowTest(unittest.TestCase):
             self.assertNotIn("verify", st["apps"]["A"])  # result is for an older candidate
             self.assertEqual(st["apps"]["B"]["verify"]["status"], "APPLIES_CLEAN")
 
+    def test_patches_left_out_reach_the_dashboard(self):
+        with tempfile.TemporaryDirectory() as d:
+            st = {"apps": {"A": {"version": "1.2"}}}
+            Path(d, "verify-p-x.json").write_text(json.dumps(
+                {"constants": ["A"], "version": "1.2", "status": "APPLIES_CLEAN", "not_run": ["Wallpaper"]}), encoding="utf-8")
+            R.merge_verifications(st, d)
+            self.assertEqual(st["apps"]["A"]["verify"]["not_run"], ["Wallpaper"])
+            self.assertIn("not run: Wallpaper", dashboard._verify_text(st["apps"]["A"]))
+
+    def test_app_whose_patches_all_need_the_user_says_so(self):
+        with tempfile.TemporaryDirectory() as d:
+            prep = {"status": C.ACQUIRED_VERIFIED, "package": "com.foo", "apk_path": "x.apk", "version": "2"}
+            Path(d, "prep.json").write_text(json.dumps(prep), encoding="utf-8")
+            Path(d, "pl.json").write_text(json.dumps({"patches": [
+                {"name": "Wallpaper", "compatiblePackages": [{"packageName": "com.foo"}],
+                 "options": [{"key": "image", "required": True, "default": None}]}]}), encoding="utf-8")
+            args = SimpleNamespace(prepared=str(Path(d, "prep.json")), patches_list=str(Path(d, "pl.json")),
+                                   bundle=str(Path(d, "missing.mpp")), cli="cli.jar", work=d)
+            res = V.apply(args)
+            self.assertEqual((res["status"], res["not_run"]), (C.INCOMPLETE, ["Wallpaper"]))
+            self.assertIn("from the user", res["reason"])
+
     def test_apply_without_bundle_is_incomplete_and_never_runs_cli(self):
         with tempfile.TemporaryDirectory() as d:
             prep = {"status": C.ACQUIRED_VERIFIED, "package": "com.foo", "apk_path": "x.apk", "constants": ["F"],
@@ -612,7 +769,7 @@ class VerifyFlowTest(unittest.TestCase):
                 {"name": "Disable ads", "compatiblePackages": [{"packageName": "com.foo"}]},
                 {"name": "Other", "compatiblePackages": [{"packageName": "com.bar"}]},
                 {"name": "Universal", "compatiblePackages": None}]}), encoding="utf-8")
-            self.assertEqual(V.patch_names("com.foo", Path(d, "pl.json")), ["Disable ads"])
+            self.assertEqual(V.patch_names("com.foo", Path(d, "pl.json")), (["Disable ads"], []))
 
             def boom(*a, **k):
                 raise AssertionError("CLI must not run")
@@ -740,6 +897,22 @@ class ComparisonSignatureTest(unittest.TestCase):
         self.assertNotEqual(a["digest"], signature.from_comparison(self.doc(), ["Disable ads", "X"])["digest"])
         self.assertNotEqual(a["digest"], signature.from_comparison(self.doc(lit=1), ["Disable ads"])["digest"])
 
+    def test_changes_outside_the_cut_lists_count(self):
+        a = signature.from_comparison({**self.doc(), "code": {"digest": "1", "without_code": 0}})
+        b = signature.from_comparison({**self.doc(), "code": {"digest": "2", "without_code": 0}})
+        self.assertNotEqual(a["digest"], b["digest"])
+        self.assertTrue(a["complete"])
+        self.assertFalse(signature.from_comparison({**self.doc(), "code": {"digest": "1", "without_code": 3}})["complete"])
+        self.assertFalse(signature.from_comparison(self.doc())["complete"])  # a receipt from before `code`
+
+    def test_methods_known_only_by_name_are_counted(self):
+        rows = [{"sig": "La/b;->c()V", "change": "changed"}, {"sig": "La/b;->d()V", "change": "added"},
+                {"sig": "La/b;->e()V", "change": "removed"}, {"sig": "La/b;->f:I", "change": "changed"},
+                {"sig": "Lapp/template/extension/x/Hook;->g()V", "change": "added"}]
+        self.assertEqual(signature.compute(rows)["without_code"], 2)
+        self.assertNotEqual(signature.compute(rows[:1])["digest"],
+                            signature.compute([dict(rows[0], change="added")])["digest"])
+
 
 class DashboardTest(unittest.TestCase):
     def test_render_contains_state_and_sections(self):
@@ -754,6 +927,106 @@ class DashboardTest(unittest.TestCase):
         self.assertIn("Bar: frozen", body)
         self.assertEqual(S.decode(body)[0]["apps"], S.sanitize(st)[0]["apps"])
         self.assertLess(len(body), 65000)
+
+
+    def test_what_a_mirror_or_a_lagging_source_says_is_marked(self):
+        st, names = S.empty(), {f"COMPATIBILITY_{c}": c for c in "ABC"}
+        st["apps"] = {"COMPATIBILITY_A": {"status": C.CURRENT, "verified": "1.0", "version": "1.0", "source": "apkpure"},
+                      "COMPATIBILITY_B": {"status": C.CURRENT, "verified": "2.0", "version": "2.0", "source": "play"},
+                      "COMPATIBILITY_C": {"status": C.SOURCE_BEHIND, "verified": "3.0", "version": "2.9", "source": "play"}}
+        body = dashboard.render(st, names)
+        self.assertIn("1 source behind, 2 current (1 by a mirror only)", body)
+        self.assertIn("A 1.0 (mirror only), B 2.0\n", body)
+        self.assertIn("Source behind (1)", body)
+        self.assertIn("| C | 3.0 | 2.9 | play |", body)
+        del st["apps"]["COMPATIBILITY_A"], st["apps"]["COMPATIBILITY_C"]
+        body = dashboard.render(st, names)
+        self.assertNotIn("mirror", body)
+        self.assertNotIn("ource behind", body)
+
+
+class ListingTest(unittest.TestCase):
+    """The public store page: a page that could not be read is not a page without a version."""
+    # Shaped after the two formats google-play-scraper's JavaScript sibling reads (lib/app.js 8babe29); not captured pages.
+    DENSE = {"title": "X", "version": "3.1", "updated": 1_798_000_000}
+    VARIES = {"title": "X", "version": "Varies with device", "updated": 1_798_000_000}
+    SPARSE = {"title": "X", "version": "Varies with device", "updated": None}  # the library's defaults for paths it misses
+
+    def ask(self, info):
+        return sources.play_lookup("com.foo", scraper=lambda *a, **k: info)
+
+    def test_both_formats(self):
+        self.assertEqual((self.ask(self.DENSE)["version"], self.ask(self.DENSE)["listed"]), ("3.1", "2026-12-23T04:26:40Z"))
+        varies, sparse = self.ask(self.VARIES), self.ask(self.SPARSE)
+        self.assertEqual((varies["kind"], varies.get("miss")), ("no-data", None))
+        self.assertEqual((sparse["kind"], sparse["miss"]), ("no-data", True))
+        for odd in (True, "yesterday", -1, 10**15):
+            self.assertIsNone(self.ask(dict(self.DENSE, updated=odd))["listed"])
+
+    def foo(self, info, app=None, at=None):
+        e = {x["constant"]: x for x in parse_constants(text=SAMPLE)}["COMPATIBILITY_FOO"]
+        return S.update_app(app, C.discovery(e, [self.ask(info)]), at or S.now())
+
+    def test_a_new_date_under_the_same_name_makes_the_app_due(self):
+        at = S.parse_iso("2026-12-20T00:00:00Z")
+        info = dict(self.DENSE, version="2.0.1")
+        app = self.foo(info, at=at)
+        self.assertNotIn("relisted", app)
+        again = self.foo(info, app, at + timedelta(days=2))
+        self.assertGreater(again["next_due"], S.iso(at + timedelta(days=2)))
+        later = self.foo(dict(info, updated=info["updated"] + 86400), again, at + timedelta(days=4))
+        self.assertEqual((later["relisted"], later["next_due"]), ("2026-12-24T04:26:40Z", S.iso(at + timedelta(days=4))))
+        failed = S.update_app(later, {"status": C.PROVIDER_FAILED, "version": None, "verified": "2.0.1"}, at + timedelta(days=5))
+        self.assertEqual(failed["relisted"], later["relisted"])  # a failed check forgets nothing
+        self.assertNotIn("relisted", self.foo(dict(info, version="2.0.2", updated=info["updated"] + 90000), later))
+        varies = self.foo(dict(self.VARIES, updated=info["updated"] + 5), self.foo(self.VARIES, at=at), at)
+        self.assertIn("relisted", varies)  # the only early signal for an app that shows no version
+
+    def test_a_new_target_ends_the_hint(self):
+        app = {"status": C.CURRENT, "source": "play", "version": "2.0.1", "verified": "2.0.0", "verifiedCode": 2000,
+               "relisted": "2026-12-24T00:00:00Z", "listed": "2026-12-24T00:00:00Z", "unread": True, "history": []}
+        e = {x["constant"]: x for x in parse_constants(text=SAMPLE)}["COMPATIBILITY_FOO"]
+        out = S.rejudge_app(app, C.rejudge(e, app), S.now())
+        self.assertEqual((out.get("relisted"), out["listed"], out["unread"]), (None, "2026-12-24T00:00:00Z", True))
+
+    def test_the_dashboard_counts_unread_pages_apart(self):
+        st = S.empty()
+        st["apps"] = {"COMPATIBILITY_FOO": self.foo(self.SPARSE), "COMPATIBILITY_BAR": self.foo(self.VARIES),
+                      "COMPATIBILITY_WEAR": dict(self.foo(self.DENSE), relisted="2026-12-24T00:00:00Z")}
+        body = dashboard.render(st, {"COMPATIBILITY_FOO": "Foo", "COMPATIBILITY_WEAR": "Wear"})
+        self.assertIn("**1 store pages could not be read** (another page format, not \"no version shown\"): Foo\n", body)
+        self.assertIn("maybe a rebuild (only a hint): Wear (2026-12-24)", body)
+        back = S.decode(body)[0]["apps"]
+        self.assertTrue(back["COMPATIBILITY_FOO"]["unread"])
+        self.assertNotIn("unread", back["COMPATIBILITY_BAR"])
+        self.assertEqual(back["COMPATIBILITY_WEAR"]["relisted"], "2026-12-24T00:00:00Z")
+
+
+class SourceMapTest(unittest.TestCase):
+    def test_the_real_map_and_the_older_shape(self):
+        doc = config_file.load()
+        self.assertIn("net.osmand", doc["excluded"])
+        self.assertTrue(doc["github"]["com.adguard.android"]["version_only"])
+        self.assertEqual(set(doc["direct_links"]) - {e["constant"] for e in parse_constants(CONSTANTS)}, set())
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "m.json"
+            f.write_text('{"packages": {"a": {"github": "o/r"}}, "ignored_packages": {"b": "why"}}', encoding="utf-8")
+            old = config_file.load(f)
+            self.assertEqual((old["github"], old["excluded"], old["direct_links"]), ({"a": {"github": "o/r"}}, {"b": "why"}, {}))
+            for bad in ("", "[]", '{"github": []}', '{"github": {"a": "o/r"}}', '{"direct_links": {"A": {"slug": "x"}}}'):
+                f.write_text(bad, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    config_file.load(f)
+
+    def test_a_version_only_app_is_reported_and_never_verified_from_there(self):
+        rels = [{"tag_name": "v2.1.0", "prerelease": False, "assets": [{"name": "x.apk", "browser_download_url": "u"}]}]
+        rec = sources.github_pick(rels, {"github": "o/r", "version_only": True, "asset_regex": "apk$"})
+        e = {x["constant"]: x for x in parse_constants(text=SAMPLE)}
+        out = C.discovery(e["COMPATIBILITY_FOO"], [rec])
+        self.assertEqual((out["status"], out["version"]), (C.NEWER_CONFIRMED, "2.1.0"))
+        self.assertIn("is not where its APK comes from", out["note"])
+        st = {"apps": {"COMPATIBILITY_FOO": out}}
+        self.assertEqual(R.verify_matrix(st, e, ["COMPATIBILITY_FOO"], {"com.foo": [rec]}), [])
 
 
 if __name__ == "__main__":

@@ -14,12 +14,12 @@ import app.southstar21.extension.instagram.settings.Setting;
  * share sheet losing its group chat button.
  */
 final class AdsScene extends Scene {
-    private AdsScene(Activity activity, Setting focus, boolean demo) {
-        super(activity, HideAdsPatch.SETTINGS, focus, demo);
+    private AdsScene(Activity activity, Setting focus) {
+        super(activity, HideAdsPatch.SETTINGS, focus);
     }
 
-    static View create(Activity activity, Setting focus, boolean demo) {
-        return new AdsScene(activity, focus, demo);
+    static View create(Activity activity, Setting focus) {
+        return new AdsScene(activity, focus);
     }
 
     @Override
@@ -39,9 +39,7 @@ final class AdsScene extends Scene {
     }
 
     private float outline(float gone) {
-        if (demo) return 1f - gone;
-        if (focus == null) return 0f;
-        return clamp(1f - (clock() - 1600) / 1800f) * (1f - gone);
+        return 1f - gone;
     }
 
     private void ring(Canvas c, float top, float bottom, float a) {

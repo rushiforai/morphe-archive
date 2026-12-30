@@ -38,5 +38,34 @@ val cleanUiPatch = patch(
                 invoke-static { v0 }, $EXTENSION_CLASS->applySettingFragCleanup(Ljava/lang/Object;)V
             """
         )
+
+        // 3. Stop automatic clipboard scanning on app foreground (prevents spurious error 10901050).
+        ClipboardContentProcessorFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {}, $EXTENSION_CLASS->isSuppressError10901050()Z
+                move-result v0
+                if-eqz v0, :skip_morphe_clipboard_scan
+                return-void
+                :skip_morphe_clipboard_scan
+                nop
+            """
+        )
+
+        // 4. Suppress any remaining "Operation failed(10901050)" toasts from error helper & GwToast.
+        val suppressToastSmali = """
+            invoke-static { p0 }, $EXTENSION_CLASS->shouldSuppressToast(Ljava/lang/CharSequence;)Z
+            move-result v0
+            if-eqz v0, :skip_morphe_suppress_toast
+            return-void
+            :skip_morphe_suppress_toast
+            nop
+        """.trimIndent()
+
+        ErrorCodeToastShowFingerprint.method.addInstructions(0, suppressToastSmali)
+        GwToastShowDurationFingerprint.method.addInstructions(0, suppressToastSmali)
+        GwToastShowShortDFingerprint.method.addInstructions(0, suppressToastSmali)
+        GwToastShowShortFFingerprint.method.addInstructions(0, suppressToastSmali)
     }
 }
+

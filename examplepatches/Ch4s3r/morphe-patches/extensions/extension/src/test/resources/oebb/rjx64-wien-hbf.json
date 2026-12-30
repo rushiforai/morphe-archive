@@ -1,0 +1,332 @@
+{
+  "id": "c38d3232-e0b6-4c3c-baf5-d7197affd64d",
+  "timeTableInfo": {
+    "date": "2026-12-05",
+    "stationName": "Wien Hbf (Bahnsteige 3-12)",
+    "platform": "8",
+    "time": "0.14:28",
+    "sector": "",
+    "renderedTrainName": "RJX 64 / RJX13474"
+  },
+  "train": {
+    "wagons": [
+      {
+        "kind": 256,
+        "features": 0,
+        "ranking": 0,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 19.28,
+        "numPassengerIcons": 0
+      },
+      {
+        "kind": 0,
+        "features": 33,
+        "ranking": 31,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 72,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 1,
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 1
+      },
+      {
+        "kind": 0,
+        "features": 0,
+        "ranking": 32,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 80,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 1
+      },
+      {
+        "kind": 0,
+        "features": 128,
+        "ranking": 33,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 80,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "quietZoneFrom": "WBF",
+        "quietZoneTo": "BG",
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 1
+      },
+      {
+        "kind": 0,
+        "features": 0,
+        "ranking": 34,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 80,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 2
+      },
+      {
+        "kind": 0,
+        "features": 74,
+        "ranking": 35,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 10,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 2,
+        "capacityBicycle": 0,
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 1
+      },
+      {
+        "kind": 0,
+        "features": 0,
+        "ranking": 36,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 55,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 2
+      },
+      {
+        "kind": 1,
+        "features": 128,
+        "ranking": 37,
+        "capacityBusinessClass": 16,
+        "capacityFirstClass": 11,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "quietZoneFrom": "WBF",
+        "quietZoneTo": "BG",
+        "destinationName": "Bregenz",
+        "lengthOverBuffers": 26.9,
+        "numPassengerIcons": 1
+      },
+      {
+        "kind": 256,
+        "features": 0,
+        "ranking": 0,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 19.28,
+        "numPassengerIcons": 0
+      },
+      {
+        "kind": 0,
+        "features": 33,
+        "ranking": 21,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 72,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 1,
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 2
+      },
+      {
+        "kind": 0,
+        "features": 0,
+        "ranking": 22,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 80,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 2
+      },
+      {
+        "kind": 0,
+        "features": 0,
+        "ranking": 23,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 80,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "quietZoneFrom": "55SU",
+        "quietZoneTo": "80MH",
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 1
+      },
+      {
+        "kind": 0,
+        "features": 0,
+        "ranking": 24,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 0,
+        "capacitySecondClass": 80,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 3
+      },
+      {
+        "kind": 0,
+        "features": 74,
+        "ranking": 25,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 10,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 2,
+        "capacityBicycle": 0,
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 3
+      },
+      {
+        "kind": 0,
+        "features": 0,
+        "ranking": 26,
+        "capacityBusinessClass": 0,
+        "capacityFirstClass": 55,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 26.5,
+        "numPassengerIcons": 3
+      },
+      {
+        "kind": 1,
+        "features": 0,
+        "ranking": 27,
+        "capacityBusinessClass": 16,
+        "capacityFirstClass": 11,
+        "capacitySecondClass": 0,
+        "capacityCouchette": 0,
+        "capacitySleeper": 0,
+        "capacityWheelChair": 0,
+        "capacityBicycle": 0,
+        "quietZoneFrom": "55SU",
+        "quietZoneTo": "80MH",
+        "destinationName": "Muenchen Hbf",
+        "lengthOverBuffers": 26.9,
+        "numPassengerIcons": 2
+      }
+    ],
+    "displayLoadInfo": true
+  },
+  "platform": {
+    "length": 451.0799999999999,
+    "stoppingPoint": {
+      "distance": 22.054,
+      "position": "Top",
+      "direction": "Front"
+    },
+    "sectors": [
+      {
+        "name": "A",
+        "length": 110.27
+      },
+      {
+        "name": "B",
+        "length": 75.05
+      },
+      {
+        "name": "C",
+        "length": 75.02
+      },
+      {
+        "name": "D",
+        "length": 75.27
+      },
+      {
+        "name": "E",
+        "length": 115.47
+      }
+    ],
+    "egresses": [
+      {
+        "platform": "8",
+        "distance": 77.89,
+        "name": "AUFZUG_WHB",
+        "type": "AUFZUG"
+      },
+      {
+        "platform": "8",
+        "distance": 372.46,
+        "name": "AUFZUG_whb",
+        "type": "AUFZUG"
+      },
+      {
+        "platform": "8",
+        "distance": 341.43,
+        "name": "STIEGENAUFGANG_WHB_HINTEN",
+        "type": "STIEGENAUFGANG"
+      },
+      {
+        "platform": "8",
+        "distance": 140.78,
+        "name": "STIEGENAUFGANG_WHB",
+        "type": "STIEGENAUFGANG"
+      },
+      {
+        "platform": "8",
+        "distance": 109.5,
+        "name": "ROLLTREPPE_WHB",
+        "type": "ROLLTREPPE"
+      },
+      {
+        "platform": "8",
+        "distance": 343.9,
+        "name": "ROLLTREPPE_WHB_HINTEN",
+        "type": "ROLLTREPPE"
+      }
+    ]
+  }
+}

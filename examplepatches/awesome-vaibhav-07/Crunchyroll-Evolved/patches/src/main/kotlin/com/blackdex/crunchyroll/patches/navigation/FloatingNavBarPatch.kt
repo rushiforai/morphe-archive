@@ -7,13 +7,12 @@ import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
 import com.blackdex.crunchyroll.patches.shared.removeBeforeExtend
 
 private val removeFloatingNavBarClasses = removeBeforeExtend(
-    "Lat0/e;",
     "Lcom/ellation/crunchyroll/presentation/main/BottomNavigationBarLayout;",
     "Lcom/ellation/crunchyroll/presentation/main/BottomNavigationTabItemLayout;",
     "Lcom/ellation/widgets/searchtoolbar/SearchToolbarLayout;",
-    "Lit0/d0;",
-    "Lit0/d0\$a;",
-    "Lau0/q;"
+    "Ldt0/e;",
+    "Ldu0/p;",
+    "Llt0/d0;"
 )
 
 /**

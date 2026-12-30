@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T12:06:40",
-  "description": "## [5.0.1](https://github.com/Sylonin/xposed-newx-patches/compare/v5.0.0...v5.0.1) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* support X 12.53 ([13784f5](https://github.com/Sylonin/xposed-newx-patches/commit/13784f510ccd1c4b6d1b77ab275d692686f20d67))",
-  "download_url": "https://github.com/Sylonin/xposed-newx-patches/releases/download/v5.0.1/patches-5.0.1.mpp",
+  "created_at": "2026-12-30T05:28:01",
+  "description": "## [5.0.2](https://github.com/Sylonin/xposed-newx-patches/compare/v5.0.1...v5.0.2) (2026-12-30)\n\n### 🐛 Bug Fixes\n\n* support X 12.54 ([ff5684e](https://github.com/Sylonin/xposed-newx-patches/commit/ff5684e51db8a5c993e2d4e8a787ffa3bac43a57))",
+  "download_url": "https://github.com/Sylonin/xposed-newx-patches/releases/download/v5.0.2/patches-5.0.2.mpp",
   "signature_download_url": "",
-  "version": "5.0.1"
+  "version": "5.0.2"
 }

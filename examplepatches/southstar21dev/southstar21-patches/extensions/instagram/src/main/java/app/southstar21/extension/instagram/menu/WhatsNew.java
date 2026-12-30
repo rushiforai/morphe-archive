@@ -48,6 +48,7 @@ import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.menu.WhatsNew;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
 import app.southstar21.extension.instagram.settings.Settings;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Once, on the first launch after the patches are installed: thanks, and where the settings
@@ -57,6 +58,8 @@ import app.southstar21.extension.instagram.settings.Settings;
 public final class WhatsNew {
     private static final String TAG = app.southstar21.extension.instagram.InstagramHooks.TAG;
     private static final String KEY_SEEN = "whats_new_seen_version";
+    /** The style picked at the first start took a restart: the welcome comes after it. */
+    private static final String KEY_WELCOME_AFTER_RESTART = "welcome_after_restart";
     private static final int ACCENT = 0xFF4F5BD5;
 
     public static final BooleanSetting SHOW = new BooleanSetting("show_whats_new",
@@ -74,14 +77,28 @@ public final class WhatsNew {
         try {
             SharedPreferences prefs = Settings.stateOrNull();
             if (prefs == null) return;
+            View decor = activity.getWindow().getDecorView();
+            if (prefs.getBoolean(KEY_WELCOME_AFTER_RESTART, false)) {
+                prefs.edit().remove(KEY_WELCOME_AFTER_RESTART).apply();
+                decor.postDelayed(() -> {
+                    if (!activity.isFinishing()) showWelcome(activity);
+                }, 1200);
+                return;
+            }
             String now = Changelog.installed();
             String seen = prefs.getString(KEY_SEEN, null);
             if (seen != null && Changelog.compare(seen, now) >= 0) return;
             prefs.edit().putString(KEY_SEEN, now).apply();
-            View decor = activity.getWindow().getDecorView();
             if (seen == null && freshInstall(activity)) {
                 decor.postDelayed(() -> {
-                    if (!activity.isFinishing()) showWelcome(activity);
+                    if (activity.isFinishing()) return;
+                    // First how Instagram should look, then where the settings are.
+                    if (StylePages.available()) {
+                        StylePicker.show(activity, () -> showWelcome(activity),
+                                () -> prefs.edit().putBoolean(KEY_WELCOME_AFTER_RESTART, true).commit());
+                    } else {
+                        showWelcome(activity);
+                    }
                 }, 1200);
                 return;
             }
@@ -119,7 +136,7 @@ public final class WhatsNew {
 
     private static TextView text(Activity activity, String value, float sp, int color, boolean bold) {
         TextView t = new TextView(activity);
-        t.setText(value);
+        t.setText(Tr.t(value));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -158,6 +175,7 @@ public final class WhatsNew {
      * profile itself, not under a menu that's still open.
      */
     public static void showWelcome(Activity activity, Window behind, java.util.function.Consumer<Runnable> closeBehind) {
+        app.southstar21.extension.instagram.settings.MenuLanguage.apply(activity);
         View decor = behind != null ? behind.getDecorView() : null;
         if (Build.VERSION.SDK_INT < 31 || decor == null || decor.getWidth() == 0 || decor.getHeight() == 0) {
             buildWelcome(activity, null, null, closeBehind);
@@ -227,7 +245,7 @@ public final class WhatsNew {
         ImageView logo = new ImageView(activity);
         logo.setImageDrawable(new Logo(dark));
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setContentDescription("southstar21.dev");
+        logo.setContentDescription(Tr.t("southstar21.dev"));
         float unit = dp(activity, 28) / Logo.HEIGHT;
         card.addView(logo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 Math.round((Logo.HEIGHT + Logo.PAD_TOP + Logo.PAD_BOTTOM) * unit)));
@@ -275,7 +293,7 @@ public final class WhatsNew {
         int width = Math.min(activity.getResources().getDisplayMetrics().widthPixels - dp(activity, 36), dp(activity, 380));
         root.addView(card, new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         Fluid.mirrorText(root);
-        dialog.setContentView(root);
+        dialog.setContentView(app.southstar21.extension.shared.settings.Dims.inMenuDirection(root));
         Window window = dialog.getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -393,7 +411,7 @@ public final class WhatsNew {
             super(activity);
             this.dark = dark;
             d = activity.getResources().getDisplayMetrics().density;
-            setContentDescription("The settings button is at the top right of your profile");
+            setContentDescription(Tr.t("The settings button is at the top right of your profile"));
         }
 
         @Override
@@ -443,6 +461,7 @@ public final class WhatsNew {
 
     /** Goes to the profile and spotlights the real settings button; else just opens the menu. */
     private static void showMe(Activity activity) {
+        app.southstar21.extension.instagram.settings.MenuLanguage.apply(activity);
         int tabId = activity.getResources().getIdentifier("profile_tab", "id", activity.getPackageName());
         View tab = tabId != 0 ? activity.findViewById(tabId) : null;
         if (tab != null) tab.performClick();
@@ -553,7 +572,7 @@ public final class WhatsNew {
             return true;
         });
 
-        dialog.setContentView(root);
+        dialog.setContentView(app.southstar21.extension.shared.settings.Dims.inMenuDirection(root));
         Window window = dialog.getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -681,6 +700,7 @@ public final class WhatsNew {
 
     /** Slides down from the top with what changed; swipe it up or tap the X to close it. */
     static void showBanner(Activity activity, List<Changelog.Section> changes) {
+        app.southstar21.extension.instagram.settings.MenuLanguage.apply(activity);
         if (!(activity.getWindow().getDecorView() instanceof ViewGroup)) return;
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         Fluid.Palette p = Fluid.Palette.of(activity);
@@ -703,11 +723,11 @@ public final class WhatsNew {
         LinearLayout names = new LinearLayout(activity);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPaddingRelative(dp(activity, 12), 0, dp(activity, 8), 0);
-        TextView updated = Fluid.text(activity, "Updated to v" + Changelog.installed(), 16, p.text, Fluid.BOLD);
+        TextView updated = Fluid.text(activity, Tr.f("Updated to v%s", Changelog.installed()), 16, p.text, Fluid.BOLD);
         updated.setSingleLine(true);
         updated.setEllipsize(TextUtils.TruncateAt.END);
         names.addView(updated);
-        TextView sub = Fluid.text(activity, "southstar21 Patches, " + count + (count == 1 ? " change" : " changes"), 13,
+        TextView sub = Fluid.text(activity, Tr.n(count, "southstar21 Patches, 1 change", "southstar21 Patches, %s changes"), 13,
                 p.sub, Typeface.DEFAULT);
         sub.setPadding(0, dp(activity, 3), 0, 0);
         names.addView(sub);
@@ -718,7 +738,7 @@ public final class WhatsNew {
         closeX.setImageDrawable(PatchIcons.line("close", p.sub, activity.getResources().getDisplayMetrics().density, 16));
         close.addView(closeX, new FrameLayout.LayoutParams(dp(activity, 16), dp(activity, 16), Gravity.CENTER));
         close.setBackground(Fluid.pill(p.idle));
-        close.setContentDescription("Close");
+        close.setContentDescription(Tr.t("Close"));
         close.setClickable(true);
         head.addView(close, new LinearLayout.LayoutParams(dp(activity, 32), dp(activity, 32)));
         Fluid.reach(close);
@@ -911,7 +931,7 @@ public final class WhatsNew {
         if (TextUtils.isEmpty(date)) return "";
         try {
             java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
-            return new java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale.ENGLISH).format(in.parse(date));
+            return new java.text.SimpleDateFormat("d MMM yyyy", Tr.locale()).format(in.parse(date));
         } catch (Exception e) {
             return date;
         }

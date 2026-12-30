@@ -2173,7 +2173,8 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
     /**
      * A wide list keeps the switch beside the whole text block, at twice the text size too. At
      * the normal size even a 320 dp list keeps this shape, so only the large size shows the width
-     * deciding: the same rows at a 320 dp phone's width move the switch under the text.
+     * deciding: the same rows at a 320 dp phone's width move the switch under the text. At this
+     * width the page shows beside the categories (#856), so its list is the page's 55%.
      */
     @Test @Config(qualifiers = "de-rDE-w960dp-h800dp-night-mdpi")
     public void wideSwitchRowsKeepTheSwitchBesideTheText() throws Exception {
@@ -2531,7 +2532,7 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
     }
 
     @Test public void tabPickerChangesJoinThePersistentRestartDebt() throws Exception {
-        String original = Settings.BOTTOM_NAVIGATION_TABS.get();
+        String original = Settings.FEED_NAVIGATION_TABS.get();
         app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
                 .restartPending.clear();
         try (var owner = Robolectric.buildActivity(PageActivity.class).setup().visible()) {
@@ -2540,26 +2541,26 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
             TikTokPreferenceFragment page = attachSection(activity, "FEED_NAVIGATION");
             app.morphe.extension.tiktok.settings.preference.TabSelectionPreference tabs =
                     (app.morphe.extension.tiktok.settings.preference.TabSelectionPreference)
-                            page.findPreference(Settings.BOTTOM_NAVIGATION_TABS.key);
-            assertNotNull("the bottom-tab picker is not on Feed tabs", tabs);
-            assertTrue("the bottom-tab picker does not require a restart",
-                    Settings.BOTTOM_NAVIGATION_TABS.rebootApp);
+                            page.findPreference(Settings.FEED_NAVIGATION_TABS.key);
+            assertNotNull("the feed-tab picker is not on Feed tabs", tabs);
+            assertTrue("the feed-tab picker does not require a restart",
+                    Settings.FEED_NAVIGATION_TABS.rebootApp);
 
-            String next = tabs.getValue().contains("FRIENDS")
-                    ? "HOME,PROFILE" : "HOME,FRIENDS,PROFILE";
+            String next = tabs.getValue().contains("LIVE")
+                    ? "HOT,FOLLOWING" : "HOT,FOLLOWING,LIVE";
             assertTrue("the test did not change the selected tabs", tabs.setValue(next));
             Shadows.shadowOf(Looper.getMainLooper()).idle();
 
             assertEquals("the picker and Setting disagree", tabs.getValue(),
-                    Settings.BOTTOM_NAVIGATION_TABS.get());
+                    Settings.FEED_NAVIGATION_TABS.get());
             assertTrue("the custom picker bypassed the restart tracker",
                     app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
-                            .restartPending.contains(Settings.BOTTOM_NAVIGATION_TABS.key));
+                            .restartPending.contains(Settings.FEED_NAVIGATION_TABS.key));
             assertNotNull("the change did not pin the restart action",
                     page.findPreference(app.morphe.extension.tiktok.settings.preference
                             .RestartPendingPreference.KEY));
         } finally {
-            Settings.BOTTOM_NAVIGATION_TABS.save(original);
+            Settings.FEED_NAVIGATION_TABS.save(original);
             app.morphe.extension.shared.settings.preference.AbstractPreferenceFragment
                     .restartPending.clear();
         }
@@ -2576,7 +2577,11 @@ assertEquals(View.LAYOUT_DIRECTION_RTL, configuration.getLayoutDirection());
         String key = "section_" + section.toLowerCase(java.util.Locale.ROOT);
         if (fragment.findPreference(key) instanceof SettingsMenuPreference) {
             assertTrue(menuGroup(fragment, key).isExpanded());
-            scrollToMenu(fragment, key);
+            // On a wide screen the page's row is in the categories' list beside it (#856).
+            View categories = fragment.getView().findViewWithTag("hushfeed_settings_list_pane");
+            if (categories == null || ((View) categories.getParent()).getVisibility() != View.VISIBLE) {
+                scrollToMenu(fragment, key);
+            }
         }
         return fragment;
     }

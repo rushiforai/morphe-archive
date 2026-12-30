@@ -24,6 +24,8 @@ public final class StartSport {
     }
 
     private static boolean taken;
+    /** The start sport was taken from the settings and the app has not stored it as its selected sport yet. */
+    private static boolean pending;
 
     private StartSport() { }
 
@@ -32,13 +34,35 @@ public final class StartSport {
         if (taken) return null;
         taken = true;
         try {
-            return pick(
+            String sport = pick(
                 slug -> HevalSettings.isEnabled(PREFIX + slug.replace('-', '_')),
                 SofascoreControls::isSportHidden);
+            pending = sport != null;
+            return sport;
         } catch (Throwable failure) {
             HevalSettings.reportFailure(PREFIX + "pick", failure);
             return null;
         }
+    }
+
+    /**
+     * Patched in where the main screen looks up the selected sport in its database: it stores its own only when there is
+     * none. Null for a start sport, so that the sport row marks the sport the page shows, not the one used last.
+     */
+    public static synchronized Object selected(Object stored) {
+        boolean start = pending;
+        pending = false;
+        return start ? null : stored;
+    }
+
+    /** Patched in where the app selects a sport itself (a tap, a link, a notification): that one is stored and stays. */
+    public static synchronized void chosenByApp() {
+        pending = false;
+    }
+
+    /** For the tests: as after {@link #take()} gave a sport. */
+    static synchronized void pendingForTests() {
+        pending = true;
     }
 
     /** The first chosen sport that is not hidden; a hidden choice falls back to the app's own. */

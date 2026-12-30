@@ -433,8 +433,8 @@ public final class ChatReels {
 
     /**
      * The opener's read of whether the chat's chain was already rebuilt for a tap, [built] nonzero for
-     * yes. On 457 the opener reads it only when it opens a reel by itself from a notification, not on a
-     * tap in the chat. No when the tapped message is one left out of the chain, so Instagram rebuilds
+     * yes. On 460 the opener reads it only when it opens a reel by itself from a notification, not on a
+     * tap in the chat (LX/0Ei1;->A01 on 386614099, beside its notificationControl trace). No when the tapped message is one left out of the chain, so Instagram rebuilds
      * it as at a first open (#979). A tapped reel you sent no longer needs that: every message is in
      * the chat's list and the chain's filter lets the tapped one in ({@link #inChain(Object, Object)}).
      * [built] with the switch off, while HushGram is paused, before the settings are ready and on any
@@ -477,8 +477,9 @@ public final class ChatReels {
     /**
      * Remembers the reel of [message], one the viewer sent with item [id], held by [wrapper], or forgets
      * it when it's the one tapped: by the media the message shares and by the media of its wrapper's reel
-     * item. On 457 the wrapper answers no reel item for any message, so a reel you sent was never
-     * remembered and came back in the server's next page (#738).
+     * item. The shared media covers a message whose wrapper answers no reel item, which left a reel you
+     * sent unremembered, back in the server's next page (#738); 460's wrapper answers one from the
+     * message's media (LX/02Xu;->A0T on 386614099).
      */
     private static void remember(Object message, @Nullable Object wrapper, @Nullable String id) {
         try {
@@ -574,7 +575,7 @@ public final class ChatReels {
      * {@link #GIVEN_CHAIN} when it holds more than one reel, {@link #GIVEN_ALONE} when it holds one, as
      * when Instagram's opener couldn't find the tapped reel in the chain and opened it alone. A page that
      * came without the viewer asking for the chain ({@link #viewerAsked(List)}), from [config], a chat
-     * with disappearing messages on, is also counted as {@link #SHUT_DISAPPEARING}: on 457 Instagram's
+     * with disappearing messages on, is also counted as {@link #SHUT_DISAPPEARING}: on 460 Instagram's
      * viewer doesn't ask there, so it holds the tapped reel alone whatever the chat reels test says. With
      * debug logging on, says so ({@link #firstPageLine(List, Tapped, boolean, Function)}).
      */
@@ -615,7 +616,7 @@ public final class ChatReels {
      * Notes, with "Swipe through a chat's reels" on, how many reels [chain] holds, the ones the Reels
      * viewer was handed when it asked for the chat's chain, right as the ask answers, on the last tap
      * ({@link Tapped#asked}), counts it as {@link #ASKED} and, with debug logging on, says how many. Off,
-     * paused or before the settings are read it does nothing. On 457 the viewer's sync
+     * paused or before the settings are read it does nothing. On 460 the viewer's sync
      * with the reel it was opened on asks only when Instagram's chat reels test says yes and the chat
      * has no disappearing messages on, and goes on with the tapped reel alone when the chain hands it
      * none. The viewer's first page then says which way it came (#979). Never throws.
@@ -648,7 +649,9 @@ public final class ChatReels {
 
     /**
      * Stub: the patch writes this, answering whether the chat a Reels viewer's config [config] holds has
-     * disappearing messages on (457's ClipsViewerDirectData isCutoverOrDm), false when it holds none.
+     * disappearing messages on, false when it holds none. On 460 that's the ClipsViewerDirectData field
+     * its toString still labels isCutoverOrDm, which the opener fills from the chat's disappearing
+     * messages mode; the one labelled isDisappearingMessage is the tapped message's own timer.
      */
     public static boolean disappearingChat(Object config) {
         return false;
@@ -847,9 +850,10 @@ public final class ChatReels {
     /**
      * Whether the message just tapped is the one with item [id]: the chat's opener was last handed it
      * ({@link #opened(Object, Function)}), or one of the public text fields of the MessageIdentifier
-     * the tap was handed is [id]. 457's MessageIdentifier keeps the item id in one of its two id fields
-     * and has no text of its own, so reading its text never found the id and the reel you'd tapped was
-     * left out of the chain when you'd sent it (#979). Never throws.
+     * the tap was handed is [id]. 460's MessageIdentifier keeps the item id in one of its two id fields
+     * (public A00 and A01 on all four builds) and has no toString of its own, so reading its text never
+     * found the id and the reel you'd tapped was left out of the chain when you'd sent it (#979). Never
+     * throws.
      */
     static boolean isTapped(@Nullable String id) {
         if (id == null || id.isEmpty()) return false;

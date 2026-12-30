@@ -5,8 +5,6 @@ import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.loadPatchesFromJar
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.Opcodes
-import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -22,6 +20,10 @@ import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.reandroid.apk.ApkModule
+import com.reandroid.archive.block.LocalFileHeader
+import com.reandroid.archive.io.ArchiveFileEntrySource
+import com.reandroid.archive.writer.ZipAligner
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,9 +32,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import util.requirePatchesVersion
 import util.selectPatchBundle
 import java.io.File
-import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.Collections
 import java.util.zip.ZipFile
 
 /**
@@ -55,7 +57,28 @@ fun newestPatchBundle(root: File): File =
 
 fun loadAllPatches(bundle: File): Set<Patch> = loadPatchesFromJar(setOf(bundle))
 
-fun Method.instructions(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
+fun Method.instructions(): List<Instruction> = when (val code = implementation?.instructions) {
+    null -> emptyList()
+    is SmokeDexFile.InstructionList -> code // read-only and kept, so no copy
+    else -> code.toList()
+}
+
+/** The last class list asked for strings, with the methods that load each string. */
+private var stringIndex: Pair<List<ClassDef>, Map<String, List<Pair<ClassDef, Method>>>>? = null
+
+/** Every method that loads exactly [string], in class order. One walk over the app answers this for all strings. */
+@Synchronized
+fun List<ClassDef>.methodsWithString(string: String): List<Pair<ClassDef, Method>> {
+    val index = stringIndex?.takeIf { it.first === this }?.second ?: run {
+        val found = HashMap<String, MutableList<Pair<ClassDef, Method>>>()
+        for (cls in this) for (method in cls.methods) {
+            method.instructions().mapNotNullTo(LinkedHashSet()) { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+                .forEach { found.getOrPut(it) { mutableListOf() } += cls to method }
+        }
+        found.also { stringIndex = this to it }
+    }
+    return index[string].orEmpty()
+}
 
 fun ClassDef.method(name: String, parameters: List<String>? = null): Method =
     methods.firstOrNull { method ->
@@ -117,6 +140,12 @@ fun assertChangedFromStock(method: Method, label: String) {
         stock.instructionSignature() != method.instructionSignature(),
         "$label is identical to the stock method; the patch did not change it (vacuous pass)"
     )
+}
+
+/** The opposite: [method] has exactly the instructions it had in the stock APK. */
+fun assertUnchangedFromStock(method: Method, label: String) {
+    val stock = StockMethods.find(method) ?: error("$label not found in the stock APK")
+    assertEquals(stock.instructionSignature(), method.instructionSignature(), "$label should stay stock")
 }
 
 fun assertForcedBoolean(
@@ -443,6 +472,13 @@ private fun assertFixtureMatches(
 }
 
 /**
+ * Every method with code that [predicate] accepts, in class order. Searched in parallel: a check that walks all classes of
+ * a large app many times would otherwise take minutes. [predicate] must only read.
+ */
+internal fun List<ClassDef>.methodsWithCodeWhere(predicate: (Method) -> Boolean): List<Method> =
+    parallelStream().map { c -> c.methods.filter { it.implementation != null && predicate(it) } }.toList().flatten()
+
+/**
  * Applies [patchNames] (filtered to patches compatible with [pkg]) to [apk] and returns every
  * class of the patched APK, one ClassDef per type, in ART load order. Pass [filterByCompatibility] = false for universal patches
  * that declare no compatibility at all (they apply to any package).
@@ -462,6 +498,7 @@ fun applyPatches(
     // False for a run of resource-only patches, which emits no dex.
     expectDex: Boolean = true,
 ): List<ClassDef> {
+    HookMutants.replay(onPatchedApk)?.let { return it }
     val target = allPatches.filter { patch ->
         patch.name in patchNames &&
             (!filterByCompatibility || patch.compatibility.orEmpty().any { it.packageName == pkg })
@@ -492,12 +529,14 @@ fun applyPatches(
     // drops every class of an untouched dex, so "nothing calls X" scans would pass vacuously.
     // Build the patched APK the way Manager does (Session.kt: resourcesApk, else a copy of the
     // input, then applyTo) and read its classes*.dex instead.
+    var allDexesWritten = false
     val patchedApk = Patcher(config).use { patcher ->
         // The fixture store is shared (apks/<slug>/base.apk), so verify the APK really is the app and
         // version this test and the patches declare before anything is patched.
         assertFixtureMatches(apk, patcher.context.packageMetadata, pkg, version, versionCode, target)
         patcher += target.toSet()
-        val results = runBlocking { patcher.invoke().toList() }
+        val idle = IdlePatches(patcher, workDir, StockApk.read(apk))
+        val results = runBlocking { patcher.invoke(idle::starts).toList() }
         val ours = results.filter { it.patch.name in patchNames }
         assertTrue(
             ours.size == patchNames.size,
@@ -511,29 +550,139 @@ fun applyPatches(
             val causes = generateSequence<Throwable>(r.exception) { it.cause }.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message}" }
             assertNull(r.exception, "patch '${r.patch.name}' failed: $causes")
         }
+        idle.assertNoneAmong(ours.map { it.patch })
         val result = patcher.get()
+        allDexesWritten = result.javaClass.getMethod("getDexFilesComplete\$morphe_patcher").invoke(result) as Boolean
         if (expectDex) assertTrue(result.dexFiles.isNotEmpty(), "patcher produced no patched dex files")
-        val output = result.resources.resourcesApk
-            ?: workDir.resolve("patched-unsigned.apk").also { copy ->
-                Files.copy(apk.toPath(), copy.toPath(), StandardCopyOption.REPLACE_EXISTING)
-            }
+        val output = result.resources.resourcesApk?.also(::dropDataDescriptors)
+            ?: workDir.resolve("patched-unsigned.apk").also { copyAligned(apk, it) }
         result.applyTo(output)
         output
     }
 
     onPatchedApk(patchedApk)
+    val stock = StockApk.read(apk)
     val classes = patchedApkClasses(patchedApk)
     // No patch here removes a class, so every stock class must still be there; this fails if the
     // harness ever reads a partial dex set again.
     val types = classes.mapTo(HashSet()) { it.type }
-    val stock = patchedApkClasses(apk)
     StockMethods.register(stock)
     val missing = stock.map { it.type }.filter { it !in types }
     assertTrue(
         missing.isEmpty(),
         "${missing.size} stock classes are missing from the patched APK, e.g. ${missing.take(5)}"
     )
+    assertExtensionUsesAllowed(classes)
+    val changed = changedMethods(stock, classes, allDexesWritten)
+    assertAndroidAccepts(classes, changed)
+    assertAddedActivitiesHosted(apk, patchedApk, classes)
+    HookMutants.record { HookMutants.Run(apk, patchedApk, stock, classes, changed) }
     return classes
+}
+
+/**
+ * Copies [apk] to [target] in the layout [ApkUtils.applyTo] has the least work with, which it otherwise makes itself by
+ * writing entries to files of their own and back, about 10 ms each on Windows (2026-12-25: 100 s for OsmAnd):
+ * - aligned as the patcher aligns (stock APKs are not: the libraries want 16 KB),
+ * - sizes in the entry's own header, not in a data descriptor behind it,
+ * - the entries a patch run replaces (dex, signature, libraries) at the end: every entry behind a gap is moved.
+ * Only the layout changes; when anything else differs the plain copy is used.
+ */
+internal fun copyAligned(apk: File, target: File) {
+    target.delete()
+    val written = ApkModule.loadApkFile(apk).use { module ->
+        val withDescriptor = module.entriesWithDescriptor()
+        // Sizes in a zip64 field and a descriptor: the writer would never end. No APK held had that on 2026-12-25.
+        if (withDescriptor.any(::isZip64)) return@use false
+        withDescriptor.forEach { it.setHasDataDescriptor(false) }
+        module.zipEntryMap.toArray(true).sortedBy { entry -> layoutOrder.indexOfFirst { it.containsMatchIn(entry.alias) } }
+            .forEachIndexed { i, entry -> entry.sort = i }
+        module.createApkFileWriter(target).apply {
+            zipAligner = ZipAligner().apply {
+                setDefaultAlignment(4)
+                setFileAlignment({ it.endsWith(".so") }, 16384)
+            }
+        }.write()
+        true
+    }
+    if (!written || zipContents(apk) != zipContents(target)) {
+        println("copyAligned: ${apk.path} does not survive an aligned copy, using a plain one")
+        Files.copy(apk.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+// From never replaced by a run without a resource APK, and many, to replaced by almost every run.
+private val layoutOrder = listOf("^res/", "^(?!lib/|META-INF/|assets/dexopt/|assets/art-profile/|classes\\d*\\.dex$)", "^lib/", "").map(::Regex)
+
+/** What ARSCLib takes for zip64, whatever the extra field really holds: 0xFFFFFFFF as a size and at least 20 bytes of extra. */
+private fun isZip64(header: LocalFileHeader): Boolean {
+    val bytes = header.bytes
+    fun unknown(at: Int) = (at until at + 4).all { bytes[it] == 0xff.toByte() }
+    return header.extraLength >= 20 && (unknown(18) || unknown(22))
+}
+
+private fun ApkModule.entriesWithDescriptor() = zipEntryMap.toArray().filterIsInstance<ArchiveFileEntrySource>()
+    .map { it.archiveEntry.localFileHeader }.filter { it.hasDataDescriptor() }
+
+/** [copyAligned] in place, for a resource APK that took over entries with data descriptors (4,947 in Samsung Keyboard). */
+private fun dropDataDescriptors(apk: File) {
+    if (ApkModule.loadApkFile(apk).use { it.entriesWithDescriptor().isEmpty() }) return
+    val copy = File(apk.path + ".aligned")
+    copyAligned(apk, copy)
+    Files.move(copy.toPath(), apk.toPath(), StandardCopyOption.REPLACE_EXISTING)
+}
+
+/** Every entry with its method, size and checksum, sorted. */
+internal fun zipContents(file: File): List<String> = ZipFile(file).use { zip ->
+    zip.entries().asSequence().map { "${it.name} ${it.method} ${it.size} ${it.crc}" }.toList().sorted()
+}
+
+private val dexEntry = Regex("""classes(\d*)\.dex""")
+
+/** The root `classes*.dex` of [apk] in load order: entry name to content. */
+private fun dexContents(apk: File): List<Pair<String, ByteArray>> = ZipFile(apk).use { zip ->
+    zip.entries().asSequence()
+        .mapNotNull { entry -> dexEntry.matchEntire(entry.name)?.let { entry to it } }
+        .sortedBy { (_, match) -> match.groupValues[1].toIntOrNull() ?: 1 }
+        .map { (entry, _) -> entry.name to zip.getInputStream(entry).use { it.readBytes() } }
+        .toList()
+}
+
+/**
+ * The stock APK of the last [applyPatches] call, read once per test class: tests that apply patches several times, or
+ * read the stock app themselves, get the same classes, and a dex file no patch touched is the same one in the patched
+ * app. Kept while the file's size and time stay the same.
+ */
+internal object StockApk {
+    private var key: Triple<String, Long, Long>? = null
+    private var dexes: List<Pair<String, SmokeDexFile>> = emptyList()
+    private var classes: List<ClassDef> = emptyList()
+
+    private fun keyOf(apk: File) = Triple(apk.canonicalPath, apk.length(), apk.lastModified())
+
+    /** Reads [apk] as the stock app, or returns it when it was read before. */
+    @Synchronized
+    fun read(apk: File): List<ClassDef> {
+        val wanted = keyOf(apk)
+        if (key != wanted) {
+            key = null
+            dexes = dexContents(apk).map { (name, bytes) -> name to SmokeDexFile(bytes, name) }
+            classes = classesOf(apk, dexes)
+            key = wanted
+        }
+        return classes
+    }
+
+    @Synchronized
+    fun ifRead(apk: File): List<ClassDef>? = if (key != null && key == keyOf(apk)) classes else null
+
+    /** Whether the stock app has a dex file of this name. The patcher writes changed and new classes to files of their own. */
+    @Synchronized
+    fun hasDex(name: String) = dexes.any { it.first == name }
+
+    /** The stock dex file with exactly these bytes, if there is one. */
+    @Synchronized
+    fun same(bytes: ByteArray): SmokeDexFile? = dexes.firstOrNull { it.second.bytes.contentEquals(bytes) }?.second
 }
 
 /**
@@ -541,18 +690,11 @@ fun applyPatches(
  * from memory (path-backed dex files stay locked on Windows). Fails if a type is defined twice,
  * so a lookup can never land on a stale copy of a patched class.
  */
-fun patchedApkClasses(apk: File): List<ClassDef> {
-    val dexEntry = Regex("""classes(\d*)\.dex""")
-    val perDex = ZipFile(apk).use { zip ->
-        zip.entries().asSequence()
-            .mapNotNull { entry -> dexEntry.matchEntire(entry.name)?.let { entry to it } }
-            .sortedBy { (_, match) -> match.groupValues[1].toIntOrNull() ?: 1 }
-            .map { (entry, _) ->
-                val bytes = zip.getInputStream(entry).use { it.readBytes() }
-                entry.name to DexBackedDexFile(Opcodes.forApi(36), ByteBuffer.wrap(bytes)).classes.toList()
-            }
-            .toList()
-    }
+fun patchedApkClasses(apk: File): List<ClassDef> = StockApk.ifRead(apk)
+    ?: classesOf(apk, dexContents(apk).map { (name, bytes) -> name to (StockApk.same(bytes) ?: SmokeDexFile(bytes, name)) })
+
+private fun classesOf(apk: File, dexes: List<Pair<String, SmokeDexFile>>): List<ClassDef> {
+    val perDex = dexes.map { (name, dex) -> name to dex.classes.toList() }
     val classes = perDex.flatMap { it.second }
     val duplicates = perDex.flatMap { (name, defs) -> defs.map { it.type to name } }
         .groupBy({ it.first }, { it.second })
@@ -561,7 +703,7 @@ fun patchedApkClasses(apk: File): List<ClassDef> {
         duplicates.isEmpty(),
         "${duplicates.size} types are defined more than once in ${apk.name}, e.g. ${duplicates.entries.take(5)}"
     )
-    return classes
+    return Collections.unmodifiableList(classes)
 }
 
 /**
@@ -606,6 +748,44 @@ fun assertOptionIconsWired(byType: Map<String, ClassDef>, init: Method, provider
         assertTrue(pickerCalls.any { it.definingClass == loader && it.name == "bind" },
             "ListPicker does not hand the image URL to OptionImageLoader.bind")
     }
+}
+
+/**
+ * Asserts the picker's tree of sports and kinds (2026-12-24): [owner] (the app's competition filter) names the groups with
+ * [kinds], notes and saves each competition's group and asks whether its whole group is picked, and the picker builds the tree.
+ */
+fun assertCompetitionGroups(byType: Map<String, ClassDef>, owner: String, kinds: String) {
+    val core = "Lapp/template/extension/hevalcontrols/"
+    fun calls(type: String) = byType.filterKeys { it == type || it.startsWith(type.removeSuffix(";") + "\$") }.values
+        .flatMap { it.methods }.flatMap { it.instructions() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val filter = calls(owner)
+    assertTrue(byType.containsKey(kinds), "$kinds was not merged")
+    assertTrue(filter.any { it.definingClass == "${core}HevalSettings;" && it.name == "setOptionGroupProvider" }, "$owner does not name its groups")
+    for (name in listOf("learn", "report", "isPicked")) {
+        assertTrue(filter.any { it.definingClass == "${core}CompetitionGroups;" && it.name == name }, "$owner does not call CompetitionGroups.$name")
+    }
+    assertTrue(filter.any { it.definingClass == kinds && it.name == "kind" }, "$owner does not ask $kinds for the kind")
+    assertTrue(calls("${core}ui/ListPicker;").any { it.definingClass == "${core}ui/OptionTree;" && it.name == "browse" }, "ListPicker does not build the tree")
+}
+
+/**
+ * Asserts the country lists of a sports app (2026-12-24): [owner] reads the picks of [ids] (the list and, in an app with
+ * several sports, the one per sport) through CountryPicks and names the continents; the registry has them and the switch
+ * that turns the list around, all off.
+ */
+fun assertCountryLists(byType: Map<String, ClassDef>, owner: String, ids: List<String>, only: String) {
+    val core = "Lapp/template/extension/hevalcontrols/"
+    val methods = byType.filterKeys { it == owner || it.startsWith(owner.removeSuffix(";") + "\$") }.values.flatMap { it.methods }
+    val calls = methods.flatMap { it.instructions() }.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val strings = methods.flatMap { it.instructions() }.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+    assertTrue(calls.any { it.definingClass == "${core}CountryPicks;" && it.name == "read" }, "$owner does not read the picked countries")
+    assertTrue(calls.any { it.definingClass == "${core}CountryPicks;" && it.name == "hides" }, "$owner does not ask whether a country goes")
+    assertTrue(calls.any { it.definingClass == "${core}HevalSettings;" && it.name == "setOptionGroupProvider" }, "$owner does not name the continents")
+    assertTrue(strings.containsAll(ids), "$owner does not read $ids")
+    assertEquals(ids.first() + "_only", only, "the switch is found by the list's id")
+    val encoded = byType.getValue("${core}Registry;").methods.single { it.name == "encoded" }.instructions().first()
+    val rows = ((encoded as ReferenceInstruction).reference as StringReference).string.lines().map { it.substringBefore('\t') }
+    assertTrue(rows.containsAll(ids + only), "not registered: ${(ids + only) - rows.toSet()}")
 }
 
 /**

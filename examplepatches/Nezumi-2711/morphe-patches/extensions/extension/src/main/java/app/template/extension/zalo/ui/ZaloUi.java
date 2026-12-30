@@ -17,6 +17,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
@@ -571,9 +572,9 @@ public final class ZaloUi {
      * wraps onto as many lines as it needs: the row keeps its own height as a minimum and grows to fit the
      * text (long notes, large system font sizes), with 10dp above and below so the text never touches its edges.
      */
-    public static void setRowNote(TextView title, String label, String note, int noteColor) {
+    public static void setRowNote(TextView title, String label, CharSequence note, int noteColor) {
         if (title == null) return;
-        SpannableString text = new SpannableString(label + "\n" + note);
+        SpannableString text = new SpannableString(TextUtils.concat(label, "\n", note));
         int start = label.length() + 1;
         text.setSpan(new RelativeSizeSpan(0.8f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.setSpan(new ForegroundColorSpan(noteColor), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -719,6 +720,18 @@ public final class ZaloUi {
         return page;
     }
 
+    /** A smaller second line under the title of a {@link #page}. */
+    public static void setPageSubtitle(Dialog page, String subtitle) {
+        TextView title = page.findViewById(android.R.id.content).findViewWithTag(PAGE_TITLE_TAG);
+        int start = title.length() + 1;
+        SpannableString text = new SpannableString(title.getText() + "\n" + subtitle);
+        text.setSpan(new RelativeSizeSpan(0.8f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        title.setSingleLine(false);
+        title.setMaxLines(2);
+        title.setText(text);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+    }
+
     /**
      * Zalo-styled two-button confirmation. Back, a tap outside and the negative button all run
      * {@code onNegative}; exactly one of the two callbacks runs.
@@ -754,7 +767,7 @@ public final class ZaloUi {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(context, 20), dp(context, 22), dp(context, 20), dp(context, 16));
         GradientDrawable background = new GradientDrawable();
-        background.setColor(darkMode ? sectionColor(context, true) : 0xFFFFFFFF);
+        background.setColor(dialogColor(context, darkMode));
         background.setCornerRadius(dp(context, 12));
         box.setBackground(background);
         TextView heading = label(context, title, darkMode);
@@ -846,9 +859,9 @@ public final class ZaloUi {
             : pill(context, value, darkMode ? 0xFF34363A : 0xFFEAEDF0, textColor(context, darkMode), darkMode);
     }
 
-    /** Background of {@link #confirm}'s box. */
+    /** Background of dialogs and sheets. Lighter than the page in dark mode, where that can be black. */
     public static int dialogColor(Context context, boolean darkMode) {
-        return darkMode ? sectionColor(context, true) : 0xFFFFFFFF;
+        return darkMode ? 0xFF222427 : 0xFFFFFFFF;
     }
 
     public static int surface(Context context, boolean darkMode) {

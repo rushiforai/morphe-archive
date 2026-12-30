@@ -6,14 +6,13 @@ import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
 import com.blackdex.crunchyroll.patches.shared.removeBeforeExtend
 
 private val removeDownloadsTabClasses = removeBeforeExtend(
-    "Lit0/t;",
-    "Lit0/u;",
-    "Lit0/u\$a;",
-    "Lit0/h3;",
-    "Lit0/i3\$a;",
-    "Lau0/q\$a;",
-    "Lkn0/g0;",
-    "Ll41/a;"
+    "Ldu0/p\$a;",
+    "Llt0/f3;",
+    "Llt0/g3\$a;",
+    "Llt0/s;",
+    "Llt0/t\$a;",
+    "Llt0/t;",
+    "Lnn0/e0;"
 )
 
 @Suppress("unused")

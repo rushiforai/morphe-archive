@@ -20,9 +20,10 @@ public final class TestPreferences implements SharedPreferences {
     final Map<String, Object> values = new HashMap<>();
     /** Every read, as "type key default", in order. */
     final List<String> reads = new ArrayList<>();
+    private final List<OnSharedPreferenceChangeListener> listeners = new ArrayList<>();
 
     /** Fresh preferences holding {@code stored}, loaded by {@link Settings#init} from scratch. */
-    static TestPreferences load(Map<String, Object> stored) {
+    public static TestPreferences load(Map<String, Object> stored) {
         TestPreferences prefs = new TestPreferences();
         prefs.values.putAll(stored);
         setStatic("preferences", null);
@@ -41,7 +42,7 @@ public final class TestPreferences implements SharedPreferences {
     }
 
     /** Back to no preferences. */
-    static void unload() {
+    public static void unload() {
         setStatic("preferences", null);
         setStatic("appContext", null);
     }
@@ -163,6 +164,13 @@ public final class TestPreferences implements SharedPreferences {
                 if (clear) values.clear();
                 for (String key : removed) values.remove(key);
                 values.putAll(changes);
+                Set<String> changed = new HashSet<>(removed);
+                changed.addAll(changes.keySet());
+                for (String key : changed) {
+                    for (OnSharedPreferenceChangeListener listener : new ArrayList<>(listeners)) {
+                        listener.onSharedPreferenceChanged(TestPreferences.this, key);
+                    }
+                }
                 return true;
             }
 
@@ -175,9 +183,11 @@ public final class TestPreferences implements SharedPreferences {
 
     @Override
     public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {
+        listeners.add(listener);
     }
 
     @Override
     public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {
+        listeners.remove(listener);
     }
 }

@@ -22,6 +22,8 @@ import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.addHevalValueHelper
 import app.template.patches.shared.hevalcontrols.featurePatch
 import app.template.patches.shared.hevalcontrols.filterThroughHevalHelper
+import app.template.patches.shared.isWide
+import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -30,6 +32,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -40,6 +43,7 @@ import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodRefere
 private val log = java.util.logging.Logger.getLogger("SamsungKeyboard")
 
 private fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
+private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 private fun Instruction.register() = (this as OneRegisterInstruction).registerA
 
@@ -59,8 +63,7 @@ private fun Instruction.touches(r: Int): Boolean {
         }
         if (this@touches is RegisterRangeInstruction) addAll(startRegister until startRegister + registerCount)
     }
-    val wide = opcode.name.contains("WIDE") || opcode.name.endsWith("_LONG") || opcode.name.endsWith("_DOUBLE")
-    return used.any { it == r || (wide && it == r - 1) }
+    return used.any { it == r || (opcode.isWide && it == r - 1) }
 }
 
 private fun MutableMethod.sig() = "$definingClass->$name"
@@ -135,56 +138,31 @@ private fun MutableClass.addChoiceCapHelper(name: String, extra: Int): MethodRef
 private fun runtimeSwitch(id: String, name: String, description: String, category: String, restartRequired: Boolean = false) =
     HevalFeature(id = id, name = name, description = description, category = category, default = true, restartRequired = restartRequired)
 
-@Suppress("unused")
-val biggerClipboardHistoryPatch = bytecodePatch(
-    name = "Bigger clipboard history",
-    description = "Keeps more items in the clipboard history.",
+/** The size of the clipboard history: the first plain int static the enforcer reads from another class. */
+internal fun BytecodePatchContext.clipboardCapField(what: String): FieldReference {
+    val enforcer = ClipEnforcerFingerprint.method
+    return enforcer.code().firstNotNullOfOrNull { ins ->
+        ins.field()?.takeIf { ins.opcode == Opcode.SGET && it.type == "I" && it.definingClass != enforcer.definingClass }
+    } ?: throw PatchException("$what: no int static read from another class in ${enforcer.sig()}")
+}
+
+/**
+ * Keeps the clipboard's clean-up from failing when every clip in a full history is pinned, and lets a history with many
+ * pinned clips keep 20 others.
+ */
+internal val emptyClipboardListGuardPatch = bytecodePatch(
+    description = "Lets the clipboard history hold only pinned items.",
 ) {
-    compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
     dependsOn(samsungKeyboardControls.patch)
 
-    val size = intOption(
-        key = "clipboardHistorySize",
-        default = 200,
-        values = mapOf("100" to 100, "200" to 200, "500" to 500, "1000" to 1000),
-        title = "Clipboard history size",
-        description = "How many items the clipboard history keeps.",
-        required = true,
-    ) { it != null && it >= 1 }
-
     execute {
-        val what = "Bigger clipboard history"
-        val limit = size.value ?: throw PatchException("$what: no size")
-        if (limit < 1) throw PatchException("$what: the size must be at least 1")
-        // A size the Manager option chose outside the presets still gets its own switch (id prefix + size, sorted in).
-        val extra = if (limit in CLIPBOARD_SIZES) 0 else limit
-        val sizes = (CLIPBOARD_SIZES + extra).filter { it > 0 }.sorted()
-
+        val what = "Clipboard history"
         val enforcer = ClipEnforcerFingerprint.method
         val code = enforcer.code()
 
-        // 1. The cap is the first plain int static the enforcer reads from another class; where that class's
-        //    initializer stores it (R8 gave stock one store, reached from a 200 and a 40 branch), the value goes through
-        //    Choices.clipboardCap: the keyboard's own value while no size is chosen in Patch settings, the chosen size
-        //    otherwise. The initializer runs once per process, so the choice needs a restart.
-        val capField = code.firstNotNullOfOrNull { ins ->
-            ins.field()?.takeIf { ins.opcode == Opcode.SGET && it.type == "I" && it.definingClass != enforcer.definingClass }
-        } ?: throw PatchException("$what: no int static read from another class in ${enforcer.sig()}")
-        val holder = mutableClassDefBy(capField.definingClass)
-        val clinit = holder.methods.singleOrNull { it.name == "<clinit>" }
-            ?: throw PatchException("$what: ${capField.definingClass} has no single <clinit>")
-        val stores = clinit.code().withIndex().filter { (_, ins) ->
-            ins.opcode == Opcode.SPUT && ins.field()?.key() == capField.key()
-        }
-        if (stores.size != 1) throw PatchException("$what: expected one store to ${capField.key()}, found ${stores.size}")
-        val store = stores.single()
-        // The helper lives in the cap's class and passes the Manager's extra size (0 when it is a preset) along.
-        val capHelper = holder.addChoiceCapHelper("morpheHevalClipboardCap", extra)
-        clinit.filterThroughHevalHelper(store.index, store.value.register(), capHelper)
-
-        // 2. With a finite cap, if every clip is pinned the unpinned list is empty and ArrayList.get(0) throws: leave
-        //    the enforcer when the list is empty. This guard only avoids that exception (the stock cap is finite too),
-        //    so it is not behind a switch.
+        // With a finite cap, if every clip is pinned the unpinned list is empty and ArrayList.get(0) throws: leave
+        // the enforcer when the list is empty. This guard only avoids that exception (the stock cap is finite too),
+        // so it is not behind a switch.
         val getIndex = code.indices.single { index ->
             val ref = (code[index] as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
             ref != null && ref.definingClass == "Ljava/util/ArrayList;" && ref.name == "get" && ref.parameterTypes.map(CharSequence::toString) == listOf("I")
@@ -203,6 +181,19 @@ val biggerClipboardHistoryPatch = bytecodePatch(
         } ?: throw PatchException("$what: no free register in ${enforcer.sig()} ($locals locals)")
         val done = code.indexOfLast { it.opcode == Opcode.RETURN_VOID }
         if (done < 0) throw PatchException("$what: ${enforcer.sig()} has no return-void")
+        // Where it compares the number of clips with the size: List.size(), then the size from its static, then if-lt.
+        val cap = clipboardCapField(what)
+        val sizeRead = code.indexOfFirst { it.opcode == Opcode.SGET && it.field()?.key() == cap.key() }
+        val counted = (code.getOrNull(sizeRead - 2) as? FiveRegisterInstruction)?.takeIf {
+            (it as? ReferenceInstruction)?.reference.toString() == "Ljava/util/List;->size()I" && it.registerCount == 1
+        }?.registerC ?: throw PatchException("$what: ${enforcer.sig()} does not count the clips right before their limit")
+        val capRegister = code[sizeRead].register()
+        val test = code[sizeRead + 1] as? TwoRegisterInstruction
+        if (code[sizeRead + 1].opcode != Opcode.IF_LT || test?.registerB != capRegister || counted == capRegister || capRegister > 15 || sizeRead > getIndex) {
+            throw PatchException("$what: ${enforcer.sig()} compares the number of clips in another way")
+        }
+        enforcer.requireNoBranchTargetAt(sizeRead + 1, what)
+        classDefBy(CLIP).requirePublic(what, methods = listOf("getPinned()Z"))
         enforcer.addInstructionsAtControlFlowLabelChecked(
             getIndex,
             """
@@ -212,13 +203,76 @@ val biggerClipboardHistoryPatch = bytecodePatch(
             """,
             ExternalLabel("morphe_history_done", enforcer.getInstruction(done)),
         )
-        log.info("$what: ${capField.key()} goes through Choices.clipboardCap (default $limit), empty list guarded in ${enforcer.sig()}")
+        // Pinned clips never leave less than 20 places for others, so a history full of them still keeps new copies.
+        // With the stock sizes (40 or 200, 20 pinned) this is the keyboard's own number.
+        enforcer.addInstructionsChecked(
+            sizeRead + 1,
+            """
+                invoke-static {v$capRegister, v$counted}, $PINNED_CLIPS->room(ILjava/util/List;)I
+                move-result v$capRegister
+            """,
+        )
+        finishStub(
+            PINNED_CLIPS, "pinned(Ljava/lang/Object;)Z", 0,
+            """
+                check-cast p0, $CLIP
+                invoke-virtual {p0}, $CLIP->getPinned()Z
+                move-result p0
+                return p0
+            """,
+        )
+        log.info("$what: empty list guarded and pinned clips counted in ${enforcer.sig()}")
+    }
+}
 
-        // 3. One switch per size; the Manager option decides which one starts on.
+@Suppress("unused")
+val biggerClipboardHistoryPatch = bytecodePatch(
+    name = "Bigger clipboard history",
+    description = "Keeps more items in the clipboard history; some phones already keep 200.",
+) {
+    compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
+    dependsOn(samsungKeyboardControls.patch, emptyClipboardListGuardPatch)
+
+    val size = intOption(
+        key = "clipboardHistorySize",
+        default = 200,
+        values = mapOf("100" to 100, "200" to 200, "500" to 500, "1000" to 1000),
+        title = "Clipboard history size",
+        description = "How many items the clipboard history keeps.",
+        required = true,
+    ) { it != null && it >= 1 }
+
+    execute {
+        val what = "Bigger clipboard history"
+        val limit = size.value ?: throw PatchException("$what: no size")
+        if (limit < 1) throw PatchException("$what: the size must be at least 1")
+        // A size the Manager option chose outside the presets still gets its own switch (id prefix + size, sorted in).
+        val extra = if (limit in CLIPBOARD_SIZES) 0 else limit
+        val sizes = (CLIPBOARD_SIZES + extra).filter { it > 0 }.sorted()
+
+        // 1. Where the cap's class initializer stores it (R8 gave stock one store, reached from a 200 and a 40 branch),
+        //    the value goes through Choices.clipboardCap: the keyboard's own value while no size is chosen in Patch
+        //    settings, the chosen size otherwise. The initializer runs once per process, so the choice needs a restart.
+        val capField = clipboardCapField(what)
+        val holder = mutableClassDefBy(capField.definingClass)
+        val clinit = holder.methods.singleOrNull { it.name == "<clinit>" }
+            ?: throw PatchException("$what: ${capField.definingClass} has no single <clinit>")
+        val stores = clinit.code().withIndex().filter { (_, ins) ->
+            ins.opcode == Opcode.SPUT && ins.field()?.key() == capField.key()
+        }
+        if (stores.size != 1) throw PatchException("$what: expected one store to ${capField.key()}, found ${stores.size}")
+        val store = stores.single()
+        // The helper lives in the cap's class and passes the Manager's extra size (0 when it is a preset) along.
+        val capHelper = holder.addChoiceCapHelper("morpheHevalClipboardCap", extra)
+        clinit.filterThroughHevalHelper(store.index, store.value.register(), capHelper)
+
+        log.info("$what: ${capField.key()} goes through Choices.clipboardCap (default $limit)")
+
+        // 2. One switch per size; the Manager option decides which one starts on.
         choiceFeatures(
             idPrefix = CLIPBOARD_SIZE_PREFIX, choice = "Clipboard history size", category = SamsungKeyboardControlsCategory.CLIPBOARD,
             values = sizes, selected = limit, restartRequired = true, icon = "list",
-            name = { "$it items" }, description = { "Keeps up to $it items in the clipboard history." },
+            name = { "$it items" }, description = { "Keeps up to $it items, pinned ones included. A list that is already longer does not get shorter." },
         ).forEach(samsungKeyboardControls::register)
     }
 }
@@ -285,7 +339,7 @@ val oneHandedKeyboardPatch = samsungKeyboardControls.featurePatch(
     runtimeSwitch(
         "samsungkeyboard.one_handed", "One-handed keyboard",
         "Offers the one-handed keyboard, for non-Samsung phones.",
-        SamsungKeyboardControlsCategory.TYPING, restartRequired = true,
+        SamsungKeyboardControlsCategory.APPEARANCE, restartRequired = true,
     ),
 ) {
     gateFloatingFlag(FLOATING_ONEHAND_KEY, window = 16, id = "samsungkeyboard.one_handed", helperName = "morpheHevalOneHanded", what = "One-handed keyboard")
@@ -314,29 +368,38 @@ val toolbarItemCountPatch = bytecodePatch(
         val count = items.value ?: throw PatchException("$what: no value")
         if (count !in TOOLBAR_ITEMS) throw PatchException("$what: $count is not between 8 and 12")
 
-        // 1. The cap is split across two delegates in 5.9.50.48: the toolbar view model calls bl.c.i(),
-        //    the saved-toolbar loader calls uk.g.i(); both delegate to the active uk.e preset's i()I.
-        //    The preset family itself is not patched (one implementation returns the fixed 4 of the
-        //    small modes).
-        val cap = ToolbarCapFingerprint.method
-        val setCap = ToolbarUserSetCapFingerprint.method
+        // 1. The cap is split across two delegates (bl.c.i() and uk.g.i() in 5.9.50.48): the toolbar view model asks
+        //    its own preset, the saved-toolbar loader its base class; both ask the active preset. Neither is found by
+        //    its R8 name: the loader clamps the saved count with Math.min(saved, cap), which gives the cap and the
+        //    preset interface, and the view model's preset implements that interface. The preset family itself is not
+        //    patched (one implementation returns the fixed 4 of the small modes).
         val loader = ToolbarUserSetLoaderFingerprint.method
+        val base = ToolbarUserSetLoaderFingerprint.classDef.superclass
         val loaderCode = loader.code()
-        val loaderCapCalls = loaderCode.count { ins ->
-            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-            ins.opcode == Opcode.INVOKE_VIRTUAL && ref != null &&
-                ref.definingClass == setCap.definingClass && ref.name == setCap.name &&
-                ref.parameterTypes.isEmpty() && ref.returnType == "I"
+        val capCall = loaderCode.indexOfFirst { ins ->
+            val ref = ins.call()
+            ins.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == base && ref?.parameterTypes?.isEmpty() == true && ref.returnType == "I"
         }
-        if (loaderCapCalls == 0) {
-            throw PatchException("$what: ${loader.sig()} never calls ${setCap.sig()}, so ${setCap.sig()} is not the toolbar cap")
+        if (capCall < 0) throw PatchException("$what: ${loader.sig()} asks its base class $base for no number")
+        val capResult = loaderCode[capCall + 1]
+        val clamp = loaderCode.drop(capCall + 2).firstOrNull { it.call()?.definingClass == "Ljava/lang/Math;" }
+        if (capResult.opcode != Opcode.MOVE_RESULT || clamp?.call()?.name != "min" || !clamp.touches(capResult.register())) {
+            throw PatchException("$what: ${loader.sig()} does not clamp with ${loaderCode[capCall].call()}, so it is not the toolbar cap")
         }
-        val capCalls = cap.code().count { ins ->
-            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-            ins.opcode == Opcode.INVOKE_INTERFACE && ref != null && ref.name == cap.name &&
-                ref.parameterTypes.isEmpty() && ref.returnType == "I"
+        val capName = loaderCode[capCall].call()!!.name
+        fun MutableClass.cap() = methods.singleOrNull { it.name == capName && it.parameterTypes.isEmpty() && it.returnType == "I" }
+            ?: throw PatchException("$what: $type has no $capName()I")
+        fun MutableMethod.preset() = code().mapNotNull { ins -> ins.call()?.takeIf { ins.opcode == Opcode.INVOKE_INTERFACE } }
+            .singleOrNull { it.name == capName && it.parameterTypes.isEmpty() && it.returnType == "I" }?.definingClass
+            ?: throw PatchException("$what: ${sig()} does not delegate $capName()I once")
+        val setCap = mutableClassDefBy(base!!).cap()
+        val viewModelPreset = ToolbarPresetFingerprint.classDef
+        val cap = viewModelPreset.cap()
+        val preset = setCap.preset()
+        val implemented = viewModelPreset.interfaces.flatMap { listOf(it) + (classDefByOrNull(it)?.interfaces ?: emptyList()) }
+        if (cap.preset() != preset || preset !in implemented) {
+            throw PatchException("$what: ${cap.sig()} and ${setCap.sig()} do not ask the same preset interface")
         }
-        if (capCalls == 0) throw PatchException("$what: ${cap.sig()} never delegates ${cap.name}()I")
 
         // 2. Both delegates' int returns go through Choices.toolbarItems, which turns a 7 or 8 into the
         //    chosen count and leaves any other answer alone; with no count chosen it hands back the
@@ -403,7 +466,15 @@ val restoreKeyVibrationPatch = samsungKeyboardControls.featurePatch(
     ),
 ) {
     val what = "Restore key vibration"
-    val gate = KeyVibrationGateFingerprint.method
+    // The gate (qj.i.o() in 5.9.50.48) is the no-argument boolean the vibration method asks first; it reads the
+    // haptic-support flag before the system's vibration state.
+    val vibrate = KeyVibrationLogFingerprint.method
+    val gateCall = vibrate.code().firstNotNullOfOrNull { it.call() }
+        ?.takeIf { it.definingClass == vibrate.definingClass && it.parameterTypes.isEmpty() && it.returnType == "Z" }
+        ?: throw PatchException("$what: ${vibrate.sig()} does not ask a gate of its own class first")
+    val gate = KeyVibrationLogFingerprint.classDef.methods.single {
+        it.name == gateCall.name && it.parameterTypes.isEmpty() && it.returnType == "Z"
+    }
     val flag = gate.code().firstNotNullOfOrNull { ins -> ins.field()?.takeIf { ins.opcode == Opcode.SGET_BOOLEAN } }
         ?: throw PatchException("$what: no boolean flag read in ${gate.sig()}")
     val clinit = FeaturesClinitFingerprint.method

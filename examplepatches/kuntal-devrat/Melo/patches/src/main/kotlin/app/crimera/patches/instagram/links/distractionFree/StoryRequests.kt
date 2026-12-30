@@ -11,6 +11,7 @@ import app.crimera.patches.instagram.utils.Constants.UTILS_DESCRIPTOR
 import app.crimera.patches.instagram.utils.returnOfflineRequestIf
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -41,8 +42,7 @@ internal fun disableStoryReads() {
             string("feed/get_latest_reel_media/"),
             methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = emptyList(), returnType = "L"),
             opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-            opcode(Opcode.CONST_4, location = MatchAfterImmediately()),
-            opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
+            opcode(Opcode.NEW_INSTANCE, location = MatchAfterWithin(3)),
         ),
     ).match()
     val stream = Fingerprint(
@@ -60,7 +60,7 @@ internal fun disableStoryReads() {
     // obtain the same path from Instagram's string table instead of an inline literal.
     val requests = listOf(
         latest to latest.instructionMatches[1].index,
-        storyBuilderSite(requestBuilder, "ReelApiUtil.createReelsTrayPageRequestTask", TRAY),
+        storyBuilderSite(requestBuilder, "ReelApiUtil.createReelsTrayPageRequestTask", TRAY, allowMissingSecond = true),
         storyBuilderSite(requestBuilder, "ReelApiUtil.createReelsTrayRequestTask - reason: ", TRAY),
         storyBuilderSite(requestBuilder, "${TRAY}_v1_FOLLOWING", TRAY),
         storyBuilderSite(requestBuilder, "STORY_CHAINING_SESSION_INDEX", "delivered_reel_ids"),
@@ -129,11 +129,24 @@ internal fun disableStoryReads() {
     }
 }
 
-private fun storyBuilderSite(builder: MethodReference, first: String, second: String, owner: String? = null): Pair<Match, Int> {
+private fun storyBuilderSite(
+    builder: MethodReference,
+    first: String,
+    second: String,
+    owner: String? = null,
+    allowMissingSecond: Boolean = false,
+): Pair<Match, Int> {
     val match = Fingerprint(
         definingClass = owner,
         filters = listOf(string(first), string(second), methodCall(reference = builder)),
-    ).match()
+    ).matchOrNull() ?: if (allowMissingSecond) {
+        Fingerprint(
+            definingClass = owner,
+            filters = listOf(string(first), methodCall(reference = builder)),
+        ).match()
+    } else {
+        throw PatchException("Failed to match story builder site: $first")
+    }
     return match to match.instructionMatches.last().index
 }
 

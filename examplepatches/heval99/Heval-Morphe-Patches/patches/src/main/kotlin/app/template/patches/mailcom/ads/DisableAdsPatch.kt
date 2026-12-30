@@ -29,9 +29,7 @@ internal val AD_SWITCHES = listOf(
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = PATCH,
-    description = "Turns off the inbox ads, banners, native ads and interstitials and stops the " +
-        "ad tracking pixels. The promotional cards the server places in the inbox (storage and " +
-        "eSIM hints, for example) go away with them.",
+    description = "Removes ads and stops their tracking pixels. Promo cards that come with the ads go away too.",
 ) {
     compatibleWith(COMPATIBILITY_MAILCOM)
 

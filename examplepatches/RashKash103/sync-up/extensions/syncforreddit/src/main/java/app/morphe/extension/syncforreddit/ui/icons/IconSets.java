@@ -28,6 +28,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen;
 
 /**
@@ -89,6 +90,28 @@ public final class IconSets {
         return "Stock Sync";
     }
 
+    /** The screen opened last, whose theme carries the chosen set. */
+    private static java.lang.ref.WeakReference<Activity> latest =
+            new java.lang.ref.WeakReference<>(null);
+
+    /**
+     * Stands in for Sync's {@code Resources.getDrawable(id)}, which takes no theme: every icon
+     * a set replaces names a theme attribute, and with no theme there is nothing to draw. The
+     * theme of the screen opened last carries the set and Sync's colors, so it is borrowed.
+     */
+    public static android.graphics.drawable.Drawable unthemed(
+            android.content.res.Resources resources, int id) {
+        Activity screen = latest.get();
+        if (screen != null) {
+            try {
+                return resources.getDrawable(id, screen.getTheme());
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "icons: could not draw " + id + " with a theme: " + ex);
+            }
+        }
+        return resources.getDrawable(id);
+    }
+
     /** Called as the app starts, before any screen exists. */
     public static void watch(Application app) {
         try {
@@ -96,12 +119,15 @@ public final class IconSets {
                 @Override
                 public void onActivityCreated(Activity activity, @Nullable Bundle saved) {
                     open.add(activity);
+                    latest = new java.lang.ref.WeakReference<>(activity);
                     apply(activity);
                     popTheBar(activity);
                 }
 
                 @Override public void onActivityStarted(Activity activity) {}
-                @Override public void onActivityResumed(Activity activity) {}
+                @Override public void onActivityResumed(Activity activity) {
+                    latest = new java.lang.ref.WeakReference<>(activity);
+                }
                 @Override public void onActivityPaused(Activity activity) {}
                 @Override public void onActivityStopped(Activity activity) {}
                 @Override public void onActivitySaveInstanceState(Activity activity, Bundle out) {}
@@ -182,8 +208,7 @@ public final class IconSets {
         if (!(row instanceof com.laurencedawson.reddit_sync.ui.views.core.MaterialRow)) return;
         com.laurencedawson.reddit_sync.ui.views.core.MaterialRow material =
                 (com.laurencedawson.reddit_sync.ui.views.core.MaterialRow) row;
-        int id = material.getResources().getIdentifier(drawable, "drawable",
-                material.getContext().getPackageName());
+        int id = Ids.drawable(drawable);
         if (id != 0) material.d(id);
     }
 
@@ -288,7 +313,7 @@ public final class IconSets {
     @Nullable
     private static Drawable drawingOf(Context context, String set, String icon) {
         String name = "sync_up_icon_" + set + "_" + icon;
-        int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+        int id = Ids.drawable(name);
         if (id == 0) return null;
         try {
             Drawable drawing = context.getDrawable(id);
@@ -335,14 +360,27 @@ public final class IconSets {
         View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
         if (decor == null) return;
         decor.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            private final String[] names = {"navigation", "navigation_rail"};
+            private final View[] bars = new View[names.length];
+            private long lookedAt;
+
             @Override
             public boolean onPreDraw() {
                 try {
-                    for (String bar : new String[] {"navigation", "navigation_rail"}) {
-                        int id = activity.getResources().getIdentifier(
-                                bar, "id", activity.getPackageName());
-                        View found = id == 0 ? null : decor.findViewById(id);
-                        if (found instanceof ViewGroup) pops((ViewGroup) found, 4);
+                    // Most screens have no bar, and looking for one goes through the whole
+                    // window, so one not there is looked for twice a second rather than on
+                    // every frame.
+                    long now = android.os.SystemClock.uptimeMillis();
+                    boolean look = now - lookedAt >= 500;
+                    if (look) lookedAt = now;
+                    for (int at = 0; at < names.length; at++) {
+                        View bar = bars[at];
+                        if (bar != null && !bar.isAttachedToWindow()) bar = bars[at] = null;
+                        if (bar == null && look) {
+                            int id = Ids.id(names[at]);
+                            bar = bars[at] = id == 0 ? null : decor.findViewById(id);
+                        }
+                        if (bar instanceof ViewGroup) pops((ViewGroup) bar, 4);
                     }
                 } catch (Throwable ex) {
                     decor.getViewTreeObserver().removeOnPreDrawListener(this);
@@ -377,8 +415,7 @@ public final class IconSets {
 
     @Nullable
     private static View iconOf(View item) {
-        int id = item.getResources().getIdentifier(
-                "navigation_bar_item_icon_view", "id", item.getContext().getPackageName());
+        int id = Ids.id("navigation_bar_item_icon_view");
         return id == 0 ? null : item.findViewById(id);
     }
 }

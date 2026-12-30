@@ -145,6 +145,8 @@ public final class WebsitePreviews {
     private static int words;
 
     private static int panel;
+    /** The number badge's color: the panel's, but always solid. */
+    private static int badge;
 
     /** Reused, because this is the drawing path and an allocation per frame is not free. */
     private static final Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -418,9 +420,12 @@ public final class WebsitePreviews {
         WebsitePreviews.number = number;
         WebsitePreviews.words = words;
         WebsitePreviews.panel = panel;
+        WebsitePreviews.badge = panel;
         try {
             WebsitePreviews.panel =
                     app.morphe.extension.syncforreddit.ui.expressive.Threads.previewPanel(panel);
+            WebsitePreviews.badge =
+                    app.morphe.extension.syncforreddit.ui.expressive.Threads.previewBadge(panel);
         } catch (Throwable ex) {
             // Expressive is not in the build.
         }
@@ -439,11 +444,17 @@ public final class WebsitePreviews {
         Drawable drawn = picture;
         int across = width;
         int tall = height;
+        boolean card;
         try {
             shape = shape();
-            if (A_CARD.equals(shape) || across <= 0 || tall <= 0) {
+            if (across <= 0 || tall <= 0) {
                 return false;
             }
+            // Sync's own card is drawn here too, in the same color. Sync fills a square and
+            // paints the page's color over its corners, which leaves notches wherever the card
+            // stands on anything but the page, as it does in a comment; and in Expressive, where
+            // Sync's card color is the comment's own segment, the card vanished into it.
+            card = A_CARD.equals(shape);
             alone = A_THUMBNAIL.equals(shape);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "previews: could not tell what to draw: " + ex);
@@ -455,6 +466,11 @@ public final class WebsitePreviews {
         // Sync's own drawing would be laid over ours rather than instead of it.
         int saved = canvas.save();
         try {
+            if (card) {
+                acrossTheWidth(canvas, paint, drawn, x, bottom - tall, across, tall);
+                return true;
+            }
+
             // The square itself. A picture drawn on its own was measured a little wider than it
             // is tall, and that difference is the room before the next one, so it is left empty.
             float side = Math.min(tall, across);
@@ -494,11 +510,8 @@ public final class WebsitePreviews {
                 }
                 insteadOfOne(canvas, side);
             } else {
-                canvas.save();
-                canvas.clipPath(shaped);
                 fill(drawn, side);
-                drawn.draw(canvas);
-                canvas.restore();
+                rounded(canvas, drawn);
             }
 
             if (alone) {
@@ -513,6 +526,109 @@ public final class WebsitePreviews {
         } finally {
             canvas.restoreToCount(saved);
         }
+    }
+
+    /**
+     * Sync's card, drawn here in its own color, or Expressive's: the picture across the top with its upper
+     * corners rounded, or the card's icon in its place, and the address along the foot. The
+     * panel is rounded itself, so none of Sync's corner notches, which paint the page's color
+     * over a square fill, are drawn.
+     */
+    private static void acrossTheWidth(Canvas canvas, Paint paint, Drawable drawn, float x,
+                                       int top, int across, int tall) {
+        float radius = pixels(ROUNDED_BY);
+        float pad = pixels(BESIDE_THE_WORDS);
+        Paint.FontMetrics how = paint.getFontMetrics();
+        float line = how.descent - how.ascent;
+        float pictureTall = Math.max(0, tall - line - pad - pad);
+        canvas.translate(x, top);
+
+        brush.setStyle(Paint.Style.FILL);
+        brush.setColor(panel);
+        box.set(0, 0, across, tall);
+        canvas.drawRoundRect(box, radius, radius, brush);
+
+        if (drawn != null && pictureTall > 0) {
+            corners[0] = radius;
+            corners[1] = radius;
+            corners[2] = radius;
+            corners[3] = radius;
+            corners[4] = 0f;
+            corners[5] = 0f;
+            corners[6] = 0f;
+            corners[7] = 0f;
+            box.set(0, 0, across, pictureTall);
+            shaped.rewind();
+            shaped.addRoundRect(box, corners, Path.Direction.CW);
+            covering(drawn, across, pictureTall);
+            rounded(canvas, drawn);
+        } else if (placeholder != null) {
+            // The size Sync centres its own icon at.
+            int wide = Math.min(pixels(36), Math.round(pictureTall));
+            int left = Math.round((across - wide) / 2f);
+            int from = Math.round((pictureTall - wide) / 2f);
+            placeholder.setBounds(left, from, left + wide, from + wide);
+            placeholder.draw(canvas);
+        }
+
+        if (address == null) {
+            return;
+        }
+        String said = number == null ? address : "(" + number + ") " + address;
+        TextPaint measuring = paint instanceof TextPaint ? (TextPaint) paint : new TextPaint(paint);
+        CharSequence shown = TextUtils.ellipsize(said, measuring, Math.max(0, across - pad - pad),
+                TextUtils.TruncateAt.END);
+        int was = paint.getColor();
+        try {
+            paint.setColor(words);
+            canvas.drawText(shown.toString(), pad, tall - pad - how.descent, paint);
+        } finally {
+            paint.setColor(was);
+        }
+    }
+
+    /** The shape a picture is cut to, drawn smoothly. */
+    private static final Paint mask = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** Lays the picture over that shape, keeping it only where the shape was drawn. */
+    private static final Paint within = new Paint();
+
+    static {
+        within.setXfermode(new android.graphics.PorterDuffXfermode(
+                android.graphics.PorterDuff.Mode.SRC_IN));
+    }
+
+    /**
+     * Draws the picture cut to {@link #shaped}, with smooth corners. Clipping to a path is drawn
+     * without anti-aliasing, which left the picture's curve jagged against the panel's. Instead
+     * the shape is drawn, smoothly, into a layer of its own, and the picture into a second layer
+     * laid over it source-in, so the picture is kept only where the shape is, edges and all.
+     */
+    private static void rounded(Canvas canvas, Drawable picture) {
+        shaped.computeBounds(box, true);
+        int layer = canvas.saveLayer(box, null);
+        try {
+            canvas.drawPath(shaped, mask);
+            canvas.saveLayer(box, within);
+            picture.draw(canvas);
+        } finally {
+            canvas.restoreToCount(layer);
+        }
+    }
+
+    /** Sizes the picture to cover a box of the given size without being stretched to it. */
+    private static void covering(Drawable picture, float wideAs, float tallAs) {
+        int wide = picture.getIntrinsicWidth();
+        int high = picture.getIntrinsicHeight();
+        if (wide <= 0 || high <= 0) {
+            picture.setBounds(0, 0, Math.round(wideAs), Math.round(tallAs));
+            return;
+        }
+        float scale = Math.max(wideAs / wide, tallAs / high);
+        int drawnWide = Math.round(wide * scale);
+        int drawnHigh = Math.round(high * scale);
+        int left = Math.round((wideAs - drawnWide) / 2);
+        int top = Math.round((tallAs - drawnHigh) / 2);
+        picture.setBounds(left, top, left + drawnWide, top + drawnHigh);
     }
 
     /**
@@ -574,15 +690,19 @@ public final class WebsitePreviews {
             paint.setTextSize(wasSize * SMALLER);
             Paint.FontMetrics how = paint.getFontMetrics();
             float pad = pixels(3);
-            float edge = pixels(3);
-            float wide = paint.measureText(said) + pad + pad;
             float high = how.descent - how.ascent + pad;
+            float wide = Math.max(high, paint.measureText(said) + high / 2f + high / 2f);
+            // A pill set into the picture's corner so that its curve runs parallel to the
+            // picture's: in from the corner by the difference between the two radii. A badge
+            // with corners of its own size read as a second, unrelated shape.
+            float edge = Math.max(pixels(2), pixels(ROUNDED_BY) - high / 2f);
             box.set(side - edge - wide, side - edge - high, side - edge, side - edge);
 
-            brush.setColor(panel);
-            canvas.drawRoundRect(box, pad, pad, brush);
+            brush.setColor(badge);
+            canvas.drawRoundRect(box, high / 2f, high / 2f, brush);
             paint.setColor(words);
-            canvas.drawText(said, box.left + pad, box.bottom - pad / 2 - how.descent, paint);
+            canvas.drawText(said, box.centerX() - paint.measureText(said) / 2f,
+                    box.bottom - pad / 2 - how.descent, paint);
         } finally {
             paint.setColor(wasColour);
             paint.setTextSize(wasSize);

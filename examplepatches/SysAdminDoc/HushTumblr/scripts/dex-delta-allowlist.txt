@@ -60,6 +60,12 @@ implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/
 method Lcom/tumblr/rumblr/model/post/Post;->hushReplyPreview()Ljava/lang/Object; 5c155f2cbccb434dc3f1ff3bb9485c0cc171cfe6b0131f94a50caa4219d04967
 method Lcom/tumblr/rumblr/model/post/Post;->hushState()Ljava/lang/Object; 27249fd14474178eb803aea7a22169be0ea2ba5e6cdba1f958c35f7c307049c5
 
+[Hide asks]
+implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushLayout;
+implements Lcom/tumblr/rumblr/model/post/ReblogTrail; Lapp/hushtumblr/extension/tumblr/timeline/HushLayout;
+method Lcom/tumblr/rumblr/model/post/Post;->hushLayout()Ljava/util/List; abcaa6efbd0f413b87ae85144af9692f6868e8395d2e114f167601d3d44d5170
+method Lcom/tumblr/rumblr/model/post/ReblogTrail;->hushLayout()Ljava/util/List; 56b846a4dc8ece41a7fe6d6572274c4dd1fc437416ea4f6e34d0e40fdac8f380
+
 [Hide filtered posts]
 implements Lcom/tumblr/rumblr/model/post/Post; Lapp/hushtumblr/extension/tumblr/timeline/HushFilteredPost;
 implements Lcom/tumblr/rumblr/model/post/asset/Filtered; Lapp/hushtumblr/extension/tumblr/timeline/HushFiltered;

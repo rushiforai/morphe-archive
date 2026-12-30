@@ -30,8 +30,8 @@ on:
 
 permissions:
   contents: read
-  # Same as the Release workflow: the Morphe Gradle plugin and libraries come from the
-  # MorpheApp GitHub Packages registry, which needs a token with packages: read.
+  # Tags before the move to Maven Central (December 2026) take the Morphe Gradle plugin and libraries
+  # from the MorpheApp GitHub Packages registry, which needs a token with packages: read.
   packages: read
   id-token: write
   attestations: write

@@ -11,4 +11,14 @@ public class PreferenceGroup extends Preference {
     public PreferenceGroup(android.content.Context context, android.util.AttributeSet attributes) {
         super(context, attributes);
     }
+
+    /** getPreferenceCount: how many rows are directly inside, hidden ones included. */
+    public int U0() {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** getPreference: the row at that place, hidden ones counted. */
+    public Preference T0(int index) {
+        throw new UnsupportedOperationException("Stub");
+    }
 }

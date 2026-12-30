@@ -204,7 +204,9 @@ internal fun MutableClass.addHelperMethodIfMissing(name: String, parameterTypes:
     method.addInstructions(0, trimmed); method.retainHelperExceptionMetadata(trimmed); methods.add(method)
 }
 
-private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
+internal fun MutableMethod.retainHelperExceptionMetadata(body: String) {
+    val code = checkNotNull(implementation)
+    if (code.tryBlocks.isNotEmpty()) return
     val lines = body.lineSequence().map { it.substringBefore('#').trim() }.toList()
     val catches = lines.filter { it.startsWith(".catch") }.ifEmpty { return }.map {
         checkNotNull(Regex("""^\.catch(?:(all)|\s+(L[^;]+;))\s+\{(:[^\s}]+)\s+\.\.\s+(:[^\s}]+)\}\s+(:[^\s]+)$""").matchEntire(it)) { "Unsupported helper catch directive: $it" }
@@ -216,9 +218,7 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
         line.startsWith('.') -> check(!line.startsWith(".packed-switch") && !line.startsWith(".sparse-switch") && !line.startsWith(".array-data")) { "Catch-bearing helper payloads require full-method assembly" }
         else -> insnCount++
     }
-    val code = checkNotNull(implementation)
     check(insnCount == code.instructions.size) { "Helper catch label/instruction layout drift: $definingClass->$name" }
-    check(code.tryBlocks.isEmpty()) { "Helper assembler already supplied exception metadata" }
     for (match in catches) {
         fun idx(g: Int) = checkNotNull(labels[match.groupValues[g]]) { "Undefined helper catch label: ${match.groupValues[g]}" }
         val start = idx(3); val end = idx(4); val handler = idx(5)

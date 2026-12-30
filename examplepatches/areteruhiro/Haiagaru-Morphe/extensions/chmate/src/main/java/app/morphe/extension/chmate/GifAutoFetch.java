@@ -69,6 +69,7 @@ final class GifAutoFetch {
         }
         int mode = MediaCacheMaintenance.nativeOnly()?2:Haiagaru.gifAutoFetchMode();
         LinkedHashSet<String> result = new LinkedHashSet<>(), gifs = new LinkedHashSet<>();
+        Map<String,Integer> positions = new HashMap<>();
         synchronized (POSTERS) {
             for (String url : original) {
                 if (GifAutoFetchPolicy.supported(url)) gifs.add(PreviewUrls.normalize(url));
@@ -83,13 +84,14 @@ final class GifAutoFetch {
             if (GifAutoFetchPolicy.image(mode)) {
                 String poster;
                 synchronized (POSTERS) { poster = POSTERS.get(url); }
-                if (poster != null) {source.remember(poster);result.add(poster);}
+                if (poster != null) {source.remember(poster);result.add(poster);int at=MediaAttachmentOrder.sourcePosition(body,url);if(at>=0)positions.put(poster,at);}
                 else if(!MediaCacheMaintenance.nativeOnly())request(url);
             }
             if (GifAutoFetchPolicy.gif(mode) || mode == 3 && (MobileMediaPolicy.manualMediaOnly()
                     || MobileMediaPolicy.gifConfigured() == 4 || MobileMediaPolicy.gifConfigured() == 5)) result.add(url);
         }
-        String[] projected = result.toArray(new String[0]);
+        for(String url:result){String video=XMediaAttachments.sourceVideo(url);if(video!=null){int at=MediaAttachmentOrder.sourcePosition(body,video);if(at>=0)positions.put(url,at);}}
+        String[] projected = MediaAttachmentOrder.reorder(body,result,positions).toArray(new String[0]);
         return Arrays.equals(original, projected) ? original : projected;
     }
     private static void request(String url) {

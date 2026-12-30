@@ -98,6 +98,8 @@ final class CanvasStage implements ViewTreeObserver.OnPreDrawListener, Runnable 
         root.getLocationOnScreen(at);
         float down = at[1] / (float) Math.max(root.getHeight(), 1);
         View artwork = find("artwork_container");
+        View framed = tabletArtwork(root);
+        if (framed != null) artwork = framed;
         boolean expanded = down < 0.02f;
         // Mở lời bài hát hay danh sách phát thì ảnh bìa lớn biến mất.
         // Đang thu nhỏ hay kéo lên mà tab lời/danh sách phát vẫn đang bật thì Canvas không được hiện,
@@ -162,9 +164,26 @@ final class CanvasStage implements ViewTreeObserver.OnPreDrawListener, Runnable 
         return true;
     }
 
+    private int cutoutLeft() {
+        android.view.Display display = activity.getWindowManager().getDefaultDisplay();
+        if (android.os.Build.VERSION.SDK_INT >= 29 && display.getCutout() != null
+                && display.getCutout().getSafeInsetLeft() > 0) {
+            return display.getCutout().getSafeInsetLeft();
+        }
+        // Máy không báo vùng khuyết: khi đỉnh máy nằm bên trái thì chừa bằng chiều cao thanh trạng thái.
+        if (display.getRotation() != android.view.Surface.ROTATION_90) return 0;
+        android.content.res.Resources res = activity.getResources();
+        if (res.getConfiguration().smallestScreenWidthDp >= 600) return 0;
+        int id = res.getIdentifier("status_bar_height", "dimen", "android");
+        return id == 0 ? 0 : res.getDimensionPixelSize(id);
+    }
+
     // Đặt video trùng khít ảnh bìa, cập nhật khi bố cục đổi.
     private void fitArtwork(int[] rootAt) {
-        View art = find("fullplayerSongImage");
+        View art = tabletArtwork(root);
+        // The split view draws its cover in the first child of SplitArtwork.
+        if (art != null) art = ((ViewGroup) art).getChildAt(0);
+        if (art == null || art.getWidth() == 0) art = find("fullplayerSongImage");
         if (art == null || !art.isShown() || art.getWidth() == 0) art = find("artwork_container");
         if (art == null || !art.isShown() || art.getWidth() == 0) return;
         int[] at = new int[2];
@@ -358,8 +377,24 @@ final class CanvasStage implements ViewTreeObserver.OnPreDrawListener, Runnable 
     }
 
     // Ảnh bìa mờ đi đúng bằng mức Canvas hiện lên.
+    /** The visible SplitArtwork of a tablet page, or null. */
+    private static View tabletArtwork(View view) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view instanceof app.voidhack.extension.applemusic.tablet.SplitArtwork split) {
+            return split.getChildCount() > 0 && split.isShown() ? split : null;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = tabletArtwork(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     private void fadeCover(float amount) {
-        View found = find("fullplayerSongImage");
+        View found = tabletArtwork(root);
+        if (found == null) found = find("fullplayerSongImage");
         if (found != cover) restoreCover();
         if (found == null) return;
         if (amount <= 0f) {

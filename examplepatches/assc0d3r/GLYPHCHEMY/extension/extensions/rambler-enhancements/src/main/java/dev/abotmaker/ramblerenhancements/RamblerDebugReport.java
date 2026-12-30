@@ -55,6 +55,7 @@ final class RamblerDebugReport {
                 () -> orNone(RamblerDynamicConfig.DEFAULTED_BINDINGS));
         line(out, "pause and resume hook", () -> found(RamblerDynamicConfig.FEATURE_PAUSE_RESUME));
         line(out, "rotation hook", () -> found(RamblerDynamicConfig.FEATURE_ROTATION_GRACE));
+        line(out, "live preview hook", () -> found(RamblerDynamicConfig.FEATURE_LIVE_PREVIEW));
         line(out, "minimize button hook",
                 () -> found(RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON));
         line(out, "custom prompt keyboard hook", () -> found(
@@ -73,6 +74,11 @@ final class RamblerDebugReport {
         flag(out, "keep transcript on undo", () -> RamblerEnhancementsSettings.readPreserveTranscriptOnUndoEnabled(c));
         flag(out, "strict name guard", () -> RamblerEnhancementsSettings.readStrictBiasingGuardEnabled(c));
         flag(out, "dual stream arbitration", () -> RamblerEnhancementsSettings.readDualStreamArbitrationEnabled(c));
+        flag(out, "live transcription preview", () -> RamblerEnhancementsSettings.readLivePreviewEnabled(c));
+        line(out, "live preview style", () -> RamblerEnhancementsSettings.readLivePreviewStyle(c));
+        line(out, "live preview language", () -> RamblerEnhancementsSettings.readLivePreviewLanguageMode(c));
+        flag(out, "live preview compact", () -> RamblerEnhancementsSettings.readLivePreviewCompact(c));
+        flag(out, "live preview show while waiting", () -> RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(c));
         flag(out, "app context", () -> RamblerEnhancementsSettings.readAppContextEnabled(c));
         flag(out, "auto retry", () -> RamblerEnhancementsSettings.readAutoParallelRetryEnabled(c));
         line(out, "max session seconds", () -> RamblerEnhancementsSettings.readMaxSessionSeconds(c));

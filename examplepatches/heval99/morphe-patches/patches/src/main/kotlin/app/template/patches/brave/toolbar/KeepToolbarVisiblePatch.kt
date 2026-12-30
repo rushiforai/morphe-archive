@@ -8,7 +8,7 @@ import app.template.patches.shared.addInstructionsChecked
 @Suppress("unused")
 val keepToolbarVisiblePatch = bytecodePatch(
     name = "Keep toolbar visible",
-    description = "Stops the toolbars from hiding while you scroll.",
+    description = "Stops the toolbars from hiding while you scroll, so \"Auto-hide toolbar with accessibility services\" has no effect.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)

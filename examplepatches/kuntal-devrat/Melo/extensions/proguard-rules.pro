@@ -7,6 +7,9 @@
 -keep class app.revanced.** {
   *;
 }
+-keep class app.southstar21.** {
+  *;
+}
 -keep class com.google.** {
   *;
 }

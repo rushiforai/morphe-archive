@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="520" viewBox="0 0 1280 520" role="img" aria-labelledby="title desc">
-  <title id="title">Rambler Bangla v44.4.12 — Floating Voice Toolbar, Compact Orb &amp; Hold Wheel</title>
-  <desc id="desc">Three-panel product storyboard for Rambler Bangla v44.4.12 showing the reorderable floating voice toolbar, compact circular voice orb with backspace and enter wings, voice commands, and the hold-and-slide radial wheel.</desc>
+  <title id="title">Rambler Bangla v44.4.13 — Floating Voice Toolbar, Compact Orb &amp; Hold Wheel</title>
+  <desc id="desc">Three-panel product storyboard for Rambler Bangla v44.4.13 showing the reorderable floating voice toolbar, compact circular voice orb with backspace and enter wings, voice commands, and the hold-and-slide radial wheel.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#050A14"/>
@@ -37,7 +37,7 @@
   <rect x="0.75" y="0.75" width="1278.5" height="518.5" rx="21.25" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
 
   <!-- Section Header -->
-  <text x="36" y="42" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#38BDF8" letter-spacing="1.4">VOICE ORB  ·  v44.4.12</text>
+  <text x="36" y="42" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#38BDF8" letter-spacing="1.4">VOICE ORB  ·  v44.4.13</text>
   <text x="36" y="76" font-family="'Google Sans Text', 'DejaVu Sans', system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="28" font-weight="800" fill="#F8FAFC" letter-spacing="-0.6">Floating Toolbar, Compact Orb &amp; Hold Wheel</text>
   <rect x="1064" y="44" width="180" height="30" rx="15" fill="#0E223F" stroke="#34D399" stroke-opacity="0.5"/>
   <circle cx="1081" cy="59" r="4" fill="#34D399"/>

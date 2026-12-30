@@ -16,7 +16,7 @@ internal val HIDDEN_COMPETITIONS = HevalListFeature(
     restartRequired = true,
 )
 
-// A Patch settings list next to "Hide countries" (2026-11-03, owner request), opt-in in Manager.
+// A Patch settings list next to "Hide countries" (2026-11-03, owner request); selected in Manager, empty until used.
 // Keys are UniqueTournament ids ("17" Premier League); labels "category · name" ("England · Premier
 // League") so the picker groups by country; the picker draws Sofascore's competition logo
 // (img.sofascore.com/api/v1/unique-tournament/{id}/image) over the country's flag or a trophy.
@@ -38,7 +38,7 @@ val hideCompetitionsPatch = sofascoreControls.featurePatch(
     HIDDEN_COMPETITIONS,
     name = "Hide competitions",
     description = "Hides the competitions you pick in Patch settings from match lists, leagues and search.",
-    default = false,
+    default = true,
     dependencies = setOf(sofascoreListFiltersPatch),
 ) {
     mutableClassDefBy(COMPETITION_FILTER).methods

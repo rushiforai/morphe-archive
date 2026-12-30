@@ -5,7 +5,7 @@
 //
 // The chat plugin tells when a reply is finished, with the stored message as Crack sent it. Only a
 // reply Crack itself marks as cut off, with isContinuallyGeneratable, is looked at: the flag its
-// "이어서 생성" button needs (module 8178), though Crack hides the button of a reply that a story
+// "이어서 생성" button needs (module 8145), though Crack hides the button of a reply that a story
 // event's direction message follows. A story event's own messages, of kind "eventDirection" and
 // "eventEntry", are never taken for a reply. The reply is stored with Crack's API client and shown
 // through react-query's cache, as the lore injector stores a corrected reply. The chat plugin also

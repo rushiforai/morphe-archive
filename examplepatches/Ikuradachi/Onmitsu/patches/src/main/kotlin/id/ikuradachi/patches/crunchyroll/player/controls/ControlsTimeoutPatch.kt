@@ -10,14 +10,14 @@ import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYR
 val controlsTimeoutPatch = bytecodePatch(
     name = "Controls auto-hide timeout",
     description = "Customizes the delay before player controls automatically hide, or disables auto-hiding.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
     category("Player")
 
     val controlsTimeoutMs = intOption(
         key = "controlsTimeoutMs",
-        default = 4000,
+        default = 3000,
         title = "Controls auto-hide timeout (ms)",
         description = "Delay in milliseconds before player controls auto-hide. Set to 0 or less to keep controls visible until toggled.",
         validator = { it != null },

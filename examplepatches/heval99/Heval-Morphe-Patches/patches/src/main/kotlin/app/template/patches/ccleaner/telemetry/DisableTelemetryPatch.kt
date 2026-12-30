@@ -58,7 +58,7 @@ private val disableTelemetryManifestPatch = resourcePatch {
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Disables analytics and crash reporting.",
+    description = "Turns off Google analytics and crash reporting. Avast's own usage reports stay.",
 ) {
     compatibleWith(COMPATIBILITY_CCLEANER)
 

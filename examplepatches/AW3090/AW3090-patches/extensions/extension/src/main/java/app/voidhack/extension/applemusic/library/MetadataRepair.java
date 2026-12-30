@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.app.Fragment;
 import android.content.ContentResolver;
@@ -12,7 +13,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.util.Log;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -205,7 +205,7 @@ public final class MetadataRepair extends Fragment {
         try { startActivityForResult(intent, SAVE_LOG); }
         catch (RuntimeException exception) {
             pendingLog = null;
-            Log.w(TAG, "Could not open log save dialog: " + LibraryMetadata.causeName(exception));
+            PatchLog.w(TAG, "Could not open log save dialog: " + LibraryMetadata.causeName(exception));
             toast("log_save_failed");
         }
     }
@@ -227,7 +227,7 @@ public final class MetadataRepair extends Fragment {
                 if (output == null) throw new IOException("open_destination");
                 output.write(payload.getBytes(StandardCharsets.UTF_8));
             } catch (IOException | RuntimeException exception) {
-                Log.w(TAG, "Could not write metadata diagnostic log: " + LibraryMetadata.causeName(exception));
+                PatchLog.w(TAG, "Could not write metadata diagnostic log: " + LibraryMetadata.causeName(exception));
                 main.post(() -> toast("log_save_failed"));
                 return;
             }
@@ -278,7 +278,7 @@ public final class MetadataRepair extends Fragment {
         diagnosticLog = LibraryMetadata.formatLogReport(
                 utc.format(new Date()), appVersion(), "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")",
                 Locale.getDefault().toLanguageTag(), action, rawTracks, libraryTracks, snapshot, diagnostic, exception);
-        Log.w(TAG, "Metadata " + action + " failed: " + diagnostic + "\n" + LibraryMetadata.stackSummary(exception));
+        PatchLog.w(TAG, "Metadata " + action + " failed: " + diagnostic + "\n" + LibraryMetadata.stackSummary(exception));
         return error(exception) + "\n\nDetails: " + diagnostic;
     }
     private String appVersion() {

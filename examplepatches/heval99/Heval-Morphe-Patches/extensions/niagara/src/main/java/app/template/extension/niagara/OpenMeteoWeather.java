@@ -1,3 +1,8 @@
+// Based on d0nj/morphe-patches (GPL-3.0), https://github.com/d0nj/morphe-patches:
+// extensions/extension/src/main/java/app/d0nj/extension/niagara/OpenMeteoWeather.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: own cache and store handling, falls back to Niagara's
+// service on every error, unit tests.
+
 package app.template.extension.niagara;
 
 import android.os.Looper;

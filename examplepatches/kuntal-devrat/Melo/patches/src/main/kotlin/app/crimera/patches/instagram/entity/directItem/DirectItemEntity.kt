@@ -22,6 +22,7 @@ import app.morphe.util.indexOfFirstInstructionReversedOrThrow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * Field assigned with the value of the JSON [key] by the parser of [parserClass].
@@ -59,7 +60,20 @@ val directItemEntity =
         dependsOn(decoderEntity)
         execute {
             val parserClass = DirectItemJsonParserFingerprint.originalClassDef.type
-            val baseParserClass = DirectItemJsonParserFingerprint.instructionMatches[3].methodReference.definingClass
+            val baseParserClass = DirectItemJsonParserFingerprint.instructionMatches.let { matches ->
+                val xmaIndex = matches[2].index
+                val retIndex = matches.last().index
+                DirectItemJsonParserFingerprint.method.implementation?.instructions?.toList()
+                    ?.subList(xmaIndex, retIndex)
+                    ?.firstOrNull { ins ->
+                        ins.opcode == Opcode.INVOKE_STATIC &&
+                            ins.getReference<MethodReference>()?.let { m ->
+                                m.returnType == "V" && m.parameterTypes.map(CharSequence::toString).let { pts ->
+                                    pts.size == 3 && pts[0].startsWith("L") && pts[1].startsWith("L") && pts[2] == "Ljava/lang/String;"
+                                }
+                            } == true
+                    }?.getReference<MethodReference>()?.definingClass ?: parserClass
+            }
 
             val itemId = jsonKeyField("item_id", baseParserClass)
             GetItemIdExtension.changeFirstString(itemId.name)
@@ -86,9 +100,10 @@ val directItemEntity =
             IsHideInThreadExtension.changeFirstString(hideField)
             SetHideInThreadExtension.changeFirstString(hideField)
 
-            IsSentByViewerExtension.changeFirstString(
-                sentByViewerFieldFingerprint(baseParserClass, itemId.definingClass).instructionMatches[2].fieldReference.name,
-            )
+            val sentByViewerField = sentByViewerFieldFingerprint(baseParserClass, itemId.definingClass)
+                .matchOrNull()?.instructionMatches?.get(2)?.fieldReference
+                ?: jsonKeyField("is_sent_by_viewer", baseParserClass)
+            IsSentByViewerExtension.changeFirstString(sentByViewerField.name)
 
             GetThreadKeyExtension.changeFirstString(jsonKeyField("thread_key", baseParserClass).name)
 

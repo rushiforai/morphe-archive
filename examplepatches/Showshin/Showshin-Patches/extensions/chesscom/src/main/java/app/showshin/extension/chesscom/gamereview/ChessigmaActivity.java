@@ -135,8 +135,6 @@ public final class ChessigmaActivity extends Activity {
         Utils.startScreen(context, new Intent(context, ChessigmaActivity.class).putExtra(EXTRA_PGN, pgn));
     }
 
-    private static final int BACKGROUND = UiKit.BG;
-    private static final int BAR = UiKit.SURFACE;
     private static final int TEXT = UiKit.TEXT;
     private static final int TEXT_SECONDARY = UiKit.MUTED;
 
@@ -150,17 +148,19 @@ public final class ChessigmaActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         String pgn = getIntent().getStringExtra(EXTRA_PGN);
-        getWindow().setStatusBarColor(BAR);
-        getWindow().setNavigationBarColor(BACKGROUND);
+        int bg = UiKit.bg();
+        int barBg = UiKit.surface();
+        getWindow().setStatusBarColor(barBg);
+        getWindow().setNavigationBarColor(bg);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BACKGROUND);
+        root.setBackgroundColor(bg);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(BAR);
+        bar.setBackgroundColor(barBg);
         bar.setPadding(dp(12), dp(8), dp(12), dp(8));
         bar.addView(UiKit.backButton(this, this::finish));
 
@@ -188,7 +188,7 @@ public final class ChessigmaActivity extends Activity {
         TextView browser = text(Strings.t("Open in browser"), 12, TEXT);
         browser.setTypeface(Typeface.DEFAULT_BOLD);
         browser.setPadding(dp(11), dp(7), dp(11), dp(7));
-        browser.setBackground(UiKit.ripple(this, UiKit.ELEVATED, 10, UiKit.LINE));
+        browser.setBackground(UiKit.ripple(this, UiKit.elevated(), 10, UiKit.line()));
         browser.setOnClickListener(view -> {
             if (pageUrl != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(pageUrl)));
         });
@@ -204,7 +204,7 @@ public final class ChessigmaActivity extends Activity {
 
         FrameLayout content = new FrameLayout(this);
         web = new WebView(this);
-        web.setBackgroundColor(BACKGROUND);
+        web.setBackgroundColor(bg);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);

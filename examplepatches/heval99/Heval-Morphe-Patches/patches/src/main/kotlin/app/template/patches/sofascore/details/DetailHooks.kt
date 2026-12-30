@@ -8,6 +8,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.template.patches.shared.Constants.COMPATIBILITY_SOFASCORE
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.isTwoAddress
+import app.template.patches.shared.isWide
 import app.template.patches.shared.requireNoBranchTargetAt
 import app.template.patches.sofascore.controls.sofascoreControls
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -64,7 +66,7 @@ private fun Method.holdsStrings(values: Collection<String>): Boolean {
 }
 
 /** The enum whose <clinit> names every constant of [names] (the constant names are Enum.name() at runtime). */
-private fun BytecodePatchContext.enumWith(anchor: String, names: Collection<String>, what: String): ClassDef {
+internal fun BytecodePatchContext.enumWith(anchor: String, names: Collection<String>, what: String): ClassDef {
     val found = classDefByStrings(anchor).filter { classDef ->
         classDef.superclass == "Ljava/lang/Enum;" && classDef.methods.any { it.name == "<clinit>" && it.holdsStrings(names) }
     }
@@ -74,7 +76,11 @@ private fun BytecodePatchContext.enumWith(anchor: String, names: Collection<Stri
 /** The constant names of the Details module enum (its <clinit> strings), for features that drop modules by name. */
 internal fun BytecodePatchContext.detailModuleNames(): Set<String> =
     enumWith("TV_CHANNELS", DETAIL_MODULE_HIDDEN_NAMES + DETAIL_MODULE_SPOILER_NAMES, "Details module")
-        .methods.single { it.name == "<clinit>" }.implementation!!.instructions
+        .constantNames()
+
+/** The strings of an enum's <clinit>: its constant names. */
+internal fun ClassDef.constantNames(): Set<String> =
+    methods.single { it.name == "<clinit>" }.implementation!!.instructions
         .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
 
 // EventDetailsFragment's module adder (26.11.16: p0(List, Z)V, called once by onViewCreated): the one
@@ -150,7 +156,7 @@ private fun Instruction.written(): Int? =
     if (opcode.setsRegister() && opcode != Opcode.CHECK_CAST) (this as? OneRegisterInstruction)?.registerA else null
 
 /**
- * The registers an instruction reads (every register but the one it writes, except the *_2ADDR
+ * The registers an instruction reads (every register but the one it writes, except the /2addr
  * forms, which also read their A register; none for unknown formats).
  */
 private fun Instruction.read(): List<Int> {
@@ -162,7 +168,7 @@ private fun Instruction.read(): List<Int> {
         is OneRegisterInstruction -> listOf(registerA)
         else -> emptyList()
     }
-    return if (written() != null && !opcode.name.endsWith("_2ADDR")) all.drop(1) else all
+    return if (written() != null && !opcode.isTwoAddress) all.drop(1) else all
 }
 
 /**
@@ -186,8 +192,7 @@ private fun MutableMethod.registerDeadAt(register: Int, start: Int): Boolean {
         val i = work.removeLast()
         if (i !in insns.indices || !seen.add(i)) continue
         val insn = insns[i]
-        val wide = insn.opcode.name.let { "WIDE" in it || "LONG" in it || "DOUBLE" in it }
-        val reads = insn.read().let { r -> if (wide) r + r.map { it + 1 } else r }
+        val reads = insn.read().let { r -> if (insn.opcode.isWide) r + r.map { it + 1 } else r }
         if (register in reads) return false
         if (insn.opcode.canThrow()) {
             handlers.filter { (from, to, _) -> addresses[i] in from until to }

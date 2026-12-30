@@ -1,3 +1,4 @@
+import app.template.patches.livescore.matchtabs.HIDDEN_TAB_CHECK
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -28,11 +29,6 @@ private val EXEMPT_KEYS = listOf(
     "live_section_shocks", "shocks_notifications", "ls6",
 )
 
-private fun Method.strings(): List<String> =
-    instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
-private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-
 class LivescoreSmokeTest {
 
     @TempDir
@@ -50,7 +46,7 @@ class LivescoreSmokeTest {
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
         val stock = patchedApkClasses(apk)
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "10.6",
+            apk = apk, workDir = workDir, pkg = PKG, version = "10.7",
             patchNames = setOf("Exact times"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -102,7 +98,7 @@ class LivescoreSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "10.6",
+            version = "10.7",
             patchNames = setOf("Disable ads", "Hide betting content", "Disable telemetry", "Disable nags", "Disable update prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -301,6 +297,7 @@ class LivescoreSmokeTest {
         assertArgsForcedFalse("${ANALYTICS}AmplitudeAnalytics;", "enableAnalytics", listOf("Z", "Z"))
         assertArgsForcedFalse("${ANALYTICS}permutive/PermutiveAnalytics;", "enable", listOf("Z"))
 
+        assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
         // 3. Firebase switches, found by the same library strings the patch uses.
         val allMethods = classes.flatMap { c -> c.methods.map { c to it } }
         val analyticsDeactivated = allMethods.filter { (_, m) -> "firebase_analytics_collection_deactivated" in m.strings() }
@@ -386,5 +383,182 @@ class LivescoreSmokeTest {
             assertTrue(methods.isNotEmpty(), "Clarity.$name not found")
             methods.forEach { assertForcedBoolean(it, expected = false, label = "Clarity.$name") }
         }
+    }
+
+    /**
+     * Default team and competition tabs: a page asked for no tab opens the chosen one, the tabs the
+     * navigator fills in (Matches, Table) and the scores shortcut row's Overview become the chosen one, and a
+     * named tab is returned unchanged.
+     */
+    @Test
+    fun `Default team and competition tabs replace only the default tab`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/livescore/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val patch = "Default team and competition tabs"
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "pagetabs"), pkg = PKG, version = "10.7",
+            patchNames = setOf(patch), allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf(patch to mapOf("teamTab" to "Squad", "competitionTab" to "Matches")),
+        ).associateBy { it.type }
+
+        fun check(owner: String, name: String, params: List<String>, load: (Int) -> List<String>) {
+            val before = stock.getValue(owner).method(name, params)
+            val after = patched.getValue(owner).method(name, params)
+            val end = before.instructions().size - 1
+            val register = (before.instructions()[end] as OneRegisterInstruction).registerA
+            val expected = before.code().take(end) + "if-nez v$register" + load(register) + "return-object v$register"
+            assertEquals(expected, after.code(), "$owner->$name")
+            assertEquals(after.instructions().size - 1, branchTargetOf(after.instructions(), end), "$name: a named tab does not go straight to the return")
+        }
+
+        val team = "Lcom/livescore/navigation/teams/TeamScreenNavigator\$TabIds;"
+        val teamPage = "Lcom/livescore/architecture/team/TeamMainFragment;"
+        check(teamPage, "tabIdToOpen_delegate\$lambda\$0", listOf(teamPage), { v ->
+            listOf("sget-object v$v $team->Squad:$team", "invoke-virtual[$v] $team->getTabName()Ljava/lang/String;", "move-result-object v$v")
+        })
+        val competition = "Lcom/livescore/navigation/stages/CompetitionsScreenNavigator\$TabIds;"
+        val chosen = "$competition->Matches:$competition"
+        check(
+            "Lcom/livescore/features/stages/competitions/CompetitionMainFragment;", "getTabIdToOpen", listOf("Z"),
+            { v -> listOf("sget-object v$v $chosen") },
+        )
+        for ((owner, name, tabs) in listOf(
+            Triple("Lcom/livescore/navigation/stages/CommonStagesScreenNavigator;", "promiseOpenStage", listOf("Matches", "Table")),
+            Triple("Lcom/livescore/architecture/scores/ScoresFragment;", "handleClick", listOf("Overview")),
+        )) {
+            val before = stock.getValue(owner).methods.single { m -> m.name == name && m.implementation != null }
+            val loads = before.code().filter { it.startsWith("sget-object") && it.endsWith(":$competition") }
+            assertEquals(tabs.map { "$competition->$it:$competition" }, loads.map { it.substringAfterLast(' ') }, "$owner->$name stock tabs")
+            val expected = before.code().map { line -> tabs.fold(line) { text, tab -> text.replace("$competition->$tab:$competition", chosen) } }
+            val after = patched.getValue(owner).method(name, before.parameterTypes.map(CharSequence::toString)).code()
+            assertEquals(expected, after, "$owner->$name")
+        }
+    }
+
+    /**
+     * Open on Favourites: a start without a link opens Scores as in stock and then Favourites through the
+     * activity's own switchScreen; a start with a link jumps past both.
+     */
+    @Test
+    fun `Open on Favourites changes only its own step`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/livescore/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "favourites"), pkg = PKG, version = "10.7",
+            patchNames = setOf("Open on Favourites"), allPatches = loadAllPatches(newestPatchBundle(root)),
+        ).associateBy { it.type }
+
+        val activity = "Lcom/livescore/architecture/NavActivity;"
+        val tab = "Lcom/livescore/fragments/screenoptions/BottomMenuItemType;"
+        val sport = "Lcom/livescore/domain/base/Sport;"
+        val before = stock.getValue(activity).method("onStartWorld", listOf("Z")).code()
+        val start = patched.getValue(activity).method("onStartWorld", listOf("Z"))
+        val after = start.code()
+        val scores = after.indices.single { "->openScores\$default(" in after[it] }
+        val first = (start.instructions()[scores] as com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction).startRegister
+        val self = start.implementation!!.registerCount - 2
+        assertEquals(
+            listOf(
+                "sget-object v${first + 2} $tab->FAVORITES:$tab",
+                "const/4 v${first + 3} #0",
+                "invoke-direct[$self, ${first + 1}, ${first + 2}, ${first + 3}] $activity->switchScreen($sport${tab}Z)V",
+            ),
+            after.subList(scores + 1, scores + 4), "Favourites opens after Scores",
+        )
+        assertEquals(before, after.filterIndexed { index, _ -> index !in scores + 1..scores + 3 }, "onStartWorld: stock code around the hook")
+        val linkCheck = after.indices.last { it < scores && after[it].startsWith("if-nez") }
+        assertEquals(scores + 4, branchTargetOf(start.instructions(), linkCheck), "a start with a link does not skip Favourites")
+    }
+
+    /**
+     * Hide match tabs: the chosen tabs leave both lists right before the app's own empty check, and the two places
+     * that open a tab by its name (a tap, a link) skip a hidden one. Everything else is stock.
+     */
+    @Test
+    fun `Hide match tabs filters both tab lists and the two ways into a tab`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/livescore/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val stock = patchedApkClasses(apk).associateBy { it.type }
+        val patched = applyPatches(
+            apk = apk, workDir = File(workDir, "matchtabs"), pkg = PKG, version = "10.7",
+            patchNames = setOf("Hide match tabs"), allPatches = loadAllPatches(newestPatchBundle(root)),
+            options = mapOf("Hide match tabs" to mapOf("hideLineups" to true, "hideDraw" to true)),
+        ).associateBy { it.type }
+
+        val tab = "Lcom/livescore/sevolution/common/Pill;"
+        val destination = "Lcom/livescore/sevolution/common/DetailsDestination;"
+        val page = "Lcom/livescore/sevolution/fragment/SevOverviewFragment;"
+        val check = "$page->$HIDDEN_TAB_CHECK($destination)Z"
+        val hidden = listOf("LINEUPS", "DRAW")
+
+        // The lists: removed in front of isEmpty(), whose own result register carries the tab.
+        val mapper = "Lcom/livescore/sevolution/mappers/PillsMapper;"
+        val mapperParams = listOf("Lcom/livescore/sevolution/repo/models/SoccerOverviewData;", "Z")
+        val stockLists = stock.getValue(mapper).methods.single { it.name == "invoke" && it.params() == mapperParams }
+        val lists = patched.getValue(mapper).methods.single { it.name == "invoke" && it.params() == mapperParams }
+        val before = stockLists.code()
+        val empty = before.indexOfFirst { it.endsWith("Ljava/util/List;->isEmpty()Z") }
+        val pages = before[empty].substringAfter('[').substringBefore(']').toInt()
+        val row = before.single { it.endsWith("Ljava/util/List;->size()I") }.substringAfter('[').substringBefore(']').toInt()
+        val scratch = before[empty + 1].substringAfter("move-result v").toInt()
+        val removals = hidden.flatMap {
+            listOf(
+                "sget-object v$scratch $tab->$it:$tab",
+                "invoke-interface[$pages, $scratch] Ljava/util/List;->remove(Ljava/lang/Object;)Z",
+                "invoke-interface[$row, $scratch] Ljava/util/List;->remove(Ljava/lang/Object;)Z",
+            )
+        }
+        assertTrue(scratch !in stockLists.liveRegistersAt(empty), "v$scratch is still read behind the insert")
+        assertEquals(before.take(empty) + removals + before.drop(empty), lists.code(), "the tab lists")
+        val listCode = lists.instructions()
+        assertEquals(branchesTo(stockLists.instructions(), empty), branchesTo(listCode, empty), "a match without highlights skips the filter")
+        assertEquals(emptyList<Int>(), branchesTo(listCode, empty + removals.size), "a jump skips the filter")
+
+        // The check: no destination is not hidden, a listed tab is.
+        val helper = patched.getValue(page).method(HIDDEN_TAB_CHECK, listOf(destination))
+        assertEquals(
+            listOf("if-eqz v2", "invoke-virtual[2] $destination->getPill()$tab", "move-result-object v0") +
+                hidden.flatMap { listOf("sget-object v1 $tab->$it:$tab", "if-eq v0 v1") } +
+                listOf("const/4 v0 #0", "return v0", "const/4 v0 #1", "return v0"),
+            helper.code(), "the hidden tab check",
+        )
+        val helperCode = helper.instructions()
+        val shown = helperCode.size - 4
+        assertEquals(shown, branchTargetOf(helperCode, 0), "no destination")
+        hidden.indices.forEach { assertEquals(shown + 2, branchTargetOf(helperCode, 4 + 2 * it), "${hidden[it]} is not hidden") }
+
+        // A tap returns before anything of the stock code ran.
+        fun opens(method: Method) = method.implementation != null && method.code().any { "SevDetailsInteractor;->onTabChanged(" in it }
+        val openers = stock.getValue(page).methods.filter(::opens)
+        assertEquals(2, openers.size, "ways into a tab: ${openers.map { it.name }}")
+        val stockTap = openers.single { it.params().lastOrNull() == destination }
+        val tap = patched.getValue(page).method(stockTap.name, stockTap.params())
+        val argument = tap.implementation!!.registerCount - 1
+        assertEquals(
+            listOf("invoke-static/range v$argument..+1 $check", "move-result v0", "if-eqz v0", "return-void", "nop") + stockTap.code(),
+            tap.code(), "a tap on a hidden tab",
+        )
+        assertEquals(4, branchTargetOf(tap.instructions(), 2), "a tap on a shown tab")
+
+        // A link to a hidden tab goes on as a link without a tab.
+        val stockLink = openers.single { it.name == "navigateByNavArgs" }
+        val link = patched.getValue(page).method(stockLink.name, stockLink.params())
+        val linkBefore = stockLink.code()
+        val open = linkBefore.indexOfFirst { "SevDetailsInteractor;->onTabChanged(" in it }
+        val (_, target) = linkBefore[open].substringAfter('[').substringBefore(']').split(", ").map(String::toInt)
+        val test = (open downTo 0).first { linkBefore[it] == "if-eqz v$target" }
+        val free = linkBefore[test + 2].substringAfter("move-result-object v").toInt()
+        assertTrue(free !in stockLink.liveRegistersAt(test), "v$free is still read behind the insert")
+        val gate = listOf("invoke-static[$target] $check", "move-result v$free", "if-eqz v$free", "const/4 v$target #0", "nop")
+        assertEquals(linkBefore.take(test) + gate + linkBefore.drop(test), link.code(), "a link to a hidden tab")
+        val linkCode = link.instructions()
+        assertEquals(test + 4, branchTargetOf(linkCode, test + 2), "a link to a shown tab")
+        assertEquals(branchesTo(stockLink.instructions(), test), branchesTo(linkCode, test), "a link's tab skips the check")
+        assertEquals(emptyList<Int>(), branchesTo(linkCode, test + gate.size), "a jump skips the check")
     }
 }

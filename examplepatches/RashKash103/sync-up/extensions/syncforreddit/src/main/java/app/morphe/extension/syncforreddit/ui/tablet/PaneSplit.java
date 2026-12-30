@@ -28,6 +28,7 @@ import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * The panes of tablet mode, resized by dragging a handle: one between the feed and the post, and
@@ -693,7 +694,7 @@ public final class PaneSplit {
     private static int idOf(View view, String name) {
         Integer id = ids.get(name);
         if (id == null) {
-            id = view.getResources().getIdentifier(name, "id", view.getContext().getPackageName());
+            id = Ids.id(name);
             ids.put(name, id);
         }
         return id;

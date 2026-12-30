@@ -93,6 +93,35 @@ public class ListPref extends ListPreference {
             } else if (Settings.APP_LOCK_TIMEOUT.key.equals(key)) {
                 entries = ResourceUtils.getStringArray("piko_array_app_lock_timeout");
                 entriesValues = ResourceUtils.getStringArray("piko_array_app_lock_timeout_val");
+            } else if (Settings.UPLOAD_QUALITY_APPLIES_TO.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_upload_quality_applies_to");
+                entriesValues = ResourceUtils.getStringArray("piko_array_upload_quality_applies_to_val");
+            } else if (Settings.UPLOAD_VIDEO_BITRATE.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_upload_video_bitrate");
+                entriesValues = ResourceUtils.getStringArray("piko_array_upload_video_bitrate_val");
+            } else if (Settings.UPLOAD_VIDEO_RESOLUTION.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_upload_video_resolution");
+                entriesValues = ResourceUtils.getStringArray("piko_array_upload_video_resolution_val");
+            } else if (Settings.UPLOAD_FRAME_RATE.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_upload_frame_rate");
+                entriesValues = ResourceUtils.getStringArray("piko_array_upload_frame_rate_val");
+            } else if (Settings.UPLOAD_PHOTO_QUALITY.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_upload_photo_quality");
+                entriesValues = ResourceUtils.getStringArray("piko_array_upload_photo_quality_val");
+            } else if (Settings.UPLOAD_PHOTO_SIZE.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_upload_photo_size");
+                entriesValues = ResourceUtils.getStringArray("piko_array_upload_photo_size_val");
+            } else if (Settings.INSTANTS_TRANSCODE_BITRATE.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_instants_transcode_bitrate");
+                entriesValues = ResourceUtils.getStringArray("piko_array_instants_transcode_bitrate_val");
+            } else if (Settings.INSTANTS_TRANSCODE_FRAME_RATE.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_instants_transcode_frame_rate");
+                entriesValues = ResourceUtils.getStringArray("piko_array_instants_transcode_frame_rate_val");
+            } else if (Settings.ROUNDED_POST_CORNER_RADIUS.key.equals(key)
+                    || Settings.ROUNDED_STORY_CORNER_RADIUS.key.equals(key)
+                    || Settings.ROUNDED_REEL_CORNER_RADIUS.key.equals(key)) {
+                entries = ResourceUtils.getStringArray("piko_array_rounded_corner_radius");
+                entriesValues = ResourceUtils.getStringArray("piko_array_rounded_corner_radius_val");
             } else if (key == Settings.CHANGE_LIKE_ANIMATION.key) {
                 entries = ResourceUtils.getStringArray("piko_array_change_like_animation");
                 entriesValues = ResourceUtils.getStringArray("piko_array_change_like_animation_val");

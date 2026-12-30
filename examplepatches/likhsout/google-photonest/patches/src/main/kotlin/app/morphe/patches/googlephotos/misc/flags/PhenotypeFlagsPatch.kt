@@ -10,7 +10,9 @@ import app.morphe.util.setExtensionIsPatchIncluded
 val phenotypeFlagsPatch = bytecodePatch(
     name = "Phenotype flag manager",
     description = "Enables the in-app Phenotype Flag Manager, curated feature flag presets " +
-        "(Ultra Pixel, Modern UI, Editor), and automatic curated flag overrides on startup.",
+        "(Ultra Pixel, Modern UI, Editor), automatic curated flag overrides on startup, " +
+        "Flag Snapshots & Diff (save, diff, import/export JSON, rollback), and Comfort & Cleanup " +
+        "(Quiet Google Photos) declutter toggles (all OFF by default).",
     default = true,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
@@ -30,5 +32,7 @@ val phenotypeFlagsPatch = bytecodePatch(
                 ?.returnEarly(applyCuratedPresetsOption.value == true)
         }
         setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/PhenotypeFlagManager;")
+        setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/comfort/ComfortCleanup;")
+        setExtensionIsPatchIncluded("Lapp/morphe/extension/shared/patches/developer/FlagSnapshotManager;")
     }
 }

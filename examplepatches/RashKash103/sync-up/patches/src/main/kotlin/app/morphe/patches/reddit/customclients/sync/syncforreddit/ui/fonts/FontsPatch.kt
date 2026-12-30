@@ -204,7 +204,7 @@ private val fontsResourcePatch = resourcePatch(
             category.appendChild(size)
             document.createElement(CHECK_BOX).let { row ->
                 row.setAttribute("android:key", EVERYWHERE_KEY)
-                row.setAttribute("android:title", "Everywhere")
+                row.setAttribute("android:title", "Use the font everywhere")
                 row.setAttribute("android:summary",
                     "Menus, sheets, dialogs, and settings too, as well as posts and comments")
                 row.setAttribute("android:defaultValue", "true")

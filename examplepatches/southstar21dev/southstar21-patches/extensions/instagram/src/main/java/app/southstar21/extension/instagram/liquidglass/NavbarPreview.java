@@ -32,6 +32,7 @@ import app.southstar21.extension.instagram.liquidglass.PreviewDemo.HeaderScene;
 import app.southstar21.extension.instagram.liquidglass.PreviewDemo.ShareScene;
 import app.southstar21.extension.instagram.liquidglass.PreviewDemo.Act;
 import app.southstar21.extension.instagram.liquidglass.PreviewFeed.Feed;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * A live glass bar for the settings: the same controller, drawable and lens as on
@@ -96,9 +97,13 @@ final class NavbarPreview extends FrameLayout {
         // No demo of their own: the explanation says it all.
         if (setting == LiquidGlassNavBarPatch.REELS_FULL_SCREEN
                 || setting == LiquidGlassNavBarPatch.REELS_GLASS_SEEK
+                || setting == LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS
+                || setting == LiquidGlassNavBarPatch.EXPRESSIVE_REELS_CENTER
                 || setting == LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS
+                || setting == LiquidGlassNavBarPatch.JELLY
                 || setting == LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS
                 || setting == LiquidGlassNavBarPatch.WHITE_HEADER_TITLE
+                || setting == LiquidGlassNavBarPatch.SOLID_FULL_SCREEN
                 || setting == LiquidGlassNavBarPatch.SOLID_REELS) {
             return null;
         }
@@ -154,27 +159,86 @@ final class NavbarPreview extends FrameLayout {
         return preview;
     }
 
+    /** A picture behind the bar in place of the feed; it holds still, and a drag on it is the page's. */
+    android.graphics.Bitmap picture;
+    /** How long this keeps drawing after a touch or a change, on top of a still's few frames. */
+    private long settleNs;
+    private long settleUntil;
+
+    /**
+     * The Style page's stage: the user's bar as it is stored, under the header as {@code studio}
+     * has it, over a picture. It answers touches like the real bar, but draws only until the bar
+     * has come to rest.
+     */
+    static NavbarPreview styleStage(Activity activity, Studio studio, android.graphics.Bitmap picture) {
+        NavbarPreview preview = new NavbarPreview(activity, LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS, NavbarStyle::get,
+                studio);
+        preview.framed = true;
+        preview.picture = picture;
+        preview.settleNs = 1_300_000_000L;
+        preview.still();
+        preview.studioFrames = STILL_FRAMES;
+        return preview;
+    }
+
+    /** A still of a bar in {@code style} over a picture. */
+    static NavbarPreview pictured(Activity activity, NavbarStyle style, android.graphics.Bitmap picture) {
+        NavbarPreview preview = new NavbarPreview(activity, null, () -> style);
+        preview.picture = picture;
+        // The Glow bar starts as a pill: until it has grown out and its light is gone.
+        if (style.expressive == ExpressiveLayout.GLOW) preview.settleNs = 2_200_000_000L;
+        preview.still();
+        return preview;
+    }
+
+    /** Something moves for a moment: draws again until that's done. */
+    private void stir() {
+        settleUntil = System.nanoTime() + settleNs;
+        studioChanged();
+    }
+
+    /** Whether a still has to go on drawing, whatever its frames say. */
+    boolean stirring() {
+        return garageGlide || settleUntil != 0 && System.nanoTime() < settleUntil;
+    }
+
     /** The studio's values changed: draw again until the glass has settled. */
     void studioChanged() {
-        if (studio == null) return;
+        if (twin != null) twin.studioChanged();
+        if (studio == null && settleNs == 0) return;
+        if (settleNs != 0 && !stirring()) settleUntil = System.nanoTime() + settleNs;
         studioFrames = STILL_FRAMES;
         restill();
         feed.invalidate();
         if (isAttachedToWindow()) postTicker();
     }
 
-    /** The glass garage's stage: the bar drawn from {@code source}, the garage's draft. */
-    static NavbarPreview garage(Activity activity, NavbarStyle.Source source) {
+    /**
+     * A garage's stage: the bar drawn from {@code source}, the garage's draft, over a picture. It
+     * answers touches like the real bar and draws only until it has come to rest;
+     * {@link #studioChanged()} draws it again.
+     */
+    static NavbarPreview garage(Activity activity, NavbarStyle.Source source, android.graphics.Bitmap picture) {
         NavbarPreview preview = new NavbarPreview(activity, null, source);
+        preview.picture = picture;
+        preview.settleNs = 1_300_000_000L;
+        preview.still();
         preview.carryIn();
         return preview;
+    }
+
+    /** Another picture behind the bar. */
+    void setPicture(android.graphics.Bitmap bitmap) {
+        if (twin != null) twin.setPicture(bitmap);
+        picture = bitmap;
+        studioChanged();
     }
 
     /**
      * A second stage that shows {@code source} on the same moment as {@code leader}: its feed
      * stands where the leader's is, and the theme, backdrop, tab, glide and feed speed set on the
      * leader carry over. The garage lays it over its stage, left of the compare line, so both
-     * looks show live side by side. Touches reach it only if its holder hands them on.
+     * looks show side by side. Touches reach it only if its holder hands them on.
      */
     static NavbarPreview twinOf(Activity activity, NavbarPreview leader, NavbarStyle.Source source) {
         NavbarPreview twin = new NavbarPreview(activity, null, source);
@@ -185,6 +249,11 @@ final class NavbarPreview extends FrameLayout {
         twin.garageBackdrop = leader.garageBackdrop;
         twin.feedSpeed = leader.feedSpeed;
         twin.feed.scroll = leader.feed.scroll;
+        if (leader.picture != null) {
+            twin.picture = leader.picture;
+            twin.settleNs = leader.settleNs;
+            twin.still();
+        }
         int tab = leader.selectedIndex();
         for (int i = 0; i < twin.bar.getChildCount(); i++) {
             twin.bar.getChildAt(i).setSelected(i == tab);
@@ -234,6 +303,7 @@ final class NavbarPreview extends FrameLayout {
         garageTheme = dark;
         applyTheme();
         restill();
+        if (settleNs != 0) stir();
     }
 
     boolean isDark() {
@@ -379,7 +449,7 @@ final class NavbarPreview extends FrameLayout {
             p.covers++;
             under.add(p);
         }
-        return under;
+        return new Object[]{under, app.southstar21.extension.shared.settings.HeroView.cover(top)};
     }
 
     /**
@@ -408,6 +478,12 @@ final class NavbarPreview extends FrameLayout {
     /** The cover {@link #cover} returned has gone (or is about to): the stages under it go on. */
     @SuppressWarnings("unchecked")
     static void uncover(Object covered) {
+        if (covered instanceof Object[]) {
+            Object[] both = (Object[]) covered;
+            app.southstar21.extension.shared.settings.HeroView.uncover(
+                    (java.util.List<app.southstar21.extension.shared.settings.HeroView>) both[1]);
+            covered = both[0];
+        }
         if (!(covered instanceof java.util.List)) return;
         for (NavbarPreview p : (java.util.List<NavbarPreview>) covered) {
             if (p.covers > 0) p.covers--;
@@ -496,6 +572,7 @@ final class NavbarPreview extends FrameLayout {
         if (twin != null) twin.garageGlide(on);
         if (garageGlide == on) return;
         garageGlide = on;
+        if (settleNs != 0) stir();
         if (on) {
             // A twin glides on the very same beat as its leader.
             glideStart = leader != null && leader.garageGlide ? leader.glideStart : System.nanoTime();
@@ -623,7 +700,12 @@ final class NavbarPreview extends FrameLayout {
             scene = demoScenes.new HeaderScene(activity, demo.setting == LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS);
         }
 
-        bar = new LinearLayout(activity);
+        bar = new LinearLayout(activity) {
+            /** Which tab is open is the bar's own affair: a picked garage tile it stands in doesn't pick them all. */
+            @Override
+            public void dispatchSetSelected(boolean selected) {
+            }
+        };
         bar.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < TABS; i++) {
             // The tabs the user's bar has: those Hide navigation buttons takes away aren't shown.
@@ -631,14 +713,14 @@ final class NavbarPreview extends FrameLayout {
             FrameLayout tab = new FrameLayout(activity);
             tab.addView(new TabIcon(i), new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
             tab.setOnClickListener(this::select);
-            tab.setContentDescription(new String[]{"Home", "Reels", "Messages", "Search", "Profile"}[i]);
+            tab.setContentDescription(Tr.t(new String[]{"Home", "Reels", "Messages", "Search", "Profile"}[i]));
             bar.addView(tab, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         }
         bar.getChildAt(0).setSelected(true);
         // Instagram's bar is 48dp; the controller grows it to the chosen height.
         addView(bar, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48), Gravity.BOTTOM));
 
-        NavbarStyle.Source source = demo != null ? demo::style : custom != null ? custom
+        NavbarStyle.Source source = custom != null ? custom : demo != null ? demo::style
                 : () -> comparing ? NavbarStyle.defaults() : NavbarStyle.get();
         controller = new LiquidGlassController(bar, null, true, source);
         // The share sheet and the comments cover the bar, like Instagram's.
@@ -708,7 +790,7 @@ final class NavbarPreview extends FrameLayout {
             if (demo != null) demo.tick();
             else glideTick();
             // A studio preview only moves on while it settles after a change.
-            if (studio != null && --studioFrames <= 0) {
+            if (studio != null && !stirring() && --studioFrames <= 0) {
                 tickerPosted = false;
                 return;
             }
@@ -719,6 +801,7 @@ final class NavbarPreview extends FrameLayout {
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
         lastUserTouch = System.nanoTime();
+        if (settleNs != 0) stir();
         // Like on Instagram: taps go to the tabs, a drag along the bar glides the selection.
         boolean handled = router != null ? router.dispatchTouchEvent(event) : super.dispatchTouchEvent(event);
         // A press on the lens is the lens's until the finger lifts: a page scrolling under it (a
@@ -758,6 +841,8 @@ final class NavbarPreview extends FrameLayout {
             child.setSelected(child == tab);
             ((ViewGroup) child).getChildAt(0).invalidate();
         }
+        // Also without a touch, e.g. from a screen reader.
+        if (changed && settleNs != 0) stir();
         if (changed && onSelectionChange != null) onSelectionChange.run();
     }
 
@@ -773,13 +858,28 @@ final class NavbarPreview extends FrameLayout {
     // region Tab icons
 
     /** Simple versions of Instagram's tab icons, filled when their tab is selected. */
-    private final class TabIcon extends View {
+    private final class TabIcon extends View implements ExpressiveBar.Icon {
         private final int type;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         /** The profile tab's avatar fill, made once. */
         private Shader avatar;
         private final Path path = new Path();
         private final RectF rect = new RectF();
+
+        /** The Expressive bar's color for it, or 0. */
+        private int ink;
+
+        @Override
+        public int tab() {
+            return type;
+        }
+
+        @Override
+        public void ink(int color) {
+            if (ink == color) return;
+            ink = color;
+            invalidate();
+        }
 
         TabIcon(int type) {
             super(NavbarPreview.this.getContext());
@@ -791,7 +891,7 @@ final class NavbarPreview extends FrameLayout {
         @Override
         protected void onDraw(Canvas canvas) {
             boolean selected = ((View) getParent()).isSelected();
-            int ink = dark ? Color.WHITE : SystemColors.INK_ON_LIGHT;
+            int ink = this.ink != 0 ? this.ink : dark ? Color.WHITE : SystemColors.INK_ON_LIGHT;
             float s = getWidth() / 24f;
             canvas.save();
             canvas.scale(s, s);
@@ -800,74 +900,38 @@ final class NavbarPreview extends FrameLayout {
             paint.setStrokeWidth(2f);
             paint.setStyle(selected ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
             path.reset();
-            switch (type) {
-                case 0: // Home
-                    path.moveTo(3f, 10f);
-                    path.lineTo(12f, 3f);
-                    path.lineTo(21f, 10f);
-                    path.lineTo(21f, 20f);
-                    path.lineTo(15f, 20f);
-                    path.lineTo(15f, 14f);
-                    path.lineTo(9f, 14f);
-                    path.lineTo(9f, 20f);
-                    path.lineTo(3f, 20f);
-                    path.close();
-                    canvas.drawPath(path, paint);
-                    break;
-                case 1: // Reels
-                    paint.setStyle(Paint.Style.STROKE);
-                    rect.set(3f, 3f, 21f, 21f);
-                    canvas.drawRoundRect(rect, 5f, 5f, paint);
-                    paint.setStyle(Paint.Style.FILL_AND_STROKE);
-                    path.moveTo(10f, 8.5f);
-                    path.lineTo(16f, 12f);
-                    path.lineTo(10f, 15.5f);
-                    path.close();
-                    canvas.drawPath(path, paint);
-                    break;
-                case 2: // Messages
-                    path.moveTo(21f, 3f);
-                    path.lineTo(3f, 9.5f);
-                    path.lineTo(10f, 13f);
-                    path.lineTo(13.5f, 20.5f);
-                    path.close();
-                    canvas.drawPath(path, paint);
-                    if (!selected) canvas.drawLine(10f, 13f, 21f, 3f, paint);
-                    break;
-                case 3: // Search
-                    paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth(selected ? 2.8f : 2f);
-                    canvas.drawCircle(10.5f, 10.5f, 6.5f, paint);
-                    canvas.drawLine(15.5f, 15.5f, 20.5f, 20.5f, paint);
-                    break;
-                default: // Profile: an avatar, ringed when selected
-                    paint.setStyle(Paint.Style.FILL);
-                    float r = selected ? 8f : 10f;
-                    android.graphics.Bitmap real = realAvatar;
-                    if (real != null && !real.isRecycled()) {
-                        // The user's own picture, from their bar.
-                        android.graphics.BitmapShader picture = new android.graphics.BitmapShader(real,
-                                Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                        android.graphics.Matrix m = new android.graphics.Matrix();
-                        float k = 2f * r / Math.min(real.getWidth(), real.getHeight());
-                        m.setScale(k, k);
-                        m.postTranslate(12f - real.getWidth() * k / 2f, 12f - real.getHeight() * k / 2f);
-                        picture.setLocalMatrix(m);
-                        paint.setShader(picture);
-                    } else {
-                        if (avatar == null) {
-                            avatar = new LinearGradient(4f, 4f, 20f, 20f, 0xFFFFB86C, 0xFFFF5E8A, Shader.TileMode.CLAMP);
-                        }
-                        paint.setShader(avatar);
+            if (type < ExpressivePainter.PROFILE) {
+                TabGlyphs.draw(canvas, paint, path, rect, type, selected);
+            } else if (NavbarPreview.this.picture != null) {
+                // Screenshots of these get shared, so nothing of the user's own is in them.
+                TabGlyphs.person(canvas, paint, path, selected ? 8f : 10f);
+            } else { // Profile: an avatar, ringed when selected
+                paint.setStyle(Paint.Style.FILL);
+                float r = selected ? 8f : 10f;
+                android.graphics.Bitmap real = realAvatar;
+                if (real != null && !real.isRecycled()) {
+                    // The user's own picture, from their bar.
+                    android.graphics.BitmapShader picture = new android.graphics.BitmapShader(real,
+                            Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                    android.graphics.Matrix m = new android.graphics.Matrix();
+                    float k = 2f * r / Math.min(real.getWidth(), real.getHeight());
+                    m.setScale(k, k);
+                    m.postTranslate(12f - real.getWidth() * k / 2f, 12f - real.getHeight() * k / 2f);
+                    picture.setLocalMatrix(m);
+                    paint.setShader(picture);
+                } else {
+                    if (avatar == null) {
+                        avatar = new LinearGradient(4f, 4f, 20f, 20f, 0xFFFFB86C, 0xFFFF5E8A, Shader.TileMode.CLAMP);
                     }
-                    canvas.drawCircle(12f, 12f, r, paint);
-                    if (selected) {
-                        paint.setShader(null);
-                        paint.setStyle(Paint.Style.STROKE);
-                        paint.setStrokeWidth(1.6f);
-                        canvas.drawCircle(12f, 12f, 11f, paint);
-                    }
-                    break;
+                    paint.setShader(avatar);
+                }
+                canvas.drawCircle(12f, 12f, r, paint);
+                if (selected) {
+                    paint.setShader(null);
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setStrokeWidth(1.6f);
+                    canvas.drawCircle(12f, 12f, 11f, paint);
+                }
             }
             canvas.restore();
         }

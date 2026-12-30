@@ -34,7 +34,7 @@ class SmartWodSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.48.3",
+            version = "1.48.6",
             patchNames = setOf("Disable ads", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )

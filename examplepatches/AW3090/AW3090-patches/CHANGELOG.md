@@ -1,3 +1,228 @@
+## [1.2.0](https://github.com/AW3090/AW3090-patches/compare/v1.1.0...v1.2.0) (2026-12-30)
+
+### ✨ New Features
+
+* add accent color picker and smoother Canvas to lyrics transition ([7c0eba2](https://github.com/AW3090/AW3090-patches/commit/7c0eba2b46b6d8b8c7de801c2706384cbbd953c6))
+* add fade on pause and resume patch ([1811742](https://github.com/AW3090/AW3090-patches/commit/181174264af18f080daf99f281c6e47fc0a10bca))
+* add Pause at zero volume patch ([e3164eb](https://github.com/AW3090/AW3090-patches/commit/e3164ebd28040d167cf32960625695a787e85129))
+* add sp_dc login for Spotify Canvas and align tablet title row with seek bar ([a85ffa5](https://github.com/AW3090/AW3090-patches/commit/a85ffa596387f6f6f910cdcdf8602fad1269fdaa))
+* add version info and debug logs, and move AW3090 Patches settings to the top ([d9270bb](https://github.com/AW3090/AW3090-patches/commit/d9270bb32e0ece1de92ac348e57f826fbe78760c))
+* full-height Canvas on landscape tablets ([e2f39c8](https://github.com/AW3090/AW3090-patches/commit/e2f39c81e1b81983f56e1d89e86ace69674c8b87))
+* list the applied patches in the diagnostics report ([2199ffd](https://github.com/AW3090/AW3090-patches/commit/2199ffd7f89d4b734252aff4e9edbb83c77bc941))
+* open the queue when the tablet player expands ([42fec91](https://github.com/AW3090/AW3090-patches/commit/42fec91f20ec92ac652504c105ab603ab180d3ef))
+* pick Material You accent color from in-app settings ([4775fda](https://github.com/AW3090/AW3090-patches/commit/4775fda1c7730298608ec11cbe95f5b38e4a6d97))
+* remove Immersive Player and Discord Rich Presence ([b371a62](https://github.com/AW3090/AW3090-patches/commit/b371a622ac3311102d3cc29fbfd6b6f488b9d2d5))
+* select more recommended patches by default ([6ca1b74](https://github.com/AW3090/AW3090-patches/commit/6ca1b742b039044be10cda644e9abab27b55b86a))
+
+### 🐛 Bug Fixes
+
+* 12% right fade for landscape Canvas ([4f8b187](https://github.com/AW3090/AW3090-patches/commit/4f8b187b98e6b7b160df56a52027120b11a40fdc))
+* align and enlarge the phone landscape player controls ([66b3d79](https://github.com/AW3090/AW3090-patches/commit/66b3d79de19271b4173d4d68b708ed52a25758cb))
+* align tablet title and buttons with the ends of the seek bar ([48d0d9f](https://github.com/AW3090/AW3090-patches/commit/48d0d9fd37dcaf91a76f6f7029458b72e4a65673))
+* apply pause and resume fade to USB DAC Direct ([f035ece](https://github.com/AW3090/AW3090-patches/commit/f035ece0207aa528a77813263010522ca1df13ed))
+* apply picked accent color to Apple Music settings and Compose screens ([2e46a69](https://github.com/AW3090/AW3090-patches/commit/2e46a697f77778618c9349fe3becdaf1a185a8e0))
+* fade the Canvas edge smoothly into the landscape player ([c136724](https://github.com/AW3090/AW3090-patches/commit/c136724f217a0f770b4fcc740b3d8aa6847fc2b7))
+* full-height Canvas on landscape phones too ([ac925e3](https://github.com/AW3090/AW3090-patches/commit/ac925e3fa381edb44436416fd60f9f5996891cc2))
+* handle duplicate USB DAC setups and retry mixer formats ([52d0a9d](https://github.com/AW3090/AW3090-patches/commit/52d0a9d44f678b7180cab7b66724ea376a48afda))
+* keep Canvas inside the artwork frame in phone landscape ([b7864ee](https://github.com/AW3090/AW3090-patches/commit/b7864ee16b3e54bed75e036f6242c5cf94ebfc43))
+* keep Canvas inside the artwork frame on tablets ([aa7d2b7](https://github.com/AW3090/AW3090-patches/commit/aa7d2b73f3c74f239486efbdacdd3ec3ee73e227))
+* keep Canvas out of the cutout and narrow the fade ([ff876d4](https://github.com/AW3090/AW3090-patches/commit/ff876d4591d58ffc9b1bd371e399fa8ceb59b6e0))
+* keep fade on pause and resume always on ([651423d](https://github.com/AW3090/AW3090-patches/commit/651423d90e32aa6615059fece262ad54b5a1ef61))
+* keep saved Canvas within the size limit ([a64f46e](https://github.com/AW3090/AW3090-patches/commit/a64f46e0d88d90acaa082fb53d12de31989fa9d2))
+* match patch settings row height to Apple Music settings ([6ae992b](https://github.com/AW3090/AW3090-patches/commit/6ae992b2b9d48b58adb08bf15e89671574b63d0d))
+* match patch settings summary size, indent and card color ([5b797db](https://github.com/AW3090/AW3090-patches/commit/5b797db2f649052bf2731fa9dda460e005a2c47f))
+* match patch settings text spacing to Apple Music settings ([f40032b](https://github.com/AW3090/AW3090-patches/commit/f40032bebb3820cc467e50b2206957df4518dba6))
+* preserve native blur on minimized buttons and mini-player transitions ([74e2538](https://github.com/AW3090/AW3090-patches/commit/74e2538f6f92121a57a7c5f7ff16014f0a5e4ba8))
+* restore previous Canvas closing transition ([47e20fb](https://github.com/AW3090/AW3090-patches/commit/47e20fba3aac3de050af86ed7bcc4de38666934b))
+* restore shared hooks removed with Immersive Player and Discord ([c5ff903](https://github.com/AW3090/AW3090-patches/commit/c5ff903478c71bda831695528d78741061eca9ae))
+* resume after raising the volume with the screen off ([4c3e4e6](https://github.com/AW3090/AW3090-patches/commit/4c3e4e6270c7c30558755a37db2e89cbaa300975))
+* show Spotify Canvas data sources in Third-party licenses ([760a52a](https://github.com/AW3090/AW3090-patches/commit/760a52a718a9763c9b265c7ddcbe83898e3e703a))
+* smaller, wider Canvas lyric line that scrolls sideways when long ([f13bdfd](https://github.com/AW3090/AW3090-patches/commit/f13bdfd0d5cacc10374ffd60f62f7dfc4f8f83fe))
+* softer edge fade for landscape Canvas ([24c2d29](https://github.com/AW3090/AW3090-patches/commit/24c2d29c29878ffc11c0e18c2b5a9779881eac0d))
+* softer right fade for landscape Canvas ([711f4d7](https://github.com/AW3090/AW3090-patches/commit/711f4d783958e3382fa750a2312fcde546c86561))
+* spread the phone landscape player up the screen ([87f06a0](https://github.com/AW3090/AW3090-patches/commit/87f06a0fb6c1ab3dbb4bdd823f3193190c54c8e8))
+* stop landscape player buttons overlapping the transport controls ([89c7b2c](https://github.com/AW3090/AW3090-patches/commit/89c7b2c3d5a8dcf742f89c953a849252b04e9a96))
+* stop seek stutter with fade on and lengthen the fade to 0.5s ([6427e77](https://github.com/AW3090/AW3090-patches/commit/6427e772e6ed6cc908a3d48f9e04ec5ef332548e))
+* translate the accent color page and tint the system color button ([12545fb](https://github.com/AW3090/AW3090-patches/commit/12545fbff263a68f05fe1b5a912fd501dc49245b))
+
+## [1.2.0-dev.26](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.25...v1.2.0-dev.26) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* keep Canvas inside the artwork frame in phone landscape ([b7864ee](https://github.com/AW3090/AW3090-patches/commit/b7864ee16b3e54bed75e036f6242c5cf94ebfc43))
+* stop landscape player buttons overlapping the transport controls ([89c7b2c](https://github.com/AW3090/AW3090-patches/commit/89c7b2c3d5a8dcf742f89c953a849252b04e9a96))
+
+## [1.2.0-dev.25](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.24...v1.2.0-dev.25) (2026-12-30)
+
+### ✨ New Features
+
+* open the queue when the tablet player expands ([42fec91](https://github.com/AW3090/AW3090-patches/commit/42fec91f20ec92ac652504c105ab603ab180d3ef))
+
+### 🐛 Bug Fixes
+
+* align and enlarge the phone landscape player controls ([66b3d79](https://github.com/AW3090/AW3090-patches/commit/66b3d79de19271b4173d4d68b708ed52a25758cb))
+* fade the Canvas edge smoothly into the landscape player ([c136724](https://github.com/AW3090/AW3090-patches/commit/c136724f217a0f770b4fcc740b3d8aa6847fc2b7))
+* keep Canvas inside the artwork frame on tablets ([aa7d2b7](https://github.com/AW3090/AW3090-patches/commit/aa7d2b73f3c74f239486efbdacdd3ec3ee73e227))
+
+## [1.2.0-dev.24](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.23...v1.2.0-dev.24) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* align tablet title and buttons with the ends of the seek bar ([48d0d9f](https://github.com/AW3090/AW3090-patches/commit/48d0d9fd37dcaf91a76f6f7029458b72e4a65673))
+* spread the phone landscape player up the screen ([87f06a0](https://github.com/AW3090/AW3090-patches/commit/87f06a0fb6c1ab3dbb4bdd823f3193190c54c8e8))
+
+## [1.2.0-dev.23](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.22...v1.2.0-dev.23) (2026-12-30)
+
+### ✨ New Features
+
+* add sp_dc login for Spotify Canvas and align tablet title row with seek bar ([a85ffa5](https://github.com/AW3090/AW3090-patches/commit/a85ffa596387f6f6f910cdcdf8602fad1269fdaa))
+
+## [1.2.0-dev.22](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.21...v1.2.0-dev.22) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* 12% right fade for landscape Canvas ([4f8b187](https://github.com/AW3090/AW3090-patches/commit/4f8b187b98e6b7b160df56a52027120b11a40fdc))
+
+## [1.2.0-dev.21](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.20...v1.2.0-dev.21) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* softer right fade for landscape Canvas ([711f4d7](https://github.com/AW3090/AW3090-patches/commit/711f4d783958e3382fa750a2312fcde546c86561))
+
+## [1.2.0-dev.20](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.19...v1.2.0-dev.20) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* keep Canvas out of the cutout and narrow the fade ([ff876d4](https://github.com/AW3090/AW3090-patches/commit/ff876d4591d58ffc9b1bd371e399fa8ceb59b6e0))
+
+## [1.2.0-dev.19](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.18...v1.2.0-dev.19) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* softer edge fade for landscape Canvas ([24c2d29](https://github.com/AW3090/AW3090-patches/commit/24c2d29c29878ffc11c0e18c2b5a9779881eac0d))
+
+## [1.2.0-dev.18](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.17...v1.2.0-dev.18) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* full-height Canvas on landscape phones too ([ac925e3](https://github.com/AW3090/AW3090-patches/commit/ac925e3fa381edb44436416fd60f9f5996891cc2))
+
+## [1.2.0-dev.17](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.16...v1.2.0-dev.17) (2026-12-30)
+
+### ✨ New Features
+
+* full-height Canvas on landscape tablets ([e2f39c8](https://github.com/AW3090/AW3090-patches/commit/e2f39c81e1b81983f56e1d89e86ace69674c8b87))
+
+## [1.2.0-dev.16](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.15...v1.2.0-dev.16) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* match patch settings row height to Apple Music settings ([6ae992b](https://github.com/AW3090/AW3090-patches/commit/6ae992b2b9d48b58adb08bf15e89671574b63d0d))
+
+## [1.2.0-dev.15](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.14...v1.2.0-dev.15) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* match patch settings summary size, indent and card color ([5b797db](https://github.com/AW3090/AW3090-patches/commit/5b797db2f649052bf2731fa9dda460e005a2c47f))
+
+## [1.2.0-dev.14](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.13...v1.2.0-dev.14) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* match patch settings text spacing to Apple Music settings ([f40032b](https://github.com/AW3090/AW3090-patches/commit/f40032bebb3820cc467e50b2206957df4518dba6))
+
+## [1.2.0-dev.13](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.12...v1.2.0-dev.13) (2026-12-30)
+
+### 🐛 Bug Fixes
+
+* keep saved Canvas within the size limit ([a64f46e](https://github.com/AW3090/AW3090-patches/commit/a64f46e0d88d90acaa082fb53d12de31989fa9d2))
+
+## [1.2.0-dev.12](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.11...v1.2.0-dev.12) (2026-12-30)
+
+### ✨ New Features
+
+* list the applied patches in the diagnostics report ([2199ffd](https://github.com/AW3090/AW3090-patches/commit/2199ffd7f89d4b734252aff4e9edbb83c77bc941))
+
+## [1.2.0-dev.11](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.10...v1.2.0-dev.11) (2026-12-29)
+
+### ✨ New Features
+
+* add version info and debug logs, and move AW3090 Patches settings to the top ([d9270bb](https://github.com/AW3090/AW3090-patches/commit/d9270bb32e0ece1de92ac348e57f826fbe78760c))
+* remove Immersive Player and Discord Rich Presence ([b371a62](https://github.com/AW3090/AW3090-patches/commit/b371a622ac3311102d3cc29fbfd6b6f488b9d2d5))
+
+### 🐛 Bug Fixes
+
+* handle duplicate USB DAC setups and retry mixer formats ([52d0a9d](https://github.com/AW3090/AW3090-patches/commit/52d0a9d44f678b7180cab7b66724ea376a48afda))
+* keep fade on pause and resume always on ([651423d](https://github.com/AW3090/AW3090-patches/commit/651423d90e32aa6615059fece262ad54b5a1ef61))
+* restore shared hooks removed with Immersive Player and Discord ([c5ff903](https://github.com/AW3090/AW3090-patches/commit/c5ff903478c71bda831695528d78741061eca9ae))
+
+## [1.2.0-dev.10](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.9...v1.2.0-dev.10) (2026-12-29)
+
+### ✨ New Features
+
+* select more recommended patches by default ([6ca1b74](https://github.com/AW3090/AW3090-patches/commit/6ca1b742b039044be10cda644e9abab27b55b86a))
+
+### 🐛 Bug Fixes
+
+* preserve native blur on minimized buttons and mini-player transitions ([74e2538](https://github.com/AW3090/AW3090-patches/commit/74e2538f6f92121a57a7c5f7ff16014f0a5e4ba8))
+* smaller, wider Canvas lyric line that scrolls sideways when long ([f13bdfd](https://github.com/AW3090/AW3090-patches/commit/f13bdfd0d5cacc10374ffd60f62f7dfc4f8f83fe))
+
+## [1.2.0-dev.9](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.8...v1.2.0-dev.9) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* apply pause and resume fade to USB DAC Direct ([f035ece](https://github.com/AW3090/AW3090-patches/commit/f035ece0207aa528a77813263010522ca1df13ed))
+* resume after raising the volume with the screen off ([4c3e4e6](https://github.com/AW3090/AW3090-patches/commit/4c3e4e6270c7c30558755a37db2e89cbaa300975))
+* stop seek stutter with fade on and lengthen the fade to 0.5s ([6427e77](https://github.com/AW3090/AW3090-patches/commit/6427e772e6ed6cc908a3d48f9e04ec5ef332548e))
+
+## [1.2.0-dev.8](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.7...v1.2.0-dev.8) (2026-12-29)
+
+### ✨ New Features
+
+* add fade on pause and resume patch ([1811742](https://github.com/AW3090/AW3090-patches/commit/181174264af18f080daf99f281c6e47fc0a10bca))
+
+## [1.2.0-dev.7](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.6...v1.2.0-dev.7) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* show Spotify Canvas data sources in Third-party licenses ([760a52a](https://github.com/AW3090/AW3090-patches/commit/760a52a718a9763c9b265c7ddcbe83898e3e703a))
+
+## [1.2.0-dev.6](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.5...v1.2.0-dev.6) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* translate the accent color page and tint the system color button ([12545fb](https://github.com/AW3090/AW3090-patches/commit/12545fbff263a68f05fe1b5a912fd501dc49245b))
+
+## [1.2.0-dev.5](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.4...v1.2.0-dev.5) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* apply picked accent color to Apple Music settings and Compose screens ([2e46a69](https://github.com/AW3090/AW3090-patches/commit/2e46a697f77778618c9349fe3becdaf1a185a8e0))
+
+## [1.2.0-dev.4](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.3...v1.2.0-dev.4) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* restore previous Canvas closing transition ([47e20fb](https://github.com/AW3090/AW3090-patches/commit/47e20fba3aac3de050af86ed7bcc4de38666934b))
+
+## [1.2.0-dev.3](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-12-29)
+
+### ✨ New Features
+
+* add accent color picker and smoother Canvas to lyrics transition ([7c0eba2](https://github.com/AW3090/AW3090-patches/commit/7c0eba2b46b6d8b8c7de801c2706384cbbd953c6))
+
+## [1.2.0-dev.2](https://github.com/AW3090/AW3090-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-12-29)
+
+### ✨ New Features
+
+* pick Material You accent color from in-app settings ([4775fda](https://github.com/AW3090/AW3090-patches/commit/4775fda1c7730298608ec11cbe95f5b38e4a6d97))
+
+## [1.2.0-dev.1](https://github.com/AW3090/AW3090-patches/compare/v1.1.0...v1.2.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* add Pause at zero volume patch ([e3164eb](https://github.com/AW3090/AW3090-patches/commit/e3164ebd28040d167cf32960625695a787e85129))
+
 ## [1.1.0](https://github.com/AW3090/AW3090-patches/compare/v1.0.2...v1.1.0) (2026-12-29)
 
 ### ✨ New Features

@@ -302,7 +302,7 @@ internal class MediaExportEngine private constructor(context: Context) {
             ledger.loadFromDisk()
         }
         if (safeOffload()) {
-            verifier.refresh()
+            guarded("Safe Offload check") { verifier.refresh() }
         }
     }
 
@@ -335,13 +335,12 @@ internal class MediaExportEngine private constructor(context: Context) {
     }
 
     private fun inBackground(name: String, work: () -> Unit) {
-        Thread(
-                {
-                    runCatching(work).onFailure { Logger.printException({ "$name failed" }, it) }
-                },
-                name,
-            )
-            .start()
+        Thread({ guarded(name, work) }, name).start()
+    }
+
+    // An error on a thread of its own would close Photos; the next check starts afresh.
+    private fun guarded(what: String, work: () -> Unit) {
+        runCatching(work).onFailure { Logger.printException({ "$what failed" }, it) }
     }
 
     private fun uploadingKeys(): List<String> =
@@ -458,7 +457,8 @@ internal class MediaExportEngine private constructor(context: Context) {
         val plan = RunPlan.forEntries(ledger.getAllEntriesCopy(), safeOffload())
         plan.interrupted.forEach { it.requeue() }
         queue.load(plan.large, plan.small)
-        verifier.resume(plan.verifying)
+        plan.unsent.forEach { it.awaitReupload() }
+        verifier.resume(plan.verifying + plan.unsent)
         Logger.printInfo {
             "Export run queued: large=${queue.largeCount()} small=${queue.smallCount()} " +
                 "awaitingVerify=${verifier.waitingCount()}"
@@ -503,7 +503,7 @@ internal class MediaExportEngine private constructor(context: Context) {
             val now = System.currentTimeMillis()
             if (safeOffload() && now - lastVerifyMs >= SAFE_OFFLOAD_VERIFY_INTERVAL_MS) {
                 lastVerifyMs = now
-                verifier.tick()
+                guarded("Safe Offload pass") { verifier.tick() }
             }
             if (!sleepQuietly(TICK_MS)) {
                 return
@@ -577,11 +577,7 @@ internal class MediaExportEngine private constructor(context: Context) {
             consecutiveTimeouts.set(0)
             fire(EngineState.Event.NetworkBack)
             ledger.markDirty()
-            val reupload =
-                safeOffload() &&
-                    entry.awaitsReupload() &&
-                    ItemPipelinePolicy.copyIsComplete(committedBytes, entry.item.sizeBytes)
-            if (reupload) {
+            if (safeOffload() && RunPlan.mayReupload(entry, committedBytes)) {
                 account?.let { handOffForReupload(it, entry) }
             }
         } catch (expected: Exception) {
@@ -655,6 +651,12 @@ internal class MediaExportEngine private constructor(context: Context) {
         val dropped = transient && !leftWifi
         if (dropped && consecutiveTimeouts.incrementAndGet() >= DROPS_BEFORE_WAITING) {
             waitUntilConnectivityRestored()
+        }
+        if (stopRequested()) {
+            // A pause or cancel that ended the wait above: the item goes on where it was after a
+            // Resume, and did not fail.
+            putBack(entry, stageFile)
+            return
         }
         when (
             FailurePolicy.decide(transient, entry.retryCount, MAX_ITEM_RETRIES, stopRequested())

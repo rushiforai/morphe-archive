@@ -370,4 +370,65 @@ public final class RamblerWritingToolsTest {
                 RamblerWritingToolsPrompts.PLACEMENT_FIRST,
                 RamblerWritingToolsPrompts.readMainPanelPlacement(context));
     }
+
+    @Test
+    public void aLongSavedPromptReachesTheServiceWholeAndOnlyOnce() {
+        Context context = RuntimeEnvironment.getApplication();
+        String slang = "Use my words. " + "nah = no, ".repeat(700) + "END";
+        assertTrue(slang.length() > 7000);
+        RamblerWritingToolsPrompts.upsertPrompt(context, null, "Slang", slang);
+        String saved = RamblerWritingToolsPrompts.readPrompts(context).get(0).instruction;
+        assertEquals(slang, saved);
+        assertTrue(RamblerWritingToolsPrompts.isInstructionSaved(context, slang));
+
+        String prompt = "## User's Current Request: Context Information\n"
+                + "<CONTEXT>\n<CURRENT_DRAFT>\nNo thanks\n</CURRENT_DRAFT>\n"
+                + "<PREVIOUS_INSTRUCTIONS>\nMake it short\n" + saved
+                + "\n</PREVIOUS_INSTRUCTIONS>\n</CONTEXT>\n"
+                + "<INSTRUCTION>" + saved + "</INSTRUCTION>\n---";
+        RamblerWritingToolsByokClient.ExtractedRequest request =
+                RamblerWritingToolsByokClient.extractRequestFromGboardPrompt(prompt);
+        assertEquals(slang, request.instruction);
+        assertTrue(request.userMessage.contains("Make it short"));
+        assertEquals(request.userMessage.indexOf("END"), request.userMessage.lastIndexOf("END"));
+        assertTrue(request.userMessage.endsWith("END"));
+    }
+
+    @Test
+    public void savedPromptsAreReadAgainAfterAChange() {
+        Context context = RuntimeEnvironment.getApplication();
+        RamblerWritingToolsPrompts.upsertPrompt(context, "a", "One", "First");
+        assertEquals("First", RamblerWritingToolsPrompts.readPrompts(context).get(0).instruction);
+        RamblerWritingToolsPrompts.upsertPrompt(context, "a", "One", "Second");
+        assertEquals("Second", RamblerWritingToolsPrompts.readPrompts(context).get(0).instruction);
+        assertFalse(RamblerWritingToolsPrompts.isInstructionSaved(context, "First"));
+    }
+
+    @Test
+    public void nothingIsOverwrittenWhenSavedPromptsCannotBeRead() throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences prefs =
+                RamblerEnhancementsSettings.preferencesOrNull(context);
+        String key = RamblerWritingToolsPrompts.PREF_KEY_SAVED_PROMPTS;
+        prefs.edit().putInt(key, 7).commit();
+        assertTrue(RamblerWritingToolsPrompts.readPrompts(context).isEmpty());
+        assertNull(RamblerWritingToolsPrompts.upsertPrompt(context, null, "New", "Be brief"));
+        assertFalse(RamblerWritingToolsPrompts.toggleSaveInstruction(context, "Be brief"));
+        assertEquals(7, prefs.getInt(key, 0));
+        assertFalse("a backup must not claim there are none",
+                new org.json.JSONObject(RamblerBackupManager.exportJson(context))
+                        .getJSONObject("writingTools").has("savedPrompts"));
+        prefs.edit().remove(key).commit();
+    }
+
+    @Test
+    public void describeYourEditFitsTheLongestSavedPrompt() {
+        String flag = RamblerFlagRuntime.WRITING_TOOLS_MAX_COMMAND_LENGTH_FLAG;
+        RamblerDynamicConfig.FEATURE_WRITING_TOOLS = true;
+        assertEquals(8000L, RamblerFlagRuntime.applyFlagByName(new Object(), flag, 1000L));
+        assertEquals("Never lower than Gboard's own", 9000L,
+                RamblerFlagRuntime.applyFlagByName(new Object(), flag, 9000L));
+        RamblerDynamicConfig.FEATURE_WRITING_TOOLS = false;
+        assertEquals(1000L, RamblerFlagRuntime.applyFlagByName(new Object(), flag, 1000L));
+    }
 }

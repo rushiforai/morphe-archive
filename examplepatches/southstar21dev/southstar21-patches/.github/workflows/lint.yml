@@ -1,13 +1,15 @@
 name: Lint
 
-# Style checks and the Java lint report. They never block a release.
+# Style checks and the menu's translations, done in seconds. They never block a release. The Java and
+# Android lint reports, which build every app, are in java-lint.yml.
 
 on:
   push:
     paths:
       - '.github/workflows/**'
       - '.github/actions/**'
-      - '.github/scripts/java-lint.init.gradle'
+      - '.github/scripts/i18n.mjs'
+      - 'i18n/**'
       - '**.java'
       - '.editorconfig'
       - '**.kt'
@@ -67,39 +69,15 @@ jobs:
           chmod +x "$RUNNER_TEMP/ktlint"
           git ls-files -z '*.kt' '*.kts' | xargs -0 "$RUNNER_TEMP/ktlint"
 
-  # A report only: the warnings are listed in the job summary and never fail the build.
-  javalint:
-    name: Java
+  # ci.yml checks them on every other branch: this is for what's pushed straight to dev or main.
+  translations:
+    name: Translations
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up the build
-        uses: ./.github/actions/setup
-        with:
-          gradle-cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
-
-      # javac -Xlint:all over the extensions' Java.
-      - name: Compile with all lint checks
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          ./gradlew --init-script .github/scripts/java-lint.init.gradle --console=plain --no-daemon --rerun-tasks \
-            :extensions:instagram:compileDebugJavaWithJavac :extensions:youtubemusic:compileDebugJavaWithJavac \
-            2>&1 | tee "$RUNNER_TEMP/javac.txt" || true
-          grep -q 'BUILD SUCCESSFUL' "$RUNNER_TEMP/javac.txt" || echo "::warning title=Java lint::The extensions did not compile, so the warning count is incomplete"
-          warnings=$(grep -cE '^/.*: warning:' "$RUNNER_TEMP/javac.txt" || true)
-          {
-            echo "## javac -Xlint:all"
-            echo
-            echo "$warnings warnings in the Java extensions."
-            echo
-            echo "| Category | Warnings |"
-            echo "|---|---|"
-            grep -E '^/.*: warning:' "$RUNNER_TEMP/javac.txt" | sed -E 's/.*warning: (\[([a-z-]+)\])?.*/\2/' | sort | uniq -c | sort -rn \
-              | awk '{ print "| " ($2 == "" ? "other" : $2) " | " $1 " |" }'
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::notice title=Java lint::$warnings javac warnings in the extensions"
+      - name: Check the menu's translations
+        run: node .github/scripts/i18n.mjs check

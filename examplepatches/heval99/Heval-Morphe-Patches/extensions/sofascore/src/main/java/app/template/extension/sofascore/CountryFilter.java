@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import app.template.extension.hevalcontrols.Continents;
+import app.template.extension.hevalcontrols.CountryPicks;
 import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
@@ -39,6 +41,8 @@ import app.template.extension.hevalcontrols.HevalSettings;
 @SuppressWarnings({"unused", "rawtypes", "unchecked"})
 public final class CountryFilter {
     static final String LIST_ID = "sofascore.hidden_countries";
+    /** "Hide countries in one sport": keys are the sport's slug, ":" and the country's key. */
+    static final String SPORT_LIST_ID = "sofascore.hidden_countries_sport";
     private static final String TAG = "Morphe-Sofascore";
     private static final String SLUG_PREFIX = "slug:";
 
@@ -103,6 +107,9 @@ public final class CountryFilter {
         try {
             // The picker's flags (never saved, never used for filtering).
             HevalSettings.setOptionIconProvider(LIST_ID, CountryIcons.INSTANCE);
+            HevalSettings.setOptionIconProvider(SPORT_LIST_ID, CountryIcons.INSTANCE);
+            HevalSettings.setOptionGroupProvider(LIST_ID, SofascoreCountries.INSTANCE);
+            HevalSettings.setOptionGroupProvider(SPORT_LIST_ID, SofascoreCountries.INSTANCE);
             String encoded = seeds();
             if (encoded == null || encoded.isEmpty()) return;
             Map<String, String> options = new HashMap<>(512);
@@ -129,11 +136,11 @@ public final class CountryFilter {
     public static List filterCategories(List categories) {
         if (categories == null || categories.isEmpty() || !patched()) return categories;
         try {
-            Set<String> hidden = HevalSettings.getHidden(LIST_ID);
+            CountryPicks hidden = picks();
             Object[] all = categories.toArray();
             List<Object> kept = new ArrayList<>(all.length);
             for (Object category : all) {
-                if (!hiddenCategory(category, hidden)) kept.add(category);
+                if (!hiddenCategory(category, hidden, false)) kept.add(category);
             }
             if (kept.size() == all.length || kept.isEmpty()) return categories;
             return kept;
@@ -152,14 +159,14 @@ public final class CountryFilter {
         if (wrappers == null || wrappers.isEmpty()) return wrappers;
         try {
             boolean countries = patched();
-            Set<String> hidden = countries ? HevalSettings.getHidden(LIST_ID) : Collections.<String>emptySet();
+            CountryPicks hidden = picks();
             Set<String> competitions = CompetitionFilter.hidden();
             if (!countries && competitions.isEmpty()) return wrappers;
             Object[] all = wrappers.toArray();
             List<Object> kept = new ArrayList<>(all.length);
             for (Object wrapper : all) {
                 if (wrapper != null) {
-                    if (countries && hiddenCategory(call(wrapper, "getCategory"), hidden)) continue;
+                    if (countries && hiddenCategory(call(wrapper, "getCategory"), hidden, false)) continue;
                     if (CompetitionFilter.allHidden(call(wrapper, "getUniqueTournamentIds"), competitions)) continue;
                 }
                 kept.add(wrapper);
@@ -189,15 +196,15 @@ public final class CountryFilter {
             boolean countries = patched();
             boolean competitions = CompetitionFilter.patched();
             if (!countries && !competitions) return results;
-            Set<String> hidden = countries ? HevalSettings.getHidden(LIST_ID) : Collections.<String>emptySet();
+            CountryPicks hidden = picks();
             Set<String> hiddenCompetitions = CompetitionFilter.hidden();
             Object[] all = results.toArray();
-            if (!hidden.isEmpty()) {
+            if (!hidden.none()) {
                 for (Object result : all) rememberSearchTeams(result);
             }
             List<Object> kept = new ArrayList<>(all.length);
             for (Object result : all) {
-                if (countries && (hiddenCategory(searchCategory(result), hidden) || hiddenPlayer(result, hidden))) continue;
+                if (countries && (hiddenCategory(searchCategory(result), hidden, true) || hiddenPlayer(result, hidden))) continue;
                 if (competitions && hiddenSearchCompetition(result, hiddenCompetitions)) continue;
                 kept.add(result);
             }
@@ -245,7 +252,7 @@ public final class CountryFilter {
             Object[] all = uniqueTournaments.toArray();
             List<Object> kept = new ArrayList<>(all.length);
             for (Object uniqueTournament : all) {
-                if (!CompetitionFilter.hiddenUniqueTournament(uniqueTournament, null, hidden, true)) kept.add(uniqueTournament);
+                if (!CompetitionFilter.hiddenUniqueTournament(uniqueTournament, null, null, hidden, true)) kept.add(uniqueTournament);
             }
             return kept.size() == all.length ? uniqueTournaments : kept;
         } catch (Throwable failure) {
@@ -256,37 +263,46 @@ public final class CountryFilter {
 
     /** filterEventList and filterCategoryEvents; {@code report}: offer every competition seen. */
     private static Object filterEvents(Object response, boolean report) {
-        if (response == null || !EVENT_LIST_RESPONSE.equals(response.getClass().getName())) return response;
+        if (!isEventList(response)) return response;
         try {
             boolean countries = patched();
             boolean competitions = CompetitionFilter.patched();
             if (!countries && !competitions) return response;
             Object events = call(response, "getEvents");
             if (!(events instanceof List) || ((List) events).isEmpty()) return response;
-            Set<String> hidden = countries ? HevalSettings.getHidden(LIST_ID) : Collections.<String>emptySet();
+            CountryPicks hidden = picks();
             Set<String> hiddenCompetitions = CompetitionFilter.hidden();
             Object[] all = ((List) events).toArray();
-            if (!hidden.isEmpty()) {
+            if (!hidden.none()) {
                 // For search: the players of these teams.
                 for (Object event : all) rememberEventTeams(event);
             }
             List<Object> kept = new ArrayList<>(all.length);
             for (Object event : all) {
-                if (countries && hiddenCategory(eventCategory(event), hidden)) continue;
+                if (countries && hiddenCategory(eventCategory(event), hidden, false)) continue;
                 if (competitions && CompetitionFilter.hiddenEvent(event, hiddenCompetitions, report)) continue;
                 kept.add(event);
             }
-            if (kept.size() == all.length) return response;
-            Constructor<?> constructor = eventListConstructor;
-            if (constructor == null || constructor.getDeclaringClass() != response.getClass()) {
-                constructor = response.getClass().getConstructor(List.class);
-                eventListConstructor = constructor;
-            }
-            return constructor.newInstance(kept);
+            return kept.size() == all.length ? response : withEvents(response, kept);
         } catch (Throwable failure) {
             fail(failure);
             return response;
         }
+    }
+
+    /** Whether {@code response} is an EventListResponse (not the coroutine's suspend marker or null). */
+    static boolean isEventList(Object response) {
+        return response != null && EVENT_LIST_RESPONSE.equals(response.getClass().getName());
+    }
+
+    /** A new response of {@code response}'s class that holds {@code events}. */
+    static Object withEvents(Object response, List<Object> events) throws Exception {
+        Constructor<?> constructor = eventListConstructor;
+        if (constructor == null || constructor.getDeclaringClass() != response.getClass()) {
+            constructor = response.getClass().getConstructor(List.class);
+            eventListConstructor = constructor;
+        }
+        return constructor.newInstance(events);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -300,7 +316,7 @@ public final class CountryFilter {
      * the date feed's "England Amateur" used to replace "England" (emulator 2026-11-03). Reporting
      * the country's name also repairs a label saved that way.
      */
-    private static boolean hiddenCategory(Object category, Set<String> hidden) throws Exception {
+    private static boolean hiddenCategory(Object category, CountryPicks hidden, boolean search) throws Exception {
         if (category == null || !patched()) return false;
         String key = key(category);
         if (key == null) return false;
@@ -310,7 +326,21 @@ public final class CountryFilter {
             label = name instanceof String ? (String) name : key;
         }
         HevalSettings.reportOptionsSeen(LIST_ID, key, label);
-        return hidden.contains(key);
+        String continent = SofascoreCountries.continent(key), sport = sportOf(category);
+        if (sport != null && Continents.isCountry(continent)) {
+            HevalSettings.reportOptionsSeen(SPORT_LIST_ID, Continents.sportKey(sport, key), label);
+        }
+        return search ? hidden.hidesInSearch(key, continent, sport) : hidden.hides(key, continent, sport);
+    }
+
+    /** What is picked right now; nothing when the patch is not in. */
+    private static CountryPicks picks() {
+        return patched() ? CountryPicks.read(LIST_ID, SPORT_LIST_ID) : CountryPicks.NONE;
+    }
+
+    /** The sport of a category; a team's country has none. */
+    private static String sportOf(Object category) throws Exception {
+        return category.getClass().getName().endsWith(".Category") ? SofascoreKinds.sport(category) : null;
     }
 
     /** The baked country name of {@code key}, or null (also used by QuickHide). */
@@ -369,8 +399,8 @@ public final class CountryFilter {
     }
 
     /** Whether {@code result} is a player whose team is remembered with a hidden country. */
-    private static boolean hiddenPlayer(Object result, Set<String> hidden) throws Exception {
-        if (hidden.isEmpty() || result == null || !"player".equals(call(result, "getType"))) return false;
+    private static boolean hiddenPlayer(Object result, CountryPicks hidden) throws Exception {
+        if (hidden.none() || result == null || !"player".equals(call(result, "getType"))) return false;
         Object player = call(result, "getEntity");
         Object team = player == null ? null : call(player, "getTeam");
         Integer id = team == null ? null : teamId(team);
@@ -379,7 +409,7 @@ public final class CountryFilter {
         synchronized (teamKeys) {
             key = teamKeys.get(id);
         }
-        return key != null && hidden.contains(key);
+        return key != null && hidden.hidesInSearch(key, SofascoreCountries.continent(key), null);
     }
 
     /** Team.getId(), or null for a team without an id. */
@@ -432,7 +462,7 @@ public final class CountryFilter {
         Object type = call(result, "getType");
         Object entity = call(result, "getEntity");
         if (entity == null) return false;
-        if ("uniqueTournament".equals(type)) return CompetitionFilter.hiddenUniqueTournament(entity, null, hidden, true);
+        if ("uniqueTournament".equals(type)) return CompetitionFilter.hiddenUniqueTournament(entity, null, null, hidden, true);
         if ("event".equals(type)) return CompetitionFilter.hiddenEvent(entity, hidden, true);
         return false;
     }

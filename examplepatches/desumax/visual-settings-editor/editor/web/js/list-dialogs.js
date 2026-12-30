@@ -1,31 +1,48 @@
 "use strict";
 // Action rows and the editor's own dialogs: import and export, text, menu filter, colour, Series Tracker, links.
 import "./list-needs.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { INAPP, ext, expose } from "./env.js";
+import { INAPP, expose, ext } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, isNewVal, NEW_TAG, PREF, state, setPref, setPrefs, rowless, store, defaults, shownTitle, ROW_TOGGLES,
-  tapFeel } from "./core.js";
-import { LAYOUT_KEY, ORDER_KEYS, orderValue, defaultOrderList, orderList } from "./btnorder.js";
+import {
+  I,
+  NEW_TAG,
+  PREF,
+  ROW_TOGGLES,
+  colCss,
+  defaults,
+  esc,
+  fitValue,
+  isNewVal,
+  rowless,
+  setPref,
+  setPrefs,
+  shownTitle,
+  state,
+  store,
+  tapFeel,
+} from "./core.js";
+import { LAYOUT_KEY, ORDER_KEYS, defaultOrderList, orderList, orderValue } from "./btnorder.js";
 import { SCN } from "./stories/kit.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
 import { sameVal } from "./list-controls.js";
 import { pickedFiles, renderList } from "./list-render.js";
-import { toggleGlide, optSnap, optGlide } from "./list-glide.js";
+import { optGlide, optSnap, toggleGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
-import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
+import { closeDialog, openDialog, setDlgOnClose } from "./list-popups.js";
 import { captionDialog } from "./list-captions.js";
 import { themeDialog } from "./list-theme.js";
 import { snack } from "./interactions.js";
-import { select, afterChange, ensureMod, coerce } from "./select.js";
-import { typeNow, liveDrop, colorLive } from "./press.js";
+import { CHANGE_CHECKS, afterChange, coerce, ensureMod, select } from "./select.js";
+import { typeNow } from "./keyboard.js";
+import { colorLive, liveDrop } from "./press.js";
 
 // Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
 // In the app a tap runs Morphe's own row (app-post.js, MorpheApp.action), so its dialog opens exactly as
 // in the regular settings; the web preview shows the same dialog with Morphe's texts.
 const ACTION_ROWS = {
   morphe_loop_count_clear: { btn: "Clear", icon: "reset", ask: "Clear saved loop counts?", msg: "The videos of your playlists forget their loop count, and Loop video no longer turns on when a playlist plays them", ok: "Clear", done: "Saved loop counts cleared" },
-  morphe_pref_import_export: { btn: "Open", icon: "copy", run: () => importExportDialog() },
+  morphe_pref_import_export: { btn: "Open", icon: "copy", own: true, run: () => importExportDialog() },
   // Settings menu filter (SettingsMenuFilterPickerPreference): the editor's own dialog, in the app too (own)
   morphe_settings_menu_filter: { btn: "Open", icon: "tune", own: true, run: () => menuFilterDialog() },
   // Series Tracker's own rows (BackupPreference, CompletionPreference; Backup and restore did nothing, and
@@ -77,41 +94,41 @@ const NOTE_CARD = /^<div class="row note[ "]/;
 // Setting.exportToJson / importFromJSON): the settings that differ from their default, sorted by key, as
 // JSON lines without the outer braces, editable; Export to file / Import from file; Save applies the text (a
 // setting it names takes that value, every other setting goes back to its default), Copy copies it,
-// Cancel closes. The messages are Morphe's. In the app Morphe's own dialog opens instead (app-post.js).
+// Cancel closes. The messages are Morphe's. The app has this dialog too, with Morphe's file pickers (app-post.js OWN_DIALOG).
 const IE_KINDS = new Set(["boolean", "integer", "long", "float", "string", "enum"]);
 // (valueType: a setting whose row opens Morphe's own editor in the app keeps its value kind there, app-pre.js)
 const ieKind = k => PREF[k].type || PREF[k].valueType;
 const ieKeys = () => [...Object.keys(PREF).filter(k => IE_KINDS.has(ieKind(k))), ...rowless().keys()];
-// (the app may know a setting under another name than the catalogue, app-pre.js: the text has Morphe's)
-const ieName = k => ext.morpheKey ? ext.morpheKey(k) : k;
-// a value read from the text as its setting's type, or undefined when it can't be one
-function ieValue(k, v) {
-  const t = PREF[k] ? ieKind(k) : typeof defaults[k];
-  if (t === "boolean") return v === true || /^true$/i.test(v) ? true : v === false || /^false$/i.test(v) ? false : undefined;
-  if (/^(integer|long|float|number)$/.test(t)) { const n = typeof v === "number" || typeof v === "string" && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && (Number.isInteger(n) || !/^(integer|long)$/.test(t)) ? n : undefined; }
-  return v == null || typeof v === "object" ? undefined : String(v);
-}
+// what Morphe leaves out of its text (ImportExport.EXCLUDE): a text without them leaves them as they are
+const IE_LEFT_OUT = new Set(["morphe_proxy_auth_password", "morphe_series_tracker_record_followed_progress", "morphe_series_tracker_youtube_progress"]);
+// The name in the text: Morphe's own (the app may know a setting under another one than the catalogue, app-pre.js)
+// without its "morphe_" (Setting.getImportExportKey). Texts of older editors have the whole names: both are read.
+const ieFull = k => ext.morpheKey ? ext.morpheKey(k) : k, ieName = k => ieFull(k).replace(/^morphe_/, "");
 function exportText() {
-  const lines = ieKeys().filter(k => !sameVal(state[k], defaults[k])).map(k => [ieName(k), state[k]]).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`);
-  return lines.join(",\n");
+  const lines = ieKeys().filter(k => !IE_LEFT_OUT.has(k) && !sameVal(state[k], defaults[k])).map(k => [ieName(k), state[k]]).sort(([a], [b]) => a < b ? -1 : 1).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`);
+  return lines.length ? lines.join(",\n") + "," : ""; // (Morphe's ends in a comma)
 }
 function importText(text) {
   if (text === exportText()) return;
-  let t = text.trim(), json;
+  let t = text.trim().replace(/,$/, ""), json;
   if (!/^\{/.test(t)) t = "{" + t + "}"; // Morphe adds the braces it leaves out of the export
   try { json = JSON.parse(t); if (!json || typeof json !== "object" || Array.isArray(json)) throw new Error("Not a JSON object"); }
   catch (e) { snack(`Import failed: ${esc(e.message)}`); return; } // (the browser's message quotes the pasted text)
   // everything is read before anything is changed: one value that can't be read leaves the settings as they were
-  const named = ext.editorKey ? Object.fromEntries(Object.entries(json).map(([k, v]) => [ext.editorKey(k), v])) : json, puts = {};
+  const puts = {}, read = new Set();
   for (const k of ieKeys()) {
-    const v = k in named ? ieValue(k, named[k]) : defaults[k];
-    if (v === undefined && k in named) { snack(`Import failed: ${esc(ieName(k))} can't be ${esc(JSON.stringify(named[k]))}`); return; }
+    const name = [ieName(k), ieFull(k), k].find(x => Object.hasOwn(json, x)); read.add(name);
+    if (!name && IE_LEFT_OUT.has(k)) continue;
+    const v = name ? fitValue(k, json[name]) : defaults[k];
+    if (v === undefined && name) { snack(`Import failed: ${esc(name)} can't be ${esc(JSON.stringify(json[name]))}`); return; }
     if (!sameVal(state[k], v)) puts[k] = v;
   }
   const n = Object.keys(puts).length;
   setPrefs(puts);
   commit();
-  snack(Object.keys(json).length ? `Imported ${n} settings` : "Morphe settings reset to default");
+  const left = Object.keys(json).filter(x => !read.has(x)).length;
+  snack(Object.keys(json).length ? `Imported ${n} settings${left ? `, left out ${left} that this editor has no row for` : ""}` : "Morphe settings reset to default");
+  if (n && window.MorpheApp) try { MorpheApp.imported(); } catch { /* the App view, or an older app */ } // (what Morphe does after an import: it asks before a Yandex voice is used)
 }
 const SEL_ENTS = {}; // a long list's choices, as its button was drawn with them
 function choiceDialog(k) {
@@ -204,7 +221,9 @@ function pickDialog(k) {
   const pk = PREF[k].pick, key = pk.save || k;
   choicesDialog(pickModel(k), r => {
     const v = pk.single ? r.picked[0] : r.picked.join(pk.join || ","), before = state[key];
-    const was = pickModel(k), puts = [[key, v, pk.single ? was.picked[0] : was.picked.join(pk.join || ",")], ...(pk.extras || []).map((e, i) => [e.key, r.extras[i], was.extras[i].checked])].filter(([, y, w]) => !sameVal(w, y));
+    // (only the picks the list can show count: Morphe's "legacy" is no pick, and Save with nothing picked wrote "" over it)
+    const was = pickModel(k), had = [...new Set(was.picked)].filter(x => was.choices.some(c => String(c.value) === x));
+    const puts = [[key, v, pk.single ? was.picked[0] : had.join(pk.join || ",")], ...(pk.extras || []).map((e, i) => [e.key, r.extras[i], was.extras[i].checked])].filter(([, y, w]) => !sameVal(w, y));
     if (!puts.length) return;
     ensureMod();
     for (const [x, y] of puts) setPref(x, PREF[x] ? coerce(x, y) : y); // (the favourites and the switches are settings of Morphe's own with no row)
@@ -222,16 +241,22 @@ function resetGuard(btn, atDefault) { if (!btn) return () => {}; const f = () =>
 const drawsPicture = k => !!(SCN[k] || LIVE_HUD[k] || ORDER_KEYS.has(k) || document.querySelector(`#stage [data-k="${CSS.escape(k)}"], #stage [data-also~="${CSS.escape(k)}"]`));
 // A text setting's dialog ("API endpoint should open the animated pop up when the box is pressed. apply
 // to any other such instances"): Morphe's own text dialog in the editor's design, grown from the box. The field
-// takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, press.js).
+// takes the keyboard as it opens (typeNow), and the dialog glides up under the top bar (dlgTyping, keyboard.js).
 // OK (or Enter) keeps the text, Cancel, Back or a tap beside it leave the value as it was, Default puts Morphe's back.
+// Copy: the box's text goes to the clipboard and the dialog closes, as in Morphe's
+function copyBox(ta) {
+  try { navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand("copy"); }); } catch { try { ta.select(); document.execCommand("copy"); } catch { /* no clipboard */ } }
+  snack("Copied to clipboard"); closeDialog();
+}
 function textDialog(k) {
-  const d = defaults[k];
+  // (a default the setting's own check refuses can't be put back: Copy in its place, as Morphe has it: Your private user ID)
+  const d = defaults[k], chk = CHANGE_CHECKS[PREF[k].onChange?.check], copy = d != null && chk && !chk.ok(d, k);
   // the field wraps a long value onto more lines and grows with it (API endpoint's link was cut to one
-  // line); Enter still keeps the value, as a setting's text has no line breaks
+  // line); Enter keeps the value, or adds a line where Morphe's box does (PREF.multiLine: scripts, cookies, words)
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><textarea class="dtext" id="dText" rows="1" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle">${esc(state[k] ?? "")}</textarea>
-    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? '<button class="dbtn tonal" id="dtDef">Default</button>' : ""}</div>`, { low: drawsPicture(k), typing: true });
-  const lines = /\n/.test(String(state[k] ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
-  const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; };
+    <div class="acts"><button class="dbtn primary" id="dtOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button>${d != null ? `<button class="dbtn tonal" id="dtDef">${copy ? "Copy" : "Default"}</button>` : ""}</div>`, { low: drawsPicture(k), typing: true });
+  const lines = PREF[k].multiLine || /\n/.test(String(state[k] ?? "")); // a list with an entry on each line (isListBox left it as text): its line breaks stay, Enter adds one
+  const f = $("dText"), fit = () => { f.style.height = "auto"; f.style.height = f.scrollHeight + "px"; f.style.overflowY = f.scrollHeight > f.clientHeight + 1 ? "auto" : ""; };
   const defChk = resetGuard($("dtDef"), () => f.value === String(d));
   // the preview follows the text as it is typed (colorLive, press.js); Cancel, Back or a tap beside put it back
   const before = state[k], was = before; let moved = false;
@@ -248,8 +273,8 @@ function textDialog(k) {
   $("dtOk").onclick = keep;
   f.onkeydown = e => { if (e.key === "Enter" && !lines) { e.preventDefault(); keep(); } };
   $("dBack").onclick = closeDialog;
-  if ($("dtDef")) $("dtDef").onclick = () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
-  typeNow(f); // the keyboard comes up with the dialog (press.js)
+  if ($("dtDef")) $("dtDef").onclick = copy ? () => copyBox(f) : () => { f.value = String(d); fit(); defChk(); live(); tapFeel("tick"); };
+  typeNow(f); // the keyboard comes up with the dialog (keyboard.js)
 }
 // Settings menu filter (Morphe's SettingsMenuFilterPickerPreference, it didn't open in the preview, and
 // on the phone Morphe's own list opened, out of the editor's design): the items of YouTube's own settings screen,
@@ -310,33 +335,51 @@ function orderDialog(k) {
   const row = b => b.line ? `<div class="ordrow ordhead" data-id="${esc(b.id)}">${esc(b.label)}</div>` : `<div class="ordrow${b.shown ? "" : " dim"}" data-id="${esc(b.id)}"><span class="ordl">${b.icon ? I(b.icon) : ""}<span>${esc(b.label)}</span></span><span class="ordh" role="button" aria-label="Drag ${esc(b.label)}">${I("dragh")}</span></div>`;
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>${k === LAYOUT_KEY ? `<div class="ordrow ordhead">Top of the player</div>` : ""}<div class="ordlist" id="ordList">${orderList(k).map(row).join("")}</div>
     <div class="acts"><button class="dbtn primary" id="odOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn text neg" id="odReset">Reset</button></div>`, { low: drawsPicture(k) }); // (Reset in red, as in the other dialogs)
+  // (Button positions: the default layout is saved as the default value, as Morphe's own save does, so a later default order applies)
+  const base = orderValue(defaultOrderList(k).map(b => b.id)), order = () => orderValue([...list.children].map(r => r.dataset.id));
   // the bar in the preview takes each move at once (colorLive, press.js); Cancel, Back or a tap beside put it back
-  const before = state[k], was = String(before ?? ""), now = () => orderValue([...list.children].map(r => r.dataset.id));
-  let moved = false;
-  const list = $("ordList"), save = v => { setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
-  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && now() === orderValue(defaultOrderList(k).map(b => b.id)));
-  setDlgOnClose(() => { if (moved) colorLive(k, before, before, true); });
-  dragSort(list); list.addEventListener("ordmoved", () => { resetChk(); moved = true; colorLive(k, now(), before); });
+  const before = state[k], was = String(before ?? ""), now = () => k === LAYOUT_KEY && order() === base ? String(defaults[k] ?? "") : order();
+  let moved = false, shut = false; // (shut: a row still held as the dialog closes changes nothing more)
+  const list = $("ordList"), save = v => { shut = true; setDlgOnClose(null); closeDialog(); liveDrop(); if (v === was) { if (moved) colorLive(k, before, before, true); return; } ensureMod(); setPref(k, v); afterChange(k, before); };
+  const resetChk = resetGuard($("odReset"), () => was === String(defaults[k] ?? "") && order() === base);
+  setDlgOnClose(() => { shut = true; if (moved) colorLive(k, before, before, true); });
+  dragSort(list); list.addEventListener("ordmoved", () => { if (shut) return; resetChk(); moved = true; colorLive(k, now(), before); });
   $("odOk").onclick = () => save(now());
   $("dBack").onclick = closeDialog;
   $("odReset").onclick = () => save(String(defaults[k] ?? ""));
 }
 // a row moved in the list eases from where it was (transform only)
 function slideFrom(el, top) { const d = top - el.offsetTop; if (d) el.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" }); }
+const ORD_EDGE = 40, ORD_SPEED = .5; // px from the edge where a dragged row makes the list scroll; px a ms at the most
 function dragSort(list) {
   list.addEventListener("pointerdown", e => {
     const h = e.target.closest(".ordh"); if (!h || e.button > 0) return;
     const row = h.closest(".ordrow"); e.preventDefault(); h.setPointerCapture(e.pointerId); tapFeel("tick");
     const z = list.getBoundingClientRect().height / (list.offsetHeight || 1) || 1; // the dialog may be drawn scaled
-    let y0 = e.clientY / z; row.classList.add("drag");
+    let y0 = e.clientY / z, y = e.clientY; row.classList.add("drag");
+    // held near the edge of what scrolls (the list, or the list it is part of), it scrolls on and the row stays under the finger
+    let sc = list; while (sc.id !== "dlgBox" && sc.scrollHeight - sc.clientHeight < 2) sc = sc.parentElement;
+    const end = sc.scrollHeight - sc.clientHeight; let at = sc.scrollTop, t0 = 0, raf = 0; sc.style.overflowAnchor = "none";
+    const edge = t => {
+      if (!list.offsetHeight) { sc.style.overflowAnchor = ""; return; } // (closed with Back while the row was held)
+      const r = sc.getBoundingClientRect(), far = Math.max(0, y - r.bottom + ORD_EDGE) || Math.min(0, y - r.top - ORD_EDGE), was = sc.scrollTop;
+      if (far * (y - e.clientY) > 0 && Math.abs(y - e.clientY) > 8) { // (not for a row only taken hold of there)
+        at = Math.max(0, Math.min(end, at + Math.max(-1, Math.min(1, far / ORD_EDGE)) * ORD_SPEED * Math.min(50, t - (t0 || t))));
+        sc.scrollTop = at; if (sc.scrollTop !== was) { y0 -= sc.scrollTop - was; move(); }
+      } else at = was;
+      t0 = t; raf = requestAnimationFrame(edge);
+    };
     const move = ev => {
-      let off = ev.clientY / z - y0;
+      if (ev) y = ev.clientY;
+      let off = y / z - y0;
       const next = row.nextElementSibling, prev = row.previousElementSibling;
       if (off > 0 && next && off > next.offsetHeight / 2) { const t = next.offsetTop; list.insertBefore(next, row); slideFrom(next, t); y0 += next.offsetHeight; off -= next.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved", { bubbles: true })); }
       else if (off < 0 && prev && -off > prev.offsetHeight / 2) { const t = prev.offsetTop; list.insertBefore(prev, row.nextSibling); slideFrom(prev, t); y0 -= prev.offsetHeight; off += prev.offsetHeight; tapFeel("tick"); list.dispatchEvent(new Event("ordmoved", { bubbles: true })); }
       row.style.transform = `translateY(${off}px)`;
     };
+    raf = requestAnimationFrame(edge);
     const up = () => {
+      cancelAnimationFrame(raf); sc.style.overflowAnchor = "";
       h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
       const from = row.style.transform; row.style.transform = ""; row.classList.remove("drag");
       if (from) row.animate([{ transform: from }, { transform: "none" }], { duration: 150, easing: "cubic-bezier(.2,0,0,1)" });
@@ -352,8 +395,6 @@ function dragSort(list) {
 // colour picker: a saturation and brightness square, a hue bar, an opacity bar for the colours Morphe stores with
 // opacity (#AARRGGBB), and the hex value. Cancel, Back or a tap beside it put the colour back.
 const isColor = k => PREF[k] && PREF[k].type === "string" && /color/.test(k) && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(PREF[k].default ?? ""));
-// #RRGGBB or #AARRGGBB (Android's order) as CSS
-const colCss = v => { const m = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(String(v || "")); return m ? "#" + m[2] + (m[1] || "") : "#000"; };
 const hsv2rgb = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return [f(5), f(3), f(1)]; };
 function rgb2hsv(r, g, b) {
   r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
@@ -395,7 +436,7 @@ function pickerWire(pk, alpha, changed) {
   });
   hx.addEventListener("input", () => {
     const m = read(hx.value.trim().replace(/^#?/, "#")); if (!m) return;
-    if (alpha && m[1]) c.a = parseInt(m[1], 16);
+    if (alpha) { if (m[1]) c.a = parseInt(m[1], 16); else if (c.a === 0) c.a = 255; } // (a see-through colour becomes visible here too)
     draw(true); changed(hex());
   });
   // (a value that is no colour code, from a pasted backup or the app: the picker stays as it is instead of throwing)
@@ -415,16 +456,17 @@ function colorPop(k) {
   $("cpOk").onclick = () => { setDlgOnClose(null); closeDialog(); colorLive(k, pick.hex(), before, true); };
 }
 function importExportDialog() {
-  openDialog(`<h2 id="dlgTitle">Import / Export</h2><textarea class="iex" id="iexText" spellcheck="false" autocomplete="off"></textarea>
+  const inApp = ext.morpheAction && !(window.MorpheApp && MorpheApp.preview);
+  openDialog(`<h2 id="dlgTitle">Import / Export</h2><textarea class="iex" id="iexText" spellcheck="false" autocomplete="off" aria-labelledby="dlgTitle"></textarea>${inApp ? "<p>Morphe resets what this text leaves out, your Yandex sign-in too. Export to file has everything.</p>" : ""}
     <div class="iexrow"><button class="dbtn tonal" id="iexOut">Export to file</button><button class="dbtn tonal" id="iexIn">Import from file</button></div>
     <div class="acts"><button class="dbtn primary" id="iexSave">Save</button><button class="dbtn tonal" id="iexCopy">Copy</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
   const ta = $("iexText"); ta.value = exportText();
   if (!ta.value) setTimeout(() => ta.focus(), 60); // nothing set yet: ready for pasting, as Morphe does
   $("iexSave").onclick = () => { const v = ta.value; closeDialog(); importText(v); };
-  $("iexCopy").onclick = () => { try { navigator.clipboard.writeText(ta.value).catch(() => { ta.select(); document.execCommand("copy"); }); } catch { try { ta.select(); document.execCommand("copy"); } catch { /* no clipboard */ } } snack("Copied to clipboard"); closeDialog(); };
+  $("iexCopy").onclick = () => copyBox(ta);
   $("dBack").onclick = closeDialog;
   // in the app the files go through Morphe's own Import / Export (it holds the system's file pickers)
-  if (ext.morpheAction && !(window.MorpheApp && MorpheApp.preview)) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
+  if (inApp) { $("iexOut").onclick = $("iexIn").onclick = () => { closeDialog(); ext.morpheAction("morphe_pref_import_export"); }; return; }
   $("iexOut").onclick = () => {
     try {
       saveTextFile("YouTube_Settings", ta.value);
@@ -478,9 +520,9 @@ function seriesBackupDialog() {
 // remaining 0-300), Cancel and Save; a number out of range keeps the sheet open with Morphe's message.
 function seriesCompletionDialog() {
   const [pk, sk] = SERIES_KEYS, pv = seriesSetting(pk, 92), sv = seriesSetting(sk, 30);
-  openDialog(`<h2 id="dlgTitle">Mark episodes watched</h2><p>Automatically mark an episode watched after either threshold. The percentage rule also requires no more than 90 seconds left, so the ending of long episodes is not skipped. The remaining-time rule applies to videos longer than one minute; set it to 0 to disable it. Changes apply to future progress updates. Manual watched/unwatched choices are kept</p>
+  openDialog(`<h2 id="dlgTitle">Mark episodes watched</h2><div class="dbody whole"><p>Automatically mark an episode watched after either threshold. The percentage rule also requires no more than 90 seconds left, so the ending of long episodes is not skipped. The remaining-time rule applies to videos longer than one minute; set it to 0 to disable it. Changes apply to future progress updates. Manual watched/unwatched choices are kept</p>
     <p id="scPctL">Percentage watched (1-100)</p><input type="text" class="dtext" id="scPct" inputmode="numeric" value="${pv}" autocomplete="off" aria-labelledby="scPctL">
-    <p id="scSecL">Seconds remaining (0-300; 0 disables)</p><input type="text" class="dtext" id="scSec" inputmode="numeric" value="${sv}" autocomplete="off" aria-labelledby="scSecL">
+    <p id="scSecL">Seconds remaining (0-300; 0 disables)</p><input type="text" class="dtext" id="scSec" inputmode="numeric" value="${sv}" autocomplete="off" aria-labelledby="scSecL"></div>
     <div class="acts"><button class="dbtn primary" id="scOk">Save</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
   const num = (id, lo, hi) => { const t = $(id).value.trim(); if (!/^[0-9]{1,3}$/.test(t) || +t < lo || +t > hi) { snack(`Enter a value from ${lo} to ${hi}`); return null; } return +t; };
   $("scOk").onclick = () => {
@@ -489,7 +531,7 @@ function seriesCompletionDialog() {
     closeDialog(); ensureMod(); setPref(pk, p); setPref(sk, q); store.save(); renderBar(); renderList();
   };
   $("dBack").onclick = closeDialog;
-  typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (press.js)
+  typeNow($("scPct")); // the keyboard comes up with the sheet, as for every text box (keyboard.js)
 }
 function actionFor(k) {
   const a = ACTION_ROWS[k]; if (!a) return "";
@@ -522,31 +564,85 @@ function linkFor(k) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { ACTION_ROWS, isNote, NOTE_CARD, SEL_ENTS, choiceDialog, choicesDialog, pickable, pickSummary, pickDialog,
-  resetGuard, textDialog, orderDialog, isColor, colCss, pickerHTML, pickerWire, colorPop, SERIES_KEYS, seriesSetting,
-  actionFor, runActionRow, LINK_PAGES, TAP_LINK, linkFor };
-expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
-  IE_KINDS: () => IE_KINDS, ieKind: () => ieKind, ieKeys: () => ieKeys, ieName: () => ieName, ieValue: () => ieValue,
-  exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
-  choiceDialog: () => choiceDialog, choicesDialog: () => choicesDialog, LANG_NAMES: () => LANG_NAMES,
-  langName: () => langName, pickable: () => pickable, pickVal: () => pickVal, pickModel: () => pickModel,
-  pickSummary: () => pickSummary, pickDialog: () => pickDialog, resetGuard: () => resetGuard,
-  drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
-  MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
-  orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, pickerHTML: () => pickerHTML,
-  pickerWire: () => pickerWire, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
-  saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile, SERIES_KEYS: () => SERIES_KEYS,
-  seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
-  seriesCompletionDialog: () => seriesCompletionDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
-  LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor },
-  { ieValue: v => (ieValue = v), exportText: v => (exportText = v), importText: v => (importText = v),
-  choiceDialog: v => (choiceDialog = v), choicesDialog: v => (choicesDialog = v), pickModel: v => (pickModel = v),
-  pickSummary: v => (pickSummary = v), pickDialog: v => (pickDialog = v), resetGuard: v => (resetGuard = v),
-  textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
-  menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
-  dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), pickerWire: v => (pickerWire = v),
-  colorPop: v => (colorPop = v), importExportDialog: v => (importExportDialog = v),
-  saveTextFile: v => (saveTextFile = v), pickTextFile: v => (pickTextFile = v),
-  seriesBackupDialog: v => (seriesBackupDialog = v), seriesCompletionDialog: v => (seriesCompletionDialog = v),
-  actionFor: v => (actionFor = v), runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });
+export {
+  ACTION_ROWS,
+  LINK_PAGES,
+  NOTE_CARD,
+  SEL_ENTS,
+  SERIES_KEYS,
+  TAP_LINK,
+  actionFor,
+  choiceDialog,
+  choicesDialog,
+  colorPop,
+  isColor,
+  isNote,
+  linkFor,
+  orderDialog,
+  pickDialog,
+  pickSummary,
+  pickable,
+  pickerHTML,
+  pickerWire,
+  resetGuard,
+  runActionRow,
+  seriesSetting,
+  textDialog,
+};
+expose({
+  ACTION_ROWS: () => ACTION_ROWS,
+  IE_KINDS: () => IE_KINDS,
+  IE_LEFT_OUT: () => IE_LEFT_OUT,
+  LANG_NAMES: () => LANG_NAMES,
+  LINK_PAGES: () => LINK_PAGES,
+  MF_FOUND: () => MF_FOUND,
+  MF_LIST: () => MF_LIST,
+  MF_SAMPLE: () => MF_SAMPLE,
+  NOTE_CARD: () => NOTE_CARD,
+  NOTE_KEY: () => NOTE_KEY,
+  ORD_EDGE: () => ORD_EDGE,
+  ORD_SPEED: () => ORD_SPEED,
+  SEL_ENTS: () => SEL_ENTS,
+  SERIES_KEYS: () => SERIES_KEYS,
+  TAP_LINK: () => TAP_LINK,
+  actionFor: () => actionFor,
+  choiceDialog: () => choiceDialog,
+  choicesDialog: () => choicesDialog,
+  colorPop: () => colorPop,
+  copyBox: () => copyBox,
+  dragSort: () => dragSort,
+  drawsPicture: () => drawsPicture,
+  exportText: () => exportText,
+  hex2: () => hex2,
+  hsv2rgb: () => hsv2rgb,
+  ieFull: () => ieFull,
+  ieKeys: () => ieKeys,
+  ieKind: () => ieKind,
+  ieName: () => ieName,
+  importExportDialog: () => importExportDialog,
+  importText: () => importText,
+  isColor: () => isColor,
+  isNote: () => isNote,
+  langName: () => langName,
+  linkFor: () => linkFor,
+  menuFilterDialog: () => menuFilterDialog,
+  menuFilterRows: () => menuFilterRows,
+  orderDialog: () => orderDialog,
+  pickDialog: () => pickDialog,
+  pickModel: () => pickModel,
+  pickSummary: () => pickSummary,
+  pickTextFile: () => pickTextFile,
+  pickVal: () => pickVal,
+  pickable: () => pickable,
+  pickerHTML: () => pickerHTML,
+  pickerWire: () => pickerWire,
+  resetGuard: () => resetGuard,
+  rgb2hsv: () => rgb2hsv,
+  runActionRow: () => runActionRow,
+  saveTextFile: () => saveTextFile,
+  seriesBackupDialog: () => seriesBackupDialog,
+  seriesCompletionDialog: () => seriesCompletionDialog,
+  seriesSetting: () => seriesSetting,
+  slideFrom: () => slideFrom,
+  textDialog: () => textDialog,
+});

@@ -25,6 +25,7 @@
  * 2026-12-18: Navigation bar page looks: rounded ends or corners, Light/Dark tint colour, edge
  * refraction strength, and shine and grain (GlassSheen).
  * 2026-12-18: hasChosenTint() and inkBackground() for the tab colours on Light or Dark glass (GlassInk).
+ * 2026-12-25: Bar opacity is also used as set where the bar is drawn solid (GlassUnits.drawsSolid, #278).
  */
 package app.template.extension.truecaller.glass;
 
@@ -165,6 +166,8 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     private GlassBackdrop backdrop;
 
+    private float drop;
+
     private Drawable tint;
 
     private int tintAlpha;
@@ -250,13 +253,15 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     public void setBlurStrengthDp(int blurStrengthDp) {
         this.blurRequested = blurStrengthDp > 0;
-        if (!GlassBackdrop.isSupported() || blurStrengthDp <= 0) {
+        // Asked here and not through isSupported(), so that the API check sees that no blur is made before Android 12.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || blurStrengthDp <= 0) {
             this.backdrop = null;
             return;
         }
         final float blurRadius = dpExact(this.context, blurStrengthDp);
         if (this.backdrop == null) {
             this.backdrop = new GlassBackdrop(blurRadius, this.edgeRefraction);
+            this.backdrop.setDrop(this.drop);
             this.backdrop.setShape(this.width, this.height, radius(this.height));
         } else if (blurRadius != this.blurRadius) {
             this.backdrop.setRadius(blurRadius);
@@ -275,6 +280,14 @@ public final class GlassSurface extends ViewOutlineProvider {
 
     void resolveBackdropColor(View view) {
         this.backdropColor = windowColor(view) | OPAQUE_ALPHA;
+    }
+
+    /** How far below its view the bar is drawn (it slides away on its own beside the search button). */
+    void setDrop(float pixels) {
+        this.drop = pixels;
+        if (this.backdrop != null) {
+            this.backdrop.setDrop(pixels);
+        }
     }
 
     boolean backdropNeedsRedraw(View source, View bar) {
@@ -339,7 +352,7 @@ public final class GlassSurface extends ViewOutlineProvider {
      * colour is known). A frosted bar really shows the blurred page; the window colour stands for it.
      */
     int inkBackground() {
-        final boolean translucent = this.backdrop != null || (GlassBackdrop.isSupported() && !this.blurRequested);
+        final boolean translucent = this.backdrop != null || isTintOnly();
         final int alpha = translucent ? this.tintAlpha : Math.max(this.tintAlpha, FALLBACK_TINT_ALPHA);
         return GlassInk.glassOver(this.dark, alpha, this.backdropColor);
     }
@@ -455,8 +468,13 @@ public final class GlassSurface extends ViewOutlineProvider {
     }
 
     private int restingTintAlpha() {
-        final boolean translucent = this.blurred || (GlassBackdrop.isSupported() && !this.blurRequested);
+        final boolean translucent = this.blurred || isTintOnly();
         return translucent ? this.tintAlpha : Math.max(this.tintAlpha, FALLBACK_TINT_ALPHA);
+    }
+
+    /** No blur is asked for, so the bar has exactly the opacity that was set. */
+    private boolean isTintOnly() {
+        return !this.blurRequested && (GlassBackdrop.isSupported() || GlassUnits.drawsSolid());
     }
 
     private int scaleAlpha(int color) {

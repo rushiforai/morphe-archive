@@ -162,10 +162,15 @@ public final class BlueITProbe {
                 PreferenceFragment root = current();
                 require(hasHeading(root.getView(), "BlueIT Service"));
                 require(find(root, "Feature Gate Lab") != null);
+                require((find(root, "BlueIT tools") != null) == all);
                 require((find(root, "Diagnostics") != null) == all);
             });
             mark("flags");
             checkFlags(activity.getClassLoader(), all);
+            if (all) {
+                mark("blueit_tools");
+                checkBlueTools(activity.getClassLoader());
+            }
             int count = all ? SECTIONS.length : SECTIONS.length - 1;
             for (int i = 0; i < count; i++) {
                 String title = SECTIONS[i];
@@ -208,6 +213,35 @@ public final class BlueITProbe {
             }
             finish(Activity.RESULT_CANCELED, report);
         }
+    }
+
+    // The activity has already created its settings menu. Verify the injected
+    // selections and exercise every opt-in separately on this disposable AVD.
+    private void checkBlueTools(ClassLoader loader) throws ReflectiveOperationException {
+        Class<?> tools = Class.forName("app.morphe.extension.tiktok.plus.BlueTools", true, loader);
+        Method enabled = tools.getMethod("enabled", String.class);
+        Method selected = tools.getDeclaredMethod("selected", String.class);
+        Method refresh = tools.getDeclaredMethod("refresh");
+        selected.setAccessible(true);
+        refresh.setAccessible(true);
+        String[] keys = {"share", "search", "guard", "series", "comments", "editor"};
+        for (String key : keys) {
+            require(Boolean.TRUE.equals(selected.invoke(null, key)));
+            require(Boolean.FALSE.equals(enabled.invoke(null, key)));
+        }
+        android.content.SharedPreferences prefs = target.getSharedPreferences("blueit.tools.v1", Context.MODE_PRIVATE);
+        try {
+            for (String choice : keys) {
+                prefs.edit().clear().putBoolean(choice, true).apply();
+                refresh.invoke(null);
+                for (String key : keys) require(Boolean.valueOf(key.equals(choice)).equals(enabled.invoke(null, key)));
+            }
+        } finally {
+            prefs.edit().clear().apply();
+            refresh.invoke(null);
+        }
+        for (String key : keys) require(Boolean.FALSE.equals(enabled.invoke(null, key)));
+        report.putString("tools", keys.length + "/" + keys.length);
     }
 
     // The target activity must have called SettingsStatus.load() itself.
@@ -695,7 +729,8 @@ public final class BlueITProbe {
                     require(Boolean.TRUE.equals(call(recorder, "isRecording")));
                     require(observe.invoke(null, key, Integer.class, 42).equals(42));
                     String text = (String) call(recorder, "stopAndBuildReport");
-                    require(new org.json.JSONObject(text).getString("target").equals("TikTok 48.4.2 / com.zhiliaoapp.musically"));
+                    require(new org.json.JSONObject(text).getString("target")
+                            .equals("TikTok " + installedVersion() + " / com.zhiliaoapp.musically"));
                     org.json.JSONObject delta = new org.json.JSONObject(text)
                             .getJSONObject("new_or_changed_player_values");
                     require(!delta.has(previous) && delta.getJSONObject(key).isNull("before"));
@@ -854,13 +889,22 @@ public final class BlueITProbe {
             return url;
         }
 
+        private String installedVersion() throws Exception {
+            String name = context.getPackageName();
+            require("com.zhiliaoapp.musically".equals(name));
+            String version = context.getPackageManager().getPackageInfo(name, 0).versionName;
+            require("46.7.3".equals(version) || "48.4.2".equals(version));
+            return version;
+        }
+
         private void nativeQuality() throws Exception {
             String prefix = "com.ss.android.ugc.aweme.feed.model.";
             Class<?> item = context.getClassLoader().loadClass(prefix + "Aweme");
             Class<?> video = context.getClassLoader().loadClass(prefix + "Video");
             Field target = video.getField("downloadNoWatermarkAddr");
-            Field variant = video.getDeclaredField("h264PlayAddrValue");
-            Field play = video.getDeclaredField("playAddrValue");
+            String suffix = "46.7.3".equals(installedVersion()) ? "" : "Value";
+            Field variant = video.getDeclaredField("h264PlayAddr" + suffix);
+            Field play = video.getDeclaredField("playAddr" + suffix);
             variant.setAccessible(true);
             play.setAccessible(true);
             set("DOWNLOAD_VIDEO_SOURCE", "auto");

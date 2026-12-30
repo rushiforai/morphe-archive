@@ -90,13 +90,16 @@ private fun feedItemModelTypes(): Set<String> = FeedItemTypeFingerprint.original
  * Media's ProductType (FEED, CAROUSEL_CONTAINER, CLIPS, ...), a static reader taking the post.
  *
  * 459 obfuscated the post's class (com.instagram.feed.media.Media before), so this is also how
- * it's found: the one class a FeedItem getter returns that a ProductType reader takes.
+ * it's found: the one class a FeedItem getter returns that a ProductType reader takes. The reader
+ * is final on 459 but not on 460, so only static is asked for.
  */
 internal object MediaProductTypeFingerprint : Fingerprint(
-    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
     returnType = "Lcom/instagram/model/mediatype/ProductType;",
     parameters = listOf("L"),
-    custom = { method, _ -> method.parameterTypes.first().toString() in feedItemModelTypes() },
+    custom = { method, _ ->
+        AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.parameterTypes.first().toString() in feedItemModelTypes()
+    },
 )
 
 /** The class of a feed post, as a type descriptor. */

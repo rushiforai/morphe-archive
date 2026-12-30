@@ -47,6 +47,8 @@ internal val PROMO_SECTION_FEATURES: List<Pair<String, HevalFeature>> = listOf(
         id = "sofascore.hide_promo_$id",
         name = "Hide $title",
         description = "Hides the $title.",
+        checklist = "Hide promo sections",
+        label = title.replaceFirstChar(Char::uppercase),
         category = SofascoreControlsCategory.PROMO_SECTIONS,
         default = false,
         restartRequired = true,
@@ -75,6 +77,8 @@ internal val PROMO_TEXT_FEATURES: List<Pair<String, HevalFeature>> = listOf(
         id = "sofascore.hide_promo_air_cash",
         name = "Hide Air Cash promotion",
         description = "Hides the Air Cash promotion.",
+        checklist = "Hide promo sections",
+        label = "Air Cash promotion",
         category = SofascoreControlsCategory.PROMO_SECTIONS,
         default = false,
         restartRequired = true,
@@ -96,6 +100,7 @@ internal val PROMO_TEXT_FEATURES: List<Pair<String, HevalFeature>> = listOf(
 val hidePromoSectionsPatch = bytecodePatch(
     name = "Hide promo sections",
     description = "Adds switches to hide promotional sections.",
+    // Two of its switches start on (chat translate prompt, sign-in reminder), so it changes the app as soon as it is selected.
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)

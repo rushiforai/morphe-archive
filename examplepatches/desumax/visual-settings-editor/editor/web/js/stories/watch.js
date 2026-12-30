@@ -2,7 +2,7 @@
 // Stories: the watch page, per action bar layout.
 import "./version.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, VIDEOS, thumb, av, def, V, C } from "../core.js";
+import { C, I, V, VIDEOS, av, def, esc, thumb } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, videoFrame } from "../scenes/shared.js";
 

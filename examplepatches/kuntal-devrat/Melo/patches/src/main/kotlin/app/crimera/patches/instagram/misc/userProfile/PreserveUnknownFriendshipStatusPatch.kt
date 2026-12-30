@@ -12,6 +12,7 @@ import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.Match
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -74,7 +75,7 @@ val preserveUnknownFriendshipStatusPatch = patch(
             parameters = listOf(USER_MODEL_CLASS_NAME, "Z"),
             returnType = "V",
             filters = listOf(methodCall(reference = currentUserSetter)),
-        ).originalMethod
+        ).originalMethodOrNull
         // Suggested-user updates read the cached field populated by the LiveTree refresh.
         val followedByField = Fingerprint(
             definingClass = USER_MODEL_CLASS_NAME,
@@ -89,7 +90,12 @@ val preserveUnknownFriendshipStatusPatch = patch(
             ),
         ).instructionMatches.last().fieldReference
 
-        fun updaterCall() = methodCall(reference = updater, location = MatchAfterImmediately())
+        // 459.1 inlines the (User, Z)V updater helper into each caller, ending at currentUserSetter.
+        fun updaterCall() = if (updater != null) {
+            methodCall(reference = updater, location = MatchAfterImmediately())
+        } else {
+            methodCall(reference = currentUserSetter, location = MatchAfterWithin(20))
+        }
 
         // A null followed-by keeps the existing relationship.
         Fingerprint(

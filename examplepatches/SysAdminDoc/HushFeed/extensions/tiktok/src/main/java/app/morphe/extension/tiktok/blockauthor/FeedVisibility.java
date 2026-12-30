@@ -15,12 +15,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
+import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceIdCache;
 import app.morphe.extension.tiktok.cleardisplay.RememberClearDisplayPatch;
 import app.morphe.extension.tiktok.feed.CollapsibleBar;
+import app.morphe.extension.tiktok.feed.SeeThroughBottomBar;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -162,7 +164,8 @@ public final class FeedVisibility {
         return null;
     }
 
-    static boolean isDetailVisible() {
+    /** Whether an opened video's page is on screen, in the detail pager or over the main feed. */
+    public static boolean isDetailVisible() {
         for (PageState state : DETAIL_PAGES.values()) {
             View view = state.view.get();
             if (state.resumed && state.visible && view != null && view.isShown()) return true;
@@ -382,7 +385,8 @@ public final class FeedVisibility {
             // Laid out, not sized: a group collapsed to nothing has laid out and does hide its
             // children, which is one of the ways TikTok puts a bar away without GONE, so a size
             // test would have called that the feed as well.
-            boolean clips = !(group instanceof ViewGroup) || ((ViewGroup) group).getClipChildren();
+            boolean clips = !(group instanceof ViewGroup)
+                    || SeeThroughBottomBar.clipsWithoutPill((ViewGroup) group);
             if (clips && group.isLaidOut()
                     && !rect.intersect(0, 0, group.getWidth(), group.getHeight())) {
                 return true;
@@ -415,6 +419,12 @@ public final class FeedVisibility {
                 reference -> commentTitleReference = reference, "comments sheet",
                 COMMENT_TITLE_DIAGNOSTIC_NAME);
         return sheet != null && title != null && sheet.isShown() && !isScrolledAway(sheet);
+    }
+
+    /** The comment sheet while it's open, or null. */
+    @Nullable
+    public static View openCommentSheet(Activity activity) {
+        return isCommentSheetVisible(activity) ? commentSheetReference.get() : null;
     }
 
     /**

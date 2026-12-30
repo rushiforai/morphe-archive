@@ -26,7 +26,7 @@ private val NEWS_KEYS = linkedMapOf(
 internal val HIDE_NEWS = HevalFeature(
     id = "flashscore.hide_news",
     name = "Hide news",
-    description = "Hides news, match previews and match reports.",
+    description = "Hides news, match previews and match reports, but not news alerts.",
     category = FlashscoreControlsCategory.NEWS,
     // The config values are read once when the app builds its config.
     restartRequired = true,

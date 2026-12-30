@@ -12,54 +12,24 @@ val unlockPremiumPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_WATERMINDER)
 
     execute {
-        // 1. RevenueCat: todos los entitlements activos.
-        RevenueCatEntitlementActiveFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x1
-                return v0
-            """
+        val is512 = packageMetadata.versionName == WATERMINDER_5_12
+        val purchaseState = if (is512) PurchaseState512Fingerprint else PurchaseStateFingerprint
+        val featureGates = if (is512) featurePremiumFingerprints512 else listOf(
+            ReminderTypePremiumFingerprint,
+            CupTypePremiumFingerprint,
+            SettingsMenuPremiumFingerprint
         )
+        val activeChecks = listOf(SuperwallSubscriptionActiveFingerprint, purchaseState)
 
-        // 2. Superwall: suscripción siempre activa.
-        SuperwallSubscriptionActiveFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x1
-                return v0
-            """
-        )
-
-        // 3. Gates de la app: nada es premium (sin candado, sin paywall).
-        ReminderTypePremiumFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """
-        )
-        CupTypePremiumFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """
-        )
-        SettingsMenuPremiumFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """
-        )
-
-        // 4. Estado de compra: siempre comprado (puerta central usada en 35+ sitios).
-        PurchaseStateFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x1
-                return v0
-            """
-        )
+        // 5.12 no longer has EntitlementInfo.isActive(); its local purchase gate still exists.
+        val purchaseChecks = if (is512) activeChecks else activeChecks + RevenueCatEntitlementActiveFingerprint
+        val methodsToEnable = purchaseChecks.map { it.method }
+        val methodsToDisable = featureGates.map { it.method }
+        for (method in methodsToEnable) {
+            method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+        }
+        for (method in methodsToDisable) {
+            method.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
+        }
     }
 }

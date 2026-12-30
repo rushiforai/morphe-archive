@@ -397,7 +397,7 @@ public final class TwitterJsonParser {
         // Card (Poll or Link Preview)
         JSONObject card = t.optJSONObject("card");
         if (card != null) {
-            parseCardInto(model, card.optJSONObject("legacy"));
+            parseCardInto(model, card, card.optJSONObject("legacy"));
         }
 
         return model;
@@ -539,9 +539,15 @@ public final class TwitterJsonParser {
         return !mp4s.isEmpty() ? optStringSafe(mp4s.get(0), "url") : fallbackUrl;
     }
 
-    private static void parseCardInto(TweetModel model, JSONObject legacyCard) {
+    private static void parseCardInto(TweetModel model, JSONObject card, JSONObject legacyCard) {
         if (legacyCard == null) return;
-        String cardName = optStringSafe(legacyCard, "name");
+        String cardName = firstNonEmpty(
+                optStringSafe(card, "name"),
+                optStringSafe(legacyCard, "name"));
+        String cardUri = firstNonEmpty(
+                optStringSafe(card, "url"),
+                optStringSafe(card, "uri"),
+                optStringSafe(legacyCard, "url"));
         JSONArray bindings = legacyCard.optJSONArray("binding_values");
         if (bindings == null || bindings.length() == 0) return;
 
@@ -578,6 +584,8 @@ public final class TwitterJsonParser {
                 poll.choices.add(new TweetModel.PollChoice(label, votes));
             }
             if (!poll.choices.isEmpty()) {
+                poll.cardUri = cardUri;
+                poll.cardName = cardName;
                 poll.ended = "true".equalsIgnoreCase(vals.get("counts_are_final"));
                 String selected = vals.get("selected_choice");
                 if (selected != null && !selected.isEmpty()) {
@@ -612,6 +620,8 @@ public final class TwitterJsonParser {
         Set<Long> seenIds = new HashSet<>();
         Set<String> seenNotifIds = new HashSet<>();
         String[] cursors = new String[]{"", ""}; // [0]=bottom, [1]=top
+        Map<String, JSONObject> feedbackMap = new LinkedHashMap<>();
+        collectResponseFeedbackActions(root, feedbackMap, 0);
         List<JSONArray> instructionArrays = new ArrayList<>();
         collectInstructionArrays(root, instructionArrays, 0);
 
@@ -623,14 +633,14 @@ public final class TwitterJsonParser {
                         optStringSafe(ins, "__typename"),
                         optStringSafe(ins, "type"));
                 if ("TimelinePinEntry".equals(type)) {
-                    extractTweetEntry(ins.optJSONObject("entry"), true, hidePromoted, out, seenIds, seenNotifIds, cursors);
+                    extractTweetEntry(ins.optJSONObject("entry"), true, hidePromoted, out, seenIds, seenNotifIds, cursors, feedbackMap);
                 } else if ("TimelineReplaceEntry".equals(type)) {
-                    extractTweetEntry(ins.optJSONObject("entry"), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
+                    extractTweetEntry(ins.optJSONObject("entry"), false, hidePromoted, out, seenIds, seenNotifIds, cursors, feedbackMap);
                 } else if ("TimelineAddEntries".equals(type)) {
                     JSONArray entries = ins.optJSONArray("entries");
                     if (entries != null) {
                         for (int j = 0; j < entries.length(); j++) {
-                            extractTweetEntry(entries.optJSONObject(j), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
+                            extractTweetEntry(entries.optJSONObject(j), false, hidePromoted, out, seenIds, seenNotifIds, cursors, feedbackMap);
                         }
                     }
                 } else if ("TimelineAddToModule".equals(type)) {
@@ -638,7 +648,7 @@ public final class TwitterJsonParser {
                     if (items == null) items = ins.optJSONArray("module_items");
                     if (items != null) {
                         for (int j = 0; j < items.length(); j++) {
-                            extractTweetEntry(items.optJSONObject(j), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
+                            extractTweetEntry(items.optJSONObject(j), false, hidePromoted, out, seenIds, seenNotifIds, cursors, feedbackMap);
                         }
                     }
                 }
@@ -649,7 +659,8 @@ public final class TwitterJsonParser {
 
     private static void extractTweetEntry(JSONObject entry, boolean pinned, boolean hidePromoted,
                                           List<TweetModel> out, Set<Long> seenIds,
-                                          Set<String> seenNotifIds, String[] cursors) {
+                                          Set<String> seenNotifIds, String[] cursors,
+                                          Map<String, JSONObject> feedbackMap) {
         if (entry == null) return;
         String entryId = firstNonEmpty(
                 optStringSafe(entry, "entryId"),
@@ -667,7 +678,7 @@ public final class TwitterJsonParser {
             JSONArray items = content.optJSONArray("items");
             if (items != null) {
                 for (int i = 0; i < items.length(); i++) {
-                    extractTweetEntry(items.optJSONObject(i), false, hidePromoted, out, seenIds, seenNotifIds, cursors);
+                    extractTweetEntry(items.optJSONObject(i), false, hidePromoted, out, seenIds, seenNotifIds, cursors, feedbackMap);
                 }
             }
             return;
@@ -700,6 +711,7 @@ public final class TwitterJsonParser {
         if (tweetResults != null) {
             TweetModel parsed = parseTweet(tweetResults, entryId, promoted, pinned);
             if (parsed != null && seenIds.add(parsed.tweetId)) {
+                applyNegativeFeedback(parsed, entry, content, itemContent, feedbackMap);
                 out.add(parsed);
             }
             return;
@@ -710,10 +722,198 @@ public final class TwitterJsonParser {
                 TweetModel parsed = parseTweet(
                         targetTweets.optJSONObject(i), entryId, promoted, pinned);
                 if (parsed != null && seenIds.add(parsed.tweetId)) {
+                    applyNegativeFeedback(parsed, entry, content, itemContent, feedbackMap);
                     out.add(parsed);
                 }
             }
         }
+    }
+
+    private static void collectResponseFeedbackActions(Object node, Map<String, JSONObject> out, int depth) {
+        if (node == null || depth > 32) return;
+        if (node instanceof JSONObject) {
+            JSONObject obj = (JSONObject) node;
+            JSONObject respObjs = obj.optJSONObject("responseObjects");
+            if (respObjs == null) respObjs = obj.optJSONObject("response_objects");
+            if (respObjs != null) {
+                Object actions = respObjs.opt("feedbackActions");
+                if (actions == null) actions = respObjs.opt("feedback_actions");
+                putFeedbackActionsIntoMap(actions, out);
+            }
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                if ("instructions".equals(k) || "responseObjects".equals(k) || "response_objects".equals(k)) {
+                    continue;
+                }
+                Object child = obj.opt(k);
+                if (child instanceof JSONObject || child instanceof JSONArray) {
+                    collectResponseFeedbackActions(child, out, depth + 1);
+                }
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray arr = (JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) {
+                collectResponseFeedbackActions(arr.opt(i), out, depth + 1);
+            }
+        }
+    }
+
+    private static void putFeedbackActionsIntoMap(Object actions, Map<String, JSONObject> out) {
+        if (actions instanceof JSONArray) {
+            JSONArray arr = (JSONArray) actions;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.optJSONObject(i);
+                if (item == null) continue;
+                String key = optStringSafe(item, "key");
+                if (key.isEmpty()) continue;
+                JSONObject value = item.optJSONObject("value");
+                out.put(key, value != null ? value : item);
+            }
+        } else if (actions instanceof JSONObject) {
+            JSONObject mapObj = (JSONObject) actions;
+            Iterator<String> keys = mapObj.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                JSONObject item = mapObj.optJSONObject(key);
+                if (item == null) continue;
+                JSONObject value = item.optJSONObject("value");
+                out.put(key, value != null ? value : item);
+            }
+        }
+    }
+
+    private static void applyNegativeFeedback(TweetModel tweet, JSONObject entry, JSONObject content,
+                                              JSONObject itemContent, Map<String, JSONObject> feedbackMap) {
+        if (tweet == null) return;
+        JSONObject[] sources = new JSONObject[]{itemContent, content, entry};
+        for (int i = 0; i < sources.length; i++) {
+            JSONObject src = sources[i];
+            if (src == null) continue;
+            JSONObject info = src.optJSONObject("feedbackInfo");
+            if (info == null) info = src.optJSONObject("feedback_info");
+            if (info != null) {
+                String fallbackMeta = firstNonEmpty(
+                        optStringSafe(info, "feedbackMetadata"),
+                        optStringSafe(info, "feedback_metadata"));
+                JSONArray keysArr = info.optJSONArray("feedbackKeys");
+                if (keysArr == null) keysArr = info.optJSONArray("feedback_keys");
+                if (keysArr != null) {
+                    scanFeedbackEntries(tweet, keysArr, fallbackMeta, feedbackMap, new HashSet<String>(), 0);
+                }
+                JSONArray infoActions = info.optJSONArray("feedbackActions");
+                if (infoActions == null) infoActions = info.optJSONArray("feedback_actions");
+                if (infoActions != null) {
+                    scanFeedbackEntries(tweet, infoActions, fallbackMeta, feedbackMap, new HashSet<String>(), 0);
+                }
+            }
+            JSONArray directActions = src.optJSONArray("feedbackActions");
+            if (directActions == null) directActions = src.optJSONArray("feedback_actions");
+            if (directActions != null) {
+                scanFeedbackEntries(tweet, directActions, "", feedbackMap, new HashSet<String>(), 0);
+            }
+            if (hasAllFeedbackFields(tweet)) return;
+        }
+    }
+
+    private static void scanFeedbackEntries(TweetModel tweet, JSONArray arr, String fallbackMeta,
+                                            Map<String, JSONObject> feedbackMap,
+                                            Set<String> visitedKeys, int depth) {
+        if (arr == null || depth > 2) return;
+        for (int i = 0; i < arr.length(); i++) {
+            Object raw = arr.opt(i);
+            if (raw instanceof String) {
+                String key = (String) raw;
+                if (key.isEmpty() || !visitedKeys.add(key)) continue;
+                JSONObject resolved = feedbackMap != null ? feedbackMap.get(key) : null;
+                if (resolved != null) {
+                    inspectFeedbackObject(tweet, key, resolved, fallbackMeta, feedbackMap, visitedKeys, depth);
+                }
+            } else if (raw instanceof JSONObject) {
+                JSONObject obj = (JSONObject) raw;
+                String key = optStringSafe(obj, "key");
+                JSONObject value = obj.optJSONObject("value");
+                JSONObject candidate = value != null ? value : obj;
+                if (!key.isEmpty() && !hasFeedbackPayload(candidate) && feedbackMap != null) {
+                    JSONObject resolved = feedbackMap.get(key);
+                    if (resolved != null) candidate = resolved;
+                }
+                if (!key.isEmpty() && !visitedKeys.add(key)) continue;
+                inspectFeedbackObject(tweet, key, candidate, fallbackMeta, feedbackMap, visitedKeys, depth);
+            }
+            if (hasAllFeedbackFields(tweet)) return;
+        }
+    }
+
+    private static void inspectFeedbackObject(TweetModel tweet, String lookupKey, JSONObject action,
+                                              String fallbackMeta, Map<String, JSONObject> feedbackMap,
+                                              Set<String> visitedKeys, int depth) {
+        if (action == null) return;
+        String type = firstNonEmpty(
+                optStringSafe(action, "feedbackType"),
+                optStringSafe(action, "feedback_type"));
+        String actionKey = firstNonEmpty(
+                optStringSafe(action, "key"),
+                optStringSafe(action, "actionKey"),
+                optStringSafe(action, "action_key"),
+                optStringSafe(action, "name"),
+                optStringSafe(action, "__typename"),
+                lookupKey);
+        if (isNegativeFeedbackMatch(type) || isNegativeFeedbackMatch(actionKey)
+                || isNegativeFeedbackMatch(lookupKey)) {
+            String encoded = firstNonEmpty(
+                    optStringSafe(action, "encodedFeedbackRequest"),
+                    optStringSafe(action, "encoded_feedback_request"));
+            String url = firstNonEmpty(
+                    optStringSafe(action, "feedbackUrl"),
+                    optStringSafe(action, "feedback_url"));
+            String meta = firstNonEmpty(
+                    optStringSafe(action, "feedbackMetadata"),
+                    optStringSafe(action, "feedback_metadata"),
+                    fallbackMeta);
+            if (tweet.notInterestedFeedbackEncoded.isEmpty() && !encoded.isEmpty()) {
+                tweet.notInterestedFeedbackEncoded = encoded;
+            }
+            if (tweet.notInterestedFeedbackUrl.isEmpty() && !url.isEmpty()) {
+                tweet.notInterestedFeedbackUrl = url;
+            }
+            if (tweet.notInterestedFeedbackMetadata.isEmpty() && !meta.isEmpty()) {
+                tweet.notInterestedFeedbackMetadata = meta;
+            }
+        }
+        JSONArray childKeys = action.optJSONArray("childKeys");
+        if (childKeys == null) childKeys = action.optJSONArray("child_keys");
+        if (childKeys != null && !hasAllFeedbackFields(tweet)) {
+            String nestedMeta = firstNonEmpty(
+                    optStringSafe(action, "feedbackMetadata"),
+                    optStringSafe(action, "feedback_metadata"),
+                    fallbackMeta);
+            scanFeedbackEntries(tweet, childKeys, nestedMeta, feedbackMap, visitedKeys, depth + 1);
+        }
+    }
+
+    private static boolean hasFeedbackPayload(JSONObject obj) {
+        if (obj == null) return false;
+        return obj.has("feedbackType") || obj.has("feedback_type")
+                || obj.has("encodedFeedbackRequest") || obj.has("encoded_feedback_request")
+                || obj.has("feedbackUrl") || obj.has("feedback_url")
+                || obj.has("feedbackMetadata") || obj.has("feedback_metadata")
+                || obj.has("childKeys") || obj.has("child_keys");
+    }
+
+    private static boolean hasAllFeedbackFields(TweetModel tweet) {
+        return !tweet.notInterestedFeedbackEncoded.isEmpty()
+                && !tweet.notInterestedFeedbackUrl.isEmpty()
+                && !tweet.notInterestedFeedbackMetadata.isEmpty();
+    }
+
+    private static boolean isNegativeFeedbackMatch(String candidate) {
+        if (candidate == null || candidate.isEmpty()) return false;
+        String norm = candidate.toLowerCase(Locale.ROOT).replace("_", "").replace("-", "");
+        return norm.contains("dontlike")
+                || norm.contains("notinterested")
+                || norm.contains("showless")
+                || norm.contains("seefewer");
     }
 
     private static void parseNotificationEntry(JSONObject itemContent, String entryId,
@@ -2764,16 +2964,56 @@ public final class TwitterJsonParser {
         }
         JSONObject contentState = entity.optJSONObject("content_state");
         if (contentState != null) {
+            Map<String, String> linkByKey = buildArticleLinkEntityMap(contentState);
             JSONArray blocks = contentState.optJSONArray("blocks");
             if (blocks != null) {
                 StringBuilder body = new StringBuilder();
                 for (int i = 0; i < blocks.length(); i++) {
                     JSONObject b = blocks.optJSONObject(i);
                     if (b == null) continue;
+                    String bKey = optStringSafe(b, "key");
                     String bType = firstNonEmpty(optStringSafe(b, "type"), "unstyled");
                     String bText = optStringSafe(b, "text");
                     item.blockTypes.add(bType);
                     item.blockTexts.add(bText);
+
+                    BackendTypes.ArticleBlock richBlock = new BackendTypes.ArticleBlock(bType, bText);
+                    richBlock.key = bKey;
+
+                    JSONArray styleRanges = b.optJSONArray("inline_style_ranges");
+                    if (styleRanges == null) styleRanges = b.optJSONArray("inlineStyleRanges");
+                    if (styleRanges != null) {
+                        for (int s = 0; s < styleRanges.length(); s++) {
+                            JSONObject sr = styleRanges.optJSONObject(s);
+                            if (sr == null) continue;
+                            int offset = sr.optInt("offset", 0);
+                            int length = sr.optInt("length", 0);
+                            String style = optStringSafe(sr, "style");
+                            if (length > 0 && !style.isEmpty()) {
+                                richBlock.inlineStyles.add(
+                                        new BackendTypes.ArticleInlineStyleRange(offset, length, style));
+                            }
+                        }
+                    }
+
+                    JSONArray entityRanges = b.optJSONArray("entity_ranges");
+                    if (entityRanges == null) entityRanges = b.optJSONArray("entityRanges");
+                    if (entityRanges != null && !linkByKey.isEmpty()) {
+                        for (int e = 0; e < entityRanges.length(); e++) {
+                            JSONObject er = entityRanges.optJSONObject(e);
+                            if (er == null) continue;
+                            int offset = er.optInt("offset", 0);
+                            int length = er.optInt("length", 0);
+                            String key = optStringSafe(er, "key");
+                            String url = !key.isEmpty() ? linkByKey.get(key) : null;
+                            if (length > 0 && url != null && !url.isEmpty()) {
+                                richBlock.links.add(
+                                        new BackendTypes.ArticleLinkRange(offset, length, url));
+                            }
+                        }
+                    }
+
+                    item.blocks.add(richBlock);
                     if (i > 0) body.append('\n');
                     body.append(bText);
                 }
@@ -2781,6 +3021,47 @@ public final class TwitterJsonParser {
             }
         }
         return item;
+    }
+
+    private static Map<String, String> buildArticleLinkEntityMap(JSONObject contentState) {
+        Map<String, String> linkByKey = new LinkedHashMap<>();
+        Object rawMap = contentState.opt("entity_map");
+        if (rawMap == null) rawMap = contentState.opt("entityMap");
+        if (rawMap instanceof JSONArray) {
+            JSONArray arr = (JSONArray) rawMap;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject entry = arr.optJSONObject(i);
+                if (entry == null) continue;
+                String key = optStringSafe(entry, "key");
+                JSONObject value = entry.optJSONObject("value");
+                String url = extractArticleLinkUrl(value != null ? value : entry);
+                if (!key.isEmpty() && !url.isEmpty()) {
+                    linkByKey.put(key, url);
+                }
+            }
+        } else if (rawMap instanceof JSONObject) {
+            JSONObject obj = (JSONObject) rawMap;
+            Iterator<String> keys = obj.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                JSONObject entry = obj.optJSONObject(key);
+                if (entry == null) continue;
+                JSONObject value = entry.optJSONObject("value");
+                String url = extractArticleLinkUrl(value != null ? value : entry);
+                if (!url.isEmpty()) {
+                    linkByKey.put(key, url);
+                }
+            }
+        }
+        return linkByKey;
+    }
+
+    private static String extractArticleLinkUrl(JSONObject entityVal) {
+        if (entityVal == null) return "";
+        String type = optStringSafe(entityVal, "type");
+        if (!"LINK".equalsIgnoreCase(type)) return "";
+        JSONObject data = entityVal.optJSONObject("data");
+        return firstNonEmpty(optStringSafe(data, "url"), optStringSafe(entityVal, "url"));
     }
 
     private static JSONObject unwrapArticleObject(JSONObject node, int depth) {
@@ -2900,5 +3181,106 @@ public final class TwitterJsonParser {
         JSONObject res = data != null ? data.optJSONObject("xchat_create_invite_link")
                 : root.optJSONObject("xchat_create_invite_link");
         return optStringSafe(res, "url");
+    }
+
+    // ---- Bookmark Collections & Profile Analytics ----
+
+    /** Parses GetBookmarkCollectionsQuery response into a paginated collection list. */
+    public static BackendTypes.PageResult<BackendTypes.BookmarkCollection> parseBookmarkCollections(JSONObject root) {
+        List<BackendTypes.BookmarkCollection> items = new ArrayList<>();
+        String nextCursor = "";
+        String prevCursor = "";
+        if (root == null) {
+            return new BackendTypes.PageResult<>(items, nextCursor, prevCursor);
+        }
+        JSONObject data = root.optJSONObject("data");
+        JSONObject scope = data != null ? data : root;
+        JSONObject viewer = scope.optJSONObject("viewer");
+        JSONObject user = viewer != null ? viewer.optJSONObject("user") : null;
+        JSONObject slice = user != null ? user.optJSONObject("bookmark_collections_slice") : null;
+        if (slice == null) {
+            slice = findObjectByKey(scope, "bookmark_collections_slice", 0);
+        }
+        if (slice != null) {
+            JSONArray arr = slice.optJSONArray("items");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    BackendTypes.BookmarkCollection col = parseBookmarkCollectionObject(arr.optJSONObject(i));
+                    if (col != null) items.add(col);
+                }
+            }
+            JSONObject info = slice.optJSONObject("slice_info");
+            if (info != null) {
+                nextCursor = optStringSafe(info, "next_cursor");
+                prevCursor = optStringSafe(info, "previous_cursor");
+            }
+        }
+        return new BackendTypes.PageResult<>(items, nextCursor, prevCursor);
+    }
+
+    /** Parses CreateBookmarkCollection / UpdateBookmarkCollectionMutation response. */
+    public static BackendTypes.BookmarkCollection parseBookmarkCollectionResult(JSONObject root, String fieldName) {
+        if (root == null) return null;
+        JSONObject data = root.optJSONObject("data");
+        JSONObject scope = data != null ? data : root;
+        JSONObject target;
+        if (fieldName != null && !fieldName.isEmpty()) {
+            target = scope.optJSONObject(fieldName);
+            if (target == null) return null;
+        } else {
+            target = scope;
+        }
+        JSONObject nested = target.optJSONObject("bookmark_collection");
+        if (nested == null) nested = target.optJSONObject("result");
+        if (nested != null) target = nested;
+        return parseBookmarkCollectionObject(target);
+    }
+
+    private static BackendTypes.BookmarkCollection parseBookmarkCollectionObject(JSONObject obj) {
+        if (obj == null) return null;
+        String id = firstNonEmpty(optStringSafe(obj, "id"), optStringSafe(obj, "rest_id"));
+        String name = optStringSafe(obj, "name");
+        if (id.isEmpty() && name.isEmpty()) return null;
+        BackendTypes.BookmarkCollection col = new BackendTypes.BookmarkCollection();
+        col.id = id;
+        col.name = name;
+        col.containsTweet = obj.optBoolean("contains_requested_tweet",
+                obj.optBoolean("containsTweet", false));
+        col.coverUrl = firstNonEmpty(
+                extractCommunityBannerUrl(obj.optJSONObject("media_results")),
+                optStringSafe(obj, "cover_url"));
+        return col;
+    }
+
+    /** Parses ProfileAnalyticsQuery response into free metrics rollup entries. */
+    public static BackendTypes.ProfileAnalyticsResult parseProfileAnalytics(JSONObject root, String userId, int windowDays) {
+        BackendTypes.ProfileAnalyticsResult out = new BackendTypes.ProfileAnalyticsResult();
+        out.userId = userId != null ? userId : "";
+        out.windowDays = windowDays;
+        if (root == null) return out;
+        JSONObject data = root.optJSONObject("data");
+        JSONObject scope = data != null ? data : root;
+        JSONObject userRes = scope.optJSONObject("user_result_by_rest_id");
+        if (userRes == null) userRes = scope.optJSONObject("user_result");
+        if (userRes == null) userRes = findObjectByKey(scope, "user_result_by_rest_id", 0);
+        JSONObject result = userRes != null ? userRes.optJSONObject("result") : null;
+        if (result == null && userRes != null && userRes.has("free_metrics_rollup")) {
+            result = userRes;
+        }
+        if (result == null) return out;
+        if (out.userId.isEmpty()) {
+            out.userId = optStringSafe(result, "rest_id");
+        }
+        JSONArray rollup = result.optJSONArray("free_metrics_rollup");
+        if (rollup == null) return out;
+        for (int i = 0; i < rollup.length(); i++) {
+            JSONObject entry = rollup.optJSONObject(i);
+            if (entry == null) continue;
+            String metricType = optStringSafe(entry, "metric_type");
+            if (metricType.isEmpty()) continue;
+            long value = optLongAny(entry, "metric_value");
+            out.metrics.add(new BackendTypes.AnalyticsMetric(metricType, value));
+        }
+        return out;
     }
 }

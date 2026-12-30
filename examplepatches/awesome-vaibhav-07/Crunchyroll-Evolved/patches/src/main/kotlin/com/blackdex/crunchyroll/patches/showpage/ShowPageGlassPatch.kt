@@ -10,8 +10,8 @@ private val removeShowPageClasses = removeBeforeExtend(
     "Lcom/crunchyroll/music/featuredmusic/FeaturedMusicLayout;",
     "Lcom/ellation/crunchyroll/presentation/showpage/ShowPageActivity;",
     "Lcom/ellation/crunchyroll/ui/showcta/ShowCtaKt;",
-    "Lmr0/l0;",
-    "Lqr0/s;"
+    "Lpr0/m0;",
+    "Ltr0/o;"
 )
 
 /**

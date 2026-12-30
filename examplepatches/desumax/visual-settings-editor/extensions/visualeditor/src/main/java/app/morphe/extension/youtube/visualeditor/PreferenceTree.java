@@ -23,7 +23,7 @@ import app.morphe.extension.shared.Utils;
 
 /**
  * The rows of res/xml/morphe_prefs.xml, the file the regular Morphe settings screen inflates.
- * LiveSettings reads a row from it when the live list no longer holds that row: a key found here
+ * LiveSettings reads the rows from it when the live list could not be read: a key found here
  * is a row of this build, with its translated title, summary and list entries. Nothing about the
  * settings is copied into this patch, so a setting the developer adds, renames or removes shows
  * up here as it does on the regular screens.

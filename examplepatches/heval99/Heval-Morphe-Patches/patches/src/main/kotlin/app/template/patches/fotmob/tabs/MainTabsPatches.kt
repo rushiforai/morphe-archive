@@ -16,6 +16,9 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 internal const val MAIN_TABS = "Lapp/template/extension/fotmob/MainTabs;"
 
+/** The bottom bar's own icon of a tab. */
+private fun tabIcon(id: String) = "app:fotmob_ui_icon_android_${if (id == "following") "favorites" else id}_tab"
+
 /** One switch per hideable bottom tab, off by default. Matches and More have none: one tab always stays. */
 internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
     Triple("news", "News", "News tab"),
@@ -26,6 +29,9 @@ internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
         id = "fotmob.hide_main_tab_$id",
         name = "Hide $title tab",
         description = "Hides the $what from the bottom bar.",
+        checklist = "Hide bottom bar tabs",
+        label = title,
+        icon = tabIcon(id),
         category = FotMobControlsCategory.TABS,
         default = false,
     )
@@ -46,7 +52,7 @@ internal val START_TAB_FEATURES: List<HevalFeature> = listOf(
         description = "Opens FotMob on the $what.",
         category = FotMobControlsCategory.TABS,
         default = false,
-        icon = "play",
+        icon = tabIcon(id),
         choice = "Start tab",
     )
 }
@@ -104,7 +110,7 @@ private val mainTabsHookPatch = bytecodePatch(
 val hideMainTabsPatch = bytecodePatch(
     name = "Hide main tabs",
     description = "Adds switches to hide tabs from the bottom bar.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 

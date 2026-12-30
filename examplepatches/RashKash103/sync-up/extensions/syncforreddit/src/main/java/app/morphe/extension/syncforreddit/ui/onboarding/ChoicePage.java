@@ -22,6 +22,7 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * One of Sync Up's settings offered as Sync offers its header and navigation: a chip per choice,
@@ -145,7 +146,7 @@ abstract class ChoicePage extends AbstractOnboardingViewHolder {
             }
         }
         if (picture != null) {
-            int id = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, pictures() + chosen);
+            int id = Ids.drawable(pictures() + chosen);
             if (id != 0) {
                 picture.setImageResource(id);
             }

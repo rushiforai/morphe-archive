@@ -1,0 +1,169 @@
+package app.voidhack.extension.applemusic.tablet;
+
+import android.content.Context;
+import android.view.View;
+import android.view.ViewGroup;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Phone landscape player: spreads the title, seek bar and buttons up the right column, as on iOS,
+ * instead of leaving them packed at the bottom. The lyrics preview keeps the space above the title.
+ */
+final class LandscapeSpread {
+    /** Where the song title starts, as a share of the page height. */
+    private static final float TITLE_TOP = 0.22f;
+    private static final Map<View, Integer> BASE = new WeakHashMap<>();
+    private static final Map<View, Integer> ADDED = new WeakHashMap<>();
+
+    private LandscapeSpread() {}
+
+    static void apply(View host) {
+        if (!LandscapeLyricsPreview.isPhonePreview(host)) return;
+        visit(host);
+    }
+
+    // Each player page is its own fragment view. Every page is handled once per pass.
+    private static void visit(View view) {
+        if (!(view instanceof ViewGroup group)) return;
+        int preview = id(group, "voidhack_landscape_lyrics");
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            if (preview != 0 && child.getId() == preview) {
+                spread(group);
+                // Positions are only meaningful once the new margins have been laid out.
+                if (!group.isLayoutRequested()) align(group);
+            }
+            else visit(child);
+        }
+    }
+
+    private static void spread(ViewGroup page) {
+        // Positions are stale until the margins set by an earlier pass have been laid out.
+        if (page.isLayoutRequested()) return;
+        View title = named(page, "title");
+        View subtitle = named(page, "subtitle");
+        if (title == null || subtitle == null || page.getHeight() == 0 || title.getHeight() == 0
+                || page.getWidth() <= page.getHeight()) return;
+        int[] titleAt = new int[2];
+        int[] pageAt = new int[2];
+        title.getLocationInWindow(titleAt);
+        page.getLocationInWindow(pageAt);
+        int previous = ADDED.getOrDefault(page, 0);
+        int free = titleAt[1] - pageAt[1] - Math.round(page.getHeight() * TITLE_TOP);
+        int extra = Math.max(0, Math.min(previous + free, Math.round(page.getHeight() * 0.35f)));
+        if (Math.abs(extra - previous) <= 2) return;
+        ADDED.put(page, extra);
+        // Gaps: under the artist, above the transport buttons, above the bottom row.
+        margin(subtitle, false, Math.round(extra * 0.25f));
+        for (String id : new String[] {"play_pause", "previous_rewind", "next_fast_forward"}) {
+            margin(named(page, id), true, Math.round(extra * 0.40f));
+        }
+        // The cast button hangs off the lyrics button and follows it.
+        for (String id : new String[] {"player_lyrics", "player_queue"}) {
+            margin(named(page, id), true, Math.round(extra * 0.35f));
+        }
+    }
+
+    private static final float TRANSPORT_SCALE = 1.2f;
+
+    /** Title and bottom buttons end where the seek bar ends, the buttons on one line. */
+    private static void align(ViewGroup page) {
+        for (String id : new String[] {"play_pause", "previous_rewind", "next_fast_forward"}) {
+            View button = named(page, id);
+            if (button != null && button.getScaleX() != TRANSPORT_SCALE) {
+                button.setScaleX(TRANSPORT_SCALE);
+                button.setScaleY(TRANSPORT_SCALE);
+            }
+        }
+        View seek = named(page, "seek_bar_controls");
+        if (seek == null || seek.getWidth() == 0) return;
+        View bar = progress(seek);
+        View edge = bar != null && bar.getWidth() > 0 ? bar : seek;
+        float left = x(edge) + edge.getPaddingLeft();
+        float right = x(edge) + edge.getWidth() - edge.getPaddingRight();
+
+        for (String id : new String[] {"title", "subtitle"}) {
+            View text = named(page, id);
+            if (text != null && text.getWidth() > 0) {
+                text.setTranslationX(left - (x(text) + text.getPaddingLeft()));
+            }
+        }
+
+        View translations = visible(page, "voidhack_translations_button", "translations_button");
+        View sing = visible(page, "voidhack_sing_slot", "vocal_ctrl");
+        View[] row = {translations, named(page, "player_lyrics"), named(page, "media_route_button"),
+                named(page, "player_queue"), sing};
+        View anchor = sing != null ? sing : translations;
+        // The lyrics button is laid out below the transport buttons, so it sets the line.
+        View line = named(page, "player_lyrics");
+        if (anchor == null || line == null || line.getHeight() == 0) return;
+        // Half of the box drawn by the outer buttons.
+        float half = anchor.getWidth() / 2f - anchor.getPaddingLeft();
+        float first = left + half;
+        float step = (right - half - first) / (row.length - 1);
+        float middle = y(line) + line.getHeight() / 2f;
+        for (int i = 0; i < row.length; i++) {
+            View button = row[i];
+            if (button == null || button.getWidth() == 0) continue;
+            button.setTranslationX(first + step * i - (x(button) + button.getWidth() / 2f));
+            button.setTranslationY(middle - (y(button) + button.getHeight() / 2f));
+        }
+    }
+
+    private static View visible(View root, String name, String fallback) {
+        View view = named(root, name);
+        if (view == null || view.getVisibility() == View.GONE || view.getWidth() == 0) {
+            view = named(root, fallback);
+        }
+        return view == null || view.getVisibility() == View.GONE || view.getWidth() == 0 ? null : view;
+    }
+
+    private static View progress(View view) {
+        if (view instanceof android.widget.ProgressBar) return view;
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = progress(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    // Positions in the window before this class moved anything.
+    private static float x(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[0] - view.getTranslationX();
+    }
+
+    private static float y(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1] - view.getTranslationY();
+    }
+
+    private static void margin(View view, boolean top, int add) {
+        if (view == null || !(view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams params)) return;
+        Integer base = BASE.get(view);
+        if (base == null) {
+            base = top ? params.topMargin : params.bottomMargin;
+            BASE.put(view, base);
+        }
+        if (top) params.topMargin = base + add;
+        else params.bottomMargin = base + add;
+        view.setLayoutParams(params);
+    }
+
+    private static View named(View root, String name) {
+        int id = id(root, name);
+        return id == 0 ? null : root.findViewById(id);
+    }
+
+    private static int id(View root, String name) {
+        Context context = root.getContext();
+        return context.getResources().getIdentifier(name, "id", context.getPackageName());
+    }
+}

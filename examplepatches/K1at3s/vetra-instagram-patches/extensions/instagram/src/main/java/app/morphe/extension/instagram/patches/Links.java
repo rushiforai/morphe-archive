@@ -9,12 +9,15 @@ package app.morphe.extension.instagram.patches;
 
 import static app.morphe.extension.instagram.utils.IgStr.str;
 
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Arrays;
@@ -26,6 +29,7 @@ import app.morphe.extension.instagram.utils.Pref;
 import android.util.Log;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ShareLinkSanitizer;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.instagram.constants.PostType;
 import app.morphe.extension.instagram.constants.Constants;
 import app.morphe.extension.instagram.patches.story.StorySeenRequestScope;
@@ -75,6 +79,8 @@ public class Links {
                             || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
                         return false;
                     }
+                    // The browser is for other sites: Instagram's own links stay in the app.
+                    if (openInApp(sanitizedUrl)) return true;
                     PikoUtils.openUrl(sanitizedUrl,false);
                     return true;
                 }
@@ -83,6 +89,40 @@ public class Links {
             Logger.printException(() -> "openExternally failure", ex);
         }
         return false;
+    }
+
+    /** Hands an Instagram link to this app itself, whatever the phone opens such links with. */
+    private static boolean openInApp(String url) {
+        Uri uri = Uri.parse(url);
+        // help. and about. are web pages, the app has nothing of its own to show for them.
+        String host = uri.getHost();
+        if (!"instagram.com".equalsIgnoreCase(host) && !"www.instagram.com".equalsIgnoreCase(host)
+                && !"m.instagram.com".equalsIgnoreCase(host)) return false;
+        try {
+            Context context = Utils.getContext();
+            context.startActivity(new Intent(Intent.ACTION_VIEW, uri)
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .setPackage(context.getPackageName())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (ActivityNotFoundException notHandled) {
+            // Not every page has a screen in the app.
+            return false;
+        }
+    }
+
+    /**
+     * Android gives a site's links to an app on its own only if the site vouches for the app's
+     * signature. Instagram vouches for its own build, not for a patched one, so links open in the
+     * browser until the user allows them on this page. No app can do that by itself.
+     */
+    public static void openLinkSettings(Context context) {
+        Uri app = Uri.fromParts("package", context.getPackageName(), null);
+        try {
+            context.startActivity(new Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, app));
+        } catch (ActivityNotFoundException missing) {
+            context.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+        }
     }
 
     // Thanks to InstaEclipse and InstaMoon.
@@ -191,8 +231,16 @@ public class Links {
         for (int i = 0; i < text.length(); i++) {
             if (Character.isWhitespace(text.charAt(i))) return null;
         }
+        // Links to other sites are the user's own: they are copied as they are.
+        if (!isInstagramHost(Uri.parse(text).getHost())) return null;
         String rewritten = processSharedUrl(text);
         return rewritten != null && !rewritten.equals(text) ? rewritten : null;
+    }
+
+    private static boolean isInstagramHost(String host) {
+        if (host == null) return false;
+        String lower = host.toLowerCase(java.util.Locale.ROOT);
+        return lower.equals("instagram.com") || lower.endsWith(".instagram.com") || lower.equals("instagr.am");
     }
 
     public static String changeDomain(String url) {

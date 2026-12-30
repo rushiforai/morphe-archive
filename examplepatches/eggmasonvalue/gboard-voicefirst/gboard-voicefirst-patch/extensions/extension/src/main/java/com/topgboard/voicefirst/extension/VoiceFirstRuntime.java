@@ -54,6 +54,7 @@ public final class VoiceFirstRuntime {
 
     // Faithful Mode (Smart Verbatim): persisted in DE SharedPreferences by the settings switch.
     private static final String FAITHFUL_PREF = "vf_faithful_mode";
+    private static final String HOT_MIC_PREF = "vf_hot_mic";
     private static final String FAITHFUL_DIRECTIVE_MARKER = "<faithful_dictation_mode>";
 
     private static final String FAITHFUL_DIRECTIVE =
@@ -799,8 +800,41 @@ public final class VoiceFirstRuntime {
         return shouldAutoCollapse;
     }
 
+    /**
+     * Reads the Hot Mic preference from DE-first SharedPreferences, defaulting to
+     * {@code true} when absent or unreadable.
+     */
+    public static boolean isHotMicEnabled() {
+        return isHotMicEnabledInternal(applicationContext());
+    }
+
+    static boolean isHotMicEnabledInternal(Context context) {
+        if (context == null) {
+            return true;
+        }
+        try {
+            SharedPreferences dePrefs = dePreferences(context);
+            if (dePrefs != null && dePrefs.contains(HOT_MIC_PREF)) {
+                return dePrefs.getBoolean(HOT_MIC_PREF, true);
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            SharedPreferences cePrefs = PreferenceManager.getDefaultSharedPreferences(context);
+            if (cePrefs != null && cePrefs.contains(HOT_MIC_PREF)) {
+                return cePrefs.getBoolean(HOT_MIC_PREF, true);
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
     public static void scheduleHotMic(final Object adca) {
         if (adca == null) {
+            return;
+        }
+        if (!isHotMicEnabled()) {
+            cancelHotMic();
             return;
         }
         final int generation = hotMicGeneration.incrementAndGet();
@@ -889,6 +923,7 @@ public final class VoiceFirstRuntime {
         try {
             Context context = applicationContext();
             boolean faithfulOn = isFaithfulModeEnabledInternal(context);
+            boolean hotMicOn = isHotMicEnabledInternal(context);
             boolean onDevice = isOnDeviceBackendEnabled(context);
 
             ArrayList<Object> items = new ArrayList<Object>();
@@ -917,6 +952,29 @@ public final class VoiceFirstRuntime {
                     });
 
             int voiceIconResId = getVoiceOverflowIconResIdHost();
+            Object hotMicItem = buildAccessPointDefHost(
+                    "vf_hot_mic_toggle",
+                    hotMicOn ? "Hot mic: On" : "Hot mic: Off",
+                    voiceIconResId,
+                    new Runnable() {
+                        @Override
+                        public void run() {
+                            Context ctx = applicationContext();
+                            boolean next = !isHotMicEnabledInternal(ctx);
+                            try {
+                                SharedPreferences prefs = dePreferences(ctx);
+                                if (prefs != null) {
+                                    prefs.edit().putBoolean(HOT_MIC_PREF, next).commit();
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                            if (!next) {
+                                cancelHotMic();
+                            }
+                            showShortToast(ctx, next ? "Hot mic: On" : "Hot mic: Off");
+                        }
+                    });
+
             Object backendItem = buildAccessPointDefHost(
                     "vf_backend_toggle",
                     onDevice ? "Voice: On-device" : "Voice: Cloud",
@@ -941,10 +999,11 @@ public final class VoiceFirstRuntime {
                         }
                     });
 
-            if (faithfulItem == null || backendItem == null) {
+            if (faithfulItem == null || hotMicItem == null || backendItem == null) {
                 return existingList;
             }
             items.add(faithfulItem);
+            items.add(hotMicItem);
             items.add(backendItem);
 
             Object copied = copyToImmutableListHost(items);

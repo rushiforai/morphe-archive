@@ -21,8 +21,8 @@ import java.util.Map;
  * more levels, such as Library, Playlists and a playlist. The patch shows the folders in a folder as
  * items, and a tap on one shows it as the only folder of the app, below a "Back" item.
  *
- * Only for the apps that the user picked. Everything runs on the main thread. The names below are
- * for Waze 5.29.5.0, where the class of the items is not minified.
+ * Only for the apps that the user picked. Everything runs on the main thread. The class of the items is
+ * not minified.
  */
 @SuppressWarnings("unused")
 public final class AudioFolders {
@@ -48,7 +48,7 @@ public final class AudioFolders {
     public static void onTop(Object callback, List<Object> items) {
         if (isOpening || items == null) return;
         try {
-            Object current = WazeTypes.field(callback, "d");
+            Object current = WazeTypes.property(callback, "TopCallback.connection");
             if (!AudioApps.isActive(current)) return;
             connection = current;
             top = new ArrayList<>(items);
@@ -62,7 +62,8 @@ public final class AudioFolders {
     /** Called by the patch when Waze gets what is in a folder. Returns what Waze has to show. */
     public static List<Object> onFolder(Object callback, List<Object> items) {
         try {
-            Object current = WazeTypes.field(WazeTypes.field(callback, "d"), "f");
+            Object current = WazeTypes.property(
+                    WazeTypes.property(callback, "FolderCallback.folder"), "Folder.connection");
             if (current != connection || !AudioApps.isActive(current)) return items;
             List<Object> result = new ArrayList<>();
             for (Object item : items) {
@@ -84,17 +85,19 @@ public final class AudioFolders {
     /** Called by the patch when an item is tapped. Returns if that was a folder. */
     public static boolean open(Object listener, View view) {
         try {
-            String id = id(WazeTypes.field(listener, "b"));
+            String id = id(WazeTypes.property(listener, "ItemTap.item"));
             boolean isBack = BACK.equals(id);
             Object folder = folders.get(id);
             if (!isBack && folder == null) return false;
 
             // From the item to its list, and then to the player and its connection.
-            Object list = WazeTypes.field(WazeTypes.field(listener, "a"), "a");
-            Object current = WazeTypes.field(WazeTypes.field(list, "b"), "g");
+            Object list = WazeTypes.property(
+                    WazeTypes.property(listener, "ItemTap.view"), "ItemView.list");
+            Object current = WazeTypes.property(
+                    WazeTypes.property(list, "ItemList.player"), "Player.connection");
             if (current == null || current != connection) return isBack;
             // Without a media browser Waze can't ask for the folder.
-            if (WazeTypes.field(current, "d") == null) return true;
+            if (WazeTypes.property(current, "Connection.browser") == null) return true;
 
             if (isBack) opened.pollLast();
             else opened.addLast(folder);
@@ -120,8 +123,9 @@ public final class AudioFolders {
 
     /** Gives Waze the items as if they were the top of the app. */
     private static void show(Object current, List<Object> level) throws Exception {
-        Object callback = WazeTypes.field(current, "m");
-        java.lang.reflect.Method method = callback.getClass().getMethod("b", List.class);
+        Object callback = WazeTypes.property(current, "Connection.topCallback");
+        java.lang.reflect.Method method = callback.getClass()
+                .getMethod(WazeNames.get("TopCallback.onItems"), List.class);
         method.setAccessible(true);
         isOpening = true;
         try {

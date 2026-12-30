@@ -668,5 +668,12 @@ tasks.named("syncExtension") {
                 "Morphe extension dex is missing required type: $descriptor"
             }
         }
+        // Java records are turned into subclasses of a helper that isn't packaged here, so the
+        // first use crashes on a phone while the unit tests pass.
+        listOf("Lcom/android/tools/r8/", "Ljava/lang/Record;").forEach { helper ->
+            check(!dexText.contains(helper)) {
+                "Morphe extension dex uses a type that isn't packaged: $helper"
+            }
+        }
     }
 }

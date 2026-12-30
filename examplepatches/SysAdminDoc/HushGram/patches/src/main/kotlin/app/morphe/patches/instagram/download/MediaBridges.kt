@@ -61,8 +61,9 @@ internal const val INSTAGRAM_MEDIA = "$EXTENSION_PACKAGE/download/InstagramMedia
  * Instagram's getter on [type] for the model field [field]: the one method taking nothing and
  * answering [returns] that loads the field's key. Instagram's models read a field from the tree
  * the server sent by the Java hash of its name, so a getter holds that hash as a constant however
- * the release shortened the getter's own name. 458 dropped the getters and keeps the fields in a
- * holder object, so there [heldGetter] writes one. None, or two, stop the patch naming [patch].
+ * the release shortened the getter's own name. 460's Media and User keep their fields in a holder
+ * object with no such getter (on 386614099 LX/06xt loads caption's hash and LX/02ha is_verified's
+ * only to fill and set them), so there [heldGetter] writes one. None, or two, stop the patch naming [patch].
  */
 internal fun pandoGetter(patch: String, type: String, field: String, returns: String): Method {
     val key = field.hashCode()
@@ -78,11 +79,10 @@ internal fun pandoGetter(patch: String, type: String, field: String, returns: St
 }
 
 /**
- * Media's id getter, or null when there isn't exactly one. Up to 456 it kept the name getId(). 457's
- * Redex renamed it, so there it's the public instance getter taking nothing whose whole body answers
- * the String field Media's constructor fills with the id it hands LiveTreeJNI.create (type name, id,
- * fields). 458 dropped the fields: create takes the
- * type name and the id.
+ * Media's id getter, or null when there isn't exactly one: one named getId(), as the tests' stand-ins
+ * name it, or else the public instance getter taking nothing whose whole body answers the String
+ * field Media's constructor fills with the id it hands LiveTreeJNI.create after the type name. No
+ * 460 build keeps the name getId(); Redex renamed it.
  */
 internal fun mediaIdGetter(): Method? {
     val media = classDefByOrNull(MEDIA) ?: return null
@@ -279,14 +279,9 @@ private fun kept(patch: String, type: String, name: String, returns: String): St
 }
 
 /**
- * The same for the sizes Instagram's feed photo picker reads for a Media: a call to [helper], the
- * static method of Media's helpers the picker asks, which may answer a carousel page's sizes
- * rather than the post's own.
+ * The same for the pages Instagram's feed photo picker takes a Media's sizes from, which may be a
+ * carousel page's rather than the post's own: its two lists of pages, [pages], off Media's [holder].
  */
-internal fun pickerSizesBridge(patch: String, helper: MethodReference): () -> Unit =
-    bridgeWriter(patch, listOf(Bridge("pickerImageVersions", MEDIA, "invoke-static {p0}, $helper")))
-
-/** The same where the picker has that helper written into it: its two lists of pages, [pages], off Media's [holder]. */
 internal fun pickerPagesBridge(patch: String, holder: FieldReference, pages: List<FieldReference>): () -> Unit =
     bridgeWriter(patch, listOf("pickerPages", "pickerOtherPages").zip(pages).map { (stub, list) ->
         Bridge(stub, MEDIA, virtual(holderGetter(MEDIA, stub, holder, list)))
@@ -309,7 +304,7 @@ internal fun captionBridges(
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    // 458 keeps the caption in Media's holder (heldField), with no getter holding the key's hash.
+    // 460 keeps the caption in Media's holder (heldField), with no getter holding the key's hash (LX/06xt on 386614099).
     val caption = captions.singleOrNull() ?: heldGetter(MEDIA, "caption").takeIf { captions.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA for caption, found " +
             if (captions.isEmpty()) "none" else captions.joinToString { it.name },
@@ -397,20 +392,22 @@ internal const val STORY_LINK_INFO = "Lcom/instagram/api/schemas/StoryLinkInfoDi
 
 /**
  * The same for the links a story carries, for Links in the story menu: Media's `story_link_stickers`,
- * each sticker's link and that link's address. The sticker's type is the one the getter names with
- * a const-class (from 458, the case of Media's refresh that fills the list), and it implements one
- * public interface with one getter answering [STORY_LINK_INFO], which both the tree-backed and the
- * parsed sticker answer. The link's `getUrl` keeps its name.
+ * each sticker's link and that link's address. No 460 build keeps a getter of the list: Media's
+ * refresh copies it into the holder, so this reads it through the getter [heldGetter] writes. The
+ * sticker's type is the one that refresh's case names with a const-class (LX/06xt;->A09 naming
+ * LX/0UOP; on 386614099, LX/0Mja; on 386614098, LX/0MUz; on 386614100, LX/0MfV; on 386614101), and
+ * it implements one public interface with one getter answering [STORY_LINK_INFO], which both the
+ * tree-backed and the parsed sticker answer. The link's `getUrl` keeps its name.
  */
 internal fun storyLinkBridges(patch: String): () -> Unit {
     val stickers = pandoGetter(patch, MEDIA, "story_link_stickers", "Ljava/util/List;")
     val held = heldField(MEDIA, "story_link_stickers")?.takeIf { stickers.name.startsWith(HELD_GETTER_PREFIX) }
-    val naming = held?.let { it.refresh.implementation!!.instructions.toList().subList(it.keyIndex, it.writeIndex) }
-        ?: stickers.implementation?.instructions?.toList().orEmpty()
-    val types = naming.filter { it.opcode == Opcode.CONST_CLASS }
+        ?: throw PatchException("$patch: expected $MEDIA to hold story_link_stickers, found the getter ${stickers.name}")
+    val types = held.refresh.implementation!!.instructions.toList().subList(held.keyIndex, held.writeIndex)
+        .filter { it.opcode == Opcode.CONST_CLASS }
         .map { ((it as ReferenceInstruction).reference as TypeReference).type }.distinct()
     val sticker = types.singleOrNull()
-        ?: throw PatchException("$patch: expected $MEDIA->${stickers.name} to name one type of link sticker, found ${types.size}")
+        ?: throw PatchException("$patch: expected $MEDIA's refresh to name one type of link sticker for story_link_stickers, found ${types.size}")
     val holders = classDefBy(sticker).interfaces.mapNotNull { name ->
         val declared = classDefByOrNull(name)?.takeIf { AccessFlags.INTERFACE.isSet(it.accessFlags) } ?: return@mapNotNull null
         declared.methods.filter {
@@ -468,16 +465,12 @@ internal fun exploreMediaBridges(patch: String): () -> Unit {
 }
 
 /**
- * The same for a post's `is_active_trial`, which Find the reel you came from reads to skip a trial
- * reel, one kept off its poster's profile (#225). A build whose Media reads no such flag but keeps a
- * [TRIAL_KEY] dict in its holder, as 459 does, gets a getter written on Media that answers it from
- * the dict's status ([activeTrialGetter]); it goes in with the bridge's body, not before.
+ * The same for whether a reel is on trial, which Find the reel you came from reads to skip a trial
+ * reel, one kept off its poster's profile (#225). No 460 build's Media reads an `is_active_trial`
+ * flag: each keeps a [TRIAL_KEY] dict in its holder, so the patch writes Media a getter that answers
+ * it from the dict's status ([activeTrialGetter]); it goes in with the bridge's body, not before.
  */
 internal fun activeTrialBridge(patch: String): () -> Unit {
-    if (readsActiveTrial() || heldField(MEDIA, TRIAL_KEY) == null) {
-        val trial = pandoGetter(patch, MEDIA, "is_active_trial", "Ljava/lang/Boolean;")
-        return bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(trial))))
-    }
     val getter = activeTrialGetter(patch)
     val write = bridgeWriter(patch, listOf(Bridge("activeTrial", MEDIA, virtual(getter))))
     return {
@@ -487,7 +480,7 @@ internal fun activeTrialBridge(patch: String): () -> Unit {
     }
 }
 
-/** The key 459's Media keeps a reel's trial under, a [TRIAL_DICT] in place of the `is_active_trial` flag. */
+/** The key Media keeps a reel's trial under, a [TRIAL_DICT] (09a3.A0Z, read by 06xt.A09, on 386614099). */
 internal const val TRIAL_KEY = "clips_trial"
 
 /** A reel's trial and the tree-backed class reading it, which keep their names. */
@@ -500,19 +493,12 @@ internal const val TRIAL_ACTIVE = "active"
 /** What [activeTrialGetter] names the getter it writes on Media. */
 internal const val ACTIVE_TRIAL_GETTER = "${HELD_GETTER_PREFIX}is_active_trial"
 
-/** Whether Media reads `is_active_trial` itself, by a getter loading its hash or a field its holder keeps. */
-private fun readsActiveTrial(): Boolean {
-    val key = "is_active_trial".hashCode()
-    return classDefBy(MEDIA).methods.any { method -> method.implementation?.instructions?.any { it.loadsLiteral(key) } == true } ||
-        heldField(MEDIA, "is_active_trial") != null
-}
-
 /**
  * A getter for Media answering `is_active_trial` from the [TRIAL_KEY] dict its holder keeps: null
  * with no dict, true when the dict's status is the constant its enum builds with [TRIAL_ACTIVE], and
  * false for any other (graduated, or one this build doesn't know). The status getter is the one
- * [PANDO_TRIAL_DICT] reads by the hash of `status`, which [TRIAL_DICT] declares. On 459 (386513489)
- * Media 06ym keeps the dict in 09am.A0Z, DRt() answers its status and 0CTR.A03 is the active one.
+ * [PANDO_TRIAL_DICT] reads by the hash of `status`, which [TRIAL_DICT] declares. On 386614099
+ * Media 06xt keeps the dict in 09a3.A0Z, DXd() answers its status and 0UGX.A03 is the active one.
  * Fails naming [patch] when the dict, its status getter or that constant can't be told.
  */
 private fun activeTrialGetter(patch: String): Method {
@@ -680,7 +666,7 @@ private fun holder(patch: String, field: String, returns: String): Pair<Method, 
         method.parameterTypes.isEmpty() && method.returnType.startsWith("L") && !AccessFlags.STATIC.isSet(method.accessFlags) &&
             method.implementation?.instructions?.any { it.loadsLiteral(key) } == true
     }
-    // 458 keeps the metadata in Media's holder object (heldGetter writes the getter there).
+    // 460 keeps the metadata in Media's holder object (heldGetter writes the getter there), as it does caption on LX/06xt (386614099).
     val getter = getters.singleOrNull() ?: heldGetter(MEDIA, field).takeIf { getters.isEmpty() } ?: throw PatchException(
         "$patch: expected one getter on $MEDIA answering an object for $field, found " +
             if (getters.isEmpty()) "none" else getters.joinToString { it.name },

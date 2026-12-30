@@ -245,7 +245,11 @@ internal object CommentWorld {
                 methods = listOf(
                     method(json, "name", emptyList(), STRING, 2, public, "iget-object v0, p0, $json->name:$STRING\nreturn-object v0"),
                     method(json, "next", emptyList(), token, 2, public, "sget-object v0, $token->STRING:$token\niput-object v0, p0, $json->token:$token\nreturn-object v0"),
+                    // 460's three abstract token accessors besides nextToken: currentToken, getCurrentToken and nextValue
+                    // (A1P, A1Q and the other on `LX/048Y;` on 386614099).
                     ImmutableMethod(json, "current", emptyList(), token, public or AccessFlags.ABSTRACT.value, null, null, null),
+                    ImmutableMethod(json, "getCurrent", emptyList(), token, public or AccessFlags.ABSTRACT.value, null, null, null),
+                    ImmutableMethod(json, "nextValue", emptyList(), token, public or AccessFlags.ABSTRACT.value, null, null, null),
                     method(json, "value", emptyList(), STRING, 3, public, """
                         iget-object v0, p0, $json->token:$token
                         sget-object v1, $token->STRING:$token
@@ -274,6 +278,11 @@ internal object CommentWorld {
                         const/4 v0, 0x0
                         return-object v0
                     """))),
+            // The base parser answers the two current ones from its own token field (`LX/08Fy;->A00` on 386614099).
+            clazz(t("JsonBase"), flags = public or AccessFlags.ABSTRACT.value, superclass = json,
+                fields = listOf(field(t("JsonBase"), "currentToken", token)), methods = listOf("current", "getCurrent").map {
+                    method(t("JsonBase"), it, emptyList(), token, 2, public, "iget-object v0, p0, ${t("JsonBase")}->currentToken:$token\nreturn-object v0")
+                }),
             clazz(expected, fields = listOf(field(expected, "name", STRING))),
             clazz(t("Root"), methods = listOf(method(t("Root"), "unwrap", listOf(json, expected), OBJECT, 7, static, """
                 iget-object v4, p1, $expected->name:$STRING
@@ -320,7 +329,8 @@ internal object CommentWorld {
                     "iput-object p1, p0, $value->plain:$STRING\niput-object p2, p0, $value->translation:$STRING\n" +
                         (if (photo == null) "" else "iput-object p3, p0, $value->attached:$info\n") + "return-void")) +
                 listOfNotNull(photo?.let { method(value, "info", emptyList(), info, 2, public, "iget-object v0, p0, $value->attached:$info\nreturn-object v0") })),
-            // 455's selected comment keeps no raw comment, and a copy answers another from it (`LX/0JrH;->A00` on 386113969).
+            // 460's selected comment keeps no raw comment, and its static copies answer one from another (`LX/0Chb;->A0B`,
+            // taking it and a String, on 386614099).
             clazz(view, fields = listOfNotNull(field(view, "raw", raw, photo?.rawFieldFlags ?: public).takeIf { keepsRaw },
                 field(view, "original$salt", STRING, textFlags), field(view, "translated$salt", STRING)),
                 methods = listOf(method(view, "<init>", listOf(raw, STRING, STRING), "V", 6, public, """
@@ -369,10 +379,10 @@ internal object CommentWorld {
                     const/4 v0, 0x0
                     invoke-static { v0, p1, p2 }, Ltest/Resolver;->find(Ltest/State;$STRING$STRING)$view
                     move-result-object v1
-                    invoke-direct { p0 }, $controller->rows()Ljava/util/ArrayList;
+                    invoke-direct { p0 }, $controller->rows()$LIST
                     return-void
                 """),
-                method(controller, "rows", emptyList(), "Ljava/util/ArrayList;", 7, AccessFlags.PRIVATE.value, """
+                method(controller, "rows", emptyList(), LIST, 7, AccessFlags.PRIVATE.value, """
                     const-string v0, "$COMMENT_ROWS"
                     sget-object v1, $normal->INSTANCE:$normal
                     new-instance v2, $icon
@@ -395,8 +405,8 @@ internal object CommentWorld {
                     const/4 v2, 0x0
                     invoke-virtual { p1 }, Landroidx/fragment/app/Fragment;->requireContext()$context
                     move-result-object v3
-                    invoke-static { ${if (wideState) "p5" else "p4"} }, Ltest/Rows;->size(Ljava/lang/Iterable;)I
-                    move-result v0
+                    invoke-static { v3, ${if (wideState) "p5" else "p4"} }, Ltest/Rows;->items($context$LIST)$LIST
+                    move-result-object v0
                     const/4 v1, 0x0
                     new-instance v0, $wrapper
                     invoke-direct { v0, v2, v1 }, $wrapper-><init>(${OBJECT}I)V
@@ -485,7 +495,7 @@ internal object CommentWorld {
         }.let(ImmutableMethod::of)
 
     /**
-     * The types a fixture's comment menu renderer reaches through its row conversion: 457's renderer
+     * The types a fixture's comment menu renderer reaches through its row conversion: 460's renderer
      * turns its rows into popup items in a static (Context, List)List helper, which makes the stock
      * row callback the renderer itself never names. A fixture one reference deep loads the helper only.
      */

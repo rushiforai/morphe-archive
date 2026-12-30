@@ -16,6 +16,7 @@ import java.lang.ref.WeakReference;
 import java.util.Calendar;
 import java.util.WeakHashMap;
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Look's Home header: a greeting or your own text in the place of the Instagram logo. It uses
@@ -199,7 +200,7 @@ public final class HomeHeader {
 
     private static String text() {
         int mode = LookSettings.header();
-        return mode == LookSettings.HEADER_GREETING ? greetingText()
+        return mode == LookSettings.HEADER_GREETING ? Tr.t(greetingText())
                 : mode == LookSettings.HEADER_TEXT ? LookSettings.HEADER_CUSTOM.get().trim() : "";
     }
 

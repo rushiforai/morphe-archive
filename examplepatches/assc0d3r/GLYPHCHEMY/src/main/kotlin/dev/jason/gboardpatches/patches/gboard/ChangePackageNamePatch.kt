@@ -45,6 +45,20 @@ private val PHENOTYPE_PREFIXES = listOf(
     "com.google.android.gms.phenotype.registration.xml:",
 )
 
+/** microG/GmsCore spoof metadata intentionally names the stock package it stands in for. */
+private val SPOOFED_PACKAGE_META_DATA_NAMES = setOf(
+    "app.morphe.android.gms.SPOOFED_PACKAGE_NAME",
+    "org.microg.gms.SPOOFED_PACKAGE_NAME",
+)
+
+private fun Element.isSpoofedPackageMetaData(): Boolean {
+    if (tagName != "meta-data") return false
+    val name = getAttribute("android:name").ifBlank {
+        getAttributeNS("http://schemas.android.com/apk/res/android", "name")
+    }
+    return name in SPOOFED_PACKAGE_META_DATA_NAMES
+}
+
 /** Only the permissions Gboard declares itself are renamed; framework ones are left alone. */
 private fun String.renameOwnPermission(olds: List<String>, new: String): String =
     if (OWN_PERMISSION_SUFFIXES.any { suffix -> olds.any { this == it + suffix } })
@@ -61,8 +75,8 @@ private fun String.renameOwnPermission(olds: List<String>, new: String): String 
 val gboardChangePackageNamePatch = resourcePatch(
     name = "Change package name",
     description = "Installs Gboard under its own package name, alongside the stock Gboard that most phones have built in. " +
-        "Off by default: Gboard features that are tied to the stock package name keep working only when the " +
-        "package is left alone. Enabling it requires uninstalling the built-in Gboard first, because a patched " +
+        "On by default for side-by-side installs. Gboard features tied to the stock package name may work only when " +
+        "the package is left alone. Enabling it may require uninstalling the built-in Gboard first, because a patched " +
         "copy is not signed with Google's key.",
     default = true,
 ) {
@@ -134,7 +148,9 @@ val gboardChangePackageNamePatch = resourcePatch(
                 (0 until element.attributes.length).map { element.attributes.item(it) as Attr }
             }.filter { attr ->
                 val value = attr.value
-                olds.any {
+                val spoofedMetadataValue = (attr.name == "android:value" || attr.localName == "value") &&
+                    attr.ownerElement.isSpoofedPackageMetaData()
+                !spoofedMetadataValue && olds.any {
                     value == it || value.startsWith("$it.") || value.startsWith("deeplink.$it") ||
                         PHENOTYPE_PREFIXES.any { prefix -> value == prefix + it }
                 }

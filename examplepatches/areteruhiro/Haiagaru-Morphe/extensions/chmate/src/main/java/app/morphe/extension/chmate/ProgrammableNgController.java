@@ -384,7 +384,9 @@ public final class ProgrammableNgController {
     public static Map applyPendingModernResponseFlags(Object flags) {
         Object pending = PENDING_RESPONSE_LIST.get();
         PENDING_RESPONSE_LIST.remove();
-        Map originalMap = RedIdAutoNg.modernFlags(pending, flags instanceof Map ? (Map) flags : null);
+        // The 242 list uses this map for filtering. Automatic red IDs are rendered
+        // as aboon by the row renderer; do not add them to the filtering map.
+        Map originalMap = flags instanceof Map ? (Map) flags : null;
         if (!(pending instanceof List) || originalMap == null || context == null || !bodyRulesEnabled()) return originalMap;
         try {
             List<?> responses = originalResponses(pending);

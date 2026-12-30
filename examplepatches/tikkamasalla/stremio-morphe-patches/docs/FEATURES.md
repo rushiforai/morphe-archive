@@ -15,7 +15,7 @@ Configure these options in Mod settings:
 * Recaps: On/off.
 * `Skip credits`: `Auto`, `Button`, or `Off` (default `Auto` on Stremio, `Button` on Vimu).
 * `Skip previews`: On/off (default on on Stremio, off on Vimu).
-* `Show skip marks`: On/off (default on). Draws coloured segment markers on the progress bar across all supported Stremio versions (`1.6.12`, `1.10.4`–`1.14.1`, `2.4.0`, `2.5.0`) and Vimu `12.00`: **yellow** (`#F2C849`) for intros, **coral-red** (`#EB5E6B`) for recaps, **blue** (`#57A7E7`) for credits, and **green** (`#63A665`) for previews.
+* `Show skip marks`: On/off (default on). Draws coloured segment markers on the progress bar across all supported Stremio versions (`1.6.12`, `1.10.4`–`1.14.1`, `2.4.0`, `2.5.0`, `2.7.1`) and Vimu `12.00`: **yellow** (`#F2C849`) for intros, **coral-red** (`#EB5E6B`) for recaps, **blue** (`#57A7E7`) for credits, and **green** (`#63A665`) for previews.
 
 ### Timestamp sources and lookup rules
 
@@ -104,7 +104,7 @@ If you have no default player set and Vimu is not installed, Android displays th
 
 ## Settings and playback extras
 
-`Mod settings` groups every patch option into one screen (on TV `1.10.4` and newer, open it from the top of Stremio Settings or by holding `Back` anywhere outside the player; on phone `2.x`, use the launcher shortcut or App info -> Settings) and adds these playback and privacy tools:
+`Mod settings` groups every patch option into one screen (on TV `1.10.4` and newer, open it from the top of Stremio Settings or by holding `Back` anywhere outside the player; on phone `2.x`, select `Mod settings` at the top of Stremio Settings, use the launcher shortcut, or open App info -> Settings) and adds these playback and privacy tools:
 * **Player clock (`Player clock` patch, Stremio 1.6.12):** Displays the current wall-clock time (respecting the device's 12-hour or 24-hour format) and estimated finish time (`Ends at HH:MM`, adjusted for playback speed) in the top-right corner of the player, matching the built-in clock introduced in Stremio TV `1.10.4+`. Configure `Show clock in player` under Stremio Settings > Playback (`With controls` by default, `Always`, or `Off`). Cleanly no-ops on Stremio `1.10.4` and newer so there is never a duplicate overlay.
 * **Block tracking (`Block tracking` patch):** Sets manifest `<meta-data>` flags that disable Google Analytics for Firebase (`firebase_analytics_collection_deactivated`, ad storage/personalization defaults) and Facebook SDK automatic event logging and auto-init.
 * **Remove unneeded permissions (`Remove unneeded permissions` patch):** Removes ad-only manifest permissions (`AD_ID`, Android `ACCESS_ADSERVICES_*`, and `BIND_GET_INSTALL_REFERRER_SERVICE`).
@@ -120,10 +120,10 @@ If you have no default player set and Vimu is not installed, Android displays th
 * Skips use an exact seek and the progress bar shows coloured skip marks.
 * Receives the `Player clock` overlay patch (matching the built-in clock on newer Stremio TV versions) and cold-start external player recovery.
 
-**Stremio 1.10.4, 1.12.0, 1.13.1, 1.14.0, 1.14.1, 2.4.0, and 2.5.0** use Stremio's Compose player architecture, so the patches hook the app's core layer, Compose seek bar, and playback engines directly. `Intro Skip`, `Auto-pick`, `Hide spoilers`, `Remember tracks per show`, `Avoid SDH subtitles`, `External player progress`, `Binge`, `Mod settings`, `Block tracking`, and `Remove unneeded permissions` work on these versions with these version-specific notes:
-* **Progress bar skip marks:** Coloured skip marks (yellow intro, coral-red recap, blue credits, green preview) are drawn directly on Stremio's Compose seek bar across TV `1.10.4`–`1.14.1` and phone `2.4.0`–`2.5.0`.
+**Stremio 1.10.4, 1.12.0, 1.13.1, 1.14.0, 1.14.1, 2.4.0, 2.5.0, and 2.7.1** use Stremio's Compose player architecture, so the patches hook the app's core layer, Compose seek bar, and playback engines directly. `Intro Skip`, `Auto-pick`, `Hide spoilers`, `Remember tracks per show`, `Avoid SDH subtitles`, `External player progress`, `Binge`, `Mod settings`, `Block tracking`, and `Remove unneeded permissions` work on these versions with these version-specific notes:
+* **Progress bar skip marks:** Coloured skip marks (yellow intro, coral-red recap, blue credits, green preview) are drawn directly on Stremio's Compose seek bar across TV `1.10.4`–`1.14.1` and phone `2.4.0`–`2.7.1`.
 * **Exact seeking:** Skips land on the exact time with the ExoPlayer and mpv engines, just like on `1.6.12`. Your own seeks keep Stremio's keyframe steps.
-* **Mod settings access:** On TV `1.10.4`–`1.14.1`, open `Mod settings` from the top row of Stremio Settings or by holding `Back` anywhere outside the player. On phone `2.4.0`–`2.5.0`, long-press the Stremio app icon or use App info -> Settings.
+* **Mod settings access:** On TV `1.10.4`–`1.14.1`, open `Mod settings` from the top row of Stremio Settings or by holding `Back` anywhere outside the player. On phone `2.4.0`–`2.7.1`, select `Mod settings` right at the top of Stremio Settings (above `Account`), long-press the Stremio app icon, or use App info -> Settings.
 * **Player clock:** Newer Stremio TV versions (`1.10.4`+) already include Stremio's built-in player clock, so the `Player clock` patch cleanly no-ops on those versions.
 * **Remember tracks:** Saves the language only, does not remember "Subtitles off", and requires Stremio's built-in "auto select" option to be enabled.
 * **Avoid SDH:** Strips hearing-impaired cues from subtitle text on the ExoPlayer engine, and enables mpv's built-in SDH filter on the mpv engine.

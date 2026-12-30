@@ -180,16 +180,16 @@
     <string name="piko_navigation_tab_profile">Profil</string>
     <string name="piko_navigation_tab_notifications">Pemberitahuan</string>
     <string name="piko_navigation_tab_create">Buat</string>
-    <string name="piko_navigation_settings_lockout_title">Tidak ada tombol pengaturan Melo</string>
-    <string name="piko_navigation_settings_lockout_message">Pengaturan ini akan menghapus semua entri pengaturan Melo dari tab yang terlihat. Anda masih bisa membuka pengaturan Melo dengan menekan lama ikon aplikasi dan memilih pengaturan Melo.</string>
+    <string name="piko_navigation_settings_lockout_title">Tidak ada tombol pengaturan Meloneko</string>
+    <string name="piko_navigation_settings_lockout_message">Pengaturan ini akan menghapus semua entri pengaturan Meloneko dari tab yang terlihat. Anda masih bisa membuka pengaturan Meloneko dengan menekan lama ikon aplikasi dan memilih pengaturan Meloneko.</string>
     <!-- Information Section -->
     <string name="piko_category_about">Tentang</string>
-    <string name="piko_export_pref">Ekspor pengaturan Melo</string>
-    <string name="piko_import_pref">Impor pengaturan Melo</string>
-    <string name="piko_reset_pref">Atur ulang pengaturan Melo</string>
-    <string name="piko_reset_pref_confirm">Atur ulang pengaturan Melo?</string>
-    <string name="piko_reset_pref_success">Pengaturan Melo diatur ulang</string>
-    <string name="piko_reset_pref_failed">Gagal mengatur ulang pengaturan Melo</string>
+    <string name="piko_export_pref">Ekspor pengaturan Meloneko</string>
+    <string name="piko_import_pref">Impor pengaturan Meloneko</string>
+    <string name="piko_reset_pref">Atur ulang pengaturan Meloneko</string>
+    <string name="piko_reset_pref_confirm">Atur ulang pengaturan Meloneko?</string>
+    <string name="piko_reset_pref_success">Pengaturan Meloneko diatur ulang</string>
+    <string name="piko_reset_pref_failed">Gagal mengatur ulang pengaturan Meloneko</string>
     <string name="piko_app_version">Versi aplikasi: %s</string>
     <string name="piko_patch_version">Versi tambalan: %s</string>
     <string name="piko_patch_info_title">Informasi tambalan</string>
@@ -207,7 +207,7 @@
     <string name="piko_ok">OK</string>
     <string name="piko_reset">Atur ulang</string>
     <string name="piko_cancel">Batal</string>
-    <string name="piko_debug">Debug Melo</string>
+    <string name="piko_debug">Debug Meloneko</string>
     <string name="piko_debug_desc">Menambahkan pilihan debug pada beberapa komponen untuk pengujian</string>
     <string name="piko_export_experiment_list">Ekspor daftar eksperimen</string>
     <string name="piko_export_experiment_mappings">Ekspor pemetaan eksperimen</string>
@@ -229,9 +229,9 @@
     <string name="piko_array_recmd_flag_state_enable">Hidupkan</string>
     <string name="piko_array_recmd_flag_state_disable">Matikan</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Selamat datang di Melo</string>
-    <string name="piko_welcome_message">Untuk meningkatkan pengalaman Anda menggunakan Melo, silakan buka pengaturan Melo dan sesuaikan preferensi Anda</string>
-    <string name="piko_goto_piko_settings">Ke pengaturan Melo</string>
+    <string name="piko_welcome_title">Selamat datang di Meloneko</string>
+    <string name="piko_welcome_message">Untuk meningkatkan pengalaman Anda menggunakan Meloneko, silakan buka pengaturan Meloneko dan sesuaikan preferensi Anda</string>
+    <string name="piko_goto_piko_settings">Ke pengaturan Meloneko</string>
     <string name="piko_no_internet">Silakan sambungkan ke internet</string>
     <string name="piko_tap_here">Ketuk di sini !!</string>
     <!-- Action Bar Section -->

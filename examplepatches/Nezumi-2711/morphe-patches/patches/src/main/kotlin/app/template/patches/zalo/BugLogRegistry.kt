@@ -97,6 +97,8 @@ internal object PatchId {
     const val OPEN_DOCUMENTS_IN_APP = "open-documents-in-app"
     const val CONVERSATION_NOTES = "conversation-notes"
     const val TRANSLATE_MESSAGES_WITH_GOOGLE = "translate-messages-with-google"
+    const val SCHEDULE_MESSAGES = "schedule-messages"
+    const val INSTALL_APK_FILES_FROM_CHATS = "install-apk-files-from-chats"
 }
 
 private class BugLogRegistry {

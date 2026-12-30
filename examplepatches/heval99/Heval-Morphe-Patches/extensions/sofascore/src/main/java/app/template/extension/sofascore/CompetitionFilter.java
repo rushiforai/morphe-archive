@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import app.template.extension.hevalcontrols.CompetitionGroups;
 import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
@@ -14,9 +15,12 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * CountryFilter, which runs both lists over the same data.
  *
  * <p>The key of a competition is its UniqueTournament id as a decimal string (Premier League is
- * "17"). The label is "category · name", e.g. "England · Premier League", so the alphabetical
- * picker groups competitions by country; the picker shows Sofascore's own logo of the competition
+ * "17"). The label is "category · name", e.g. "England · Premier League", so a list of them is
+ * sorted by country; the picker shows Sofascore's own logo of the competition
  * ({@value #IMAGE_URL}) and the country's flag (CountryIcons) or a trophy until it loads.
+ *
+ * <p>The picker is a tree of sports and kinds (CompetitionKinds, 2026-12-24). A whole kind can be
+ * picked ({@code "@football/women"}); it also hides competitions nobody has seen yet.
  *
  * <p>Options are reported only where the user looks at competitions on purpose: a country's
  * competitions in Leagues, an expanded country of the match list and search. The Live tab and the
@@ -44,6 +48,9 @@ public final class CompetitionFilter {
         }
     };
 
+    /** Each competition's sport and kind. */
+    static final CompetitionGroups GROUPS = new CompetitionGroups(LIST_ID);
+
     private CompetitionFilter() {
     }
 
@@ -55,9 +62,10 @@ public final class CompetitionFilter {
         return false;
     }
 
-    /** Registers the picker's logos and flags. Called by CountryFilter.init at app start. */
+    /** Registers the picker's logos, flags and groups. Called by CountryFilter.init at app start. */
     static void init() {
         HevalSettings.setOptionIconProvider(LIST_ID, CompetitionIcons.INSTANCE);
+        HevalSettings.setOptionGroupProvider(LIST_ID, SofascoreKinds.INSTANCE);
     }
 
     /** The picked competitions right now; empty when the patch is not in. */
@@ -105,17 +113,44 @@ public final class CompetitionFilter {
     // ---------------------------------------------------------------------------------------
 
     /**
-     * Whether {@code uniqueTournament} is picked. Reports it to the picker when {@code report} is
-     * set or when it is picked; {@code fallbackCategory} names it when it carries no category.
+     * Whether {@code uniqueTournament} or its whole kind is picked. Reports it to the picker when
+     * {@code report} is set or when it is hidden (a date feed row only has ids, so its kind has to be
+     * known from elsewhere); {@code fallbackCategory} names it when it
+     * carries no category, {@code event} is a match of it or null.
      */
-    static boolean hiddenUniqueTournament(Object uniqueTournament, Object fallbackCategory, Set<String> hidden,
+    static boolean hiddenUniqueTournament(Object uniqueTournament, Object fallbackCategory, Object event, Set<String> hidden,
                                           boolean report) throws Exception {
         if (uniqueTournament == null) return false;
         String key = key(CountryFilter.call(uniqueTournament, "getId"));
         if (key == null) return false;
         boolean picked = hidden.contains(key);
-        if (report || picked) remember(key, uniqueTournament, fallbackCategory);
-        return picked;
+        if (!report && !picked && !GROUPS.anyPicked(hidden)) return false;
+        Object category = CountryFilter.call(uniqueTournament, "getCategory");
+        if (category == null) category = fallbackCategory;
+        learn(key, uniqueTournament, category, event);
+        boolean hide = picked || GROUPS.isPicked(hidden, key);
+        if (report || hide) {
+            remember(key, uniqueTournament, category);
+            GROUPS.report(key);
+        }
+        return hide;
+    }
+
+    /** Notes the sport and kind of competition {@code key}. */
+    private static void learn(String key, Object uniqueTournament, Object category, Object event) {
+        try {
+            String sport = SofascoreKinds.sport(category);
+            if (sport != null) GROUPS.learn(key, sport, SofascoreKinds.kind(uniqueTournament, category, event));
+        } catch (Throwable failure) {
+            // The picker shows it unsorted; the competitions picked one by one still go.
+            HevalSettings.reportFailure(LIST_ID, failure);
+        }
+    }
+
+    /** Sorts the competition of a page into the picker's groups. */
+    static void reportGroup(String key, Object uniqueTournament, Object category) {
+        learn(key, uniqueTournament, category, null);
+        GROUPS.report(key);
     }
 
     /** Whether the competition of {@code event} (its tournament's UniqueTournament) is picked. */
@@ -125,12 +160,13 @@ public final class CompetitionFilter {
         if (tournament == null) return false;
         Object uniqueTournament = CountryFilter.call(tournament, "getUniqueTournament");
         if (uniqueTournament == null) return false;
-        return hiddenUniqueTournament(uniqueTournament, CountryFilter.call(tournament, "getCategory"), hidden, report);
+        return hiddenUniqueTournament(uniqueTournament, CountryFilter.call(tournament, "getCategory"), event, hidden, report);
     }
 
     /**
-     * Whether every id of a date feed row's {@code uniqueTournamentIds} is picked (false for an
-     * empty or missing list, so a row without ids always stays).
+     * Whether every id of a date feed row's {@code uniqueTournamentIds} is picked, itself or by its
+     * kind (false for an empty or missing list, so a row without ids always stays, and for a
+     * competition whose kind is not known yet: a row only has ids).
      */
     static boolean allHidden(Object ids, Set<String> hidden) {
         if (hidden.isEmpty() || !(ids instanceof List)) return false;
@@ -138,7 +174,9 @@ public final class CompetitionFilter {
         if (all.length == 0) return false;
         for (Object id : all) {
             String key = key(id);
-            if (key == null || !hidden.contains(key)) return false;
+            if (key == null) return false;
+            if (hidden.contains(key)) continue;
+            if (!GROUPS.isPicked(hidden, key)) return false;
         }
         return true;
     }
@@ -147,12 +185,10 @@ public final class CompetitionFilter {
      * Reports competition {@code key} with its "category · name" label, once per process when its
      * category is known (a label without one is reported again until a category turns up).
      */
-    private static void remember(String key, Object uniqueTournament, Object fallbackCategory) throws Exception {
+    private static void remember(String key, Object uniqueTournament, Object category) throws Exception {
         synchronized (countryKeys) {
             if (countryKeys.containsKey(key)) return;
         }
-        Object category = CountryFilter.call(uniqueTournament, "getCategory");
-        if (category == null) category = fallbackCategory;
         Object categoryName = category == null ? null : CountryFilter.call(category, "getName");
         Object name = CountryFilter.call(uniqueTournament, "getName");
         String label = label(categoryName instanceof String ? (String) categoryName : null,

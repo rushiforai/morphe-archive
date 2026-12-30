@@ -25,7 +25,8 @@
         "lequipe.fr",
         "de.transfermarkt.v2",
         "com.bleacherreport.android.teamstream",
-        "se.footballaddicts.livescore"
+        "se.footballaddicts.livescore",
+        "dk.bold"
       ]
     },
     {
@@ -47,11 +48,7 @@
         "dk.jydskevestkystenmain.areader",
         "dk.aasmain.areader",
         "dk.fyensstifts.areader",
-        "dk.tv2.nyhedscenter",
-        "dk.tv2.tv2play",
-        "dk.tdc.blockbuster.nordic",
-        "com.nordiskfilmplus.android",
-        "com.canaldigital.go"
+        "dk.tv2.nyhedscenter"
       ]
     },
     {
@@ -70,6 +67,7 @@
       "name": "Music, podcasts & radio",
       "emoji": "🎵",
       "packages": [
+        "app.simple.felicity",
         "fm.castbox.audiobook.radio.podcast",
         "com.jetappfactory.jetaudio",
         "com.Project100Pi.themusicplayer",
@@ -91,7 +89,11 @@
         "yiuo.mobile.tv",
         "kgs.com.addmusictovideos",
         "com.camerasideas.trimmer",
-        "com.meitu.wink"
+        "com.meitu.wink",
+        "dk.tv2.tv2play",
+        "dk.tdc.blockbuster.nordic",
+        "com.nordiskfilmplus.android",
+        "com.canaldigital.go"
       ]
     },
     {
@@ -109,8 +111,7 @@
         "com.hevy",
         "com.myfitnesspal.android",
         "cc.dreamspark.intervaltimer",
-        "net.smartwod.timer",
-        "dk.bold"
+        "net.smartwod.timer"
       ]
     },
     {
@@ -180,7 +181,6 @@
         "com.rawcam.app",
         "com.gkfriend.gpsmapcameraeditor",
         "com.pocketcolorwheel.PCW",
-        "com.fyxtech.muslim",
         "com.dev47apps.obsdroidcam",
         "com.soosu.notialarm",
         "com.ace.ex.file.manager",

@@ -45,7 +45,7 @@ internal object EventListActivityOnPauseFingerprint : Fingerprint(
 // in onResume while the switch is on and clears it in onPause, so a change applies the next time the
 // app comes to the front. No app code sets the flag itself.
 @Suppress("unused")
-val keepScreenOnPatch = flashscoreControls.featurePatch(KEEP_SCREEN_ON, default = false) {
+val keepScreenOnPatch = flashscoreControls.featurePatch(KEEP_SCREEN_ON, default = true) {
     classDefBy(FLASHSCORE_SCREEN_ON)
 
     // Validate both sites before the first edit.

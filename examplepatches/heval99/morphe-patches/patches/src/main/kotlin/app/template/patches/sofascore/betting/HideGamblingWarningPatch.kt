@@ -15,11 +15,11 @@ internal val HIDE_GAMBLING_WARNING = HevalFeature(
     default = false,
 )
 
-// Opt-in: the app shows the warning exactly as before until the switch is turned on.
+// Off at first: the app shows the warning exactly as before until the switch is turned on.
 @Suppress("unused")
 val hideGamblingWarningPatch = sofascoreControls.featurePatch(
     HIDE_GAMBLING_WARNING,
-    default = false,
+    default = true,
 ) {
     val showWarning = SpainGamblingWarningFingerprint.method
 

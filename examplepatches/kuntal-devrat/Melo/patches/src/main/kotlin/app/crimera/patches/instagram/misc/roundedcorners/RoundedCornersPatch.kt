@@ -47,9 +47,9 @@ private val BUFFER_SHAPE = listOf(
 @Suppress("unused")
 val roundedCornersPatch =
     bytecodePatch(
-        name = "Rounded media corners in feed and story",
-        description = "Rounds the corners of feed post media and stories, and optionally shows the next carousel " +
-            "page peeking in from the right edge. Turn the switches on in Melo settings > Story and > Posts.",
+        name = "Rounded media corners in feed, story and reels",
+        description = "Rounds the corners of feed post media, stories and reels, and optionally shows the next carousel " +
+            "page peeking in from the right edge. Turn the switches on in Meloneko settings > Story, > Posts and > Reels.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_INSTAGRAM)
@@ -61,6 +61,7 @@ val roundedCornersPatch =
             applyPagerBuffer(buffer)
             enableSettings("roundedStoryCorners")
             enableSettings("roundedPostCorners")
+            enableSettings("roundedReelCorners")
             enableSettings("carouselPeek")
         }
     }

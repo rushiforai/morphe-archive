@@ -1,0 +1,61 @@
+name: Release
+
+# Publish only an explicitly approved MPP. A push of a new approval to main starts
+# the first release automatically; manual dispatch can retry or publish it later.
+on:
+  push:
+    branches: [main]
+    paths: ['release/approved.json']
+  workflow_dispatch:
+
+concurrency:
+  group: aevryn-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Build candidate from public source
+        run: python3 scripts/build.py
+      - name: Test map adapter and marker rendering
+        run: |
+          npm install --prefix .build-deps/node --no-save --ignore-scripts @napi-rs/canvas@0.1.100
+          NODE_PATH="$PWD/.build-deps/node/node_modules" node test_map.js
+      - name: Generate catalog from approved MPP and verify metadata
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("release/approved.json"))["version"])')
+          python3 scripts/build.py --catalog-only "release/patches-$VERSION.mpp" --catalog-out build-output/approved-patches-list.json
+          python3 scripts/verify_release.py --candidate-catalog build-output/patches-list.json --approved-catalog build-output/approved-patches-list.json
+      - name: Publish exact approved bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("release/approved.json"))["version"])')
+          TAG="v$VERSION"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite the published artifact."
+            exit 1
+          fi
+          gh release create "$TAG" "release/patches-$VERSION.mpp" release/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Aevryn Timey Patches $TAG" --notes-file release/RELEASE_NOTES.md
+      - name: Print remote source
+        run: |
+          echo "https://morphe.software/add-source?github=$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"

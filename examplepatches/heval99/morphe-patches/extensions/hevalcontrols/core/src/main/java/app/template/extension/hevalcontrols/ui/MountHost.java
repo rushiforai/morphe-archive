@@ -91,17 +91,11 @@ public final class MountHost {
     public static void open(Context context) {
         if (context == null) return;
         try {
-            Intent intent;
-            if (isRegistered(context)) {
-                intent = new Intent().setClassName(context.getPackageName(), ACTIVITY);
-            } else {
-                ComponentName host = hostedComponent(context);
-                if (host == null) {
-                    Log.w(TAG, "Patch settings not opened: the screen is not in the manifest and no host is available");
-                    notice(context);
-                    return;
-                }
-                intent = new Intent(ACTION).setComponent(host);
+            Intent intent = intent(context);
+            if (intent == null) {
+                Log.w(TAG, "Patch settings not opened: the screen is not in the manifest and no host is available");
+                notice(context);
+                return;
             }
             Activity activity = activityOf(context);
             if (activity != null) {
@@ -113,6 +107,13 @@ public final class MountHost {
             Log.e(TAG, "Cannot open Patch settings: " + failure.getClass().getName());
             notice(context);
         }
+    }
+
+    /** Starts the screen, registered or hosted; null when neither works. */
+    public static Intent intent(Context context) {
+        if (isRegistered(context)) return new Intent().setClassName(context.getPackageName(), ACTIVITY);
+        ComponentName host = hostedComponent(context);
+        return host == null ? null : new Intent(ACTION).setComponent(host);
     }
 
     /** Whether the screen runs under the host's name (started with {@link #ACTION}). */

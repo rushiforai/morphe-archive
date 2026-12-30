@@ -4516,8 +4516,8 @@ Inset rounded media	圓角媒體內縮
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	將每則圓角貼文、Reels 和限時動態縮小一點，左右各留出與圓角同寬的間距，讓圓角形狀置中。點按和滑動仍會落在你看到的位置。
 # context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
 Keyboard GIFs and stickers in chats	在聊天中使用鍵盤 GIF 和貼圖
-# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
-Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	在聊天中輸入時，可以從鍵盤選擇 GIF 或貼圖。從鍵盤 GIF 搜尋選的 GIF 會直接傳到聊天中並在那裡播放。其他內容會開啟 Instagram 的傳送畫面，在你點按「傳送」後傳出。
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; anything else (a sticker, a GIF from a keyboard with no GIF search link) goes into the chat as a short video message
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video.	在聊天中輸入時，可以從鍵盤選擇 GIF 或貼圖。從鍵盤 GIF 搜尋選的 GIF 會直接傳到聊天中並在那裡播放。其他內容會以短影片傳到聊天中。
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	無法加入這個 GIF 或貼圖
 # context: the short red line under a settings switch Meta can see, after a red ! mark
@@ -4528,3 +4528,9 @@ Meta can see when these are on. Using them can get your account suspended.	Meta 
 Meta can see the switches with a red !, so leave those off if you're worried.	Meta 看得到標有紅色 ! 的開關，如果擔心就讓它們保持關閉.
 # context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
 Turn on %s first.	請先開啟 %s.
+# context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
+Name size	名稱大小
+How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	分享的貼文卡片上名稱的大小。標準設定下與 iPhone 版應用程式繪製的大小相同。變更會在你下次分享貼文時生效。
+# context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
+Glass top bars on Explore, profiles and Messages	探索、個人檔案和私訊的玻璃頂端列
+The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	探索、個人檔案和私訊收件匣的頂端列會變成毛玻璃，就像首頁的透明頂端列，捲動到下方的內容會模糊地透出來。模糊效果需要 Android 12 或更新版本。

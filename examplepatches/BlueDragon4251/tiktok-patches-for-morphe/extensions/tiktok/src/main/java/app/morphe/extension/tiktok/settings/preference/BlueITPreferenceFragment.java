@@ -295,6 +295,19 @@ public class BlueITPreferenceFragment extends AbstractPreferenceFragment {
 
         addMenu(screen, Section.BEHAVIOR, SettingsMenuPreference.Icon.BEHAVIOR, countBehaviorSettings());
 
+        if (app.morphe.extension.tiktok.plus.BlueTools.available()) {
+            screen.addPreference(new SettingsMenuPreference(
+                    context,
+                    "BlueIT tools",
+                    "Choose optional tools and manage local data",
+                    SettingsMenuPreference.Icon.LAB, 0,
+                    preference -> {
+                        app.morphe.extension.tiktok.plus.BlueTools.configure(getActivity());
+                        return true;
+                    }
+            ));
+        }
+
         if (FeatureGateLabRuntime.isInstalled()) {
             screen.addPreference(new SettingsMenuPreference(
                     context,

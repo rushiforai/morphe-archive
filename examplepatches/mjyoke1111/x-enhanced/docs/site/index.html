@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>X Enhanced | 79 Stock-First Morphe Patches for X</title>
+  <meta name="description" content="79 modular Morphe patches for X 12.48.1-12.51.0-prod.01: Auto-translate everywhere across timelines, photo/video captions, bios, and WebView articles, Post Filter v3, media downloads, Mount/Clone, and in-app SHA-256 updater." />
+  <meta name="theme-color" content="#06090F" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mjyoke1111.github.io/x-enhanced/" />
+  <meta property="og:title" content="X Enhanced | 79 Stock-First Morphe Patches for X" />
+  <meta property="og:description" content="Master Auto-translate everywhere across timelines, fullscreen photo/video captions, Compose bios, and WebView articles, plus Post Filter v3, lossless media downloads, and side-by-side Clone." />
+  <meta property="og:image" content="https://mjyoke1111.github.io/x-enhanced/assets/brand/banner.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="assets/brand/logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  <style>
+    :root {
+      --bg: #06090F;
+      --bg-elev: #0D131F;
+      --surface: #0D131F;
+      --surface-soft: rgba(13, 19, 31, 0.72);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(56, 189, 248, 0.48);
+      --text: #F1F5F9;
+      --text-2: #CBD5E1;
+      --muted: #94A3B8;
+      --accent: #38BDF8;
+      --accent-hi: #7DD3FC;
+      --accent-ink: #041524;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --ok: #34D399;
+      --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --text-h2: clamp(1.5rem, 2.8vw, 2.125rem);
+      --text-body: 1rem;
+      --text-sm: 0.875rem;
+      --max: 1120px;
+      --hdr: 68px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    html[data-theme="light"] {
+      --bg: #F8FAFC;
+      --bg-elev: #FFFFFF;
+      --surface: #FFFFFF;
+      --surface-soft: rgba(255, 255, 255, 0.88);
+      --border: rgba(15, 23, 42, 0.12);
+      --border-hi: rgba(3, 105, 161, 0.45);
+      --text: #0F172A;
+      --text-2: #334155;
+      --muted: #475569;
+      --accent: #0369A1;
+      --accent-hi: #075985;
+      --accent-ink: #FFFFFF;
+      --accent-soft: rgba(3, 105, 161, 0.10);
+      --ok: #047857;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 84px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(960px 460px at 50% -8%, rgba(56, 189, 248, 0.16), transparent 68%),
+        var(--bg);
+      color: var(--text);
+      font-size: var(--text-body);
+      overflow-x: clip;
+    }
+    html[data-theme="light"] body {
+      background:
+        radial-gradient(960px 460px at 50% -8%, rgba(2, 132, 199, 0.10), transparent 68%),
+        var(--bg);
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    img { display: block; max-width: 100%; height: auto; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+    .skip-link {
+      position: fixed; top: -120px; inset-inline-start: 16px; z-index: 999;
+      background: var(--accent); color: var(--accent-ink);
+      padding: 8px 14px; border-radius: 8px; font-weight: 700;
+    }
+    .skip-link:focus { top: 16px; }
+
+    header.site-header {
+      position: sticky; top: 0; z-index: 60; height: var(--hdr);
+      border-bottom: 1px solid transparent;
+      transition: background-color 180ms var(--ease), border-color 180ms var(--ease), backdrop-filter 180ms var(--ease);
+    }
+    header.site-header.is-scrolled {
+      background: rgba(6, 9, 15, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom-color: var(--border);
+    }
+    html[data-theme="light"] header.site-header.is-scrolled {
+      background: rgba(248, 250, 252, 0.90);
+    }
+    .nav-bar { display: flex; align-items: center; justify-content: space-between; height: 100%; gap: 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 1.0625rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+    .brand img { width: 30px; height: 30px; border-radius: 8px; }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-size: var(--text-sm); font-weight: 500; color: var(--text-2); white-space: nowrap; }
+    .nav-links a { display: inline-flex; align-items: center; min-height: 32px; transition: color 160ms var(--ease); }
+    .nav-links a:hover { color: var(--accent); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+    }
+    .icon-btn:hover { border-color: var(--border-hi); }
+    .mobile-only { display: none; }
+    .drawer { display: none; padding: 12px 24px 20px; background: var(--bg-elev); border-bottom: 1px solid var(--border); }
+    .drawer.is-open { display: grid; gap: 6px; }
+    .drawer a { padding: 10px 4px; font-size: var(--text-body); font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--border); }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 24px; border-radius: 999px; border: 0;
+      background: var(--accent); color: var(--accent-ink);
+      font-size: var(--text-body); font-weight: 700;
+      transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+    }
+    .btn-primary:hover { background: var(--accent-hi); transform: translateY(-1px); }
+
+    main section { padding: 72px 0; border-top: 1px solid var(--border); }
+    main section.hero { border-top: 0; padding: 64px 0 72px; }
+    h1 {
+      font-size: clamp(2.5rem, 6vw, 4.65rem);
+      line-height: 1.02; letter-spacing: -0.04em; font-weight: 800;
+      margin: 0 auto 20px; max-width: 16ch; text-align: center;
+    }
+    h2 {
+      font-size: var(--text-h2); line-height: 1.16; letter-spacing: -0.025em;
+      font-weight: 800; margin: 0 0 12px;
+    }
+    h3 { font-size: var(--text-body); line-height: 1.35; font-weight: 700; margin: 0 0 6px; }
+    p { font-size: var(--text-body); color: var(--text-2); margin: 0 0 16px; max-width: 65ch; }
+    .hero-copy { margin: 0 auto 28px; text-align: center; max-width: 54ch; color: var(--text-2); }
+    .hero-cta { display: flex; justify-content: center; margin-bottom: 44px; }
+    .section-intro { margin-bottom: 32px; }
+
+    .stage {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 28px;
+    }
+    .stage-controls {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--border);
+    }
+    .seg-group {
+      display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    }
+    .seg-btn {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 8px 14px; border-radius: 8px;
+      font-size: var(--text-sm); font-weight: 600;
+      transition: background-color 160ms var(--ease), color 160ms var(--ease);
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+    .hold-switch {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: var(--text-sm); font-weight: 600; color: var(--text-2); cursor: pointer;
+    }
+    .hold-switch input { width: 24px; height: 24px; min-width: 24px; min-height: 24px; accent-color: var(--accent); cursor: pointer; }
+
+    .stage-readout {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0;
+      margin-top: 8px;
+    }
+    .readout-cell {
+      padding: 18px 16px 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .readout-cell:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--border); }
+    .readout-cell:nth-last-child(-n+2) { border-bottom: 0; }
+    .readout-label { font-size: var(--text-sm); font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .readout-value { font-size: var(--text-body); font-weight: 600; color: var(--text); }
+
+    .cap-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .cap-item { padding: 28px 28px 28px 0; border-bottom: 1px solid var(--border); }
+    .cap-item:nth-child(even) { padding-left: 28px; padding-right: 0; border-left: 1px solid var(--border); }
+    .cap-item:nth-last-child(-n+2) { border-bottom: 0; }
+    .cap-item p { margin: 0; font-size: var(--text-body); }
+
+    .poster-btn {
+      display: block; width: 100%; margin-top: 32px; padding: 0;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; text-align: left;
+      transition: border-color 180ms var(--ease), transform 180ms var(--ease);
+    }
+    .poster-btn:hover { border-color: var(--border-hi); transform: translateY(-2px); }
+    .poster-caption {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      padding: 14px 20px; border-top: 1px solid var(--border);
+      font-size: var(--text-sm); color: var(--muted);
+    }
+
+    .explorer-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 16px;
+    }
+    .search-input {
+      min-width: 260px; flex: 1 1 260px; max-width: 360px;
+      padding: 10px 14px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font-size: var(--text-body);
+      transition: border-color 160ms var(--ease);
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .explorer-meta { font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+
+    .patch-list { border-top: 1px solid var(--border); }
+    .patch-row {
+      display: grid; grid-template-columns: minmax(220px, 1.1fr) minmax(0, 2fr) auto;
+      gap: 20px; align-items: start;
+      padding: 18px 0; border-bottom: 1px solid var(--border);
+    }
+    .patch-title { font-size: var(--text-body); font-weight: 700; color: var(--text); }
+    .patch-cat { font-size: var(--text-sm); color: var(--muted); margin-top: 2px; }
+    .patch-desc { font-size: var(--text-body); color: var(--text-2); margin: 0; max-width: none; }
+    .patch-targets { font-family: var(--mono); font-size: var(--text-sm); color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .patch-state { font-size: var(--text-sm); font-weight: 700; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+    .patch-state.is-on { color: var(--ok); }
+    .patch-state.is-opt { color: var(--muted); }
+
+    .install-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 36px; align-items: start; }
+    .steps-list { margin: 0 0 24px; padding-left: 20px; color: var(--text-2); }
+    .steps-list li { margin-bottom: 12px; font-size: var(--text-body); }
+    .release-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+    .release-meta { font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; margin-bottom: 18px; }
+    .release-meta a { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 4px; color: var(--accent); font-weight: 700; font-family: var(--mono); }
+    .cmd-block {
+      margin-top: 18px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .cmd-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; font-size: var(--text-sm); color: var(--muted); }
+    .copy-btn {
+      min-height: 32px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 4px 10px; border-radius: 8px; font-size: var(--text-sm); font-weight: 600;
+      transition: border-color 160ms var(--ease);
+    }
+    .copy-btn:hover { border-color: var(--border-hi); }
+    pre.code-line {
+      margin: 0; font-family: var(--mono); font-size: var(--text-sm);
+      color: var(--text); overflow-x: auto; white-space: pre-wrap; word-break: break-all;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    table.ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    table.ledger th, table.ledger td { text-align: left; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--border); font-size: var(--text-body); }
+    table.ledger tr:last-child td { border-bottom: 0; }
+    table.ledger th { font-size: var(--text-sm); font-weight: 700; color: var(--muted); }
+    .mono-cell { font-family: var(--mono); font-size: var(--text-sm); }
+    .status-pass { color: var(--ok); font-weight: 700; }
+
+    footer.site-footer { border-top: 1px solid var(--border); padding: 40px 0 56px; font-size: var(--text-sm); color: var(--muted); }
+    .footer-inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 20px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .footer-links a { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 2px; transition: color 160ms var(--ease); }
+    .footer-links a:hover { color: var(--accent); }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 120; display: none;
+      align-items: center; justify-content: center; padding: 24px;
+      background: rgba(6, 9, 15, 0.88); backdrop-filter: blur(8px);
+    }
+    .modal.is-open { display: flex; }
+    .modal-dialog {
+      max-width: 1040px; width: 100%; max-height: calc(100dvh - 48px);
+      display: flex; flex-direction: column;
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 16px; overflow: hidden;
+    }
+    .modal-head {
+      flex-shrink: 0; display: flex; justify-content: space-between; align-items: center;
+      padding: 14px 20px; border-bottom: 1px solid var(--border); font-size: var(--text-sm); font-weight: 600;
+    }
+    .modal-dialog img {
+      max-height: calc(100dvh - 120px); min-height: 0; width: auto; max-width: 100%;
+      object-fit: contain; margin: 0 auto;
+    }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .mobile-only { display: inline-flex; }
+      .stage-readout, .cap-grid, .install-grid { grid-template-columns: 1fr; }
+      .readout-cell:nth-child(even), .cap-item:nth-child(even) { padding-left: 0; border-left: 0; }
+      .cap-item { padding: 22px 0; }
+      .cap-item:nth-last-child(2) { border-bottom: 1px solid var(--border); }
+      .readout-cell:nth-last-child(2) { border-bottom: 1px solid var(--border); }
+      .patch-row { grid-template-columns: 1fr; gap: 8px; }
+      .patch-state { text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('xenhanced-theme');
+        const mode = (saved === 'light' || saved === 'dark')
+          ? saved
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', mode);
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#top">
+        <img src="assets/brand/logo.svg" alt="X Enhanced logo" width="30" height="30" />
+        <span>X Enhanced</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#translation">Translation</a>
+        <a href="#capabilities">Capabilities</a>
+        <a href="#patches">Patches</a>
+        <a href="#install">Install</a>
+        <a href="#verification">Verification</a>
+        <a href="https://github.com/mjyoke1111/x-enhanced" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">☀</button>
+        <button class="icon-btn mobile-only" id="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Open menu">☰</button>
+      </div>
+    </div>
+    <nav class="drawer" id="mobile-drawer" aria-label="Mobile navigation">
+      <a href="#translation">Translation</a>
+      <a href="#capabilities">Capabilities</a>
+      <a href="#patches">Patches</a>
+      <a href="#install">Install</a>
+      <a href="#verification">Verification</a>
+      <a href="https://github.com/mjyoke1111/x-enhanced" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container">
+        <h1>Stock X, built for speed and control.</h1>
+        <p class="hero-copy">79 modular patches for X 12.48.1-12.51.0-prod.01 with instant translation, Post Filter v3, media downloads, and side-by-side Clone.</p>
+        <div class="hero-cta">
+          <a class="btn-primary" href="https://morphe.software/add-source?github=mjyoke1111/x-enhanced&name=X%20Enhanced">Add to Morphe Manager</a>
+        </div>
+        <figure class="store-rail">
+          <img src="assets/brand/stores-banner.png" alt="X Enhanced release channels: Morphe Manager, GitHub Releases, Obtainium, Komi Store" width="1760" height="240" loading="lazy" />
+        </figure>
+
+        <div class="stage" id="translation">
+          <div class="stage-controls">
+            <div class="seg-group" role="tablist" aria-label="Translation surface">
+              <button class="seg-btn" type="button" role="tab" data-surface="timeline" aria-selected="true">Home timeline</button>
+              <button class="seg-btn" type="button" role="tab" data-surface="detail" aria-selected="false">Post detail</button>
+              <button class="seg-btn" type="button" role="tab" data-surface="video" aria-selected="false">Photo &amp; video captions</button>
+              <button class="seg-btn" type="button" role="tab" data-surface="article" aria-selected="false">X Articles WebView</button>
+            </div>
+            <div class="seg-group" role="tablist" aria-label="Translation provider">
+              <button class="seg-btn" type="button" role="tab" data-provider="google" aria-selected="true">Google clients5</button>
+              <button class="seg-btn" type="button" role="tab" data-provider="bing" aria-selected="false">Bing Edge</button>
+              <button class="seg-btn" type="button" role="tab" data-provider="llm" aria-selected="false">Custom LLM</button>
+            </div>
+            <label class="hold-switch">
+              <input type="checkbox" id="hold-toggle" checked />
+              <span>Pre-translate hold (450ms)</span>
+            </label>
+          </div>
+
+          <div class="stage-readout" aria-live="polite">
+            <div class="readout-cell">
+              <div class="readout-label">Execution path</div>
+              <div class="readout-value" id="pipe-exec"></div>
+            </div>
+            <div class="readout-cell">
+              <div class="readout-label">Cache and warm-up</div>
+              <div class="readout-value" id="pipe-cache"></div>
+            </div>
+            <div class="readout-cell">
+              <div class="readout-label">Batching and failover</div>
+              <div class="readout-value" id="pipe-batch"></div>
+            </div>
+            <div class="readout-cell">
+              <div class="readout-label">Formatting and safety</div>
+              <div class="readout-value" id="pipe-safety"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities">
+      <div class="container">
+        <div class="section-intro">
+          <h2>Stock behavior until you turn a feature on</h2>
+          <p>Every modification lives inside opt-in runtime settings so you keep stock stability and can revert any toggle without re-patching.</p>
+        </div>
+
+        <div class="cap-grid">
+          <div class="cap-item">
+            <h3>Translate across feeds, captions, bios, and WebView articles</h3>
+            <p>Master Auto-translate everywhere switch (newx.translation.auto_all), scroll-ahead prefetch (+30 / -4), fullscreen photo gallery and video captions, Compose bio cards, native and WebView/in-app browser X Articles, nested sub-quotes, DMs, 113+ languages, and 10 providers.</p>
+          </div>
+          <div class="cap-item">
+            <h3>Filter timelines with surgical rules</h3>
+            <p>Remove promoted posts and Grok clutter, filter by regex, whole words, hashtags, language, or media type with Post Filter v3, and persist cold-start timeline positions.</p>
+          </div>
+          <div class="cap-item">
+            <h3>Save media and tune playback</h3>
+            <p>Inline download button with author subfolders, gallery Save redirect, Live/HLS replays, lossless PNG/WebP, speed/quality defaults, hold-to-speed-up, and Force PiP.</p>
+          </div>
+          <div class="cap-item">
+            <h3>Run Standard, Clone, or root Mount safely</h3>
+            <p>Biometric App Lock with FLAG_SECURE, telemetry blocking, cleaned share links, side-by-side Clone (com.twitter.android.xenhanced), and an in-app SHA-256 updater.</p>
+          </div>
+        </div>
+
+        <button class="poster-btn" id="poster-trigger" type="button">
+          <img src="assets/brand/poster.png" alt="X Enhanced architecture and feature poster" width="1200" height="1600" loading="lazy" />
+          <div class="poster-caption">
+            <span>Architecture overview: bytecode hooks, extension runtime, and 4-mode APK verification</span>
+            <span>Expand view</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <section id="patches">
+      <div class="container">
+        <div class="section-intro">
+          <h2>Explore all 79 patches</h2>
+          <p>Loaded live from the release catalog. Filter by feature domain or search by patch name and capability.</p>
+        </div>
+
+        <div class="explorer-bar">
+          <div class="seg-group" role="tablist" aria-label="Patch domain filter">
+            <button class="seg-btn" type="button" role="tab" data-cat="all" aria-selected="true">All</button>
+            <button class="seg-btn" type="button" role="tab" data-cat="translation" aria-selected="false">Translation</button>
+            <button class="seg-btn" type="button" role="tab" data-cat="timeline" aria-selected="false">Timeline</button>
+            <button class="seg-btn" type="button" role="tab" data-cat="media" aria-selected="false">Media</button>
+            <button class="seg-btn" type="button" role="tab" data-cat="ui" aria-selected="false">UI</button>
+            <button class="seg-btn" type="button" role="tab" data-cat="privacy" aria-selected="false">Privacy</button>
+            <button class="seg-btn" type="button" role="tab" data-cat="operations" aria-selected="false">Operations</button>
+          </div>
+          <input class="search-input" id="patch-search" type="search" placeholder="Search 79 patches..." aria-label="Search patches" />
+        </div>
+
+        <div class="explorer-meta" id="patch-count">Loading patch catalog...</div>
+        <div class="patch-list" id="patch-list"></div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="section-intro">
+          <h2>Install and verify release provenance</h2>
+          <p>Every bundle ships as auditable GPL-3.0 source and GitHub-attested release artifacts.</p>
+        </div>
+
+        <div class="install-grid">
+          <div>
+            <ol class="steps-list">
+              <li>Add this repository source in Morphe Manager using the primary button above or the repository URL.</li>
+              <li>Select the complete stock X APKM bundle (12.48.1-12.51.0-prod.01) including base and ABI/density splits.</li>
+              <li>Choose Standard, side-by-side Clone, or root Mount, patch, install, and keep updated via X Enhanced > Advanced > App updates.</li>
+            </ol>
+
+            <div class="cmd-block">
+              <div class="cmd-top">
+                <span>Morphe source URL</span>
+                <button class="copy-btn" id="copy-url-btn" type="button">Copy URL</button>
+              </div>
+              <pre class="code-line" id="source-url">github.com/mjyoke1111/x-enhanced</pre>
+            </div>
+          </div>
+
+          <div class="release-box">
+            <h3>Latest release bundle</h3>
+            <div class="release-meta">
+              Tag <a id="rel-tag" href="https://github.com/mjyoke1111/x-enhanced/releases/latest" target="_blank" rel="noopener noreferrer">v4.2.0</a>
+              <span id="rel-date"> · Published 2026-12-17</span>
+            </div>
+            <a class="btn-primary" id="rel-download" href="https://github.com/mjyoke1111/x-enhanced/releases/download/v4.2.0/patches-4.2.0.mpp">Download patches-4.2.0.mpp</a>
+
+            <div class="cmd-block">
+              <div class="cmd-top">
+                <span>Verify SLSA build provenance</span>
+                <button class="copy-btn" id="copy-verify-btn" type="button">Copy cmd</button>
+              </div>
+              <pre class="code-line" id="verify-cmd">curl -fsSLO https://github.com/mjyoke1111/x-enhanced/releases/latest/download/patches-4.2.0.mpp && gh attestation verify patches-4.2.0.mpp --repo mjyoke1111/x-enhanced</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verification">
+      <div class="container">
+        <div class="section-intro">
+          <h2>Verified across unit suites, lint, and 4 APK modes</h2>
+          <p>All tests and real Morphe Patcher runs are executed against stock X 12.51.0-prod.01 with zero failures or skipped checks.</p>
+        </div>
+
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Verification results table">
+          <table class="ledger">
+            <thead>
+              <tr>
+                <th>Gate</th>
+                <th>Scope</th>
+                <th>Result</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Extension &amp; patch unit tests</td>
+                <td class="mono-cell">:extensions:newx:testDebugUnitTest + :patches:test</td>
+                <td>813 / 813 passed (661 NewX incl. 4/4 AutoTranslateEverywhere + 8/8 WebView article tests + 152 patches)</td>
+                <td class="status-pass">Passed</td>
+              </tr>
+              <tr>
+                <td>Static analysis &amp; resources</td>
+                <td class="mono-cell">lintRelease, animalsniffer, checkStringResources, lintNewxResolvers</td>
+                <td>13,510 strings, 166 descriptor refs across 5,286 classes / 33,665 methods, 0 lint errors</td>
+                <td class="status-pass">Passed</td>
+              </tr>
+              <tr>
+                <td>Morphe Patcher (main)</td>
+                <td class="mono-cell">Stock X 12.51.0-prod.01 (validate = true)</td>
+                <td>73 / 73 applied, 21 DEX, 0 regErrors, 1,096 / 1,096 ARSC strings</td>
+                <td class="status-pass">Passed</td>
+              </tr>
+              <tr>
+                <td>Morphe Patcher (clone-xenhanced)</td>
+                <td class="mono-cell">X Enhanced branding + Clone + baked feed URL</td>
+                <td>75 / 75 applied, 21 DEX, 0 regErrors, 1,096 / 1,096 ARSC, mediaCaptionCalls=1, videoTabCalls=4, bioCaptionCalls=4, wvBound=1</td>
+                <td class="status-pass">Passed</td>
+              </tr>
+              <tr>
+                <td>Morphe Patcher (alt)</td>
+                <td class="mono-cell">Restore Twitter branding + Clone</td>
+                <td>2 / 2 applied, 5 DEX, 0 regErrors, 1,096 / 1,096 ARSC strings</td>
+                <td class="status-pass">Passed</td>
+              </tr>
+              <tr>
+                <td>Morphe Patcher (mount)</td>
+                <td class="mono-cell">Root Mount compatible set</td>
+                <td>72 / 72 applied, 20 DEX, 0 regErrors, 1,096 / 1,096 ARSC strings</td>
+                <td class="status-pass">Passed</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>X Enhanced · GPL-3.0 · Built on Piko &amp; Morphe Patcher</span>
+      <div class="footer-links">
+        <a href="https://mjyoke1111.github.io/mjyoke-morphe-patches/">MJYOKE Morphe Patches</a>
+        <a href="https://mjyoke1111.github.io/gphotos-ultimate/">G Photos Ultimate</a>
+        <a href="https://github.com/mjyoke1111/x-enhanced" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/mjyoke1111/x-enhanced/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+        <a href="https://github.com/mjyoke1111/x-enhanced/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a>
+        <a href="https://github.com/mjyoke1111/x-enhanced/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a>
+        <a href="https://buymeacoffee.com/mjyoke1111" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="modal" id="poster-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Architecture poster preview">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <span>X Enhanced architecture overview</span>
+        <button class="copy-btn" id="modal-close" type="button">Close</button>
+      </div>
+      <img src="assets/brand/poster.png" alt="X Enhanced architecture and feature poster" width="1200" height="1600" />
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const REPO_API = 'https://github.com/mjyoke1111/x-enhanced';
+      const header = document.getElementById('site-header');
+      const syncScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 12);
+      window.addEventListener('scroll', syncScroll, { passive: true });
+      syncScroll();
+
+      const rootEl = document.documentElement;
+      const themeBtn = document.getElementById('theme-toggle');
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      const applyTheme = (mode, persist) => {
+        rootEl.setAttribute('data-theme', mode);
+        themeBtn.textContent = mode === 'light' ? '☾' : '☀';
+        themeBtn.setAttribute('aria-pressed', String(mode === 'light'));
+        if (themeMeta) themeMeta.setAttribute('content', mode === 'light' ? '#F8FAFC' : '#06090F');
+        if (persist) {
+          try { localStorage.setItem('xenhanced-theme', mode); } catch (_) {}
+        }
+      };
+      applyTheme(rootEl.getAttribute('data-theme') || 'dark', false);
+      themeBtn.addEventListener('click', () => {
+        applyTheme(rootEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light', true);
+      });
+      if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: light)');
+        const onScheme = (e) => {
+          try { if (localStorage.getItem('xenhanced-theme')) return; } catch (_) {}
+          applyTheme(e.matches ? 'light' : 'dark', false);
+        };
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onScheme);
+      }
+
+      const navBtn = document.getElementById('nav-toggle');
+      const drawer = document.getElementById('mobile-drawer');
+      navBtn.addEventListener('click', () => {
+        const open = drawer.classList.toggle('is-open');
+        navBtn.setAttribute('aria-expanded', String(open));
+      });
+      drawer.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          drawer.classList.remove('is-open');
+          navBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      const SURFACES = {
+        timeline: {
+          exec: 'Scroll-ahead prefetch (+30 / -4) across up to 512 timeline entries via BoundedPrefetchPriorityQueue(64)',
+          holdOn: 'Background feed parser holds up to 450ms (non-blocking UI) so visible posts arrive already translated',
+          holdOff: 'Posts render stock text first and swap inline when background batch finishes',
+          safety: 'Tail-sliced extraction preserves @mentions, #hashtags, $cashtags, and links'
+        },
+        detail: {
+          exec: 'Synchronous cache check via resolveDetailInitialTranslation() before initial composition pass',
+          holdOn: 'Cached tweets open translated on frame 1 with zero original-text flash',
+          holdOff: 'Immediate cache hit renders translated; uncached replies queue asynchronously',
+          safety: 'PostEntitySpanner keeps every clickable span, line break, and quote preview intact'
+        },
+        video: {
+          exec: 'Master Auto-translate everywhere switch (newx.translation.auto_all) plus com.x.media fullscreen photo gallery (1 site), com.x.video.tab (4 sites), and Compose bio cards (4 sites) with /range register expansion',
+          holdOn: 'Captioned photo/video descriptions and bio cards batch alongside visible timeline and quoted items',
+          holdOff: 'Captions resolve on open from shared cache or background executor',
+          safety: 'DisplayTextRange and interactive spans re-indexed cleanly after translation'
+        },
+        article: {
+          exec: 'Covers native Compose reader, ArticleBody.Web (ArticleStateManager), and in-app WebView onPageFinished',
+          holdOn: 'Pure evaluateJavascript DOM Text.nodeValue walker translates in progressive batches without reload',
+          holdOff: 'Respects native/WebView article toggle chip so users switch between original and translated text',
+          safety: 'Skips code, pre, svg, script, style, @handles, URLs, counters, and User-Name nodes'
+        }
+      };
+
+      const PROVIDERS = {
+        google: {
+          batch: 'Multi-host clients5.google.com POST batching (up to 12 items) with Semaphore(4) and Bing Edge failover',
+          cache: '4,096 memory LRU + 2,048 binary disk LRU (2 MiB) pre-warmed at Application.onCreate()'
+        },
+        bing: {
+          batch: 'Keyless Edge JSON batch endpoint (15 items / 4,000 chars) with automatic Google clients5 failover',
+          cache: '4,096 memory LRU + 2,048 binary disk LRU with keep-alive TLS pre-warm to edge.microsoft.com'
+        },
+        llm: {
+          batch: 'User-configured OpenAI-compatible, Claude, Gemini, DeepL, DeepLX, Lingva, or LibreTranslate endpoint',
+          cache: 'Same 2-tier LRU memory + binary disk cache avoids repeat API billing on revisited items'
+        }
+      };
+
+      let curSurface = 'timeline';
+      let curProvider = 'google';
+      const holdEl = document.getElementById('hold-toggle');
+
+      function renderPipeline() {
+        const s = SURFACES[curSurface];
+        const p = PROVIDERS[curProvider];
+        const holdText = holdEl.checked ? s.holdOn : s.holdOff;
+        document.getElementById('pipe-exec').textContent = s.exec + '. ' + holdText + '.';
+        document.getElementById('pipe-cache').textContent = p.cache;
+        document.getElementById('pipe-batch').textContent = p.batch;
+        document.getElementById('pipe-safety').textContent = s.safety;
+      }
+
+      document.querySelectorAll('[data-surface]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-surface]').forEach((x) => x.setAttribute('aria-selected', 'false'));
+          btn.setAttribute('aria-selected', 'true');
+          curSurface = btn.dataset.surface;
+          renderPipeline();
+        });
+      });
+      document.querySelectorAll('[data-provider]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-provider]').forEach((x) => x.setAttribute('aria-selected', 'false'));
+          btn.setAttribute('aria-selected', 'true');
+          curProvider = btn.dataset.provider;
+          renderPipeline();
+        });
+      });
+      holdEl.addEventListener('change', renderPipeline);
+      renderPipeline();
+
+      const modal = document.getElementById('poster-modal');
+      const modalCloseBtn = document.getElementById('modal-close');
+      let lastModalTrigger = null;
+      const openModal = () => {
+        lastModalTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        modalCloseBtn.focus();
+      };
+      const closeModal = () => {
+        if (!modal.classList.contains('is-open')) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        if (lastModalTrigger && lastModalTrigger.isConnected) lastModalTrigger.focus();
+        lastModalTrigger = null;
+      };
+      document.getElementById('poster-trigger').addEventListener('click', openModal);
+      modalCloseBtn.addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+      document.addEventListener('keydown', (e) => {
+        if (!modal.classList.contains('is-open')) return;
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeModal();
+        } else if (e.key === 'Tab') {
+          const focusables = Array.from(modal.querySelectorAll('button:not([disabled]):not([hidden]), a[href], [tabindex]:not([tabindex="-1"])'))
+            .filter((el) => !el.hidden && el.offsetParent !== null);
+          if (!focusables.length) return;
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+        tablist.addEventListener('keydown', (e) => {
+          const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+          const idx = tabs.indexOf(document.activeElement);
+          if (idx === -1 || !tabs.length) return;
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = tabs.length - 1;
+          if (next !== -1) {
+            e.preventDefault();
+            tabs[next].focus();
+            tabs[next].click();
+          }
+        });
+      });
+
+      function wireCopy(btnId, textFn, label) {
+        const btn = document.getElementById(btnId);
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(textFn());
+            btn.textContent = 'Copied';
+          } catch (_) {
+            btn.textContent = 'Copy manually';
+          }
+          setTimeout(() => { btn.textContent = label; }, 1600);
+        });
+      }
+      wireCopy('copy-url-btn', () => document.getElementById('source-url').textContent, 'Copy URL');
+      wireCopy('copy-verify-btn', () => document.getElementById('verify-cmd').textContent, 'Copy cmd');
+
+      const CAT_LABELS = {
+        translation: 'Translation',
+        timeline: 'Timeline & filters',
+        media: 'Media & video',
+        ui: 'UI & themes',
+        privacy: 'Privacy & links',
+        operations: 'Operations & install'
+      };
+
+      function classifyPatch(p) {
+        const hay = (p.name + ' ' + (p.description || '')).toLowerCase();
+        if (hay.includes('translat')) return 'translation';
+        if (hay.includes('download') || hay.includes('video') || hay.includes('media') || hay.includes('gallery')) return 'media';
+        if (hay.includes('privacy') || hay.includes('telemetry') || hay.includes('tracking') || hay.includes('app lock') || hay.includes('withheld') || hay.includes('browser') || hay.includes('canonical') || hay.includes('permanent share') || hay.includes('login token')) return 'privacy';
+        if (hay.includes('timeline') || hay.includes('filter') || hay.includes('remove ads') || hay.includes('hide ') || hay.includes('for you') || hay.includes('ai-generated')) return 'timeline';
+        if (hay.includes('clone') || hay.includes('app updates') || hay.includes('crash') || hay.includes('server error') || hay.includes('feature switch') || hay.includes('play store') || hay.includes('reset') || hay.includes('browse tweet')) return 'operations';
+        return 'ui';
+      }
+
+      let allPatches = [];
+      let curCat = 'all';
+      const searchEl = document.getElementById('patch-search');
+      const listEl = document.getElementById('patch-list');
+      const countEl = document.getElementById('patch-count');
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderPatches() {
+        const q = searchEl.value.trim().toLowerCase();
+        const filtered = allPatches.filter((p) => {
+          if (curCat !== 'all' && p._cat !== curCat) return false;
+          if (!q) return true;
+          return p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
+        });
+        countEl.textContent = `Showing ${filtered.length} of ${allPatches.length} patches`;
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="patch-row"><div class="patch-desc">No matching patches found.</div></div>';
+          return;
+        }
+        listEl.innerHTML = filtered.map((p) => {
+          const targets = (p.compatiblePackages || [])
+            .flatMap((pkg) => (pkg.targets || []).map((t) => t.version))
+            .filter(Boolean)
+            .join(', ');
+          const stateCls = p.default ? 'is-on' : 'is-opt';
+          const stateTxt = p.default ? 'Default on' : 'Opt-in';
+          return `
+            <article class="patch-row">
+              <div>
+                <div class="patch-title">${esc(p.name)}</div>
+                <div class="patch-cat">${esc(CAT_LABELS[p._cat] || 'General')}</div>
+              </div>
+              <div>
+                <p class="patch-desc">${esc(p.description || 'Modular X Enhanced patch.')}</p>
+                ${targets ? `<div class="patch-targets">X ${esc(targets)}</div>` : ''}
+              </div>
+              <div class="patch-state ${stateCls}">${stateTxt}</div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-cat]').forEach((x) => x.setAttribute('aria-selected', 'false'));
+          btn.setAttribute('aria-selected', 'true');
+          curCat = btn.dataset.cat;
+          renderPatches();
+        });
+      });
+      searchEl.addEventListener('input', renderPatches);
+
+      async function hydrate() {
+        for (const url of ['./patches-list.json', 'https://raw.githubusercontent.com/mjyoke1111/x-enhanced/main/patches-list.json']) {
+          try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data && Array.isArray(data.patches)) {
+              allPatches = data.patches
+                .slice()
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((p) => Object.assign({}, p, { _cat: classifyPatch(p) }));
+              renderPatches();
+              break;
+            }
+          } catch (_) {}
+        }
+        if (!allPatches.length) {
+          countEl.textContent = 'Patch catalog available at patches-list.json';
+        }
+
+        for (const url of ['./patches-bundle.json', 'https://raw.githubusercontent.com/mjyoke1111/x-enhanced/main/patches-bundle.json']) {
+          try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const b = await res.json();
+            if (b && b.version && b.download_url) {
+              const v = String(b.version).replace(/^v/, '');
+              const fn = b.download_url.split('/').pop() || `patches-${v}.mpp`;
+              document.getElementById('rel-tag').textContent = `v${v}`;
+              document.getElementById('rel-tag').href = `${REPO_API}/releases/tag/v${encodeURIComponent(v)}`;
+              if (b.created_at) {
+                document.getElementById('rel-date').textContent = ` · Published ${String(b.created_at).slice(0, 10)}`;
+              }
+              const dl = document.getElementById('rel-download');
+              dl.href = b.download_url;
+              dl.textContent = `Download ${fn}`;
+              document.getElementById('verify-cmd').textContent = `curl -fsSLO ${REPO_API}/releases/latest/download/${fn} && gh attestation verify ${fn} --repo mjyoke1111/x-enhanced`;
+              break;
+            }
+          } catch (_) {}
+        }
+      }
+      hydrate();
+    })();
+  </script>
+</body>
+</html>

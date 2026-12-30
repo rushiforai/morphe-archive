@@ -10,14 +10,15 @@
 // Every change moves in place: the preview eases to the new size, place, width and colours, the tab's controls slide in,
 // switches glide, the segment thumbs glide, and controls that appear or go open and close in height.
 import "./list-changes.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
+import { INAPP, expose, ext } from "./env.js";
 import { $ } from "./dom.js";
-import { esc, CAT, state, setPref, store, tapFeel } from "./core.js";
+import { CAT, esc, setPref, state, store, tapFeel } from "./core.js";
+import { ytAtLeast } from "./stories/version.js";
 import { renderBar } from "./list.js";
 import { resetGuard } from "./list-dialogs.js";
 import { renderList } from "./list-render.js";
-import { toggleGlide } from "./list-glide.js";
-import { DLG_CLOSE_MS, setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
+import { GLIDE_REDUCED, toggleGlide } from "./list-glide.js";
+import { DLG_CLOSE_MS, closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
 import { snack } from "./interactions.js";
 import { ensureMod } from "./select.js";
 
@@ -35,6 +36,7 @@ const CAP_FONT_CSS = { "-1": "Roboto, Arial, sans-serif", 0: "Roboto, Arial, san
 const CAP_EDGES = [[-1, "default"], [3, "none"], [2, "outline"], [0, "hard_shadow"], [1, "soft_shadow"]];
 const CAP_TABS = ["layout", "text_group", "background", "edge"];
 const CAP_EASE = "cubic-bezier(.2,0,0,1)";
+const capMs = ms => GLIDE_REDUCED.matches ? 0 : ms; // (reduced motion: the parts change at once)
 
 function capDecode(s) {
   const out = Array(9).fill(-1); s = String(s ?? ""); if (!s) return out;
@@ -60,8 +62,15 @@ const capSize = () => CAPE.dual ? "BILINGUAL_CAPTION_SCALE" : "CAPTION_SCALE";
 const capWidth = () => CAPE.dual ? "BILINGUAL_CAPTION_WIDTH" : "CAPTION_WIDTH";
 const capMode = () => CAPE.dual ? "BILINGUAL_CAPTION_WIDTH_MODE" : "CAPTION_WIDTH_MODE";
 const capPos = () => CAPE.dual ? "BILINGUAL_CAPTION_POSITION" : "CAPTION_POSITION";
+// How much of the editor works here, as Morphe's decides it (CaptionAppearanceEditor full, styling): what the app says (app-pre.js),
+// on the web the chosen YouTube version. Not full: only the size; no styling: no tabs, no languages apart, no publisher styles.
+const capFull = () => ext.captions ? ext.captions.full !== false : ytAtLeast(21, 15);
+const capStyling = () => capFull() && ext.captions?.styling !== false;
+const CAP_BOTH = { android: "USE_ANDROID_CAPTION_STYLE", publisher: "OVERRIDE_PUBLISHER_CAPTION_STYLES" }; // one for both profiles, not part of Reset
+const capHas = f => capStyling() && f in capCat().settings; // (an older Morphe has no such setting: app-pre.js)
+const capAndroid = () => capHas(CAP_BOTH.android) && capBool(CAP_BOTH.android);
 const capStyleF = () => CAPE.dual ? "BILINGUAL_CAPTION_STYLE" : "CAPTION_STYLE";
-const capIndep = () => CAPE.dual && capBool("BILINGUAL_CAPTION_INDEPENDENT");
+const capIndep = () => CAPE.dual && capStyling() && !capAndroid() && capBool("BILINGUAL_CAPTION_INDEPENDENT");
 // Settings.automaticCaptionWidth: chosen, or never chosen and the width still Morphe's own
 const capAutoWidth = () => { const m = capNum(capMode()); return m === 1 || (m !== 0 && capNum(capWidth()) === Number(capDef(capWidth()))); };
 const capPrimary = () => capDecode(capRaw(capStyleF()));
@@ -89,7 +98,7 @@ function capColors(i, label, heading = true) {
   return `${heading ? capHead(label) : ""}<div class="capsws" role="radiogroup" aria-label="${esc(label)}"><button class="capsw auto" role="radio" data-capf="${i}" data-capo="-1" aria-checked="${cur === -1}">${esc(capStr("color_auto"))}</button>${CAP_RGB.map((c, o) => `<button class="capsw" role="radio" data-capf="${i}" data-capo="${o}" aria-checked="${cur === o}" aria-label="${esc(capStr(CAP_COLOR_WORDS[o]))}" style="--c:${c}"><i></i></button>`).join("")}</div>`;
 }
 function capTiles(i, label, opts) {
-  const cur = capEditStyle()[i], picked = opts.some(([o]) => o === cur) ? cur : -1;
+  const cur = capEditStyle()[i], picked = opts.some(([o]) => o === cur) ? cur : null; // (an imported font is none of these: Default can be picked)
   const sample = o => i === CAPF.FONT ? `<b style="font-family:${CAP_FONT_CSS[o]}${o === 3 ? ";font-stretch:condensed" : ""}">Aa</b>` : `<b class="capedge" style="${capEdgeCss(o, "#000")};color:#fff">Aa</b>`;
   return `${capHead(label)}<div class="captiles${i === CAPF.SHADOW ? " edges" : ""}" role="radiogroup" aria-label="${esc(label)}">${opts.map(([o, w]) => `<button class="captile" role="radio" data-capf="${i}" data-capo="${o}" aria-checked="${picked === o}" ${o === -1 && i === CAPF.SHADOW ? `title="${esc(capStr("edge_default_detail"))}"` : ""}>${sample(o)}<span>${esc(capStr(w))}</span></button>`).join("")}</div>`;
 }
@@ -100,8 +109,9 @@ function capOpacity(i, key) {
 }
 // the controls of the open tab, as Morphe's render() lists them
 function capControls() {
+  if (capAndroid()) return capNote(capStr("android_summary")) + (INAPP && MorpheApp.captionSettings ? `<button class="dbtn tonal capact" data-capact="android">${esc(capStr("android_settings"))}</button>` : "");
   const tab = CAPE.tab, ind = capIndep(), sec = ind && CAPE.sec; let h = "";
-  if (CAPE.dual && tab === 0) h += capToggle("independent", ind);
+  if (CAPE.dual && tab === 0 && capStyling()) h += capToggle("independent", ind);
   if (sec && tab !== 0 && !capSecStored()) h += capNote(capStr("matches_primary_style"));
   if (sec && tab === 0) h += `<button class="dbtn tonal capact" data-capact="match">${esc(capStr("match_primary"))}</button>`;
   if (tab === 1) {
@@ -117,6 +127,7 @@ function capControls() {
     const scaling = sec ? "BILINGUAL_SECONDARY_CAPTION_SCALE" : capSize(), matches = capNum(scaling) === -1, scale = matches ? capNum(capSize()) : capNum(scaling);
     const titles = capCat().titles || {};
     h += capSlider("size", titles.size || "Size", scale, 30, 150, 5, "pct", true, matches ? capStr("matches_primary").replace("%s", capPct(scale)) : null);
+    if (!capFull()) return h;
     if (ind) h += `<hr class="capdiv">` + capHead(capStr("shared_layout"));
     const aw = capAutoWidth(), pos = capNum(capPos());
     h += capToggle("automatic_width", aw) + capSlider("width", titles.width || "Width", capNum(capWidth()), 50, 100, 1, "pct", !aw, aw ? capStr("automatic_width") : null);
@@ -126,6 +137,7 @@ function capControls() {
       h += capSlider("gap", capStr("gap"), capNum("BILINGUAL_CAPTION_GAP"), -1, 32, 1, "gap", true, null);
       h += `<div class="capsegrow">${capSeg("order", [[0, capStr("primary_above")], [1, capStr("primary_below")]], capBool("BILINGUAL_PRIMARY_BELOW") ? 1 : 0)}</div>`;
     }
+    if (capHas(CAP_BOTH.publisher)) h += `<hr class="capdiv">` + capToggle("override_publisher_styles", capBool(CAP_BOTH.publisher)) + capNote(capStr("override_publisher_styles_summary"));
   }
   return h;
 }
@@ -146,18 +158,19 @@ function capLineCss(a, mult) {
 }
 function capPreview() {
   const v = $("capView"); if (!v) return;
-  const first = capPrimary(), ind = capIndep(), size = capNum(capSize());
+  // (with Android's style, or without styles in this YouTube, the captions keep their own look)
+  const own = capAndroid(), first = own || !capStyling() ? capDecode("") : capPrimary(), ind = capIndep(), size = own ? 100 : capNum(capSize());
   let second = first, mult = 1;
   if (ind) { // BilingualCaptionAppearance.secondaryStyle: its own style, the primary's window, its own size against the primary's
     const st = capSecStored(); second = st ? capDecode(st) : first.slice(); second[CAPF.WINDOW_COLOR] = first[CAPF.WINDOW_COLOR]; second[CAPF.WINDOW_OPACITY] = first[CAPF.WINDOW_OPACITY];
     const ss = capNum("BILINGUAL_SECONDARY_CAPTION_SCALE"), cl = x => Math.max(30, Math.min(150, x)); if (ss !== -1) mult = cl(ss) / cl(size);
   }
-  const pos = capNum(capPos()), win = capRgba(first[5] < 0 ? "#000000" : CAP_RGB[first[5]], first[6] < 0 ? 0 : first[6] / 10);
-  v.style.setProperty("--sz", size / 100); v.style.setProperty("--cw", (capAutoWidth() ? 92 : capNum(capWidth())) + "%");
+  const pos = own ? -1 : capNum(capPos()), win = capRgba(first[5] < 0 ? "#000000" : CAP_RGB[first[5]], first[6] < 0 ? 0 : first[6] / 10);
+  v.style.setProperty("--sz", size / 100); v.style.setProperty("--cw", (own || capAutoWidth() ? 92 : capNum(capWidth())) + "%");
   v.style.setProperty("--py", pos < 0 ? 0 : pos / 100); v.style.setProperty("--pb", pos < 0 ? "7%" : `calc(4% + ${pos / 100} * 92%)`);
   const gap = ind ? capNum("BILINGUAL_CAPTION_GAP") : -1;
   v.style.setProperty("--gap", (gap < 0 ? 2 : gap * .6) + "px"); v.style.setProperty("--win", win);
-  v.classList.toggle("dual", CAPE.dual); v.classList.toggle("below", ind && capBool("BILINGUAL_PRIMARY_BELOW")); v.classList.toggle("lay", CAPE.tab === 0);
+  v.classList.toggle("dual", CAPE.dual); v.classList.toggle("below", ind && capBool("BILINGUAL_PRIMARY_BELOW")); v.classList.toggle("lay", CAPE.tab === 0 && !own);
   $("capL1").style.cssText = capLineCss(first, 1); $("capL2").style.cssText = capLineCss(second, mult);
 }
 
@@ -174,19 +187,37 @@ function capHeader() {
   if (ind === had) return;
   if (ind) { lang.innerHTML = capSeg("lang", [[0, capStr("primary")], [1, capStr("secondary")]], CAPE.sec ? 1 : 0); capPlaceThumb(lang.firstChild, false); }
   else lang.innerHTML = "";
-  lang.animate([{ height: h0 + "px", opacity: had ? 1 : 0, overflow: "hidden" }, { height: lang.offsetHeight + "px", opacity: 1, overflow: "hidden" }], { duration: 240, easing: CAP_EASE });
+  dlgFit();
+  lang.animate([{ height: h0 + "px", opacity: had ? 1 : 0, overflow: "hidden" }, { height: lang.offsetHeight + "px", opacity: 1, overflow: "hidden" }], { duration: capMs(240), easing: CAP_EASE });
 }
-// how: slide (-1 / 1, a tab change), grow (controls appear or go), glide: [toggle id, the side it was on]
+// The parts that come and go with the Android switch: [the part, shown]. Returns what plays the change once the dialog has its new place.
+function capParts(first) {
+  const and = capAndroid(), box = $("dlgBox"), plays = [], ms = { duration: capMs(240), easing: CAP_EASE };
+  $("capAnd").innerHTML = capHas(CAP_BOTH.android) ? `<div style="margin-bottom:8px">${capToggle("use_android_style", and)}</div>` : "";
+  for (const [q, on] of [[".capprof", capFull() && !and], [".captabs", capStyling() && !and], ["#capReset", !and]]) {
+    const el = box.querySelector(q), was = el.dataset.off !== "1"; if (was === on) continue;
+    el.getAnimations().forEach(a => a.cancel());
+    const h0 = el.offsetHeight, set = v => { el.style.display = v ? "" : "none"; };
+    el.dataset.off = on ? "" : "1"; set(on);
+    if (on) el.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
+    if (first || q === "#capReset") continue;
+    const cut = { overflow: "hidden", flexShrink: 0 }, shut = { height: 0, marginBottom: 0, opacity: 0, ...cut }, open = { height: (on ? el.offsetHeight : h0) + "px", opacity: 1, ...cut }; // (a full dialog squeezes a row that is cut)
+    plays.push(() => { set(true); el.animate(on ? [shut, open] : [open, shut], ms).onfinish = () => set(el.dataset.off !== "1"); });
+  }
+  return () => plays.forEach(f => f());
+}
+// how: slide (-1 / 1, a tab change), grow (controls appear or go), glide: [toggle id, the side it was on], first: the dialog opens
 function capRender(how = {}) {
   const box = $("capCtl"); if (!box) return;
   const h0 = box.offsetHeight;
   box.innerHTML = capControls();
+  const play = capParts(how.first);
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
-  capHeader(); capPreview(); capResetChk(); capPin();
-  if (how.slide) box.animate([{ opacity: 0, transform: `translateX(${how.slide * 28}px)` }, { opacity: 1, transform: "none" }], { duration: 260, easing: CAP_EASE });
-  else { const h1 = box.offsetHeight; if (h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: 240, easing: CAP_EASE }); }
+  capHeader(); capPreview(); capResetChk(); capPin(); play();
+  if (how.slide) box.animate([{ opacity: 0, transform: `translateX(${how.slide * 28}px)` }, { opacity: 1, transform: "none" }], { duration: capMs(260), easing: CAP_EASE });
+  else { const h1 = box.offsetHeight; if (h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: capMs(240), easing: CAP_EASE }); }
   if (how.glide) {
-    const b = box.querySelector(`[data-captg="${how.glide[0]}"]${how.glide[2] != null ? `[data-capfield="${how.glide[2]}"]` : ""}`);
+    const b = $("dlgBox").querySelector(`[data-captg="${how.glide[0]}"]${how.glide[2] != null ? `[data-capfield="${how.glide[2]}"]` : ""}`);
     if (b) toggleGlide(b, how.glide[1], b.dataset.at, s => { b.dataset.at = s; b.dataset.tone = s === "l" ? "neg" : "pos"; b.setAttribute("aria-checked", String(s === "r")); });
   }
 }
@@ -205,9 +236,15 @@ function capUnpin() { const box = $("dlgBox"); if (!box) return; box._capTop = n
 // whole bilingual profile, each asked first with Morphe's words. Greyed out while nothing differs from Morphe's defaults.
 let capResetChk = () => {};
 // (of the profile on screen, the one Reset acts on)
-const capAllDefault = () => Object.keys(capCat().settings).filter(f => f.startsWith("BILINGUAL_") === !!CAPE.dual).every(f => String(capRaw(f)) === String(capDef(f)));
+const capResets = () => capStyling() ? Object.keys(capCat().settings).filter(f => f.startsWith("BILINGUAL_") === !!CAPE.dual && !Object.values(CAP_BOTH).includes(f)) : capFull() ? [capSize(), capWidth(), capMode(), capPos()] : [capSize()];
+const capAllDefault = () => capResets().every(f => String(capRaw(f)) === String(capDef(f)));
 function capReset(scope) {
   const size = capSize();
+  // the manual values a switch puts back go with what is reset
+  const forget = (o, ...ks) => ks.forEach(k => { delete o[k]; }), ops = [CAPF.TEXT_OPACITY, CAPF.LINE_OPACITY];
+  if (scope !== "secondary") forget(CAPE.opMem, ...ops.map(i => capStyleF() + i));
+  if (scope === "secondary" || scope === "profile" && CAPE.dual) forget(CAPE.opMem, ...ops.map(i => "sec" + i));
+  if (scope === "profile") { forget(CAPE.opMem, capStyleF() + CAPF.WINDOW_OPACITY); forget(CAPE.posMem, capPos()); }
   if (scope === "primary") { // resetPrimaryStyle
     const p = capPrimary(); let sec = capSecStored(), ss = capNum("BILINGUAL_SECONDARY_CAPTION_SCALE");
     if (!sec) { const a = p.slice(); a[5] = -1; a[6] = -1; sec = capEncode(a); }
@@ -217,17 +254,12 @@ function capReset(scope) {
   } else if (scope === "secondary") {
     capPut("BILINGUAL_SECONDARY_CAPTION_STYLE", CAP_EXPLICIT_DEFAULT); capPut("BILINGUAL_SECONDARY_CAPTION_SCALE", Number(capDef(size)));
   } else {
-    capPut(size, Number(capDef(size))); capPut(capWidth(), Number(capDef(capWidth()))); capPut(capMode(), Number(capDef(capMode()))); capPut(capPos(), Number(capDef(capPos())));
-    capPut(capStyleF(), "");
-    if (CAPE.dual) {
-      capPut("BILINGUAL_CAPTION_INDEPENDENT", false); capPut("BILINGUAL_PRIMARY_BELOW", false); capPut("BILINGUAL_CAPTION_GAP", -1);
-      capPut("BILINGUAL_SECONDARY_CAPTION_STYLE", ""); capPut("BILINGUAL_SECONDARY_CAPTION_SCALE", -1);
-    }
+    for (const f of capResets()) capPut(f, capDef(f));
     CAPE.sec = false;
   }
   capRender({ grow: true });
 }
-const capAskShut = () => { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; };
+const capAskShut = () => { const ask = $("capAsk"); ask.hidden = true; ask.innerHTML = ""; dlgFit(); };
 function capAsk() {
   const ask = $("capAsk"), open = scope => {
     const label = capStr(scope === "primary" ? "reset_primary" : scope === "secondary" ? "reset_secondary" : CAPE.dual ? "reset_bilingual" : "reset_single");
@@ -237,10 +269,12 @@ function capAsk() {
   if (capIndep()) ask.innerHTML = `<h3 class="caph">Reset</h3><div class="capaskl">${["primary", "secondary", "profile"].map(s => `<button class="dbtn tonal" data-capscope="${s}">${esc(capStr(s === "primary" ? "reset_primary" : s === "secondary" ? "reset_secondary" : "reset_bilingual"))}</button>`).join("")}</div><div class="capaskb"><button class="dbtn tonal" data-capreset="">Cancel</button></div>`;
   else open("profile");
   ask._open = open;
-  ask.hidden = false; ask.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: CAP_EASE });
+  ask.hidden = false; ask.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: capMs(220), easing: CAP_EASE });
+  dlgFit(); capPin(); $("dlgBox").scrollTop = 1e5; // (on a small phone the question came up below the edge)
 }
+// What was changed is saved; the dialog can stay open (Morphe saves when its editor loses the screen too)
 function capSave() {
-  const ed = CAPE.ed; CAPE = null;
+  const ed = CAPE.ed; CAPE.ed = {};
   const defs = Object.fromEntries(Object.values(capCat().settings).map(s => [s.key, s.default]));
   const puts = Object.keys(ed).filter(k => String(state[k] ?? defs[k] ?? "") !== String(ed[k]));
   if (!puts.length) return;
@@ -248,12 +282,15 @@ function capSave() {
   for (const k of puts) setPref(k, ed[k]);
   store.save(); renderBar(); renderList();
 }
+const capAway = () => { if (CAPE) capSave(); }; // (Android may end the app while it is away)
+window.addEventListener("blur", capAway);
+document.addEventListener("visibilitychange", () => { if (document.hidden) capAway(); });
 function captionDialog() {
   if (!capCat()) { snack("Update the visual editor to use this"); return; }
   CAPE = { ed: {}, dual: false, tab: 0, sec: false, posMem: {}, opMem: {} };
   const pv = capCat().preview || [];
   openDialog(`<h2 id="dlgTitle">${esc(capStr("editor_title"))}</h2><p class="capsub">${esc(capStr("auto_save"))}</p>
-    <div class="capsegrow">${capSeg("profile", [[0, capStr("profile_single")], [1, capStr("profile_bilingual")]], 0)}</div>
+    <div id="capAnd"></div><div class="capsegrow capprof">${capSeg("profile", [[0, capStr("profile_single")], [1, capStr("profile_bilingual")]], 0)}</div>
     <div class="capview" id="capView" aria-hidden="true"><div class="capgrp"><div class="capwin"><span class="capln" id="capL1">${esc(pv[0] || "")}</span><span class="capln two" id="capL2">${esc(pv[1] || "")}</span></div></div></div>
     <div class="capsegrow captabs">${capSeg("tab", CAP_TABS.map((t, i) => [i, capStr(t)]), 0)}</div><div class="caplang" id="capLang"></div>
     <div class="capscroll"><div class="capctl" id="capCtl"></div></div>
@@ -263,8 +300,8 @@ function captionDialog() {
   box.classList.add("capdlg");
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
   capResetChk = resetGuard($("capReset"), capAllDefault);
-  capRender();
-  setDlgOnClose(() => { box.classList.remove("capdlg"); setTimeout(() => { if (!box.classList.contains("capdlg")) capUnpin(); }, DLG_CLOSE_MS + 40); if (CAPE) capSave(); });
+  capRender({ first: true }); dlgFit();
+  setDlgOnClose(() => { box.classList.remove("capdlg"); setTimeout(() => { if (!box.classList.contains("capdlg")) capUnpin(); }, DLG_CLOSE_MS + 40); if (CAPE) { capSave(); CAPE = null; } });
   $("capOk").onclick = closeDialog;
   $("capReset").onclick = () => { if (!$("capReset").disabled) { tapFeel("tick"); capAsk(); } };
   box.onclick = e => {
@@ -283,7 +320,9 @@ function captionDialog() {
     const tg = e.target.closest("[data-captg]");
     if (tg) {
       const id = tg.dataset.captg, on = tg.getAttribute("aria-checked") !== "true", was = tg.dataset.at; tapFeel("toggle");
-      if (id === "independent") { capPut("BILINGUAL_CAPTION_INDEPENDENT", on); if (!on) CAPE.sec = false; capAskShut(); }
+      if (id === "use_android_style") { capPut(CAP_BOTH.android, on); capAskShut(); }
+      else if (id === "override_publisher_styles") capPut(CAP_BOTH.publisher, on);
+      else if (id === "independent") { capPut("BILINGUAL_CAPTION_INDEPENDENT", on); if (!on) CAPE.sec = false; capAskShut(); }
       else if (id === "automatic_width") capPut(capMode(), on ? 1 : 0);
       else if (id === "automatic_position") { const f = capPos(), cur = capNum(f); if (on) CAPE.posMem[f] = cur; capPut(f, on ? -1 : CAPE.posMem[f] ?? 100); }
       else if (id === "default_opacity") {
@@ -301,6 +340,7 @@ function captionDialog() {
       ch.parentElement.querySelectorAll("[data-capf]").forEach(b => b.setAttribute("aria-checked", String(b === ch)));
       capPreview(); capResetChk(); return;
     }
+    if (e.target.closest('[data-capact="android"]')) { MorpheApp.captionSettings(); return; }
     if (e.target.closest('[data-capact="match"]')) { capPut("BILINGUAL_SECONDARY_CAPTION_STYLE", ""); capPut("BILINGUAL_SECONDARY_CAPTION_SCALE", -1); tapFeel("tick"); capRender({ grow: true }); return; }
     const sc = e.target.closest("[data-capscope]"); if (sc) { $("capAsk")._open(sc.dataset.capscope); return; }
     const rs = e.target.closest("[data-capreset]");
@@ -320,27 +360,77 @@ function captionDialog() {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { capSeg, capPlaceThumb, capSegPick, captionDialog };
-expose({ CAPF: () => CAPF, CAPF_MAX: () => CAPF_MAX, CAP_EXPLICIT_DEFAULT: () => CAP_EXPLICIT_DEFAULT,
-  CAP_RGB: () => CAP_RGB, CAP_COLOR_WORDS: () => CAP_COLOR_WORDS, CAP_FONTS: () => CAP_FONTS,
-  CAP_FONT_CSS: () => CAP_FONT_CSS, CAP_EDGES: () => CAP_EDGES, CAP_TABS: () => CAP_TABS, CAP_EASE: () => CAP_EASE,
-  capDecode: () => capDecode, capEncode: () => capEncode, CAPE: () => CAPE, capCat: () => capCat, capStr: () => capStr,
-  capKey: () => capKey, capDef: () => capDef, capRaw: () => capRaw, capNum: () => capNum, capBool: () => capBool,
-  capPut: () => capPut, capSize: () => capSize, capWidth: () => capWidth, capMode: () => capMode, capPos: () => capPos,
-  capStyleF: () => capStyleF, capIndep: () => capIndep, capAutoWidth: () => capAutoWidth, capPrimary: () => capPrimary,
-  capSecStored: () => capSecStored, capEditStyle: () => capEditStyle, capShared: () => capShared,
-  capApply: () => capApply, capPct: () => capPct, capSeg: () => capSeg, capToggle: () => capToggle,
-  capSlider: () => capSlider, capFmt: () => capFmt, capHead: () => capHead, capNote: () => capNote,
-  capColors: () => capColors, capTiles: () => capTiles, capOpacity: () => capOpacity, capControls: () => capControls,
-  capRgba: () => capRgba, capEdgeCss: () => capEdgeCss, capLineCss: () => capLineCss, capPreview: () => capPreview,
-  capPlaceThumb: () => capPlaceThumb, capSegPick: () => capSegPick, capHeader: () => capHeader,
-  capRender: () => capRender, CAP_PAD: () => CAP_PAD, capPin: () => capPin, capUnpin: () => capUnpin,
-  capResetChk: () => capResetChk, capAllDefault: () => capAllDefault, capReset: () => capReset,
-  capAskShut: () => capAskShut, capAsk: () => capAsk, capSave: () => capSave, captionDialog: () => captionDialog },
-  { capDecode: v => (capDecode = v), CAPE: v => (CAPE = v), capApply: v => (capApply = v),
-  capColors: v => (capColors = v), capTiles: v => (capTiles = v), capOpacity: v => (capOpacity = v),
-  capControls: v => (capControls = v), capEdgeCss: v => (capEdgeCss = v), capLineCss: v => (capLineCss = v),
-  capPreview: v => (capPreview = v), capPlaceThumb: v => (capPlaceThumb = v), capSegPick: v => (capSegPick = v),
-  capHeader: v => (capHeader = v), capRender: v => (capRender = v), capPin: v => (capPin = v),
-  capUnpin: v => (capUnpin = v), capResetChk: v => (capResetChk = v), capReset: v => (capReset = v),
-  capAsk: v => (capAsk = v), capSave: v => (capSave = v), captionDialog: v => (captionDialog = v) });
+export { capPlaceThumb, capSeg, capSegPick, captionDialog };
+expose({
+  CAPE: () => CAPE,
+  CAPF: () => CAPF,
+  CAPF_MAX: () => CAPF_MAX,
+  CAP_BOTH: () => CAP_BOTH,
+  CAP_COLOR_WORDS: () => CAP_COLOR_WORDS,
+  CAP_EASE: () => CAP_EASE,
+  CAP_EDGES: () => CAP_EDGES,
+  CAP_EXPLICIT_DEFAULT: () => CAP_EXPLICIT_DEFAULT,
+  CAP_FONTS: () => CAP_FONTS,
+  CAP_FONT_CSS: () => CAP_FONT_CSS,
+  CAP_PAD: () => CAP_PAD,
+  CAP_RGB: () => CAP_RGB,
+  CAP_TABS: () => CAP_TABS,
+  capAllDefault: () => capAllDefault,
+  capAndroid: () => capAndroid,
+  capApply: () => capApply,
+  capAsk: () => capAsk,
+  capAskShut: () => capAskShut,
+  capAutoWidth: () => capAutoWidth,
+  capAway: () => capAway,
+  capBool: () => capBool,
+  capCat: () => capCat,
+  capColors: () => capColors,
+  capControls: () => capControls,
+  capDecode: () => capDecode,
+  capDef: () => capDef,
+  capEdgeCss: () => capEdgeCss,
+  capEditStyle: () => capEditStyle,
+  capEncode: () => capEncode,
+  capFmt: () => capFmt,
+  capFull: () => capFull,
+  capHas: () => capHas,
+  capHead: () => capHead,
+  capHeader: () => capHeader,
+  capIndep: () => capIndep,
+  capKey: () => capKey,
+  capLineCss: () => capLineCss,
+  capMode: () => capMode,
+  capMs: () => capMs,
+  capNote: () => capNote,
+  capNum: () => capNum,
+  capOpacity: () => capOpacity,
+  capParts: () => capParts,
+  capPct: () => capPct,
+  capPin: () => capPin,
+  capPlaceThumb: () => capPlaceThumb,
+  capPos: () => capPos,
+  capPreview: () => capPreview,
+  capPrimary: () => capPrimary,
+  capPut: () => capPut,
+  capRaw: () => capRaw,
+  capRender: () => capRender,
+  capReset: () => capReset,
+  capResetChk: () => capResetChk,
+  capResets: () => capResets,
+  capRgba: () => capRgba,
+  capSave: () => capSave,
+  capSecStored: () => capSecStored,
+  capSeg: () => capSeg,
+  capSegPick: () => capSegPick,
+  capShared: () => capShared,
+  capSize: () => capSize,
+  capSlider: () => capSlider,
+  capStr: () => capStr,
+  capStyleF: () => capStyleF,
+  capStyling: () => capStyling,
+  capTiles: () => capTiles,
+  capToggle: () => capToggle,
+  capUnpin: () => capUnpin,
+  capWidth: () => capWidth,
+  captionDialog: () => captionDialog,
+}, { CAPE: v => (CAPE = v), capResetChk: v => (capResetChk = v) });

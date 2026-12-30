@@ -48,6 +48,9 @@ public final class RestoredWithout {
     /** The translation screen and the Rimgo screen, which are this bundle's. */
     private static final int TRANSLATION_SCREEN = 8100;
 
+    /** Settings > Media, where the AI check's rows are. */
+    private static final int MEDIA_SCREEN = 10;
+
     private static final int RIMGO_SCREEN = 8212;
 
     private static final int PROXY_SCREEN = 8213;
@@ -84,6 +87,23 @@ public final class RestoredWithout {
     }
 
     private static final Kept[] KEPT = {
+            new Kept("ai_openai", "Your OpenAI API key did not come across",
+                    "The copy these settings were backed up from checked pictures with OpenAI, "
+                            + "and a key is never put in a backup. Tap to enter it again.",
+                    MEDIA_SCREEN, "sync_up_ai_openai_key",
+                    context -> app.morphe.extension.syncforreddit.ui.aipatterns.AiSettings
+                            .isPatchIncluded(),
+                    context -> !PrivateSettings.text(context, "sync_up_ai_openai_key")
+                            .isEmpty()),
+            new Kept("ai_google", "Your Google service account did not come across",
+                    "The copy these settings were backed up from checked pictures with Google, "
+                            + "and a service account's key is never put in a backup. Tap to "
+                            + "paste it again.",
+                    MEDIA_SCREEN, "sync_up_ai_google_account",
+                    context -> app.morphe.extension.syncforreddit.ui.aipatterns.AiSettings
+                            .isPatchIncluded(),
+                    context -> !PrivateSettings.text(context, "sync_up_ai_google_account")
+                            .isEmpty()),
             new Kept("deepl", "Your DeepL API key did not come across",
                     "The copy these settings were backed up from had a DeepL API key, and a "
                             + "key is never put in a backup. Tap to enter it again.",

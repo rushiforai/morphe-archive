@@ -1,5 +1,7 @@
 package app.morphe.extension.syncforreddit.ui.sheet;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
+
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -19,8 +21,7 @@ public final class ActionNames {
     /** Called on every frame a sheet is up: the grid's cells are bound as it scrolls. */
     public static void oneLine(View sheet) {
         if (grid == 0) {
-            grid = sheet.getResources().getIdentifier("recycler", "id",
-                    sheet.getContext().getPackageName());
+            grid = Ids.id("recycler");
             if (grid == 0) return;
         }
         View found = sheet.findViewById(grid);

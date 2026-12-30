@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.animation.Animator;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
@@ -11,7 +12,6 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -608,7 +608,7 @@ public final class LrclibController {
                     attachLyricsPill(fragment, rootView);
                 }
             } catch (Throwable t) {
-                Log.w(TAG, "Failed attaching LRCLIB player UI", t);
+                PatchLog.w(TAG, "Failed attaching LRCLIB player UI", t);
             }
         });
     }
@@ -1110,7 +1110,7 @@ public final class LrclibController {
             sheet = sheet.withDisplay(built.baseTtml);
         }
         if (parsed == null) {
-            Log.w(TAG, "Native TTMLParser rejected local lyrics: " + safeName);
+            PatchLog.w(TAG, "Native TTMLParser rejected local lyrics: " + safeName);
             return false;
         }
         final Object songInfoPtr = parsed;
@@ -1169,13 +1169,13 @@ public final class LrclibController {
                     return;
                 } catch (LrclibApiClient.RateLimitException e) {
                     rateLimited = true;
-                    Log.w(TAG, "LRCLIB rate limited for id=" + lrclibId);
+                    PatchLog.w(TAG, "LRCLIB rate limited for id=" + lrclibId);
                     if (forceRefresh && cachedRecord != null) {
                         record = cachedRecord;
                         rateLimited = false;
                     }
                 } catch (IOException e) {
-                    Log.w(TAG, "LRCLIB fetch by id failed: " + lrclibId, e);
+                    PatchLog.w(TAG, "LRCLIB fetch by id failed: " + lrclibId, e);
                     if (forceRefresh && cachedRecord != null) {
                         record = cachedRecord;
                     }
@@ -1243,9 +1243,9 @@ public final class LrclibController {
                 return;
             } catch (LrclibApiClient.RateLimitException e) {
                 rateLimited = true;
-                Log.w(TAG, "LRCLIB rate limited for " + query.title);
+                PatchLog.w(TAG, "LRCLIB rate limited for " + query.title);
             } catch (IOException e) {
-                Log.w(TAG, "LRCLIB auto-match network error for " + query.title, e);
+                PatchLog.w(TAG, "LRCLIB auto-match network error for " + query.title, e);
             }
         }
 
@@ -1325,7 +1325,7 @@ public final class LrclibController {
                     });
                     return;
                 }
-                Log.w(TAG, "Native TTMLParser rejected generated TTML for LRCLIB #" + record.id);
+                PatchLog.w(TAG, "Native TTMLParser rejected generated TTML for LRCLIB #" + record.id);
             }
         }
 
@@ -1979,7 +1979,7 @@ public final class LrclibController {
                         } catch (LrclibApiClient.RateLimitException e) {
                             rateLimited = true;
                         } catch (IOException e) {
-                            Log.w(TAG, "LRCLIB prefetch by id failed: " + plan.pinnedId, e);
+                            PatchLog.w(TAG, "LRCLIB prefetch by id failed: " + plan.pinnedId, e);
                         }
                     }
                 } else {
@@ -2002,7 +2002,7 @@ public final class LrclibController {
                         } catch (LrclibApiClient.RateLimitException e) {
                             rateLimited = true;
                         } catch (IOException e) {
-                            Log.w(TAG, "LRCLIB prefetch network error for " + query.title, e);
+                            PatchLog.w(TAG, "LRCLIB prefetch network error for " + query.title, e);
                         }
                     }
                 }

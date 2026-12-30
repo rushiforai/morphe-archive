@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.tablet;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
@@ -8,7 +9,6 @@ import android.graphics.SurfaceTexture;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.util.Size;
 import android.view.Gravity;
 import android.view.Surface;
@@ -164,6 +164,7 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
     @SuppressWarnings("unused")
     public static void onSheetExpanded(View page) {
         setSheetExpanded(page, true);
+        SplitControls.showQueue(page);
     }
 
     public static void setSheetExpanded(View page, boolean expanded) {
@@ -391,7 +392,7 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
             controller = player;
             return true;
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to create animated artwork controller", t);
+            PatchLog.w(TAG, "Failed to create animated artwork controller", t);
             return false;
         }
     }
@@ -517,7 +518,7 @@ public final class SplitArtwork extends FrameLayout implements TextureView.Surfa
                 releaseMethod = ctrl.getMethod("release");
                 isPlayingMethod = ctrl.getMethod("isPlaying");
             } catch (Throwable t) {
-                Log.w(TAG, "Animated artwork reflection unavailable", t);
+                PatchLog.w(TAG, "Animated artwork reflection unavailable", t);
             }
             reflectionReady = true;
         }

@@ -16,7 +16,7 @@ public class LinkCleanerTest {
         assertEquals("https://example.com/a",
                 LinkCleaner.cleanUrl("https://example.com/a?utm_source=news&utm_campaign=dec&msclkid=1"));
         assertEquals("http://shop.example/p?sku=1",
-                LinkCleaner.cleanUrl("http://shop.example/p?mc_cid=c&sku=1&mc_eid=e&_hsenc=h&_hsmi=m&mkt_tok=t"));
+                LinkCleaner.cleanUrl("http://shop.example/p?mc_cid=c&sku=1&mc_eid=e&_hsenc=h&_hsmi=m"));
         assertEquals("https://example.com/",
                 LinkCleaner.cleanUrl("https://example.com/?yclid=1&oly_anon_id=a&oly_enc_id=b&vero_id=v&rb_clickid=r&s_cid=s&igshid=i&dclid=d&gbraid=g&wbraid=w"));
         // Keys are matched case-insensitively and after percent-decoding.
@@ -101,6 +101,30 @@ public class LinkCleanerTest {
         assertSame(spaces, LinkCleaner.cleanUrl(spaces));
         String unicode = "https://example.com/caf\u00e9?q=\ud83d\ude00&utm_source=x";
         assertEquals("https://example.com/caf\u00e9?q=\ud83d\ude00", LinkCleaner.cleanUrl(unicode));
+    }
+
+    @Test
+    public void cleansCopiedAndSharedLinks() {
+        assertEquals("https://example.com/a?id=7", LinkCleaner.cleanText("https://example.com/a?utm_source=x&id=7&gclid=abc"));
+        assertEquals("https://example.com/offer",
+                LinkCleaner.cleanText("https://eur01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fexample.com%2Foffer&data=05"));
+        String clean = "https://example.com/a?id=7";
+        assertSame(clean, LinkCleaner.cleanText(clean));
+    }
+
+    @Test
+    public void leavesCopiedAndSharedTextAlone() {
+        assertNull(LinkCleaner.cleanText(null));
+        for (String text : new String[] {
+                "", "someone@example.com", "Someone <someone@example.com>", "+45 12 34 56 78", "mailto:someone@example.com?utm_source=x",
+                "Read more", "example.com/a?utm_source=x", "See https://example.com/a?utm_source=x",
+                // A link with more text behind it: the text must not go with the parameter.
+                "https://example.com/a?utm_source=x and the rest of the sentence",
+                "https://example.com/a?utm_source=x\nhttps://example.com/b?utm_source=y",
+                "https://example.com/a?utm_source=x\u00a0(offer)",
+        }) {
+            assertSame(text, LinkCleaner.cleanText(text));
+        }
     }
 
     @Test

@@ -24,6 +24,7 @@
  * package renamed; the animation frame is guarded and a failure turns the bar into a plain
  * FrameLayout (stop() added).
  * 2026-12-18: the ink and the largest corner radius can be changed (Navigation bar page looks).
+ * 2026-12-21: isHeld() tells a held lens from a pill that only slides (#260).
  */
 package app.template.extension.fotmob.glass;
 
@@ -185,6 +186,11 @@ final class TabIndicator implements TimeAnimator.TimeListener {
 
     boolean isLens() {
         return this.visible && (this.pressed || this.animator.isStarted());
+    }
+
+    /** Whether the finger holds the lens (pressed or dragging), not just a slide to a picked tab. */
+    boolean isHeld() {
+        return this.visible && this.pressed;
     }
 
     float pressProgress() {

@@ -136,7 +136,6 @@ local.properties
 # Editor tools output
 editor/tools/**/out/
 editor/animcheck-out/
-captions.md
 
 ### Python
 __pycache__/

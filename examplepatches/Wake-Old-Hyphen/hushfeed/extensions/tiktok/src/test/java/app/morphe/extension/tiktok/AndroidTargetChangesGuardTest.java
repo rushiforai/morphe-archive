@@ -93,6 +93,10 @@ public class AndroidTargetChangesGuardTest {
             new ReviewedWrites("comment/CommentTools.java", 1,
                     "safe: writes pollInfo on a comment model instance, and skips static fields "
                             + "where it reads them"),
+            new ReviewedWrites("comment/CommentFonts.java", 1,
+                    "safe: atSend writes the text of the publish parameters TikTok just handed "
+                            + "it, an instance field, since its field loop skips static fields "
+                            + "before it picks the one CharSequence"),
             new ReviewedWrites("comment/CommentMenuBlock.java", 4,
                     "safe: fields() rejects static fields before all four writes; the receivers "
                             + "are comment-menu instances or objects this class just created"),
@@ -159,8 +163,9 @@ public class AndroidTargetChangesGuardTest {
     /**
      * Addresses written into the payload, and what is done with them.
      *
-     * <p>Three are fetched: the opt-in update check's api.github.com address (#377), Spotify's
-     * sign-in page (SpotifyWebLogin, in a WebView) and Shazam's tag address (SongRecognition),
+     * <p>Four are fetched: the opt-in update check's api.github.com address (#377), Spotify's
+     * sign-in page (SpotifyWebLogin, in a WebView), a LIVE's tiktok.com page (LiveWebView, in a
+     * WebView, #823) and Shazam's tag address (SongRecognition),
      * whose public certificates are logged like any public CA's, so none needs a Certificate
      * Transparency opt-out. Every URL the media transport opens arrives from TikTok's own model objects, is
      * required to be https, and is re-resolved and re-checked on every redirect hop, so there is
@@ -173,7 +178,13 @@ public class AndroidTargetChangesGuardTest {
 
     static {
         REVIEWED_ADDRESSES.put("https://www.tiktok.com/@",
-                "not fetched: built for an ACTION_SEND extra handed to another installed app");
+                "built for an ACTION_SEND extra handed to another installed app, and finished as "
+                        + "a host's LIVE page that Watch LIVEs signed out loads in a WebView of its "
+                        + "own over https, a public tiktok.com certificate, or sends to the phone's "
+                        + "browser by name");
+        REVIEWED_ADDRESSES.put("https://www.tiktok.com/live",
+                "the LIVE feed's page, loaded the same way, and the address the default browser "
+                        + "is looked up with");
         REVIEWED_ADDRESSES.put("https://www.tiktok.com/music/x-",
                 "not fetched: built for the clipboard");
         REVIEWED_ADDRESSES.put("https://music.youtube.com/search?q=",
@@ -242,6 +253,30 @@ public class AndroidTargetChangesGuardTest {
                         + "link it finds is the one TikTok put on the clipboard, and it is opened "
                         + "only when isShort takes its host (vm.tiktok.com, vt.tiktok.com or "
                         + "tiktok.com/t/), over https with the platform's own checks");
+        // Translation service (#852): the comment translation APIs a reader can pick instead of
+        // TikTok's translator. Each is asked only while that service is picked, one POST per
+        // batch of comments TikTok is translating, with the reader's own key and no redirect
+        // followed. DeepL's and Google's certificates are publicly logged, so CT enforcement
+        // passes them. An OpenAI-compatible server's address is typed by the reader, so it isn't
+        // a literal here.
+        REVIEWED_ADDRESSES.put("https://api-free.deepl.com/v2/translate",
+                "fetched: DeepL with a free plan key (one ending in :fx), only with DeepL picked "
+                        + "as the Translation service, one POST of the comments being translated "
+                        + "per batch, no redirect followed (#852)");
+        REVIEWED_ADDRESSES.put("https://api.deepl.com/v2/translate",
+                "fetched: DeepL with a Pro key, the same way (#852)");
+        REVIEWED_ADDRESSES.put("https://translation.googleapis.com/language/translate/v2",
+                "fetched: Google Cloud Translation, only with it picked as the Translation "
+                        + "service, one POST of the comments being translated per batch with the "
+                        + "key in a header, no redirect followed (#852)");
+        // The XMP a story's Live Photo is saved with as a Motion Photo (#835) names its
+        // vocabularies by these. They're identifiers the galleries compare, written into the file.
+        for (String vocabulary : new String[]{"http://ns.adobe.com/xap/1.0/",
+                "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "http://ns.google.com/photos/1.0/camera/",
+                "http://ns.google.com/photos/1.0/container/", "http://ns.google.com/photos/1.0/container/item/"}) {
+            REVIEWED_ADDRESSES.put(vocabulary, "not fetched or opened: an XMP namespace name written "
+                    + "into a saved Motion Photo");
+        }
         // Links to other apps in bios (#549): each is the start of an account's public page,
         // finished with a username the bio already shows and handed to Android as a web link on a
         // tap, so that app or the reader's browser opens it. Nothing here fetches any of them.
@@ -304,7 +339,8 @@ public class AndroidTargetChangesGuardTest {
         // row's LIVE order for #511 on 2026-11-23. Fix Spotify login's sign-in client hold for #569
         // on 2026-11-29. TikTok's block event after a Hushfeed block for #449 on 2026-12-05.
         // The LIVE room page letting go of its small window's dialog for #413 on 2026-12-23.
-        assertEquals("the audit counted thirty-three reflective writes on 2026-12-23", 33, total);
+        // Comment font's last word at send on 2026-12-29.
+        assertEquals("the audit counted thirty-four reflective writes on 2026-12-29", 34, total);
     }
 
     @Test

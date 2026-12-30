@@ -2,36 +2,34 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import app.template.patches.smartlauncher.lock.APP_MENU_WHILE_LOCKED
+import app.template.patches.smartlauncher.lock.LOCK_HOME_EDITING_FEATURES
 import app.template.patches.smartlauncher.misc.promotions.configParameterRegisters
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.w3c.dom.Element
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 private const val PKG = "ginlemon.flowerfree"
+private const val EXTENSION = "Lapp/template/extension/smartlauncher"
 private const val FIREBASE_ANALYTICS = "Lcom/google/firebase/analytics/FirebaseAnalytics;"
 
 class SmartLauncherSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.stringRef() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     /** Register index of p[n] (p0 = this in an instance method). */
     private fun Method.p(n: Int): Int {
@@ -59,6 +57,9 @@ class SmartLauncherSmokeTest {
                 "Hide hidden apps entry",
                 "Longer calendar look-ahead",
                 "Shorter random wallpaper interval",
+                "Patch settings",
+                "App menu while locked",
+                "Lock home screen editing again",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
             versionCode = 660310,
@@ -485,5 +486,242 @@ class SmartLauncherSmokeTest {
             wallpaperCode.filterIndexed { i, _ -> i !in swapped }.map { it.opcode },
             "the wallpaper settings changed beyond the minimum",
         )
+
+        assertPatchSettings(classes)
+        assertAppMenuWhileLocked(classes)
+        assertLockAgain(classes)
+    }
+
+    /** 11. Patch settings: the row after "Version info", its click, the registry and the manifest components. */
+    private fun assertPatchSettings(classes: List<ClassDef>) {
+        val entry = "$EXTENSION/SettingsEntry;"
+        val methods = classes.flatMap { it.methods }.filter { it.implementation != null }
+        assertMountHost(classes, "ginlemon.flower.about.info.TeamInfoActivity")
+
+        val versionInfo = 0x7f13089e
+        val builder = methods.single { m ->
+            m.returnType == "V" && m.params().isEmpty() &&
+                m.instructions().any { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == versionInfo }
+        }
+        val code = builder.instructions()
+        fun constructorAfter(index: Int) = (index until code.size).first { i ->
+            code[i].opcode == Opcode.INVOKE_DIRECT && code[i].methodRef()?.params() == listOf("Ljava/lang/String;", "I", "I", "Z")
+        }
+        val stockRow = constructorAfter(code.indexOfFirst { it.opcode == Opcode.CONST && (it as NarrowLiteralInstruction).narrowLiteral == versionInfo })
+        val visible = code.indexOfFirst { it.methodRef()?.definingClass == entry }
+        assertEquals("visible", code[visible].methodRef()?.name)
+        // Stock row: constructor, position + 1, iput position, add; the new block follows it.
+        assertEquals(stockRow + 4, visible, "the row is not added right after the version row")
+        assertEquals(Opcode.IF_EQZ, code[visible + 2].opcode)
+        assertEquals(visible + 11, branchTargetOf(code, visible + 2), "a hidden row does not go on with the stock code")
+        val ours = constructorAfter(visible)
+        assertEquals(visible + 7, ours)
+        assertEquals(code[stockRow].methodRef().toString(), code[ours].methodRef().toString(), "another row constructor")
+        val stockArguments = (code[stockRow] as FiveRegisterInstruction).run { listOf(registerC, registerD, registerE, registerF, registerG) }
+        val (row, title, id, icon, last) = (code[ours] as FiveRegisterInstruction).run { listOf(registerC, registerD, registerE, registerF, registerG) }
+        assertEquals(stockArguments[4], last, "the row's last argument is not the stock one")
+        fun writer(register: Int) = code.subList(visible + 3, ours).single { (it as? OneRegisterInstruction)?.registerA == register }
+        val stockType = code.subList(0, stockRow).last { it.opcode == Opcode.NEW_INSTANCE && (it as OneRegisterInstruction).registerA == stockArguments[0] }
+        assertEquals((stockType as ReferenceInstruction).reference.toString(), (writer(row) as ReferenceInstruction).reference.toString(), "another row class")
+        assertEquals("Patch settings", writer(title).stringRef())
+        assertEquals(0x5EE7, (writer(id) as NarrowLiteralInstruction).narrowLiteral, "row id")
+        assertEquals(0x7f08024a, (writer(icon) as NarrowLiteralInstruction).narrowLiteral, "row icon")
+        // Its position is the version row's plus one, in the same field, and it goes into the same list.
+        val stockPosition = code[stockRow + 2] as TwoRegisterInstruction
+        val step = code[ours + 1] as TwoRegisterInstruction
+        assertEquals(Opcode.ADD_INT_LIT8, code[ours + 1].opcode)
+        assertEquals(listOf(stockPosition.registerA, stockPosition.registerA, 1), listOf(step.registerA, step.registerB, (step as NarrowLiteralInstruction).narrowLiteral))
+        assertEquals(code[stockRow + 2].fieldRef().toString(), code[ours + 2].fieldRef().toString(), "another position field")
+        assertEquals(listOf(stockPosition.registerA, row), (code[ours + 2] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+        assertEquals(code[stockRow + 3].methodRef().toString(), code[ours + 3].methodRef().toString(), "the row is not added to the list")
+        assertEquals(
+            listOf((code[stockRow + 3] as FiveRegisterInstruction).registerC, row),
+            (code[ours + 3] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) },
+        )
+        val stockBuilder = (StockMethods.find(builder) ?: error("stock settings list not found")).code()
+        assertEquals(stockBuilder.size + 11, code.size, "the settings list changed beyond the new row")
+        assertEquals(stockBuilder.take(visible), builder.code().take(visible), "the settings list changed before the new row")
+
+        val click = methods.single { m ->
+            m.definingClass == "Lginlemon/flower/preferences/prefMenu/PrefMenuActivity;" && m.returnType == "V" && m.params() == listOf("I") &&
+                m.instructions().any { it.methodRef()?.definingClass == entry }
+        }
+        val clickCode = click.instructions()
+        assertEquals("handles", clickCode[0].methodRef()?.name)
+        assertEquals(listOf(click.p(0), click.p(1)), (clickCode[0] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) }, "handles does not get (activity, id)")
+        assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), clickCode.subList(1, 4).map { it.opcode })
+        assertEquals(4, branchTargetOf(clickCode, 2), "other rows do not run the stock code")
+        assertEquals(
+            (StockMethods.find(click) ?: error("stock click handler not found")).code(),
+            click.code().drop(4),
+            "the stock click handler changed",
+        )
+
+        val encoded = classes.single { it.type == "Lapp/template/extension/hevalcontrols/Registry;" }.methods
+            .single { it.name == "encoded" }.instructions()[0].stringRef()!!.split('\n')
+        val wanted = encodeRegistry(listOf(APP_MENU_WHILE_LOCKED) + LOCK_HOME_EDITING_FEATURES).split('\n')
+        assertEquals(wanted.first(), encoded.first())
+        assertEquals(wanted.sorted(), encoded.sorted(), "Registry.encoded()")
+        assertTrue((LOCK_HOME_EDITING_FEATURES + APP_MENU_WHILE_LOCKED).none { it.default }, "a switch starts on")
+
+        val manifestFile = workDir.walkTopDown().firstOrNull { it.name == "AndroidManifest.xml" && it.readText().contains("hevalcontrols") }
+            ?: error("no decoded AndroidManifest.xml with Patch settings under $workDir")
+        val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
+        fun named(tag: String, name: String) = manifest.getElementsByTagName(tag)
+            .let { list -> (0 until list.length).map { list.item(it) as Element } }.single { it.getAttribute("android:name") == name }
+        val provider = named("provider", "app.template.extension.hevalcontrols.InitProvider")
+        assertEquals(
+            listOf("$PKG.hevalcontrols", "false", "1000"),
+            listOf("authorities", "exported", "initOrder").map { provider.getAttribute("android:$it") },
+        )
+        assertEquals("false", named("activity", "app.template.extension.hevalcontrols.ui.HevalControlsActivity").getAttribute("android:exported"))
+        // #312: the accessibility service keeps the name and permission Android stored the user's choice under.
+        val service = named("service", "ginlemon.flower.library.PanelActionService")
+        assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", service.getAttribute("android:permission"))
+    }
+
+    /** The lock setting's static field, set right after `new Setting("PreventChanges", false)`. */
+    private fun lockField(classes: List<ClassDef>): FieldReference {
+        val registry = classes.flatMap { it.methods }.single { m -> m.name == "<clinit>" && m.instructions().any { it.stringRef() == "PreventChanges" } }
+        val code = registry.instructions()
+        val key = code.indexOfFirst { it.stringRef() == "PreventChanges" }
+        return code.drop(key).first { it.opcode == Opcode.SPUT_OBJECT }.fieldRef()!!
+    }
+
+    /** 12. App menu while locked: both long press gates, the menu's two lists, the placeholders, and the stock drag checks. */
+    private fun assertAppMenuWhileLocked(classes: List<ClassDef>) {
+        val menu = "$EXTENSION/LockedMenu;"
+        val lock = lockField(classes)
+        fun List<Instruction>.lockReads() =
+            indices.filter { this[it].opcode == Opcode.SGET_OBJECT && this[it].fieldRef().toString() == lock.toString() }
+        val methods = classes.filter { !it.type.startsWith("Lapp/template/") }.flatMap { it.methods }.filter { it.implementation != null }
+
+        val gates = methods.filter { m -> m.instructions().any { it.methodRef()?.let { r -> r.definingClass == menu && r.name == "staysLocked" } == true } }
+        assertEquals(2, gates.size, "long press handlers: ${gates.map { "${it.definingClass}->${it.name}" }}")
+        val home = gates.single { it.name == "invokeSuspend" }
+        val drawer = gates.single { it.name != "invokeSuspend" }
+        for (gate in gates) {
+            val code = gate.instructions()
+            val at = code.indexOfFirst { it.methodRef()?.definingClass == menu }
+            val call = code[at] as FiveRegisterInstruction
+            assertEquals(Opcode.INVOKE_STATIC, code[at].opcode)
+            // <lock>.booleanValue(); move-result vL; staysLocked(vL, item); move-result vL; if-eqz vL
+            assertEquals("booleanValue", code[at - 2].methodRef()?.name, "${gate.name}: the lock is not read right before")
+            assertTrue(at - 7 in code.lockReads(), "${gate.name}: another setting is read")
+            assertEquals(
+                listOf(call.registerC, call.registerC, call.registerC),
+                listOf(at - 1, at + 1, at + 2).map { (code[it] as OneRegisterInstruction).registerA },
+                "${gate.name}: the answer is not the tested lock",
+            )
+            assertEquals(listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ), listOf(code[at + 1].opcode, code[at + 2].opcode))
+            assertEquals("SDK_INT", code[at + 3].fieldRef()?.name)
+            val stock = StockMethods.find(gate) ?: error("stock ${gate.name} not found")
+            assertEquals(stock.implementation!!.registerCount, gate.implementation!!.registerCount)
+            val ours = gate.code()
+            val inserted = ours.indexOfFirst { menu in it }
+            assertEquals(stock.code(), ours.take(inserted) + ours.drop(inserted + 2), "${gate.name} changed beyond the gate")
+        }
+
+        // The items: the drawer handler passes the parameter it tests afterwards, the home handler the item whose action it read.
+        val drawerCode = drawer.instructions()
+        val drawerCall = drawerCode.indexOfFirst { it.methodRef()?.definingClass == menu }
+        val drawerTest = drawerCode.drop(drawerCall).first { it.opcode == Opcode.INSTANCE_OF } as TwoRegisterInstruction
+        assertEquals(drawerTest.registerB, (drawerCode[drawerCall] as FiveRegisterInstruction).registerD, "drawer item")
+        val homeCode = home.instructions()
+        val homeCall = homeCode.indexOfFirst { it.methodRef()?.definingClass == menu }
+        val appAction = classes.single { c -> c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef() == "Activity(intentUri=" } } }.type
+        val homeTest = homeCode.take(homeCall).indexOfLast { it.opcode == Opcode.INSTANCE_OF && (it as ReferenceInstruction).reference.toString() == appAction }
+        assertEquals((homeCode[homeTest - 3] as FiveRegisterInstruction).registerC, (homeCode[homeCall] as FiveRegisterInstruction).registerD, "home item")
+
+        // Still blocked: after the menu is open the home handler reads the lock again and returns before it starts the drag.
+        val unboxed = (homeCall + 3 until homeCode.size).first { i ->
+            homeCode[i].methodRef()?.name == "booleanValue" && homeCode[i + 2].opcode == Opcode.IF_NEZ &&
+                homeCode.subList(i, minOf(i + 40, homeCode.size)).any { it.methodRef()?.name == "setOnTouchListener" }
+        }
+        val lockRegister = (homeCode[homeCall - 7] as OneRegisterInstruction).registerA
+        assertEquals(lockRegister, (homeCode[unboxed - 3] as FiveRegisterInstruction).registerC, "the drag guard reads another setting")
+        val drag = (unboxed until homeCode.size).first { homeCode[it].methodRef()?.name == "setOnTouchListener" }
+        assertTrue(branchTargetOf(homeCode, unboxed + 2) > drag, "a locked icon can still be dragged")
+        // The other places that read the lock are there, and the ones that handle a touch are stock (other patches of the app
+        // may edit its menus and screens).
+        val readers = methods.filter { m -> m.instructions().lockReads().isNotEmpty() && m.name != "<clinit>" && m !in gates }
+        assertTrue(readers.any { it.name == "onTouch" }, "the drawer's touch listener no longer reads the lock")
+        assertTrue(readers.size >= 15, "readers of the lock: ${readers.size}")
+        for (reader in readers.filter { it.name !in setOf("invoke", "onCreate", "onSharedPreferenceChanged") }) {
+            assertEquals((StockMethods.find(reader) ?: error("stock ${reader.name} not found")).code(), reader.code(), "${reader.definingClass}->${reader.name} changed")
+        }
+
+        // The menu's lists: only the locked branch asks keep(), and falls back to the stock empty list.
+        val setters = methods.filter { m -> m.instructions().any { it.methodRef()?.let { r -> r.definingClass == menu && r.name == "keep" } == true } }
+        assertEquals(2, setters.size, "menu list setters")
+        for (setter in setters) {
+            val code = setter.instructions()
+            assertEquals(
+                listOf(
+                    Opcode.IGET_BOOLEAN, Opcode.IF_EQZ, Opcode.GOTO, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT_OBJECT,
+                    Opcode.SGET_OBJECT, Opcode.IF_EQZ, Opcode.MOVE_OBJECT,
+                ),
+                code.take(8).map { it.opcode },
+            )
+            assertEquals(listOf(3, 8, 8), listOf(1, 2, 6).map { branchTargetOf(code, it) }, "branches of the list setter")
+            val list = setter.p(1)
+            val answer = (code[4] as OneRegisterInstruction).registerA
+            assertEquals("(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;", code[3].methodRef()?.let { "(${it.params().joinToString("")})${it.returnType}" })
+            assertEquals(listOf(setter.p(0), list), (code[3] as FiveRegisterInstruction).let { listOf(it.registerC, it.registerD) }, "keep does not get (menu, rows)")
+            assertEquals(list, (code[5] as OneRegisterInstruction).registerA, "the stock empty list is not loaded")
+            assertEquals(answer, (code[6] as OneRegisterInstruction).registerA)
+            assertEquals(listOf(list, answer), (code[7] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+            assertEquals((StockMethods.find(setter) ?: error("stock setter not found")).code().drop(4), setter.code().drop(8), "the list setter changed")
+        }
+
+        // The placeholders.
+        fun placeholder(name: String) = classes.single { it.type == menu }.methods.single { it.name == name && it.params().size == 1 }.instructions()
+        // The built extension still calls them; an inlined placeholder would only throw, and the menu would stay stock.
+        val called = classes.filter { it.type == menu || it.type.startsWith(menu.dropLast(1) + "$") }.flatMap { it.methods }
+            .flatMap { it.instructions() }.mapNotNull { it.methodRef() }.filter { it.definingClass == menu }.map { it.name }.toSet()
+        assertTrue(called.containsAll(listOf("isApp", "label", "isAllowed")), "the menu calls only $called")
+        val isApp = placeholder("isApp")
+        val drawerApp = (isApp[0] as ReferenceInstruction).reference.toString()
+        assertEquals(Opcode.INSTANCE_OF, isApp[0].opcode)
+        assertTrue(drawerCode.any { it.opcode == Opcode.INSTANCE_OF && (it as ReferenceInstruction).reference.toString() == drawerApp }, "$drawerApp is not a drawer item")
+        assertEquals(homeCode[homeTest - 3].methodRef().toString(), isApp[5].methodRef().toString(), "isApp reads another action")
+        assertEquals(homeCode[homeTest - 1].fieldRef().toString(), isApp[7].fieldRef().toString(), "isApp reads another action field")
+        assertEquals(appAction, (isApp[8] as ReferenceInstruction).reference.toString())
+        assertEquals(listOf(9, 9), listOf(branchTargetOf(isApp, 1), branchTargetOf(isApp, 3)))
+        assertEquals(Opcode.RETURN, isApp[9].opcode)
+        val label = placeholder("label")
+        val entryType = (label[0] as ReferenceInstruction).reference.toString()
+        assertTrue(classes.single { it.type == entryType }.methods.single { it.name == "toString" }.instructions().any { it.stringRef() == "MenuEntry(icon=" })
+        assertEquals(listOf(Opcode.INSTANCE_OF, Opcode.IF_EQZ, Opcode.CHECK_CAST, Opcode.IGET, Opcode.RETURN), label.take(5).map { it.opcode })
+        assertEquals(entryType, label[3].fieldRef()?.definingClass)
+        // string/appdetails, share, rate_on_play_store, uninstall
+        val allowed = placeholder("isAllowed")
+        assertEquals(
+            listOf(0x7f1300b4, 0x7f1307a4, 0x7f13068a, 0x7f13087d),
+            allowed.take(8).filter { it.opcode == Opcode.CONST }.map { (it as NarrowLiteralInstruction).narrowLiteral },
+        )
+        assertEquals(List(4) { 10 }, listOf(1, 3, 5, 7).map { branchTargetOf(allowed, it) })
+        assertEquals(listOf(0, 1), listOf(8, 10).map { (allowed[it] as NarrowLiteralInstruction).narrowLiteral })
+        assertEquals(listOf(Opcode.RETURN, Opcode.RETURN), listOf(allowed[9].opcode, allowed[11].opcode))
+    }
+
+    /** 13. Lock home screen editing again: App.onCreate starts HomeLock right after super, with the application. */
+    private fun assertLockAgain(classes: List<ClassDef>) {
+        val homeLock = "$EXTENSION/HomeLock;"
+        val create = classes.single { it.type == "Lginlemon/flower/App;" }.method("onCreate", emptyList())
+        val code = create.instructions()
+        val at = code.indexOfFirst { it.methodRef()?.definingClass == homeLock }
+        assertEquals("start", code[at].methodRef()?.name)
+        assertEquals(1, code.count { it.methodRef()?.definingClass == homeLock })
+        assertEquals(Opcode.INVOKE_SUPER, code[at - 1].opcode)
+        assertEquals((code[at - 1] as FiveRegisterInstruction).registerC, (code[at] as FiveRegisterInstruction).registerC, "start does not get the application")
+        val stock = (StockMethods.find(create) ?: error("stock App.onCreate not found")).instructions().map { it.opcode }
+        assertEquals(stock.take(at), code.take(at).map { it.opcode })
+        // The extension writes the key the app reads, and its choices are the registered ones.
+        val strings = classes.filter { it.type.startsWith(homeLock.removeSuffix(";")) }.flatMap { it.methods }.filter { it.implementation != null }
+            .flatMap { it.instructions() }.mapNotNull { it.stringRef() }
+        assertTrue("PreventChanges" in strings, "HomeLock does not write the lock setting")
+        assertTrue("android.intent.action.SCREEN_OFF" in strings)
+        assertTrue("smartlauncher.lock_on_screen_off" in strings && "smartlauncher.lock_after_" in strings)
     }
 }

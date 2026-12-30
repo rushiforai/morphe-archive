@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-29T05:19:03",
-  "description": "## [0.9.1](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.0...v0.9.1) (2026-12-29)\n\n### 🚀 Updated App Support\n\n* support Orca 0.0.86 with automatic adapter builds\n\n\n",
-  "download_url": "https://github.com/zimza1abim/blue-morphe-patches/releases/download/v0.9.1/patches-0.9.1.mpp",
+  "created_at": "2026-12-30T02:09:12",
+  "description": "## [0.9.2](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.1...v0.9.2) (2026-12-30)\n\n### 🚀 Updated App Support\n\n* support Orca 0.0.87\n\n\n",
+  "download_url": "https://github.com/zimza1abim/blue-morphe-patches/releases/download/v0.9.2/patches-0.9.2.mpp",
   "signature_download_url": "",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "public_key": "9Yt2+vsECbAZcF9+N7nm446RsMM40WTDQq0kg4RiK30="
 }

@@ -426,8 +426,8 @@ private val ATTRIBUTE = Regex("""([\w:]+)\s*=\s*"([^"]*)"""")
  * Returns the drawables converted.
  */
 internal fun ResourcePatchContext.convertSprDrawables(): Int {
-    // Resources are decoded on request: list them, then decode only the drawables.
-    val drawables = listDecodableFiles("res/**").filter { path ->
+    // One request for all of them: the patcher opens the APK again for every request, and there are thousands.
+    val drawables = decode("res/drawable*", "res/mipmap*").filter { path ->
         val dir = path.split('/').getOrNull(1) ?: return@filter false
         path.count { it == '/' } == 2 && (dir == "drawable" || dir.startsWith("drawable-") || dir.startsWith("mipmap"))
     }

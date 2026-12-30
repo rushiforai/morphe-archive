@@ -17,9 +17,8 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.syncforreddit.settings.StyleLocks;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.theme.Tones;
 
 /**
@@ -156,13 +155,22 @@ public final class ExpressiveLook {
         if (!on && backgrounds.isEmpty() && Parts.nothingWorn()) return;
         View root = activity.getWindow().getDecorView();
         float density = activity.getResources().getDisplayMetrics().density;
-        Parts.dress(activity, root, on, dark, density, fresh);
-        // Sync sets the band's gray again from an animation as the page scrolls, between the
-        // calls that are hooked, so it is answered before every frame as well.
-        if (on && ExpressiveConfig.appBars) {
-            for (View coordinator : all(root, "coordinator")) statusBand(coordinator);
+        index.begin(root);
+        try {
+            Parts.dress(activity, root, on, dark, density, fresh);
+            // Sync sets the band's gray again from an animation as the page scrolls, between the
+            // calls that are hooked, so it is answered before every frame as well.
+            if (on && ExpressiveConfig.appBars) {
+                for (View coordinator : all(root, "coordinator")) statusBand(coordinator);
+            }
+        } finally {
+            index.end();
         }
     }
+
+    /** The frame's views by id, a list's rows included, since the style dresses those too. */
+    private static final app.morphe.extension.syncforreddit.ui.ViewIndex index =
+            new app.morphe.extension.syncforreddit.ui.ViewIndex(false);
 
     /** @return Whether the app is in dark mode, as Sync tells it. */
     /**
@@ -260,18 +268,7 @@ public final class ExpressiveLook {
 
     /** Every view under this one carrying Sync's id of this name. */
     static java.util.List<View> all(View root, String name) {
-        java.util.List<View> found = new java.util.ArrayList<>();
-        int id = id(name);
-        if (id != 0) collect(root, id, found);
-        return found;
-    }
-
-    private static void collect(View view, int id, java.util.List<View> found) {
-        if (view.getId() == id) found.add(view);
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int at = 0; at < group.getChildCount(); at++) collect(group.getChildAt(at), id, found);
-        }
+        return index.all(root, id(name));
     }
 
     private static final Map<String, Integer> ids = new java.util.HashMap<>();
@@ -279,7 +276,7 @@ public final class ExpressiveLook {
     static int id(String name) {
         Integer known = ids.get(name);
         if (known != null) return known;
-        int id = ResourceUtils.getIdentifier(ResourceType.ID, name);
+        int id = Ids.id(name);
         ids.put(name, id);
         return id;
     }

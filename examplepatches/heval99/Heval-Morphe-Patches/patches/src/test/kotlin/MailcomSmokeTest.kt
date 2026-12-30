@@ -2,7 +2,7 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -43,16 +43,6 @@ class MailcomSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef(): MethodReference? =
-        (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? =
-        (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
 
     private fun Method.calls(predicate: (MethodReference) -> Boolean): Boolean =
         instructions().any { insn -> insn.methodRef()?.let(predicate) == true }
@@ -131,6 +121,7 @@ class MailcomSmokeTest {
 
     @Test
     fun `Disable ads, Disable telemetry, Disable rating prompts and Hide upsells force their gates off`() {
+        assertEquals(false, app.template.patches.mailcom.files.hideFilesPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/mailcom/base.apk")
 
@@ -143,7 +134,7 @@ class MailcomSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = "9.23.4",
-            patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts", "Hide upsells"),
+            patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts", "Hide upsells", "Hide Files"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         val allMethods = classes.methods()
@@ -226,7 +217,7 @@ class MailcomSmokeTest {
         ).mapIndexed { position, name -> permissions.dataField(name, position) }
         assertEquals(5, trackers.toSet().size, "TrackingPermissions fields are not five distinct ones: $trackers")
         val denied = trackers.take(3).map(::storeRegister)
-        val kept = trackers.drop(3).map(::storeRegister)
+        val keptFlags = trackers.drop(3).map(::storeRegister)
         val prologue = insns.take(3)
         assertTrue(
             prologue.all {
@@ -239,7 +230,7 @@ class MailcomSmokeTest {
             denied.toSet(), prologue.map { (it as OneRegisterInstruction).registerA }.toSet(),
             "TrackingPermissions.<init> zeroes the wrong registers (Brain/Reach/Trop are stored from $denied)",
         )
-        assertTrue(kept.none { it in denied }, "Toast/advertisement share a register with a forced flag")
+        assertTrue(keptFlags.none { it in denied }, "Toast/advertisement share a register with a forced flag")
         val p0 = constructor.implementation!!.registerCount - 6
         assertEquals(listOf(p0 + 1, p0 + 2, p0 + 3), denied, "Brain/Reach/Trop are no longer p1..p3")
         assertStockAfter(constructor, injected = 3, label = "TrackingPermissions.<init>")
@@ -327,5 +318,105 @@ class MailcomSmokeTest {
         assertStockAfter(swipe2Upsell, injected = 2, label = "Swipe2UpsellFeature.isEnabledByConfig")
         val iapUpsell = classes.byToString("UpsellConfig(isIapUpsellEnabled=").getter("isIapUpsellEnabled")
         assertStockAfter(iapUpsell, injected = 0, label = "UpsellConfig.isIapUpsellEnabled")
+
+        // Hide upsells: a server card tagged mailUpsell is not stored; every other tag goes on with the stock code.
+        val response = "Lcom/unitedinternet/android/pcl/model/Response;"
+        val storeCard = classes.theMethod("the server card") { method ->
+            method.parameterTypes.map(CharSequence::toString) == listOf(response) &&
+                "Could not build PCL Message from response" in method.strings()
+        }
+        val card = storeCard.implementation!!.registerCount - 1
+        assertInserted(
+            "the server card", storeCard,
+            mapOf(
+                0 to listOf(
+                    "invoke-virtual[$card] $response->getTag()$STRING", "move-result-object v0", "const-string v1 mailUpsell",
+                    "invoke-virtual[1, 0] $STRING->equalsIgnoreCase($STRING)Z", "move-result v0", "if-eqz v0", "return-void",
+                ),
+            ),
+        )
+        assertEquals(7, branchTargetOf(storeCard.instructions(), 5), "another card goes on with the stock code")
+
+        // Hide upsells: the campaign service's upgrade card gets no message; a null campaign (resume) is stock.
+        val upsellCard = classes.byToString("UpsellPcl(corePcl=")
+        val createCard = classes.theMethod("the campaign card") { method ->
+            method.parameterTypes.size == 2 && method.strings().any { it.startsWith("Failed to create PCL message for UCL: ") }
+        }
+        val campaign = createCard.implementation!!.registerCount - 2
+        val campaignType = createCard.parameterTypes[0].toString()
+        val pcl = createCard.instructions()[1].fieldRef()!!
+        assertEquals(campaignType, pcl.definingClass, "the campaign's card")
+        assertTrue(pcl.type in upsellCard.interfaces, "${upsellCard.type} is no ${pcl.type}")
+        assertInserted(
+            "the campaign card", createCard,
+            mapOf(
+                0 to listOf(
+                    "if-eqz v$campaign", "iget-object v0 v$campaign $pcl", "instance-of v0 v0 ${upsellCard.type}", "if-eqz v0",
+                    "const/4 v0 #0", "return-object v0",
+                ),
+            ),
+        )
+        assertEquals(listOf(6, 6), listOf(0, 3).map { branchTargetOf(createCard.instructions(), it) }, "another campaign card goes on with the stock code")
+
+        // Hide Files: the main screen counts as having one module, so it shows no bottom bar.
+        val host = classes.single { it.type == "Lcom/unitedinternet/portal/ui/HostActivity;" }
+        val hasBar = host.methods.single { method ->
+            method.returnType == "Z" && method.parameterTypes.isEmpty() &&
+                method.calls { it.definingClass == "Ljava/util/ArrayList;" && it.name == "size" }
+        }
+        assertAnswersFalse("HostActivity's bottom bar", hasBar)
+
+        // Hide Files: where Back would close the app, it selects the E-Mail tab if another one is open. The names come
+        // from the method that opens an intent's module.
+        val openModule = host.methods.single { it.implementation != null && "No module found to handle intent: " in it.strings() }
+        val calls = openModule.instructions().mapNotNull { it.methodRef() }
+        val current = calls.single { it.definingClass == host.type && it.returnType == "I" && it.parameterTypes.isEmpty() }
+        val tabOf = calls.single { it.definingClass == host.type && it.returnType == "I" && it.parameterTypes.size == 1 }
+        val module = tabOf.params().single()
+        val selection = calls.single { it.name == "<init>" && it.params() == listOf("I", "I") }
+        val select = calls[calls.indexOf(selection) + 1]
+        val viewModel = host.fields.single { it.type == select.definingClass }
+        assertEquals("V", select.returnType, "the tab selection")
+        val selectionClass = classes.single { it.type == selection.definingClass }
+        assertTrue(select.params().single() in selectionClass.interfaces, "$select does not take a tab selection")
+        // The constructor keeps its arguments in order, and toString() names them selected, then previous.
+        val shown = selectionClass.methods.single { it.name == "toString" }
+        assertTrue(shown.strings().containsAll(listOf("SelectItem(selectedIndex=", ", previousIndex=")), "the tab selection says ${shown.strings()}")
+        val kept = selectionClass.methods.single { it.name == "<init>" }.instructions().filter { it.opcode == Opcode.IPUT }.sortedBy { it.registerOf() }
+        assertEquals(
+            kept.map { it.fieldRef().toString() }, shown.instructions().filter { it.opcode == Opcode.IGET }.map { it.fieldRef().toString() },
+            "the tab selection's fields",
+        )
+        assertTrue("MAIL" in classes.single { it.type == module }.methods.single { it.name == "<clinit>" }.strings(), "$module has no MAIL")
+        // The callback is in another class.
+        val isPublic = { flags: Int -> AccessFlags.PUBLIC.isSet(flags) }
+        assertTrue(isPublic(viewModel.accessFlags), "$viewModel is not public")
+        for (ref in listOf(current, tabOf, selection, select)) {
+            val owner = classes.single { it.type == ref.definingClass }
+            val target = owner.methods.single { it.name == ref.name && it.params() == ref.params() && it.returnType == ref.returnType }
+            assertTrue(isPublic(owner.accessFlags) && isPublic(target.accessFlags), "$ref is not public")
+        }
+
+        val back = classes.theMethod("Back on the main screen") { method ->
+            method.strings().any { it.startsWith("Blocking back due to ppp-force mode layer loading") }
+        }
+        val stockBack = stockOf(back).instructions()
+        val blocked = stockBack.indices.single { stockBack[it].stringRef()?.startsWith("Blocking back due to ppp-force") == true }
+        val leave = (blocked until stockBack.size).first { stockBack[it].methodRef()?.name == "finishAfterTransition" }
+        val activity = (stockBack[leave] as FiveRegisterInstruction).registerC
+        assertInserted(
+            "Back on the main screen", back,
+            mapOf(
+                leave to listOf(
+                    "invoke-virtual[$activity] $current", "move-result v0", "const-string v1 MAIL",
+                    "invoke-static[1] $module->valueOf($STRING)$module", "move-result-object v1",
+                    "invoke-virtual[$activity, 1] $tabOf", "move-result v1", "if-eq v0 v1", "if-ltz v1",
+                    "iget-object v2 v$activity $viewModel", "if-eqz v2", "new-instance v3 ${selection.definingClass}",
+                    "invoke-direct[3, 1, 0] $selection", "invoke-virtual[2, 3] $select", "return-void",
+                ),
+            ),
+            takesJumps = false,
+        )
+        assertEquals(List(3) { leave + 15 }, listOf(7, 8, 10).map { branchTargetOf(back.instructions(), leave + it) }, "in E-Mail, Back closes the app as in stock")
     }
 }

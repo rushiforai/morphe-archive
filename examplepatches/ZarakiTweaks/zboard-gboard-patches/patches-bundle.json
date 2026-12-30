@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T15:39:00",
-  "description": "### Z-Board v1.6.7\n\n* **Fix Stickers/GIF Overlap With Calculator Answer**: Widened center strip hide bounds (`14%–86%`), skips outer left toolbox & right mic edges cleanly, and re-applies `hideCenterStripSiblings(...)` once after layout so Stickers/GIF/Clipboard icons never pop back over the answer capsule.",
-  "download_url": "https://github.com/ZarakiTweaks/zboard-gboard-patches/releases/download/v1.6.7/patches-1.6.7.mpp",
+  "created_at": "2026-12-30T00:56:00",
+  "description": "### Z-Board v3.2.2\n\n* **Waveform Sizing & Alignment**: 36–40dp pill height, 12dp margins, 2.5dp rounded bars with 2.5dp gap, symmetric peak centering, and clean rounded corner clipping.\n* **Battery Drain Fix**: Throttled voice waveform loop to ~30fps, stopped immediately on pause/dismiss/hide/`ACTION_SCREEN_OFF`, detached `OnPreDrawListener` immediately in `onServiceFinishInputView()`, and increased idle `globalLayout` dirty throttle.\n* **Live Blur Opaque Glitch Fix**: Reset blur failures on keyboard open/resume, added 2s auto-recovery cooldown and one-shot layout retry, fixed `windowToken` invalidation checks, and re-asserted drawable visibility.",
+  "download_url": "https://github.com/ZarakiTweaks/zboard-gboard-patches/releases/download/v3.2.2/patches-3.2.2.mpp",
   "signature_download_url": "",
-  "version": "1.6.7"
+  "version": "3.2.2"
 }

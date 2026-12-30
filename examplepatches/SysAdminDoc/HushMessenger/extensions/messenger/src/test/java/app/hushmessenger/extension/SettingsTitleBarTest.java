@@ -253,6 +253,39 @@ public class SettingsTitleBarTest {
         }
     }
 
+    /**
+     * HushGram's bar glyphs are its title's color (white on the dark look), not the blue of links. Back, search and the
+     * Page up, Page down and Restart buttons that end a category page's tabs all are.
+     */
+    @Test @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void theBarsGlyphsAreTheTitlesColor() {
+        for (boolean light : new boolean[] {false, true}) {
+            Settings.preferences.edit().clear().putBoolean("light", light).commit();
+            try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+                View root = layout(screen.get(), 400, 900);
+                root.findViewWithTag("category_conversations").performClick();
+                layout(screen.get(), 400, 900);
+                int title = new SettingsUi(screen.get(), SettingsTheme.light(screen.get())).text;
+                for (String tag : new String[] {"back", "search_button", "page_up", "page_down", "restart_icon"})
+                    assertEquals((light ? "light " : "dark ") + tag, Integer.toHexString(title),
+                        Integer.toHexString(ink(((ImageButton) root.findViewWithTag(tag)).getDrawable())));
+            }
+        }
+    }
+
+    /** The color of a glyph's solid pixels, as it draws now. */
+    private static int ink(android.graphics.drawable.Drawable glyph) {
+        int width = glyph.getIntrinsicWidth(), height = glyph.getIntrinsicHeight();
+        android.graphics.Bitmap pixels = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888);
+        try {
+            glyph.setBounds(0, 0, width, height);
+            glyph.draw(new android.graphics.Canvas(pixels));
+            for (int y = 0; y < height; y++) for (int x = 0; x < width; x++)
+                if ((pixels.getPixel(x, y) >>> 24) == 0xff) return pixels.getPixel(x, y);
+        } finally { pixels.recycle(); }
+        throw new AssertionError("The glyph has no solid pixel");
+    }
+
     private static boolean isInside(View view, View ancestor) {
         for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null)
             if (at == ancestor) return true;

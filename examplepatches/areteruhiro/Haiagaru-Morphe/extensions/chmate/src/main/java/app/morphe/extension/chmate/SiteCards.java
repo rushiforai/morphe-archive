@@ -226,13 +226,16 @@ final class SiteCards {
             android.app.Activity activity=NativeToolTabs.activity(view.getContext());if(activity==null)return;
             java.util.ArrayList<String> actions=new java.util.ArrayList<>();
             actions.add("カードのタイトルをコピー");actions.add("URLをコピー");
-            if(!data.image.isEmpty()){actions.add("サムネイルをビューアで表示");actions.add("サムネイルを端末に保存");}
+            if(!data.image.isEmpty()){actions.add("サムネイルをビューアで表示");actions.add("サムネイルを端末に保存");actions.add("サムネイルのURLをコピー");}
             new HaiagaruDialog.Builder(activity).setTitle(data.title).setItems(actions.toArray(new String[0]),(dialog,which)->{
                 if(which<2){android.content.ClipboardManager clipboard=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
                     if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("リンクカード",which==0?data.title:getURL()));
                 }else if(which==2){
                     java.util.ArrayList<String> links=new java.util.ArrayList<>();links.add(data.image);
                     activity.startActivity(new android.content.Intent().setClassName(activity,"jp.syoboi.a2chMate.activity.ImagesViewer2Activity").putStringArrayListExtra("links",links).putExtra("index",0));
+                }else if(which==4){
+                    android.content.ClipboardManager clipboard=(android.content.ClipboardManager)activity.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    if(clipboard!=null)clipboard.setPrimaryClip(android.content.ClipData.newPlainText("サムネイルのURL",data.image));
                 }else try{
                     String image=SiteCardMetadata.safeUrl(data.image);if(image==null)return;
                     android.app.DownloadManager manager=(android.app.DownloadManager)activity.getSystemService(android.content.Context.DOWNLOAD_SERVICE);

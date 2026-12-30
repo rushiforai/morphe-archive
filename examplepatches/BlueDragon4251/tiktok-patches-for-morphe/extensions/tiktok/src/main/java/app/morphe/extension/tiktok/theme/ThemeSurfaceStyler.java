@@ -400,8 +400,20 @@ final class ThemeSurfaceStyler {
         }
     }
 
+    // Both the initial pass and the dynamic list pass must leave TUX button
+    // labels alone. RelationButton extends a text widget on some builds.
+    static boolean hasActionColors(View view) {
+        String type = view.getClass().getSimpleName();
+        return "RelationButton".equals(type) || "TuxButton".equals(type)
+                || (view.getId() == 0x7f0a1dd4 && view.getParent() instanceof View
+                    && ((View) view.getParent()).getId() == 0x7f0a1dd6);
+    }
+
     private static void styleLeaf(View view, int accent, int primary, int secondary, int divider) {
         try {
+            // These buttons choose their foreground from the pill, not the card.
+            // A small "Follow" label must not inherit the card's muted caption.
+            if (hasActionColors(view)) return;
             String resource = resourceEntryName(view);
 
             if (view instanceof TextView) {

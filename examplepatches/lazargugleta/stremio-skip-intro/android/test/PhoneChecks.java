@@ -65,9 +65,22 @@ public final class PhoneChecks {
         assert cues.target(cues.typeAt(160000, 200000)) == 170000;
         assert cues.target(cues.typeAt(172000, 200000)) == 185000;
         assert "Skip Preview".equals(SegmentActions.label(cues.typeAt(172000, 200000)));
+        checkMisfiledIntro();
         checkPauses();
         checkComparison();
         checkActions(cues);
+    }
+
+    /** House of Cards S4E12: the opening is filed as credits, next to an intro of another release. */
+    private static void checkMisfiledIntro() {
+        List<Double> chapters = List.of(0.0, 98.307, 435.268, 1174.965, 1656.238, 2356.938, 2627.5);
+        for (int votes : new int[] {1, 2}) {
+            var intro = Lookup.merge(List.of(Chapters.align(List.of(
+                new Lookup.Segment("intro", 62.3, 159.5, "TheIntroDB", votes),
+                new Lookup.Segment("outro", 0, 102.019, "TheIntroDB", 1),
+                new Lookup.Segment("outro", 2633.543, 2768.566, "TheIntroDB", 11)), chapters, 2768.566)), 2768.566).get("intro");
+            assert intro.start == (votes == 1 ? 0 : 62.3) && intro.end == (votes == 1 ? 98.307 : 159.5);
+        }
     }
 
     private static void checkActions(Lookup.Times cues) {

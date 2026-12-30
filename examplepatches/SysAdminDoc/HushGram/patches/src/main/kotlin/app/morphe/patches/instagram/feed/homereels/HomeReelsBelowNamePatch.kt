@@ -184,16 +184,9 @@ internal fun afterLiveBranch(code: List<Instruction>): Int? {
     if (result.opcode != Opcode.MOVE_RESULT || branch.opcode != Opcode.IF_EQZ) return null
     if ((branch as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) return null
     val target = targetOf(code, equals + 2) ?: return null
-    if (target <= equals + 2 || (equals + 3 until target).none { answersAt(code, it) }) return null
+    if (target <= equals + 2 || (equals + 3 until target).none { code[it].opcode == Opcode.RETURN }) return null
     return target
 }
-
-/**
- * A return at [at], or a branch there landing on one: 459's v7a and x86 builds ask an outlined live
- * check (LX/02eU;->A01 on 386513438) and jump to the method's shared yes.
- */
-internal fun answersAt(code: List<Instruction>, at: Int): Boolean = code[at].opcode == Opcode.RETURN ||
-    code[at] is OffsetInstruction && targetOf(code, at)?.let { code[it].opcode == Opcode.RETURN } == true
 
 /** The index a branch at [from] lands on. */
 internal fun targetOf(code: List<Instruction>, from: Int): Int? {
@@ -268,9 +261,9 @@ internal class PostShapeSite(
  * The one instance method taking the [MEDIA] first and returning an object that loads [NARROWEST_POST]
  * and calls a private (float, float, int, boolean) float method of its own class, the clamp. It builds
  * the state once, with a constructor taking two floats: the media's own shape, then the shape shown.
- * The shown one comes out of the float field of a (boolean, float) holder, whose constructor takes the
- * two in either order, read once and moved on to the register the constructor takes it from, right
- * after the read or later from the register it was read into. It asks the analytics host one module name.
+ * The shown one comes out of the float field of a holder whose constructor takes (float, boolean), read
+ * once and moved on to the register the constructor takes it from, right after the read or later from
+ * the register it was read into. It asks the analytics host one module name.
  */
 internal fun findPostShape(): PostShapeSite {
     val found = classesLoading(NARROWEST_POST).flatMap { it.methods }.filter { method ->
@@ -295,27 +288,25 @@ internal fun findPostShape(): PostShapeSite {
     val own = start + 1 + types.take(floats[0]).sumOf { it.width() }
     val kept = start + 1 + types.take(floats[1]).sumOf { it.width() }
 
-    // The holder's constructor takes (boolean, float) up to 457 and (float, boolean) on 458.
     val holders = code.mapNotNull { call ->
         call.call()?.takeIf { called ->
-            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" &&
-                called.parameterTypes.map { it.toString() }.let { it == listOf("Z", "F") || it == listOf("F", "Z") }
+            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" && called.parameterTypes.map { it.toString() } == listOf("F", "Z")
         }?.definingClass
     }.toSet()
     val reads = code.indices.filter { at ->
         val field = code[at].reference() as? FieldReference
         code[at].opcode == Opcode.IGET && field != null && field.definingClass in holders && field.type == "F"
     }
-    val read = reads.singleOrNull() ?: refuse("expected $text to read one (boolean, float) holder's float, found ${reads.size}")
+    val read = reads.singleOrNull() ?: refuse("expected $text to read one (float, boolean) holder's float, found ${reads.size}")
     val shown = (code[read] as TwoRegisterInstruction).registerA
     val at = read + 1
-    // The arm64 builds move it on right after the read; 459's 32-bit builds keep it where it was read
-    // and move it into the constructor's register from there (v10, then v65, in 386513438's LX/07fr;->A0B).
+    // Every 460 build moves it on right after the read, then into the constructor's register
+    // (LX/06iQ;->A02 on 386614099).
     val move = (code.getOrNull(at) as? TwoRegisterInstruction)?.takeIf { it.opcode in FLOAT_MOVES && it.registerB == shown }
-    val carried = move?.registerA ?: shown
+        ?: refuse("$text doesn't move the shape shown in v$shown on right after reading it")
+    val carried = move.registerA
     val handed = carried == kept || code.indices.any { k ->
-        code[k].opcode in FLOAT_MOVES && (code[k] as TwoRegisterInstruction).registerA == kept && (code[k] as TwoRegisterInstruction).registerB == carried &&
-            (move != null || k > read && (read + 1 until k).none { code[it].writesRegister(shown) })
+        code[k].opcode in FLOAT_MOVES && (code[k] as TwoRegisterInstruction).registerA == kept && (code[k] as TwoRegisterInstruction).registerB == carried
     }
     if (!handed) refuse("$text doesn't hand v$carried to the constructor's shape shown in v$kept")
     if (shown > 15) refuse("$text reads the shape shown into v$shown, past v15")

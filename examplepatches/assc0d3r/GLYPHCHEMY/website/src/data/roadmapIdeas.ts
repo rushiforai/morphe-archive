@@ -237,14 +237,14 @@ export const INITIAL_ROADMAP_IDEAS: RoadmapIdea[] = [
     id: 'clipboard-filter-tabs',
     title: 'Clipboard Auto-Categorization & Filter Tabs',
     summary:
-      'Compact filter row above the clipboard grid (All, Links, OTP / Codes, Images, Pinned, Long) classified locally via regex—no cloud calls.',
+      'Compact filter row above the clipboard grid (All, Links, OTP / Codes, Images, Pinned, Long) classified locally via regex—no cloud calls. Also extracts entity sub-chips (W11): copied text like “Your code is 482910… Call +91 98765 43210” offers OTP, phone, URL and email as separate one-tap paste chips.',
     subsystem: 'clipboard',
     stage: 'planned',
     effort: 'quick-win',
     baseVotes: 47,
-    buildsOn: ['Clipboard history', 'Clear Unpinned Clipboard Button'],
+    buildsOn: ['Clipboard history', 'Clear Unpinned Clipboard Button', 'Smart OTP Auto-Expire'],
     hookNotes:
-      'Injects a lightweight tab strip via GboardClipboardHeaderLayout and filters items inside GboardClipboardLoaderHookAdapter.',
+      'Injects a lightweight tab strip via GboardClipboardHeaderLayout and filters items inside GboardClipboardLoaderHookAdapter. Entity extraction reads clip factory Lfsl;->b (2048-char cap) and skips sensitive clip extras.',
     quickWin: true,
   },
   {
@@ -291,14 +291,14 @@ export const INITIAL_ROADMAP_IDEAS: RoadmapIdea[] = [
     id: 'sensitive-clipboard-masking',
     title: 'Sensitive Clipboard Masking (Blur-Until-Tap)',
     summary:
-      'Automatically blurs clipboard grid previews matching API keys, card numbers, or passwords so shoulder-surfers cannot read them when opening clipboard history.',
+      'Automatically blurs clipboard grid previews matching API keys, card numbers, or passwords so shoulder-surfers cannot read them when opening clipboard history. Also checks at paste time (W16): a clip marked sensitive asks for a second tap within 4 seconds before it pastes into a non-password field.',
     subsystem: 'clipboard',
     stage: 'planned',
     effort: 'quick-win',
     baseVotes: 38,
-    buildsOn: ['Clipboard history'],
+    buildsOn: ['Clipboard history', 'Field adaptation'],
     hookNotes:
-      'Builds directly on GboardClipboardSensitiveContentFeature and GboardClipboardCardPreviewFeature with tap-to-reveal.',
+      'Builds directly on GboardClipboardSensitiveContentFeature and GboardClipboardCardPreviewFeature with tap-to-reveal. Two-pass hygiene tags copy-time hashes in RAM via Lfsl;->b and guards paste dispatch in Lfsp;->m.',
   },
   {
     id: 'multi-item-batch-paste',
@@ -541,5 +541,297 @@ export const INITIAL_ROADMAP_IDEAS: RoadmapIdea[] = [
     buildsOn: ['Per-app profiles', 'Field adaptation'],
     hookNotes:
       'Checks EditorInfo.hintText, autofillHints, and package rules inside GboardManualIncognitoSessionPolicy.',
+  },
+
+  // 7. Round three — wmkeyboard port suite (W01–W18)
+  {
+    id: 'wm-autocorrect-preview',
+    title: 'W01 Autocorrect Preview on Spacebar',
+    summary:
+      'Shows the exact word that pressing Space is about to commit right on the spacebar label. It clears on declined fixes, selections, modifiers or incognito fields.',
+    subsystem: 'typing',
+    stage: 'planned',
+    effort: 'medium',
+    baseVotes: 46,
+    buildsOn: ['Toolbar Text Action Service Capture', 'Learn typed words'],
+    hookNotes:
+      'Binds the spacebar SoftKeyView from Lpcu;->e(), reads the highlighted strip candidate in Leyo;/Leyj;->b, restores the original label on SPACE/ENTER/window hide.',
+  },
+  {
+    id: 'wm-remember-numbers',
+    title: 'W02 Remember Standalone Numbers',
+    summary:
+      'Learns standalone 3–20 digit runs you type (phone, tracking ID, zip) and offers them as completions from the first two digits. Skips passwords, incognito, dates, decimals and card-number Luhn matches; keeps an LRU of 100.',
+    subsystem: 'suggestions',
+    stage: 'planned',
+    effort: 'quick-win',
+    baseVotes: 38,
+    buildsOn: ['Learn typed words', 'Suggestion Strip Slots'],
+    hookNotes:
+      'Tracks digit runs in Lpki;->onUpdateSelection with strict boundary checks (start, space, + ( # only) and injects matches through the strip Leyo;->b.',
+  },
+  {
+    id: 'wm-numbers-from-letters',
+    title: 'W03 Numbers From Letter Keys',
+    summary:
+      'Typing purely on digit-hinted top-row keys (qwertyuiop → 1234567890) offers the spelled number in the last strip slot. Needs 2+ letters and is never auto-committed.',
+    subsystem: 'suggestions',
+    stage: 'backlog',
+    effort: 'quick-win',
+    baseVotes: 27,
+    buildsOn: ['Hide Top Row Number Hints', 'Suggestion Strip Slots'],
+    hookNotes:
+      'Reads keycodes in Lhva;->m, maps the active top-row hint table, and appends a synthetic candidate in the last slot of Leyo;->b.',
+  },
+  {
+    id: 'wm-typing-rhythm-guard',
+    title: 'W04 Typing-Rhythm Autocorrect Guard',
+    summary:
+      'Tracks mean inter-key gap (ignoring pauses over 2 seconds). Fast bursts keep autocorrect; slow deliberate typing for names, slang or Hinglish keeps the typed word instead of the replacement.',
+    subsystem: 'typing',
+    stage: 'exploring',
+    effort: 'medium',
+    baseVotes: 36,
+    buildsOn: ['Smart Backspace Un-Autocorrect Lock', 'Learn typed words'],
+    hookNotes:
+      'Times key events in Lhva;->m and filters the committed text in Lpez;->p when the mean gap reaches the configurable threshold; glide input bypasses.',
+  },
+  {
+    id: 'wm-tremor-debounce',
+    title: 'W05 Tremor Debounce (Accessibility)',
+    summary:
+      'Drops accidental repeat taps of the same key within N ms (0–300 ms). Scoped per key, so fast alternating two-thumb typing is not delayed.',
+    subsystem: 'typing',
+    stage: 'backlog',
+    effort: 'quick-win',
+    baseVotes: 22,
+    buildsOn: ['Keypress Vibration Intensity Control'],
+    hookNotes:
+      'Consumes duplicate keycodes in Lpki;->ay(ojj) with a per-key timestamp map; Backspace, Delete, DPAD and modifier keys are never dropped.',
+  },
+  {
+    id: 'wm-volume-cursor',
+    title: 'W06 Volume Keys as Cursor Arrows',
+    summary:
+      'While Gboard is visible, Volume Down and Volume Up move the caret left and right, with an optional swap. Off by default; can skip when media is playing.',
+    subsystem: 'typing',
+    stage: 'planned',
+    effort: 'quick-win',
+    baseVotes: 44,
+    buildsOn: ['Enable cursor trackpad mode'],
+    hookNotes:
+      'Intercepts VOLUME_DOWN/UP in Lpki;->onKeyDown and onKeyUp, sends DPAD_LEFT/RIGHT to the InputConnection (Shift meta while sticky selection is armed) and swallows the matching key-up.',
+  },
+  {
+    id: 'wm-back-hides-first',
+    title: 'W07 Back Closes Keyboard First (Android 13+)',
+    summary:
+      'Registers a priority overlay Back callback while the keyboard is showing, so the first Back closes an open panel or the keyboard instead of the app behind it.',
+    subsystem: 'typing',
+    stage: 'planned',
+    effort: 'quick-win',
+    baseVotes: 41,
+    buildsOn: ['Swipe Down to Dismiss Keyboard'],
+    hookNotes:
+      'API 33+ OnBackInvokedDispatcher PRIORITY_OVERLAY callback registered in Lpki;->onStartInputView and removed in onWindowHidden; calls requestHideSelf after overlays close.',
+  },
+  {
+    id: 'wm-sticky-selection',
+    title: 'W08 Sticky Selection-Mode Toggle',
+    summary:
+      'A toolbar toggle arms selection mode: every caret move and arrow key then extends the selection until the toggle is tapped again or text is typed.',
+    subsystem: 'typing',
+    stage: 'backlog',
+    effort: 'quick-win',
+    baseVotes: 29,
+    buildsOn: ['Samsung Spacebar Gestures', 'Toolbar Editing Buttons'],
+    hookNotes:
+      'Toolbar access-point contribution on Lmyl; and an armed-state check in Lpki;->ay that routes arrow keys through setSelection with the W09 direction tracker.',
+  },
+  {
+    id: 'wm-selection-direction-fix',
+    title: 'W09 Left-Growing Selection Direction Fix',
+    summary:
+      'Keeps the anchor and focus direction when Chromium or Jetpack Compose swap a left-growing selection into normalised bounds, so extending the left edge no longer collapses.',
+    subsystem: 'typing',
+    stage: 'exploring',
+    effort: 'quick-win',
+    baseVotes: 31,
+    buildsOn: ['Shift + Spacebar Drag to Select Text', 'Selection Caps Cycling'],
+    hookNotes:
+      'Tracks anchor/focus across Lpki;->onUpdateSelection and preserves direction when the echoed (min, max) bounds match the internal pair.',
+  },
+  {
+    id: 'wm-selection-macros',
+    title: 'W10 Context-Aware Selection Macros',
+    summary:
+      'Shows a compact action bar tailored to the selected text: phone → Call / SMS / WhatsApp, link → Open / Clean / QR, email → Mail, prose → case, format and Read Back.',
+    subsystem: 'clipboard',
+    stage: 'backlog',
+    effort: 'medium',
+    baseVotes: 34,
+    buildsOn: ['Toolbar Text Action Buttons', 'Toolbar Text Action Service Capture'],
+    hookNotes:
+      'Debounced 180 ms selection classifier on Lpki;->onUpdateSelection renders chips in WmOverlayHost and reuses W12, W13 and W14 actions; skipped in sensitive fields.',
+  },
+  {
+    id: 'wm-indic-script-converter',
+    title: 'W12 Indic Script Converter (Devanagari ↔ Gujarati ↔ Roman)',
+    summary:
+      'One-tap offline conversion of selected text between Devanagari, Gujarati, IAST and ITRANS. Pairs with Hindi, Hinglish and Gujarati typing.',
+    subsystem: 'typing',
+    stage: 'planned',
+    effort: 'quick-win',
+    baseVotes: 33,
+    buildsOn: ['Rambler custom instructions', 'Toolbar Text Action Buttons'],
+    hookNotes:
+      'Pure Java offset map (+0x0180) plus a longest-match transliteration trie; applies with beginBatchEdit / commitText, needs no new DEX hook.',
+  },
+  {
+    id: 'wm-read-back-tts',
+    title: 'W13 Read Back (Offline TTS Proofread)',
+    summary:
+      'A toolbar action that reads the selected text, or the whole field, aloud through Android TextToSpeech so you can hear typos before sending. Tap again to stop.',
+    subsystem: 'voice',
+    stage: 'backlog',
+    effort: 'quick-win',
+    baseVotes: 30,
+    buildsOn: ['Toolbar Text Action Buttons'],
+    hookNotes:
+      'Lazy TextToSpeech created only on first tap with application context, auto-shutdown after 60 s idle; bypassed in sensitive fields, no new DEX hook.',
+  },
+  {
+    id: 'wm-qr-tool',
+    title: 'W14 In-Keyboard QR Generator / Scanner',
+    summary:
+      'Shows a QR code popup for a selected or copied link, or starts a QR/barcode scan straight into the text field.',
+    subsystem: 'clipboard',
+    stage: 'backlog',
+    effort: 'medium',
+    baseVotes: 28,
+    buildsOn: ['Enable OCR / Scan Text', 'Clean clipboard links'],
+    hookNotes:
+      'Bundled pure-Java QR encoder draws into an overlay; scanning reuses the existing OCR camera flow (Ljob; / Ljor;), no native library.',
+  },
+  {
+    id: 'wm-broadcast-macro-keys',
+    title: 'W15 Broadcast / Tasker Macro Keys',
+    summary:
+      'User-authored toolbar keys that send a custom Android broadcast Intent for Tasker, MacroDroid or Home Assistant without typing any text.',
+    subsystem: 'clipboard',
+    stage: 'exploring',
+    effort: 'quick-win',
+    baseVotes: 26,
+    buildsOn: ['Enter Key Tasker Event', 'Toolbar Editing Buttons'],
+    hookNotes:
+      'Config list in WmPrefs plus toolbar access points on Lmyl;; rejects system actions and requires a custom action and target package.',
+  },
+  {
+    id: 'wm-encrypted-backups',
+    title: 'W17 Passphrase-Encrypted & Scheduled Backups',
+    summary:
+      'Upgrades Backup & Restore with optional AES-256-GCM passphrase-encrypted .glyphbak files and scheduled unattended exports to a chosen folder.',
+    subsystem: 'privacy',
+    stage: 'exploring',
+    effort: 'medium',
+    baseVotes: 32,
+    buildsOn: ['Backup & Restore', 'Scheduled & Focus-Mode Profiles'],
+    hookNotes:
+      'PBKDF2-HMAC-SHA256 (210k+ iterations) and AES-GCM with header AAD in pure Java; scheduling uses WorkManager or JobScheduler with SAF tree URI, no new DEX hook.',
+  },
+  {
+    id: 'wm-biometric-lock',
+    title: 'W18 Biometric Settings App Lock',
+    summary:
+      'Optional biometric or device-PIN gate in front of the GLYPHCHEMY settings screen and destructive reset/backup actions, with a short grace window.',
+    subsystem: 'privacy',
+    stage: 'exploring',
+    effort: 'quick-win',
+    baseVotes: 37,
+    buildsOn: ['Backup & Restore'],
+    hookNotes:
+      'BiometricPrompt with BIOMETRIC_STRONG | DEVICE_CREDENTIAL inside the owned settings activity onCreate/onResume; fails open when no credential is enrolled, no new DEX hook.',
+  },
+  // 8. Round four — GboardSamsung v4.22.0 port suite (GS01–GS06)
+  {
+    id: 'gs-text-shortcuts',
+    title: 'GS01 Samsung-Style Case-Sensitive Text Shortcuts',
+    summary:
+      'Case-sensitive shortcuts (for example omw → On my way) expand on Space, show a one-tap pill above the suggestion strip, and have a quick-access toolbar tile. Backspace right after expansion undoes it.',
+    subsystem: 'suggestions',
+    stage: 'planned',
+    effort: 'quick-win',
+    baseVotes: 40,
+    buildsOn: ['Snippets & Scripts', 'At-Mention & Email Strip Suggestions', 'Toolbar Round Chips'],
+    hookNotes:
+      'Case-sensitive shortcut table checked on the Space commit hook; expansions go through InputConnection.commitText and the suggestion pill reuses the strip candidate slots. No new DEX hook.',
+    quickWin: true,
+  },
+  {
+    id: 'gs-play-store-lock',
+    title: 'GS02 Play Store Update Lock',
+    summary:
+      'Optional patch option that sets the patched app versionCode to 2147483647, so the Play Store stops offering updates when you keep the official Gboard package name. Does not help with root mounting.',
+    subsystem: 'privacy',
+    stage: 'exploring',
+    effort: 'quick-win',
+    baseVotes: 25,
+    buildsOn: ['Change package name', 'Install a Copy'],
+    hookNotes:
+      'Manifest-level versionCode rewrite plus a patch option (default off), applied only when the official package name is kept.',
+    quickWin: true,
+  },
+  {
+    id: 'gs-rambler-beep-silence',
+    title: 'GS03 Silence Rambler Voice Start/Stop Beep',
+    summary:
+      'Mutes the start and stop beep of the Rambler voice microphone at any system volume or ringer mode, with one toggle.',
+    subsystem: 'voice',
+    stage: 'planned',
+    effort: 'quick-win',
+    baseVotes: 37,
+    buildsOn: ['Advanced Voice Typing', 'Voice & Rambler Flags (18.8.3)'],
+    hookNotes:
+      'Suppresses the Rambler voice start/stop audio playback in the voice-typing runtime, independent of the stock sound settings.',
+    quickWin: true,
+  },
+  {
+    id: 'gs-whole-block-clipboard',
+    title: 'GS04 Whole-Block Clipboard & Floating Backspace',
+    summary:
+      'Keeps each copied text as one clean clipboard card instead of splitting it into URL, date, phone and address cards, and adds a floating hold-to-repeat Backspace button inside the clipboard panel.',
+    subsystem: 'clipboard',
+    stage: 'exploring',
+    effort: 'medium',
+    baseVotes: 33,
+    buildsOn: ['Clipboard Enhancements', 'Clear Unpinned Clipboard Button', 'Clipboard Drag-to-Reorder'],
+    hookNotes:
+      'Disables Gboard clipboard entity fragmentation at the clipboard item builder and adds an adaptive floating Backspace view over the clipboard panel with hold-to-repeat.',
+  },
+  {
+    id: 'gs-spacebar-2d-cursor',
+    title: 'GS05 Samsung Spacebar 2D Cursor & Swipe Modes',
+    summary:
+      'Adds three language-swipe modes (fixed One UI 1→2→3→4 cycle, Gboard recent order, free direction with 5-second rollback), hybrid 2D cursor control on long-press, and optional < Language > chevrons.',
+    subsystem: 'typing',
+    stage: 'exploring',
+    effort: 'medium',
+    baseVotes: 35,
+    buildsOn: ['Samsung Spacebar Gestures', 'Swipe Space to Switch Language'],
+    hookNotes:
+      'Extends the spacebar gesture runtime with a mode switch and vertical delta handling for 2D cursor movement, plus optional chevron labels around the spacebar language hint.',
+  },
+  {
+    id: 'gs-cursor-veil-translate',
+    title: 'GS06 Full-Bottom Cursor Veil & Translate Cursor Routing',
+    summary:
+      'Dims the keyboard and navigation bar area to the bottom during cursor control with a small One UI-style veil, and sends spacebar slides inside Gboard Translate straight to the translation box without dimming.',
+    subsystem: 'visuals',
+    stage: 'planned',
+    effort: 'medium',
+    baseVotes: 30,
+    buildsOn: ['Samsung Spacebar Gestures', 'Frosted Glass', 'Remove Translate Limit'],
+    hookNotes:
+      'Overlay draws a dimmed veil to the bottom inset while the long-press cursor session is active; spacebar delta events route to the Translate input connection when the Translate bar is open.',
   },
 ];

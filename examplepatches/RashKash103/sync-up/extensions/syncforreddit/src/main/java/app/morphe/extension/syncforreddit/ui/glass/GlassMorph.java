@@ -1,5 +1,7 @@
 package app.morphe.extension.syncforreddit.ui.glass;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
+
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -96,7 +98,7 @@ final class GlassMorph {
         long[] mask = null;
         // Some of these the shrinker emptied, and loading one of those throws.
         try {
-            int id = context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+            int id = Ids.drawable(name);
             Drawable drawable = id == 0 ? null : context.getDrawable(id);
             mask = drawable == null ? null : maskOf(drawable.mutate());
         } catch (Throwable ex) {

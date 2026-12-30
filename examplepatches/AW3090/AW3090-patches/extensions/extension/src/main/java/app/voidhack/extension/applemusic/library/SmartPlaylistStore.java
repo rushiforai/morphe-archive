@@ -1,9 +1,9 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.util.Log;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -52,7 +52,7 @@ final class SmartPlaylistStore {
             try {
                 listener.onChanged();
             } catch (RuntimeException error) {
-                Log.w("SmartPlaylists", "Cannot refresh smart playlists", error);
+                PatchLog.w("SmartPlaylists", "Cannot refresh smart playlists", error);
             }
         }
     }
@@ -91,7 +91,7 @@ final class SmartPlaylistStore {
                 if (id instanceof String) ids.add((String) id);
             }
         } catch (JSONException error) {
-            Log.w("SmartPlaylists", "Rebuilding pin order from saved rules", error);
+            PatchLog.w("SmartPlaylists", "Rebuilding pin order from saved rules", error);
         }
         return ids;
     }
@@ -158,7 +158,7 @@ final class SmartPlaylistStore {
     }
 
     private static void storageFailure(Context context, RuntimeException error) {
-        Log.w("SmartPlaylists", "Cannot update saved rules", error);
+        PatchLog.w("SmartPlaylists", "Cannot update saved rules", error);
         Toast.makeText(context, LibraryStrings.text(context, "smart_storage_failed"), Toast.LENGTH_LONG).show();
     }
 

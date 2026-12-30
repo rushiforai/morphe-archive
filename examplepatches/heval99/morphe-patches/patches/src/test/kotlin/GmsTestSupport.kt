@@ -1,4 +1,6 @@
+import app.template.patches.shared.misc.gms.GMS_CORE_PACKAGE
 import app.template.patches.shared.misc.gms.GOOGLE_SIGNATURE_INVALID_WARNING
+import app.template.patches.shared.misc.gms.OLD_GMS_CORE_PACKAGE
 import app.template.patches.shared.misc.gms.SERVICE_CHECK_MESSAGE
 import app.template.patches.shared.misc.gms.isServiceCheckParameters
 import app.template.patches.shared.misc.gms.gmsContentUriReplacement
@@ -12,8 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import org.w3c.dom.Element
 import java.io.File
 import java.security.MessageDigest
 import java.util.Base64
@@ -25,9 +25,6 @@ private const val GMS_EXTENSION = "Lapp/template/extension/gmscore/GmsCoreSuppor
 private const val SIGNATURE_EXTENSION = "Lapp/template/extension/signature/SignatureSpoof;"
 
 
-internal fun Instruction.stringOrNull(): String? =
-    ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
 // Registers of an invoke with exactly one argument register, else null.
 private fun Instruction.singleRegister(): Int? = when (this) {
     is RegisterRangeInstruction -> startRegister.takeIf { registerCount == 1 }
@@ -36,7 +33,29 @@ private fun Instruction.singleRegister(): Int? = when (this) {
 }
 
 /**
- * Checks the shared "GmsCore support" result: the MicroG RE check runs first in the launch
+ * MicroG as users install it (Morphe MicroG 8), written out on purpose: a change of the patch's
+ * constant must be a decision, not something these tests follow.
+ */
+internal const val MICROG_PACKAGE = "app.morphe.android.gms"
+internal const val OLD_MICROG_PACKAGE = "app.revanced.android.gms"
+
+/**
+ * The extension's check looks for the package the patch points the app at. They were two separate
+ * constants when MicroG 8 changed its name, and an app that calls one MicroG while its check finds
+ * the other fails without a word.
+ */
+internal fun assertExtensionFindsMicroG(extension: ClassDef) {
+    check(GMS_CORE_PACKAGE == MICROG_PACKAGE && OLD_GMS_CORE_PACKAGE == OLD_MICROG_PACKAGE) { "the patch targets $GMS_CORE_PACKAGE" }
+    // The method that asks the package manager about MicroG, and the two for the battery setting.
+    fun strings(name: String) = extension.methods.filter { it.name == name }.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } }
+    check(strings("check").containsAll(listOf(MICROG_PACKAGE, OLD_MICROG_PACKAGE))) { "the extension checks for ${strings("check")}" }
+    for (name in listOf("isBatteryOptimized", "openBatteryOptimizationSettings")) {
+        check(MICROG_PACKAGE in strings(name) && OLD_MICROG_PACKAGE !in strings(name)) { "$name uses another MicroG: ${strings(name)}" }
+    }
+}
+
+/**
+ * Checks the shared "GmsCore support" result: the MicroG check runs first in the launch
  * activity's onCreate, isGooglePlayServicesAvailable reports SUCCESS, every GMS constant points at
  * MicroG RE, and the manifest carries the spoofing meta-data, `<queries>` and c2dm renames.
  */
@@ -77,7 +96,7 @@ internal fun assertGmsCoreSupport(
     // GoogleApiAvailabilityLight) reports SUCCESS.
     val availability = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
         m.returnType == "I" && m.parameterTypes.size == 2 &&
-            GOOGLE_SIGNATURE_INVALID_WARNING in m.instructions().mapNotNull { it.stringOrNull() }
+            GOOGLE_SIGNATURE_INVALID_WARNING in m.instructions().mapNotNull { it.stringRef() }
     }
     check(availability.size == 1) { "expected one isGooglePlayServicesAvailable, found ${availability.map { (c, m) -> "${c.type}.${m.name}" }}" }
     val (availabilityClass, availabilityMethod) = availability.single()
@@ -86,7 +105,7 @@ internal fun assertGmsCoreSupport(
     // ensurePlayServicesAvailable ((Context), (Context, int) or (int, Context)) returns at once.
     val serviceChecks = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
         m.returnType == "V" && isServiceCheckParameters(m.parameterTypes) &&
-            SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringOrNull() }
+            SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringRef() }
     }
     if (expectServiceCheck) {
         check(serviceChecks.size == 1) { "expected one ensurePlayServicesAvailable, found ${serviceChecks.map { (c, m) -> "${c.type}.${m.name}" }}" }
@@ -95,7 +114,7 @@ internal fun assertGmsCoreSupport(
     } else {
         val holders = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
             m.returnType == "V" && m.name != "<init>" &&
-                SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringOrNull() }
+                SERVICE_CHECK_MESSAGE in m.instructions().mapNotNull { it.stringRef() }
         }
         check(holders.isEmpty()) { "ensurePlayServicesAvailable exists after all: ${holders.map { (c, m) -> "${c.type}.${m.name}" }}" }
     }
@@ -104,15 +123,18 @@ internal fun assertGmsCoreSupport(
     val replacements = gmsStringReplacements()
     val leftovers = classes.flatMap { cls ->
         cls.methods.flatMap { m ->
-            m.instructions().mapNotNull { it.stringOrNull() }
+            m.instructions().mapNotNull { it.stringRef() }
                 .filter { (it in replacements || gmsContentUriReplacement(it) != null) &&
                     !(it == "com.google" && keepsGoogleAccountType(cls, m)) }
                 .map { "${cls.type}.${m.name}: $it" }
         }
     }
     check(leftovers.isEmpty()) { "GMS strings were not rewritten:\n${leftovers.joinToString("\n")}" }
-    val strings = classes.flatMap { cls -> cls.methods.flatMap { m -> m.instructions().mapNotNull { it.stringOrNull() } } }
-    check("app.revanced.android.gms" in strings) { "no \"com.google.android.gms\" constant points at MicroG RE" }
+    val strings = classes.filterNot { it.type.startsWith("Lapp/template/extension/") }
+        .flatMap { cls -> cls.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } } }
+    check(MICROG_PACKAGE in strings) { "no \"com.google.android.gms\" constant points at MicroG" }
+    check(strings.none { it.startsWith("app.revanced") }) { "the app still names the old MicroG: ${strings.filter { it.startsWith("app.revanced") }.distinct()}" }
+    assertExtensionFindsMicroG(extension)
     if (expectAdsClasses) {
         check(byType.keys.any { it.startsWith("Lcom/google/android/gms/ads/") }) { "com.google.android.gms.ads classes disappeared" }
     }
@@ -125,21 +147,21 @@ internal fun assertGmsCoreSupport(
     val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
     check(manifest.getAttribute("package") == pkg) { "package name changed to ${manifest.getAttribute("package")}" }
 
-    fun Element.children(tag: String) =
-        getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
     val metaData = manifest.children("meta-data").associate { it.getAttribute("android:name") to it.getAttribute("android:value") }
     for ((name, value) in mapOf(
-        "app.revanced.android.gms.SPOOFED_PACKAGE_NAME" to pkg,
-        "app.revanced.android.gms.SPOOFED_PACKAGE_SIGNATURE" to signatureSha1,
-        "app.revanced.MICROG_PACKAGE_NAME" to "app.revanced.android.gms",
+        "$MICROG_PACKAGE.SPOOFED_PACKAGE_NAME" to pkg,
+        "$MICROG_PACKAGE.SPOOFED_PACKAGE_SIGNATURE" to signatureSha1,
+        "app.revanced.MICROG_PACKAGE_NAME" to MICROG_PACKAGE,
     )) {
         check(metaData[name] == value) { "meta-data $name is ${metaData[name]}, expected $value" }
     }
     val queried = manifest.children("queries").flatMap { it.children("package") }.map { it.getAttribute("android:name") }
-    check("app.revanced.android.gms" in queried) { "<queries> is missing app.revanced.android.gms" }
+    check(queried.containsAll(listOf(MICROG_PACKAGE, OLD_MICROG_PACKAGE))) { "<queries> is missing a MicroG package: $queried" }
     // FCM: the c2dm permission and receiver actions point at MicroG RE.
     check("com.google.android.c2dm.permission.RECEIVE" !in manifestText) { "c2dm RECEIVE permission was not renamed" }
-    check("app.revanced.android.c2dm.permission.RECEIVE" in manifestText) { "MicroG c2dm RECEIVE permission missing" }
+    check("app.morphe.android.c2dm.permission.RECEIVE" in manifestText) { "MicroG c2dm RECEIVE permission missing" }
+    // MicroG 8 takes an app.revanced.android.* permission as "still needs the old MicroG".
+    check("app.revanced.android." !in manifestText.replace("\"$OLD_MICROG_PACKAGE\"", "")) { "the manifest still uses the old MicroG" }
 
     // androidx.credentials 1.6+: onGetCredential no longer picks the Identity Credentials API
     // (its version tests read false), so Google ID requests use the BeginSignIn flow.
@@ -181,7 +203,7 @@ internal fun assertSpoofSignature(
     fun returnedString(name: String): String? {
         val insns = extension.method(name, emptyList()).instructions()
         check(insns.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT) { "$name() does not return immediately" }
-        return insns.firstOrNull()?.stringOrNull()
+        return insns.firstOrNull()?.stringRef()
     }
     check(returnedString("getSpoofedPackageName") == pkg) { "spoofed package name is not $pkg" }
     val certificate = Base64.getDecoder().decode(returnedString("getSpoofedCertificate") ?: error("no certificate injected"))
@@ -221,8 +243,15 @@ internal fun assertSpoofSignature(
         val first = attach.instructions().firstOrNull()
         val call = (first as? ReferenceInstruction)?.reference as? MethodReference
         check(
-            first?.opcode == Opcode.INVOKE_STATIC && call?.definingClass == SIGNATURE_EXTENSION &&
-                call.name == "spoofPackageInfoCreator"
+            first?.opcode == Opcode.INVOKE_STATIC_RANGE && call?.definingClass == SIGNATURE_EXTENSION &&
+                call.name == "spoofPackageInfoCreator" &&
+                call.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;")
         ) { "$applicationClass.attachBaseContext does not start with spoofPackageInfoCreator(); got ${first?.opcode} $call" }
+        // An instance method's only argument sits in its last register.
+        val contextRegister = attach.implementation!!.registerCount - 1
+        val range = first as RegisterRangeInstruction
+        check(range.registerCount == 1 && range.startRegister == contextRegister) {
+            "spoofPackageInfoCreator() gets v${range.startRegister}, expected the Context in v$contextRegister"
+        }
     }
 }

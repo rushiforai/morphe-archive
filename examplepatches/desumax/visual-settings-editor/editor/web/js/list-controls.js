@@ -1,22 +1,41 @@
 "use strict";
 // Each setting's control: switches, pills, wheels, text and list boxes.
 import "./list-words.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { expose } from "./env.js";
-import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, defaults, parentsOk, design, shownTitle,
-  NEG_WORD, OFF_CHOICE, ROW_TOGGLES, tapFeel } from "./core.js";
-import { fixedParts, ORDER_KEYS, orderRow } from "./btnorder.js";
-import { inVersion, TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
+import { INAPP, expose } from "./env.js";
+import {
+  I,
+  NEG_WORD,
+  NEW_TAG,
+  OFF_CHOICE,
+  PREF,
+  ROW_TOGGLES,
+  SECTIONS,
+  colCss,
+  defaults,
+  design,
+  esc,
+  isNewVal,
+  parentsOk,
+  section,
+  setPref,
+  shownTitle,
+  state,
+  tapFeel,
+} from "./core.js";
+import { ORDER_KEYS, fixedParts, orderRow } from "./btnorder.js";
+import { OFF_LIST, TEMPLATE_CUSTOM, entriesFor, inVersion } from "./stories/version.js";
 import { sbColor } from "./stories/sponsorblock.js";
 import { themeColor } from "./stories/misc.js";
-import { underMain, sectionOf } from "./stories/members.js";
-import { SEL_ENTS, pickSummary, isColor, colCss, SERIES_KEYS, seriesSetting } from "./list-dialogs.js";
+import { sectionOf, underMain } from "./stories/members.js";
+import { SEL_ENTS, SERIES_KEYS, isColor, pickSummary, seriesSetting } from "./list-dialogs.js";
 import { FILE_PICK } from "./list-fit.js";
 import { renderList } from "./list-render.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
 import { cssVar } from "./list-popups.js";
 import { touchSel } from "./interactions.js";
 import { afterChange, ensureMod } from "./select.js";
-import { typingRebind, wheelHTML } from "./press.js";
+import { typingRebind } from "./keyboard.js";
+import { wheelHTML } from "./press.js";
 
 // Morphe fills some descriptions at run time (String.format: "Saved videos: %s"). The preview fills the
 // same slots, in every place a description shows, so a raw %s never reaches the screen: the setting's own
@@ -34,7 +53,13 @@ function fmtSum(k, t) {
   let n = 0;
   return t.replace(/%%|%(\d+\$)?[sd]/g, (m, pos) => m === "%%" ? "%" : (i => own ?? fill[i] ?? "…")(pos ? parseInt(pos, 10) - 1 : n++));
 }
-const RANGES = { font_size: [8, 48], travel_duration: [2, 15], width_dip: [100, 400], caption_scale: [50, 300], corner_radius: [0, 24], blur: [0, 100], smoothing: [0, 100], dim_duration: [0, 10] };
+const RANGES = { font_size: [8, 48], travel_duration: [2, 15], caption_scale: [50, 300], blur: [0, 100], smoothing: [0, 100], dim_duration: [0, 10] };
+// what Morphe's own code accepts where it has no slider range; outside it Morphe resets or clamps the value at the next start
+// (the miniplayer's widest is the screen's, which only the phone knows: MiniplayerPatch)
+const dipMax = () => { if (!INAPP || window.MorpheApp?.preview) return 400; const d = 5 * Math.floor((Math.min(screen.width, screen.height) - 15) / 5); return d > 170 ? d : 340; };
+const LIMITS = { morphe_speed_tap_and_hold: [0, 8], morphe_replay_video_speed: [.05, 8], morphe_hold_gesture_speed_min: [.1, 8], morphe_hold_gesture_speed_max: [.1, 8],
+  morphe_seek_notification_media_rewind_length: [1, 3600], morphe_seek_notification_media_fast_forward_length: [1, 3600], morphe_proxy_port: [1, 65535],
+  morphe_miniplayer_width_dip: [170, dipMax] };
 const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a != null && b != null && !isNaN(a) && !isNaN(b) && Number(a) === Number(b));
 // a row that opens one of Morphe's pick lists (pickDialog): the picked entries, and a press opens the list
 // A short pick list (Launcher actions: six of them) is a toggle for each choice, in the card itself (Max, Dec 28: "has a text
@@ -118,9 +143,10 @@ function controlFor(k) {
       const [min, max] = sb ? [sb.min, sb.max] : r ? r[1] : sr ? [Number(sr[1]), Number(sr[2])] : [0, 100], step = sb && sb.step > 0 ? sb.step : 1;
       return `<div class="ctl side whl">${wheelHTML(k, min, max, step, v, dis)}<input class="wsrc" type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-set="${k}" style="--pct:${max > min ? Math.round((v - min) / (max - min) * 1000) / 10 : 0}%;--pf:${max > min ? Math.round((v - min) / (max - min) * 1000) / 1000 : 0}" ${dis} tabindex="-1" aria-hidden="true"><span class="val" data-val-of="${k}">${v}</span></div>`;
     }
-    // a number without a stated range: the same wheel, open-ended upward (and below 0 only if it already is)
-    const st = p.type === "float" ? .05 : 1, n = Number(v) || 0;
-    return `<div class="ctl side whl">${wheelHTML(k, Math.min(0, n), Infinity, st, n, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${st}"></div>`;
+    // a number without a stated range: the same wheel, open-ended or up to Morphe's own limit (LIMITS); a value
+    // already outside stays on the wheel
+    const st = p.type === "float" ? .05 : 1, n = Number(v) || 0, [lo, top] = LIMITS[k] || [0, Infinity], hi = typeof top === "function" ? top() : top;
+    return `<div class="ctl side whl">${wheelHTML(k, Math.min(lo, n), Math.max(hi, n), st, n, dis)}<input class="wsrc" type="number" value="${v}" data-set="${k}" ${dis} tabindex="-1" aria-hidden="true" step="${st}"></div>`;
   }
   if (p.type === "string") {
     // Morphe opens the system file picker for these; the preview does the same (FILE_PICK: what each one takes)
@@ -149,13 +175,16 @@ function controlFor(k) {
 const LIST_MAX = 60;
 // (a keyword in double quotes is a whole word, below: its own pair of quotes is not code)
 const wordLine = s => { const t = s.replace(/^"(.*)"$/, "$1"); return t.length <= 80 && !/[{}<>;=\\`]|":|^\s*"|\b(function|return|var|const)\b/.test(t); };
+// Morphe's word lists: what is typed there is a word, whatever it looks like ("return", "<3", "[mv]")
+const WORD_LIST = /_filter_strings$|^morphe_(hide_keyword_content_phrases|music_playlist_words)$/;
 const isListBox = k => {
-  if (PREF[k].type !== "string" || !(String(PREF[k].default ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter/.test(k))) return false;
+  const words = WORD_LIST.test(k);
+  if (PREF[k].type !== "string" || !(words || String(PREF[k].default ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter/.test(k))) return false;
   if (/_channel_whitelist$/.test(k)) return true;
   const v = String(state[k] ?? PREF[k].default ?? "");
-  if (/^\s*[[{]/.test(v)) return false; // JSON that isn't a channel whitelist
+  if (!words && /^\s*[[{]/.test(v)) return false; // JSON that isn't a channel whitelist
   const items = listItems(k, v);
-  return items.length <= LIST_MAX && items.every(wordLine);
+  return items.length <= LIST_MAX && (words || items.every(wordLine));
 };
 const listNumeric = k => /speeds/.test(k);
 // Channel whitelists are stored by Morphe as JSON ([{"id":"UC…","name":"Fjord & Timber"}]), not one per line.
@@ -338,33 +367,97 @@ function listSet(k, items) { if (listJSON(k)) { ensureMod(); touchSel(k); const 
 const whereOf = x => { const s = sectionOf(x); return s !== section ? ` (${esc(SECTIONS.find(z => z.id === s)?.title || "Miscellaneous")})` : ""; };
 // a choice's name in the list the setting shows (the version's own choices first, then the catalogue's), so a rule naming
 // two choices names both (Glass miniplayer said only "Minimal 2" was needed, though Minimal works too)
+// what Morphe shows instead of the number at the end of a slider ("No limit", catalogue range.maxLabel / minLabel)
+const rangeLabel = (k, v) => { const r = PREF[k]?.range; return r && (Number(v) === r.max ? r.maxLabel : Number(v) === r.min ? r.minLabel : "") || ""; };
 const entryLabelOf = (x, v) => (entriesFor(x) || []).find(e => String(e.value) === v)?.label || (PREF[x].entries || []).find(e => String(e.value) === v)?.label;
 // up to three settings by name, more as "“A” or 4 other settings" (the lock line stays short)
 const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${keys.length - 1} other settings` : keys.map(x => `“${shownTitle(x)}”`).join(" or ");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { fmtSum, sameVal, pickControl, controlFor, isListBox, listNumeric, listJSON, listItems, lchPeek, setLchPeek,
-  inlineSwOf, listNames, listChoose, wwToggle, listAdd, listRemove, listSet, whereOf, entryLabelOf, fewNames };
-expose({ FMT_FILL: () => FMT_FILL, HOLES: () => HOLES, holeWords: () => holeWords, fmtSum: () => fmtSum,
-  RANGES: () => RANGES, sameVal: () => sameVal, PICK_ROWS_MAX: () => PICK_ROWS_MAX, PICK_NEEDS: () => PICK_NEEDS,
-  pickRows: () => pickRows, pickOn: () => pickOn, pickToggles: () => pickToggles, pickControl: () => pickControl,
-  WORD_SCALES: () => WORD_SCALES, wordScale: () => wordScale, SWATCHES: () => SWATCHES, swatchName: () => swatchName,
-  swatchGrid: () => swatchGrid, SB_ORDER: () => SB_ORDER, sbAt: () => sbAt, controlFor: () => controlFor,
-  LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric,
-  listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek,
-  setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
-  sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
-  LCH_ANYCASE: () => LCH_ANYCASE, lchHas: () => lchHas, listChoices: () => listChoices, listChoose: () => listChoose,
-  listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS,
-  KW_LIST: () => KW_LIST, wwWanted: () => wwWanted, wwQuoted: () => wwQuoted, wholeWordsOn: () => wholeWordsOn,
-  setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
-  listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
-  whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, fewNames: () => fewNames },
-  { fmtSum: v => (fmtSum = v), pickToggles: v => (pickToggles = v), wordScale: v => (wordScale = v),
-  swatchGrid: v => (swatchGrid = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
-  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
-  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
-  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
-  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
-  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
-  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v) });
+export {
+  controlFor,
+  entryLabelOf,
+  fewNames,
+  fmtSum,
+  inlineSwOf,
+  isListBox,
+  lchPeek,
+  listAdd,
+  listChoose,
+  listItems,
+  listJSON,
+  listNames,
+  listNumeric,
+  listRemove,
+  listSet,
+  pickControl,
+  rangeLabel,
+  sameVal,
+  setLchPeek,
+  whereOf,
+  wwToggle,
+};
+expose({
+  FMT_FILL: () => FMT_FILL,
+  HOLES: () => HOLES,
+  KW_LIST: () => KW_LIST,
+  LCH_ANYCASE: () => LCH_ANYCASE,
+  LIMITS: () => LIMITS,
+  LIST_MAX: () => LIST_MAX,
+  LIST_NAMES: () => LIST_NAMES,
+  LIST_SWITCHES: () => LIST_SWITCHES,
+  PICK_NEEDS: () => PICK_NEEDS,
+  PICK_ROWS_MAX: () => PICK_ROWS_MAX,
+  RANGES: () => RANGES,
+  SB_ORDER: () => SB_ORDER,
+  SWATCHES: () => SWATCHES,
+  WHOLE_WORDS: () => WHOLE_WORDS,
+  WORD_LIST: () => WORD_LIST,
+  WORD_SCALES: () => WORD_SCALES,
+  channelIdIn: () => channelIdIn,
+  controlFor: () => controlFor,
+  dipMax: () => dipMax,
+  entryLabelOf: () => entryLabelOf,
+  fewNames: () => fewNames,
+  fmtSum: () => fmtSum,
+  holeWords: () => holeWords,
+  inlineSwOf: () => inlineSwOf,
+  isListBox: () => isListBox,
+  jsonEntries: () => jsonEntries,
+  lchHas: () => lchHas,
+  lchOff: () => lchOff,
+  lchPeek: () => lchPeek,
+  listAdd: () => listAdd,
+  listAdd0: () => listAdd0,
+  listBox: () => listBox,
+  listChoices: () => listChoices,
+  listChoose: () => listChoose,
+  listFlip: () => listFlip,
+  listItems: () => listItems,
+  listJSON: () => listJSON,
+  listNames: () => listNames,
+  listNope: () => listNope,
+  listNumeric: () => listNumeric,
+  listRemove: () => listRemove,
+  listRemove0: () => listRemove0,
+  listSet: () => listSet,
+  pickControl: () => pickControl,
+  pickOn: () => pickOn,
+  pickRows: () => pickRows,
+  pickToggles: () => pickToggles,
+  rangeLabel: () => rangeLabel,
+  sameParents: () => sameParents,
+  sameVal: () => sameVal,
+  sbAt: () => sbAt,
+  setLchPeek: () => setLchPeek,
+  setWholeWords: () => setWholeWords,
+  swatchGrid: () => swatchGrid,
+  swatchName: () => swatchName,
+  whereOf: () => whereOf,
+  wholeWordsOn: () => wholeWordsOn,
+  wordLine: () => wordLine,
+  wordScale: () => wordScale,
+  wwQuoted: () => wwQuoted,
+  wwToggle: () => wwToggle,
+  wwWanted: () => wwWanted,
+}, { lchPeek: v => (lchPeek = v), wwWanted: v => (wwWanted = v) });

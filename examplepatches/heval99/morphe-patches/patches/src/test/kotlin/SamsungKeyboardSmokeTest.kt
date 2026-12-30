@@ -9,11 +9,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -48,7 +46,6 @@ private val ALL_PATCHES = setOf(
     "No GIF tracking",
     "Remove internet permission",
     "Show GIFs in every region",
-    "Always use GIPHY",
     "Bigger clipboard history",
     "Bigger emoji history",
     "Clipboard columns",
@@ -73,17 +70,13 @@ class SamsungKeyboardSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.str() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun MethodReference.key() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.strings() = instructions().mapNotNull { it.str() }
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     /** The Patch settings gate at [at]: const-string id, HevalSettings.isEnabled, move-result, then a branch on the answer. */
     private fun assertGate(code: List<Instruction>, at: Int, id: String, label: String, branch: Opcode = Opcode.IF_EQZ) {
         assertTrue(code[at].opcode == Opcode.CONST_STRING || code[at].opcode == Opcode.CONST_STRING_JUMBO, "$label: no const-string at $at")
-        assertEquals(id, code[at].str(), "$label: wrong gate id")
-        val call = code[at + 1].call()
+        assertEquals(id, code[at].stringRef(), "$label: wrong gate id")
+        val call = code[at + 1].methodRef()
         assertTrue(call != null && call.definingClass == SETTINGS && call.name == "isEnabled", "$label: no HevalSettings.isEnabled after the id: $call")
         assertEquals(Opcode.MOVE_RESULT, code[at + 2].opcode, "$label: gate answer not kept")
         assertEquals(branch, code[at + 3].opcode, "$label: gate branch")
@@ -91,7 +84,7 @@ class SamsungKeyboardSmokeTest {
 
     /** `invoke-static/range {vR .. vR}, owner->name(desc)` at [at] followed by the move-result into the same register. */
     private fun assertFilterCall(code: List<Instruction>, at: Int, owner: String, name: String, desc: String, label: String, objectResult: Boolean = false): Int {
-        val call = code[at].call()
+        val call = code[at].methodRef()
         assertEquals(Opcode.INVOKE_STATIC_RANGE, code[at].opcode, "$label: not invoke-static/range")
         assertTrue(call != null && call.definingClass == owner && call.name == name && "(${call.parameterTypes.joinToString("")})${call.returnType}" == desc,
             "$label: wrong call ${call?.key()}")
@@ -101,8 +94,7 @@ class SamsungKeyboardSmokeTest {
         return register
     }
 
-    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) =
-        flatMap { c -> c.methods.filter { it.implementation != null && predicate(it) } }
+    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) = methodsWithCodeWhere(predicate)
 
     private fun xml(text: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder()
         .parse(text.byteInputStream()).documentElement
@@ -112,7 +104,7 @@ class SamsungKeyboardSmokeTest {
     /** The keyboard's own checks return early for the keyboard itself: [helper] first, its answer, a branch, a return. */
     fun assertEarlySelfCheck(method: Method, helper: String, label: String) {
         val code = method.instructions()
-        val call = code[0].call()
+        val call = code[0].methodRef()
         assertTrue(
             call != null && call.definingClass == "${EXT}ClipboardHistory;" && call.name == helper,
             "$label does not call ClipboardHistory.$helper first: $call",
@@ -155,7 +147,7 @@ class SamsungKeyboardSmokeTest {
         // Off One UI the stand-in clipboard service starts the keyboard's clipboard feed (#199 moved it to ClipboardHistory).
         assertTrue(
             byType.getValue("${EXT}LocalClipboard;").methods.single { it.name == "get" }.instructions()
-                .any { it.call()?.let { c -> c.definingClass == "${EXT}ClipboardHistory;" && c.name == "start" } == true },
+                .any { it.methodRef()?.let { c -> c.definingClass == "${EXT}ClipboardHistory;" && c.name == "start" } == true },
             "LocalClipboard.get does not start ClipboardHistory",
         )
         for (standIn in listOf("Landroid/os/SemSystemProperties;", "Lcom/samsung/android/feature/SemCscFeature;")) {
@@ -163,12 +155,32 @@ class SamsungKeyboardSmokeTest {
         }
 
         // --- SystemAccess redirects: the app's Settings / Context / Build / WindowManager calls go to the shims ---
-        val invokes = app.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.call() } } }
+        val invokes = app.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.methodRef() } } }
         val systemAccess = invokes.filter { it.definingClass == "${EXT}SystemAccess;" }
         assertTrue(systemAccess.size >= 300, "only ${systemAccess.size} calls go through SystemAccess")
         assertTrue(systemAccess.any { it.name == "fieldSet" }, "the input-features reflective write does not go through SystemAccess.fieldSet")
         assertTrue(systemAccess.any { it.name.startsWith("secure") } && systemAccess.any { it.name.startsWith("context") },
             "SystemAccess has no Settings.Secure / Context redirect")
+        // Key sound and vibration: Android refuses an ordinary app these system settings, so a refused write is kept and read back.
+        val shimMethods = byType.getValue("${EXT}SystemAccess;").methods
+        fun usesKept(shim: String, kept: String) = shimMethods.filter { it.name == shim }.let { all ->
+            all.isNotEmpty() && all.all { m -> m.instructions().any { it.methodRef()?.let { c -> c.definingClass == "${EXT}KeptSettings;" && c.name == kept } == true } }
+        }
+        assertTrue(usesKept("systemPutInt", "keep") && usesKept("systemPutInt", "drop"), "a refused key sound or vibration switch is not kept")
+        assertTrue(usesKept("systemGetInt", "get"), "the kept key sound or vibration switch is not read back")
+        for (shim in listOf("systemPutInt", "systemGetInt")) assertTrue(systemAccess.any { it.name == shim }, "the keyboard does not call SystemAccess.$shim")
+        val keptNames = byType.getValue("${EXT}KeptSettings;").methods.flatMap { it.strings() }
+        for (name in listOf("sip_key_feedback_sound", "sip_key_feedback_vibration")) {
+            assertTrue(name in keptNames, "$name is not kept")
+            assertTrue(app.methodsWhere { name in it.strings() }.isNotEmpty(), "the keyboard no longer uses $name")
+        }
+        // One UI's status bar control refuses an ordinary app, and the keyboard catches nothing there: no direct call may stay.
+        val statusBar = "Landroid/app/SemStatusBarManager;"
+        val stockStatusBar = stockByType.values.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.methodRef() } } }
+            .count { it.definingClass == statusBar }
+        assertTrue(stockStatusBar > 0, "stock no longer calls SemStatusBarManager")
+        assertEquals(0, invokes.count { it.definingClass == statusBar }, "direct SemStatusBarManager calls left in the app")
+        assertEquals(stockStatusBar, systemAccess.count { it.name.startsWith("semStatusBarManager") }, "guarded SemStatusBarManager calls")
 
         // --- sem* members go to the generated Sem shims, and no direct One UI call is left in the app ---
         val shims = invokes.filter { it.definingClass == "${EXT}Sem;" }
@@ -181,7 +193,7 @@ class SamsungKeyboardSmokeTest {
         for (shim in generated) {
             val code = shim.instructions()
             assertTrue(
-                code.any { it.call()?.definingClass == "${EXT}OneUi;" },
+                code.any { it.methodRef()?.definingClass == "${EXT}OneUi;" },
                 "Sem.${shim.name} does not call OneUi",
             )
         }
@@ -192,20 +204,20 @@ class SamsungKeyboardSmokeTest {
         val colorLookup = byType.getValue("Lcom/samsung/android/honeyboard/support/color/OpenThemeColor;")
             .method("getColorWithResourceName", listOf("Landroid/content/Context;", STRING))
         assertTrue(
-            colorLookup.instructions().any { it.call()?.let { c -> c.definingClass == "${EXT}OneUi;" && c.name == "getIdentifier" } == true },
+            colorLookup.instructions().any { it.methodRef()?.let { c -> c.definingClass == "${EXT}OneUi;" && c.name == "getIdentifier" } == true },
             "OpenThemeColor.getColorWithResourceName does not call OneUi.getIdentifier",
         )
 
         // --- HoneyBoardService.onCreate starts OneUi.keyboardCreated and remembers the service for Swipe down to dismiss ---
         val onCreate = byType.getValue(SERVICE).method("onCreate", emptyList())
-        val onCreateStart = onCreate.instructions().take(2).map { it.call() }
+        val onCreateStart = onCreate.instructions().take(2).map { it.methodRef() }
         assertTrue(
             onCreateStart.any { it != null && it.definingClass == "${EXT}OneUi;" && it.name == "keyboardCreated" },
             "HoneyBoardService.onCreate does not call OneUi.keyboardCreated at its start: $onCreateStart",
         )
-        val setService = onCreate.instructions().take(2).single { it.call()?.name == "set" }
+        val setService = onCreate.instructions().take(2).single { it.methodRef()?.name == "set" }
         assertEquals("${CONTROLS}KeyboardService;->set(Landroid/inputmethodservice/InputMethodService;)V",
-            setService.call()!!.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" })
+            setService.methodRef()!!.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" })
         assertEquals(
             onCreate.implementation!!.registerCount - 1, (setService as FiveRegisterInstruction).registerC,
             "KeyboardService.set does not get p0",
@@ -220,20 +232,20 @@ class SamsungKeyboardSmokeTest {
         }
         val fragment = byType.getValue(SETTINGS_FRAGMENT)
         val menuBuild = fragment.method("onCreateOptionsMenu", listOf("Landroid/view/Menu;", "Landroid/view/MenuInflater;")).instructions()
-        assertEquals("getContext", menuBuild[0].call()?.name, "menu builder does not start by reading the fragment's context")
+        assertEquals("getContext", menuBuild[0].methodRef()?.name, "menu builder does not start by reading the fragment's context")
         assertEquals(Opcode.MOVE_RESULT_OBJECT, menuBuild[1].opcode)
-        val addItem = menuBuild[2].call()
+        val addItem = menuBuild[2].methodRef()
         assertTrue(
             addItem != null && addItem.definingClass == "${CONTROLS}HevalControlsEntry;" && addItem.name == "addItem" &&
                 addItem.parameterTypes.map(CharSequence::toString) == listOf("Landroid/content/Context;", "Landroid/view/Menu;"),
             "menu builder does not call HevalControlsEntry.addItem(Context, Menu) at index 2: $addItem",
         )
-        assertEquals("menu", menuBuild[3].str(), "the stock menu builder does not follow the hook")
+        assertEquals("menu", menuBuild[3].stringRef(), "the stock menu builder does not follow the hook")
         val menuClickMethod = fragment.method("onOptionsItemSelected", listOf("Landroid/view/MenuItem;"))
         val menuClick = menuClickMethod.instructions()
-        assertEquals("getContext", menuClick[0].call()?.name)
+        assertEquals("getContext", menuClick[0].methodRef()?.name)
         assertEquals(Opcode.MOVE_RESULT_OBJECT, menuClick[1].opcode)
-        val handles = menuClick[2].call()
+        val handles = menuClick[2].methodRef()
         assertTrue(
             handles != null && handles.definingClass == "${CONTROLS}HevalControlsEntry;" && handles.name == "handles" &&
                 handles.returnType == "Z",
@@ -245,11 +257,11 @@ class SamsungKeyboardSmokeTest {
         assertEquals(Opcode.CONST_4, menuClick[5].opcode)
         assertEquals(1, (menuClick[5] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals(Opcode.RETURN, menuClick[6].opcode)
-        assertEquals("item", menuClick[7].str(), "the stock click handler does not follow the labelled branch")
+        assertEquals("item", menuClick[7].stringRef(), "the stock click handler does not follow the labelled branch")
 
         // --- Swipe down to dismiss: the layout's intercept hook at index 0 ---
         val intercept = byType.getValue(KEYBOARD_LAYOUT).method("onInterceptTouchEvent", listOf("Landroid/view/MotionEvent;")).instructions()
-        val swipe = intercept[0].call()
+        val swipe = intercept[0].methodRef()
         assertTrue(
             swipe != null && swipe.definingClass == "${CONTROLS}SwipeDismiss;" && swipe.name == "intercept" &&
                 swipe.parameterTypes.map(CharSequence::toString) == listOf("Landroid/view/View;", "Landroid/view/MotionEvent;"),
@@ -261,7 +273,7 @@ class SamsungKeyboardSmokeTest {
         assertEquals(Opcode.CONST_4, intercept[3].opcode)
         assertEquals(1, (intercept[3] as NarrowLiteralInstruction).narrowLiteral)
         assertEquals(Opcode.RETURN, intercept[4].opcode)
-        assertEquals("ev", intercept[5].str(), "the stock onInterceptTouchEvent does not follow the injected return")
+        assertEquals("ev", intercept[5].stringRef(), "the stock onInterceptTouchEvent does not follow the injected return")
 
         // --- Patch settings registry: every feature, its id, category, runtime default and restart flag ---
         fun choice(prefix: String, title: String, category: String, icon: String, values: List<Int>, selected: Int, restart: Boolean,
@@ -285,7 +297,7 @@ class SamsungKeyboardSmokeTest {
             HevalFeature(
                 id = "samsungkeyboard.one_handed", name = "One-handed keyboard",
                 description = "Offers the one-handed keyboard, for non-Samsung phones.",
-                category = "Typing & gestures", default = true, restartRequired = true,
+                category = "Appearance", default = true, restartRequired = true,
             ),
             HevalFeature(
                 id = "samsungkeyboard.key_vibration", name = "Restore key vibration",
@@ -299,7 +311,7 @@ class SamsungKeyboardSmokeTest {
             ),
             HevalFeature(
                 id = "samsungkeyboard.always_incognito", name = "Always use incognito mode",
-                description = "Makes the keyboard's own incognito check always say yes, so it never learns from what you type.",
+                description = "Stops the keyboard learning from what you type. The clipboard and recent emojis are still kept.",
                 category = "Privacy", default = true, icon = "eye_off",
             ),
             HevalFeature(
@@ -307,7 +319,6 @@ class SamsungKeyboardSmokeTest {
                 description = "Stops GIPHY view and share pings.",
                 category = "Privacy", default = true, icon = "shield",
             ),
-            // 5.9.50.48 has no GIPHY/Tenor provider choice, so Always use GIPHY is not registered.
             HevalFeature(
                 id = "samsungkeyboard.gifs_every_region", name = "Show GIFs in every region",
                 description = "Shows the GIF board where the phone's region turns it off.",
@@ -315,7 +326,7 @@ class SamsungKeyboardSmokeTest {
             ),
         ) + choice(
             "samsungkeyboard.clipboard_size_", "Clipboard history size", "Clipboard", "list", listOf(100, 200, 500, 1000), 200, true,
-            { "$it items" }, { "Keeps up to $it items in the clipboard history." },
+            { "$it items" }, { "Keeps up to $it items, pinned ones included. A list that is already longer does not get shorter." },
         ) + choice(
             "samsungkeyboard.clipboard_columns_", "Clipboard columns", "Clipboard", "list", (1..6).toList(), 3, false,
             { if (it == 1) "1 column" else "$it columns" }, { "Shows the clipboard panel in $it ${if (it == 1) "column" else "columns"}." },
@@ -331,8 +342,8 @@ class SamsungKeyboardSmokeTest {
             registryCode.getOrNull(0)?.opcode == Opcode.CONST_STRING_JUMBO && registryCode.getOrNull(1)?.opcode == Opcode.RETURN_OBJECT,
             "Registry.encoded() was not rewritten",
         )
-        val encodedRegistry = registryCode[0].str()!!.split('\n')
-        val wantedRegistry = encodeRegistry(expectedFeatures).split('\n')
+        val encodedRegistry = registryCode[0].stringRef()!!.split('\n')
+        val wantedRegistry = encodeRegistry(expectedFeatures.map { it.inItsList() }).split('\n')
         assertTrue(
             encodedRegistry.first() == wantedRegistry.first() && encodedRegistry.size == wantedRegistry.size &&
                 encodedRegistry.toSet() == wantedRegistry.toSet(),
@@ -343,11 +354,11 @@ class SamsungKeyboardSmokeTest {
         //     a31.l.c duplicate in 5.9.50.48) go through the safe starter ---
         val stickerClicks = app.methodsWhere { m ->
             "samsungapps://CategoryList/0000005276" in m.strings() &&
-                m.instructions().any { it.call()?.let { c -> c.definingClass == "${EXT}SystemAccess;" && c.name == "startActivitySafely" } == true }
+                m.instructions().any { it.methodRef()?.let { c -> c.definingClass == "${EXT}SystemAccess;" && c.name == "startActivitySafely" } == true }
         }
         assertTrue(stickerClicks.isNotEmpty(), "no guarded sticker store click handler found")
         for (method in stickerClicks) {
-            val calls = method.instructions().mapNotNull { it.call() }
+            val calls = method.instructions().mapNotNull { it.methodRef() }
             assertTrue(calls.none { it.name == "startActivity" },
                 "${method.definingClass}.${method.name} still calls startActivity directly")
         }
@@ -372,21 +383,24 @@ class SamsungKeyboardSmokeTest {
         val consent = app.methodsWhere {
             it.returnType == "Z" && it.params().isEmpty() && "canSyncNow=false isSamsungAccountLoggedIn=" in it.strings()
         }
+        assertTrue(consent.isNotEmpty(), "the Galaxy AI consent sync was not found")
         consent.forEach { assertForcedBoolean(it, false, "Galaxy AI consent sync ${it.definingClass}.${it.name}") }
         val typedText = app.methodsWhere {
             it.returnType == "V" && "[[AiWriter]_DATA_COLLECTION]" in it.strings() && "send data : " in it.strings()
         }
+        assertTrue(typedText.isNotEmpty(), "the typed-text collection was not found")
         typedText.forEach { assertReturnsEarlyVoid(it, "typed-text collection ${it.definingClass}.${it.name}") }
         byType[GSIM_LOGGER]?.method("insertLogData")?.let { assertReturnsEarlyVoid(it, "GSIMLogger.insertLogData") }
         val versionChecks = app.methodsWhere {
             it.returnType == "I" && it.params() == listOf("Landroid/content/Context;") && "DMA Client is not exist" in it.strings()
         }
+        assertTrue(versionChecks.isNotEmpty(), "the DiagMon version check was not found")
         versionChecks.forEach { assertReturnsInt(it, 0, "DiagMon version check ${it.definingClass}.${it.name}") }
         // No lookup of the diagnostics agent's package is left: its name is blanked before getPackageInfo.
-        for (method in app.methodsWhere { m -> m.instructions().any { it.str() == "com.sec.android.diagmonagent" } }) {
+        for (method in app.methodsWhere { m -> m.instructions().any { it.stringRef() == "com.sec.android.diagmonagent" } }) {
             val code = method.instructions()
-            for (index in code.indices.filter { code[it].str() == "com.sec.android.diagmonagent" }) {
-                val next = code.drop(index + 1).firstNotNullOfOrNull { it.call() }
+            for (index in code.indices.filter { code[it].stringRef() == "com.sec.android.diagmonagent" }) {
+                val next = code.drop(index + 1).firstNotNullOfOrNull { it.methodRef() }
                 assertFalse(
                     next?.definingClass == "Landroid/content/pm/PackageManager;" && next.name == "getPackageInfo",
                     "${method.definingClass}.${method.name} still looks up the diagnostics agent",
@@ -417,7 +431,7 @@ class SamsungKeyboardSmokeTest {
         fun Method.returnsTrueBehindGate(): Boolean {
             val code = instructions()
             val literal = code.getOrNull(4) as? com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
-            return returnType == "Z" && params().isEmpty() && code.getOrNull(0)?.str() == "samsungkeyboard.always_incognito" &&
+            return returnType == "Z" && params().isEmpty() && code.getOrNull(0)?.stringRef() == "samsungkeyboard.always_incognito" &&
                 literal != null && literal.opcode == Opcode.CONST_4 && literal.narrowLiteral == 1 && code.getOrNull(5)?.opcode == Opcode.RETURN
         }
         val incognito = app.methodsWhere { m -> m.returnsTrueBehindGate() }
@@ -425,11 +439,11 @@ class SamsungKeyboardSmokeTest {
         assertGate(incognito.single().instructions(), 0, "samsungkeyboard.always_incognito", "Always incognito")
         val flagTests = incognito.single().let { m ->
             m.instructions().any { (it as? WideLiteralInstruction)?.wideLiteral == 0x1000000L } ||
-                m.instructions().any { it.call()?.returnType == "Z" }
+                m.instructions().any { it.methodRef()?.returnType == "Z" }
         }
         assertTrue(flagTests, "the incognito check no longer reads the no-personalized-learning flag or a boolean test")
-        // --- Always use GIPHY: 5.9.50.48 has no GIPHY/Tenor provider choice (GIPHY is the only
-        //     provider), so the patch is a no-op and the switch is not registered ---
+        // --- GIPHY is the only provider in 5.9.50.48. When a choice of providers comes back, German and other languages may
+        //     get Tenor alone again, which no longer answers: then "Always use GIPHY" (removed 2026-12-25) is worth restoring ---
         assertTrue(app.none { c -> c.methods.any { m -> "getGifCp " in m.strings() } },
             "the old GIF provider-choice log reappeared")
 
@@ -438,8 +452,8 @@ class SamsungKeyboardSmokeTest {
         assertTrue(cscReaders.isNotEmpty(), "the GIF region switch reader not found")
         for (reader in cscReaders) {
             val code = reader.instructions()
-            for (key in code.indices.filter { code[it].str() == CSC_GIF }) {
-                val read = (key + 1 until code.size).first { code[it].call()?.name == "getString" }
+            for (key in code.indices.filter { code[it].stringRef() == CSC_GIF }) {
+                val read = (key + 1 until code.size).first { code[it].methodRef()?.name == "getString" }
                 assertEquals(Opcode.MOVE_RESULT_OBJECT, code[read + 1].opcode, "CSC answer is not kept")
                 val answer = (code[read + 1] as OneRegisterInstruction).registerA
                 val register = assertFilterCall(code, read + 2, "${EXT}Gifs;", "gifRegion", "(Ljava/lang/String;)Ljava/lang/String;",
@@ -449,10 +463,9 @@ class SamsungKeyboardSmokeTest {
         }
 
         // --- Bigger clipboard history: the cap is stored as 200, and an empty unpinned list leaves the enforcer ---
-        fun Instruction.field() = (this as? ReferenceInstruction)?.reference as? FieldReference
         val enforcers = app.methodsWhere { m ->
             m.returnType == "V" && m.params().let { it.size == 2 && it[0].startsWith("L") && it[1] == CLIP } && m.name != "<clinit>" && run {
-                val names = m.instructions().mapNotNull { it.call() }.filter { it.definingClass == CLIP }.map { it.name }
+                val names = m.instructions().mapNotNull { it.methodRef() }.filter { it.definingClass == CLIP }.map { it.name }
                 names.containsAll(listOf("getOrigin", "getUserId", "getPinned"))
             }
         }
@@ -460,10 +473,10 @@ class SamsungKeyboardSmokeTest {
         val enforcer = enforcers.single()
         val enforcerCode = enforcer.instructions()
         val capField = enforcerCode.firstNotNullOf { ins ->
-            ins.field()?.takeIf { ins.opcode == Opcode.SGET && it.type == "I" && it.definingClass != enforcer.definingClass }
+            ins.fieldRef()?.takeIf { ins.opcode == Opcode.SGET && it.type == "I" && it.definingClass != enforcer.definingClass }
         }
         val capClinit = byType.getValue(capField.definingClass).method("<clinit>", emptyList()).instructions()
-        val capStores = capClinit.indices.filter { capClinit[it].opcode == Opcode.SPUT && capClinit[it].field()?.name == capField.name }
+        val capStores = capClinit.indices.filter { capClinit[it].opcode == Opcode.SPUT && capClinit[it].fieldRef()?.name == capField.name }
         assertEquals(1, capStores.size, "stores to the history cap")
         // The stored value goes through Choices.clipboardCap(I)I (the keyboard's own value while no size is chosen).
         // The call goes to a helper in the cap's own class, which passes the Manager's extra size (0 for a preset, here 200)
@@ -472,13 +485,13 @@ class SamsungKeyboardSmokeTest {
         val capHelper = byType.getValue(capField.definingClass).method("morpheHevalClipboardCap", listOf("I")).instructions()
         assertEquals(Opcode.CONST, capHelper[0].opcode)
         assertEquals(0, (capHelper[0] as NarrowLiteralInstruction).narrowLiteral, "the preset size must pass extra 0")
-        assertEquals("${CONTROLS}Choices;->clipboardCap(II)I", capHelper[1].call()!!.key(), "the cap helper does not call Choices.clipboardCap(II)I")
+        assertEquals("${CONTROLS}Choices;->clipboardCap(II)I", capHelper[1].methodRef()!!.key(), "the cap helper does not call Choices.clipboardCap(II)I")
         assertEquals(
             (capClinit[capStores.single()] as OneRegisterInstruction).registerA, capRegister,
             "the cap helper filters another register than the store",
         )
-        val getAt = enforcerCode.indexOfFirst { it.call()?.let { c -> c.definingClass == "Ljava/util/ArrayList;" && c.name == "get" } == true }
-        val isEmptyCall = enforcerCode[getAt - 3].call()
+        val getAt = enforcerCode.indexOfFirst { it.methodRef()?.let { c -> c.definingClass == "Ljava/util/ArrayList;" && c.name == "get" } == true }
+        val isEmptyCall = enforcerCode[getAt - 3].methodRef()
         assertTrue(
             isEmptyCall != null && isEmptyCall.definingClass == "Ljava/util/ArrayList;" && isEmptyCall.name == "isEmpty",
             "no isEmpty guard before ArrayList.get in the enforcer: $isEmptyCall",
@@ -498,7 +511,7 @@ class SamsungKeyboardSmokeTest {
             val adders = savers.flatMap { c ->
                 c.methods.filter { m ->
                     m.implementation != null && m.returnType == "V" && m.params() == listOf("Ljava/lang/String;") &&
-                        m.instructions().any { it.call()?.let { c2 -> c2.definingClass == "Ljava/util/List;" && c2.name == "indexOf" } == true }
+                        m.instructions().any { it.methodRef()?.let { c2 -> c2.definingClass == "Ljava/util/List;" && c2.name == "indexOf" } == true }
                 }
             }
             assertEquals(1, adders.size, "$label: recent emoji adders ${adders.map { "${it.definingClass}->${it.name}" }}")
@@ -515,11 +528,11 @@ class SamsungKeyboardSmokeTest {
             assertEquals(Opcode.IF_LE, check.opcode, "$label: no size check after the filter")
             assertEquals(capRegister, (check as TwoRegisterInstruction).registerB, "$label: the size check compares another register")
             val remove = code[cap + 4]
-            assertEquals("Ljava/util/List;->remove(I)Ljava/lang/Object;", remove.call()?.key(), "$label: no List.remove(I) after the check")
+            assertEquals("Ljava/util/List;->remove(I)Ljava/lang/Object;", remove.methodRef()?.key(), "$label: no List.remove(I) after the check")
             assertEquals(capRegister, (remove as FiveRegisterInstruction).registerD, "$label: List.remove takes another index")
             val helper = byType.getValue(adder.definingClass).method("morpheHevalEmojiHistory", listOf("I")).instructions()
             assertEquals(0, (helper[0] as NarrowLiteralInstruction).narrowLiteral, "$label: the preset size must pass extra 0")
-            assertEquals("${CONTROLS}Choices;->emojiHistory(II)I", helper[1].call()!!.key(), "$label: the helper does not call Choices.emojiHistory(II)I")
+            assertEquals("${CONTROLS}Choices;->emojiHistory(II)I", helper[1].methodRef()!!.key(), "$label: the helper does not call Choices.emojiHistory(II)I")
             // Everything else in the adder is stock.
             val stockAdder = stockByType.getValue(adder.definingClass).methods.single { it.name == adder.name && it.params() == adder.params() && it.returnType == "V" }
             fun Instruction.shape() = "$opcode ${(this as? ReferenceInstruction)?.reference ?: ""} ${(this as? NarrowLiteralInstruction)?.narrowLiteral ?: ""}"
@@ -532,7 +545,7 @@ class SamsungKeyboardSmokeTest {
         assertEquals(1, colCounts.size)
         val colCode = colCounts.single().instructions()
         assertEquals(Opcode.INVOKE_STATIC, colCode[0].opcode)
-        assertEquals("${CONTROLS}Choices;->clipboardColumns()I", colCode[0].call()!!.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" })
+        assertEquals("${CONTROLS}Choices;->clipboardColumns()I", colCode[0].methodRef()!!.let { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" })
         assertEquals(Opcode.MOVE_RESULT, colCode[1].opcode)
         assertEquals(Opcode.IF_LTZ, colCode[2].opcode, "no negative-means-stock branch in getColCount")
         assertEquals(Opcode.RETURN, colCode[3].opcode)
@@ -570,7 +583,7 @@ class SamsungKeyboardSmokeTest {
             Quad(FLOATING_CURSOR, 8, "morpheHevalSwipeCursor", "samsungkeyboard.swipe_cursor"),
             Quad(FLOATING_ONEHAND, 16, "morpheHevalOneHanded", "samsungkeyboard.one_handed"),
         )) {
-            val at = featureCode.indexOfFirst { it.str() == key }
+            val at = featureCode.indexOfFirst { it.stringRef() == key }
             val store = (at + 1..at + window + 2).first { featureCode[it].opcode == Opcode.SPUT_BOOLEAN }
             assertGatedTrueStore(store, helper, id, key)
         }
@@ -578,21 +591,20 @@ class SamsungKeyboardSmokeTest {
         assertEquals(1, logGates.size, "key vibration log gate candidates")
         val flagReaders = app.methodsWhere { m ->
             m.returnType == "Z" && m.params().isEmpty() &&
-                m.instructions().any { it.opcode == Opcode.SGET_BOOLEAN } &&
-                m.instructions().any { it.call()?.let { c -> c.definingClass == "Lem/f;" && c.name == "Q" && c.returnType == "Z" } == true }
+                m.definingClass == logGates.single().definingClass && m.instructions().firstOrNull()?.opcode == Opcode.SGET_BOOLEAN
         }
         assertEquals(1, flagReaders.size, "key vibration flag readers")
         val flagReader = flagReaders.single()
         assertTrue(
-            logGates.single().instructions().mapNotNull { it.call() }.any {
+            logGates.single().instructions().mapNotNull { it.methodRef() }.any {
                 it.definingClass == flagReader.definingClass && it.name == flagReader.name &&
                     it.parameterTypes.isEmpty() && it.returnType == "Z"
             },
             "the vibration log gate does not call the flag reader",
         )
-        val vibFlag = flagReader.instructions().firstNotNullOf { ins -> ins.field()?.takeIf { ins.opcode == Opcode.SGET_BOOLEAN } }
+        val vibFlag = flagReader.instructions().firstNotNullOf { ins -> ins.fieldRef()?.takeIf { ins.opcode == Opcode.SGET_BOOLEAN } }
         assertEquals(features.definingClass, vibFlag.definingClass, "the vibration flag is not set by the features initializer")
-        val vibStores = featureCode.indices.filter { featureCode[it].opcode == Opcode.SPUT_BOOLEAN && featureCode[it].field()?.name == vibFlag.name }
+        val vibStores = featureCode.indices.filter { featureCode[it].opcode == Opcode.SPUT_BOOLEAN && featureCode[it].fieldRef()?.name == vibFlag.name }
         assertEquals(1, vibStores.size, "stores to the vibration flag")
         assertGatedTrueStore(vibStores.single(), "morpheHevalKeyVibration", "samsungkeyboard.key_vibration", "key vibration flag")
 
@@ -602,15 +614,15 @@ class SamsungKeyboardSmokeTest {
         assertEquals(1, toolbarLoader.size, "toolbar loader candidates")
         val loader = toolbarLoader.single()
         val loaderCode = loader.instructions()
-        assertTrue(loaderCode.any { it.call()?.let { c -> c.definingClass == "Ljava/lang/Math;" && c.name == "min" } == true },
+        assertTrue(loaderCode.any { it.methodRef()?.let { c -> c.definingClass == "Ljava/lang/Math;" && c.name == "min" } == true },
             "the toolbar loader does not clamp with Math.min")
-        val loaderCapCalls = loaderCode.mapNotNull { it.call() }.filter {
+        val loaderCapCalls = loaderCode.mapNotNull { it.methodRef() }.filter {
             it.returnType == "I" && it.parameterTypes.isEmpty() && it.definingClass != "Ljava/lang/Math;"
         }
         assertTrue(loaderCapCalls.isNotEmpty(), "the toolbar loader does not call a no-arg int cap")
         val capDelegates = app.methodsWhere { m ->
             m.returnType == "I" && m.params().isEmpty() &&
-                m.instructions().any { it.call()?.let { c -> c.definingClass == "${CONTROLS}Choices;" && c.name == "toolbarItems" } == true }
+                m.instructions().any { it.methodRef()?.let { c -> c.definingClass == "${CONTROLS}Choices;" && c.name == "toolbarItems" } == true }
         }
         assertEquals(2, capDelegates.size, "expected the UI and loader cap delegates, got ${capDelegates.map { "${it.definingClass}.${it.name}" }}")
         for (method in capDelegates) {
@@ -636,7 +648,7 @@ class SamsungKeyboardSmokeTest {
         }
         assertEquals(1, inlineSuggestions.size, "inline suggestions candidates")
         val inlineCode = inlineSuggestions.single().instructions()
-        val lengthAt = inlineCode.indexOfFirst { it.call()?.let { c -> c.definingClass == "Ljava/lang/CharSequence;" && c.name == "length" } == true }
+        val lengthAt = inlineCode.indexOfFirst { it.methodRef()?.let { c -> c.definingClass == "Ljava/lang/CharSequence;" && c.name == "length" } == true }
         assertTrue(lengthAt >= 0, "no CharSequence.length() in the inline suggestions method")
         assertEquals(Opcode.MOVE_RESULT, inlineCode[lengthAt + 1].opcode)
         val lengthRegister = (inlineCode[lengthAt + 1] as OneRegisterInstruction).registerA
@@ -647,7 +659,7 @@ class SamsungKeyboardSmokeTest {
         val lez = inlineCode[lengthAt + 4]
         assertEquals(Opcode.IF_LEZ, lez.opcode, "the length branch does not follow the helper")
         assertEquals(lengthRegister, (lez as OneRegisterInstruction).registerA, "the branch tests another register than the length")
-        assertTrue((lengthAt + 5..lengthAt + 7).any { inlineCode[it].str() == "Cursor is not at first position, skipping suggestions" }, "the skip log does not follow the branch")
+        assertTrue((lengthAt + 5..lengthAt + 7).any { inlineCode[it].stringRef() == "Cursor is not at first position, skipping suggestions" }, "the skip log does not follow the branch")
         val lengthHelper = byType.getValue(autofillClass).methods.single { it.name == "morpheHevalAutofillLength" }
         val lengthHelperCode = lengthHelper.instructions()
         assertGate(lengthHelperCode, 0, "samsungkeyboard.autofill_any_field", "autofill length helper")
@@ -672,7 +684,7 @@ class SamsungKeyboardSmokeTest {
             "an authority was not moved: ${authorities.filterNot { it.contains(NEW_PKG) }}")
         val permissions = manifest.all("permission").map { it.getAttribute("android:name") }
         assertTrue(permissions.size >= 15 && permissions.all { it.contains(NEW_PKG) }, "permissions not moved: $permissions")
-        val literals = app.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.str() } } }.toSet()
+        val literals = app.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.stringRef() } } }.toSet()
         assertTrue(authorities.count { it in literals } >= 3, "few bare authority literals follow the manifest: ${authorities.filter { it in literals }}")
         val movedUris = literals.filter { it.startsWith("content://$NEW_PKG.") }
         assertTrue(movedUris.isNotEmpty(), "no content:// literals follow the manifest")
@@ -743,10 +755,10 @@ class SamsungKeyboardSmokeTest {
             (it.returnType == "Z" && it.params() == listOf(STRING) && ") can't access to clipboard." in it.strings()) ||
                 (it.returnType == "Z" && it.params() == listOf("Landroid/content/Context;", STRING) && "certification failed" in it.strings())
         }
-        assertTrue(stockChecks.isNotEmpty() && stockChecks.none { m -> m.instructions().take(4).any { it.call()?.definingClass == "${EXT}ClipboardHistory;" } },
+        assertTrue(stockChecks.isNotEmpty() && stockChecks.none { m -> m.instructions().take(4).any { it.methodRef()?.definingClass == "${EXT}ClipboardHistory;" } },
             "the stock checks already call ClipboardHistory")
         assertTrue(
-            stockClasses.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.call() } } }
+            stockClasses.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.methodRef() } } }
                 .any { it.definingClass == "Landroid/view/Window;" && it.name == "setType" },
             "the stock APK has no direct Window.setType call",
         )
@@ -763,7 +775,7 @@ class SamsungKeyboardSmokeTest {
         signatureChecks.forEach { assertEarlySelfCheck(it, "isSelf", "signature check ${it.definingClass}.${it.name}") }
 
         // Dialogs: no Window.setType / setFlags call is left in the app, they go through OneUi (which attaches the dialog).
-        val invokes = app.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.call() } } }
+        val invokes = app.flatMap { c -> c.methods.flatMap { m -> m.instructions().mapNotNull { it.methodRef() } } }
         val windowCalls = invokes.filter { it.definingClass == "${EXT}OneUi;" && (it.name == "setType" || it.name == "setFlags") }
         assertTrue(windowCalls.size >= 15, "only ${windowCalls.size} Window.setType/setFlags calls go through OneUi")
         assertTrue(
@@ -772,14 +784,14 @@ class SamsungKeyboardSmokeTest {
         )
         val onCreate = byType.getValue(SERVICE).method("onCreate", emptyList())
         assertTrue(
-            onCreate.instructions().take(2).any { it.call()?.let { c -> c.definingClass == "${EXT}OneUi;" && c.name == "keyboardCreated" } == true },
+            onCreate.instructions().take(2).any { it.methodRef()?.let { c -> c.definingClass == "${EXT}OneUi;" && c.name == "keyboardCreated" } == true },
             "HoneyBoardService.onCreate does not call OneUi.keyboardCreated at its start",
         )
         // On One UI Samsung's clipboard service only fills the stock keyboard's history: keyboardCreated starts the
         // keyboard's own feed, from a class that is not a SemClipboardManager (that name is the system's class there).
         val keyboardCreated = byType.getValue("${EXT}OneUi;").methods.single { it.name == "keyboardCreated" }
         assertTrue(
-            keyboardCreated.instructions().any { it.call()?.let { c -> c.definingClass == "${EXT}ClipboardHistory;" && c.name == "start" } == true },
+            keyboardCreated.instructions().any { it.methodRef()?.let { c -> c.definingClass == "${EXT}ClipboardHistory;" && c.name == "start" } == true },
             "OneUi.keyboardCreated does not start ClipboardHistory",
         )
         assertEquals("Ljava/lang/Object;", byType.getValue("${EXT}ClipboardHistory;").superclass, "ClipboardHistory must not extend a One UI class")

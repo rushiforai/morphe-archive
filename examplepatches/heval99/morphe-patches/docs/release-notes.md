@@ -15,7 +15,7 @@ No AI or online service is involved. The same commits and patch lists always giv
 | Source | Gives |
 |---|---|
 | `patches-list.json` at the previous release and at this one | new and removed apps, added and removed patches (with their descriptions), "now on/off by default", and every compatibility change, per patch. A build-only update shows build numbers. When only some patches of an app support a version, the notes say so. |
-| Commits in the range (`feat`, `fix`, `perf`) | one line each under the app named by the scope. `feat` becomes **Improved**, `fix` **Fixed**, `perf` **Performance**. `fix(<app>): updated to version X` gives no line, because the compatibility list already shows it. |
+| Commits in the range (`feat`, `fix`, `perf`) | one line each under the app named by the scope. `feat` becomes **Improved**, `fix` **Fixed**, `perf` **Performance**. `fix(<app>): updated to version X` gives no line, because the version lines already show it. A commit for several apps is split up, see below. |
 | Commit trailers (below) | a reworded line, another category, highlights, required actions |
 | `BREAKING CHANGE:` footer | **Important** at the top (see Trailers for why `!` alone is not enough) |
 | `.github/release-notes.json` | known issues, plus corrections to commits that are already pushed |
@@ -24,6 +24,18 @@ No AI or online service is involved. The same commits and patch lists always giv
 its dev pre-releases are merged. A dev pre-release covers everything since the previous release on
 either channel (stable releases are merged back into dev). CI passes semantic-release's
 `lastRelease`, which follows these rules. The preview picks the same tag itself.
+
+**Commits for several apps.** A commit whose scope is no app is listed under the apps it names:
+
+- a subject that ends in the apps, such as `narrower bar in FotMob and Truecaller`, goes to both;
+- each `- <App>: <change>` item in the body goes to that app (`- FotMob and Truecaller: ...` to
+  both). An item that only describes a new patch, or uses developer words, is left out;
+- `update 15 apps to their latest verified versions` or `add X for A and B` gives no line when the
+  apps' own lines already say everything in it.
+
+**Developer words.** A fix whose subject talks about opcodes, registers, classes and the like, and
+that has no `Release-note:`, is shown as one "Internal fixes" line per app, or under Internal
+improvements when it is for no app. Write a `Release-note:` to say what users notice.
 
 **Merged (stable) notes.** Only the two ends of the range count for apps, patches and versions, so
 in-between version bumps don't show. Some commit lines are dropped because another line already says
@@ -38,25 +50,41 @@ the same thing:
   faster contact search", stays;
 - fixes to a patch that is new in this release: for users the patch is new, so a fix made to it
   before the release is part of it;
-- a commit that only turns patches on or off by default, which the **Changed** line already says.
+- a commit that only turns patches on or off by default, which the **Changed** line already says;
+- a commit that a later one in the range replaces (`Release-replaces:` below), for example a first
+  fix that did not hold;
+- a line whose every word another line of the same app and category also has.
 
-A commit with a `Release-note:` trailer (or a `note` in `.github/release-notes.json`) is never
-dropped this way. Use one when a dropped line carried something users need to know.
+A commit with a `Release-note:` trailer (or a `note` in `.github/release-notes.json`) stays, with one
+exception: in a stable release, a note that only names patches which first came with one of its
+pre-releases is dropped, as stable users get those patches for the first time. Use a note when a
+dropped line carried something users need to know. The log lists every commit without a line and why.
+
+`add X` for a patch the previous release already had is written as `Updated X`.
 
 ## Layout
 
 Sections only appear when they have content, in this order:
 
 1. Version heading, and for dev a one-line pre-release notice
-2. A one-line count, only when the release touches 8 or more apps
-3. **Important**: breaking changes and required actions
-4. **Highlights**
-5. **New apps**: supported version and patches
-6. One block per changed app: `### App · version`, a **Compatibility:** line if its version
-   changed, then lines like `- **Sofascore - Added:** ...`, in the order Added, Improved, Fixed,
-   Changed, Performance, Deprecated, Removed
-7. **Compatibility updates**: apps whose only change is a new version, one line each
-8. **Shared patches**: universal patches and shared code (`gms`, `controls`, `signature`, ...)
+2. The counts: new patches, changed apps, supported apps and what was removed. They count like the
+   README: an app is a package name, and a patch counts once per app. An app with a new patch and a
+   new version is in both groups of the breakdown, but counts as one changed app
+3. "Needs Morphe Manager X or newer", from the newest `BREAKING CHANGE:` footer that says so, in
+   this release or any earlier one
+4. **Important**: breaking changes and required actions
+5. **Highlights**: every `Release-highlight:`, and in a release that changes 10 or more apps also a
+   few lines made from the lists: new apps, the first shared improvement, the patches that came to
+   the most apps, and the apps with the most new patches
+6. **New apps**: supported version, then one line per patch
+7. **Shared changes**: universal patches and shared code (`gms`, `controls`, `signature`, ...). Lines
+   of one category about the same thing are joined: "Patch settings has a new look" and "Patch
+   settings is much shorter" become one line, followed by the further sentences of both
+8. One block per changed app: `### App · version`, a **Supported version:** line if it changed,
+   then lines like `- **Sofascore - New patch:** ...`, in the order New patch, New, Improved,
+   Fixed, Changed, Performance, Deprecated, Removed. A new patch always comes with its description
+   from `patches-list.json`. **Compatibility updates** follows: apps whose only change is a new
+   version
 9. **Removed apps**, **Other changes** (no or unknown scope), **Known issues**
 10. **Internal improvements**: `feat`/`fix` with a scope like `ci`, `release`, `build` or `docs`
 11. **Credits** (only when old `Ported-from:` trailers are in the range)
@@ -69,18 +97,27 @@ nested lists. Each `###` heading becomes a card.
 On an app's own page, and for its update badge, Manager ignores the heading a bullet sits under. It
 only counts bullets whose bold label is the app's name, or whose label part before ` - ` is (letters
 and digits are compared, so case and punctuation don't matter). Bullets without a bold label also
-count when they name the app in their text. That is why every app line carries its app:
+count when they name the app in their text. That is why every app line repeats its app, although
+the heading above it says it too:
 
-- in an app block: `- **Sofascore - Added:** Hide gambling warning pop-up — ...`,
+- in an app block: `- **Sofascore - New patch:** Hide gambling warning pop-up — ...`,
 - in New apps and Compatibility updates: `- **Sofascore:** ...`.
+
+The other way round, a bullet whose bold label is not an app (`**Fixed:**`) is left out of every
+app's page, while one without a bold label is shown on all of them, under a general heading. So
+lines in Important, Shared changes and Other changes have a plain label (`- Fixed: ...`). The
+highlights made from the lists use a bold label (`**New in 4 apps:**`) on purpose: an app's own page
+already has the change itself. Manager shows an app's page only when a line there is the app's own.
 
 The name is the app's display name from `patches-list.json` (the bundle's `Compatibility` name),
 which is the name Manager matches. Two limitations:
 
 - If two packages share a display name, the headings add the package (`### Brave (com.x) · 1.0`) and
   the list bullets read `- **Brave - com.x:** ...`. Manager still files those under the name. App
-  block lines use `**Brave - Added:**`, so Manager shows them for both packages: it tells apps
+  block lines use `**Brave - New patch:**`, so Manager shows them for both packages: it tells apps
   apart only by name here.
+- One package can have two apps: AdGuard's phone and TV apps share `com.adguard.android`. They get
+  their own blocks and versions, but count as one app.
 - A display name that itself contains ` - ` would break the match. No app's name does today. The
   test `test_every_app_label_is_one_manager_files_under_that_app` checks the rule with a copy of
   Manager's matching.
@@ -106,6 +143,7 @@ notes use the commit subject.
 | `Release-note: none` | Leave the commit out of the notes. |
 | `Release-category: <name>` | One of `Added`, `Improved`, `Fixed`, `Changed`, `Performance`, `Deprecated`, `Removed`, `Compatibility`. `Internal` moves the line to Internal improvements. `none` drops it. |
 | `Release-highlight: <text>` | Add a line under Highlights. The normal line still appears. |
+| `Release-replaces: <sha>` | Leave out the line of an earlier commit in the same release that this one supersedes. Several SHAs are allowed. |
 | `Action-required: <text>` | Add a line under Important, for example "Repatch Sofascore from the original APK". |
 | `BREAKING CHANGE: <text>` | Add a line under Important and give the release a major version. |
 
@@ -171,6 +209,7 @@ from that tag.
 - `--channel` is optional. The default is `dev` for a pre-release version or a preview of untagged
   work, and `stable` otherwise.
 - `--output` also writes the notes to a file.
+- `--check` exits 1 when the notes do not agree with the patch lists and commits (see Check).
 
 Previewing unreleased work at `HEAD`: the tracked `patches-list.json` is still the one from the last
 release. Build a list with `./gradlew generatePatchesList` (it rewrites the tracked file, so restore
@@ -181,9 +220,35 @@ Tests: `python -m unittest discover -s .github/scripts/tests`. The snapshot file
 `.github/scripts/tests/snapshots/` show whole notes. After an intended layout change, rewrite them
 with `UPDATE_SNAPSHOTS=1` and review the diff.
 
+## Check
+
+After writing the notes, the script reads the Markdown back and compares it with `patches-list.json`
+at both ends and with the commits. It reads the lists on its own, so a mistake in the generator does
+not hide itself.
+
+| | What | Effect |
+|---|---|---|
+| **Error** | a wrong count or version; an app, patch, changed default, version change or commit that is missing; anything claimed that is not in the lists; full notes that could not be written or checked | the release stops |
+| **Warning** | a new patch without a description, a very long line, an issue link no commit names, a fix that needs a `Release-note:` in plain words | logged only |
+
+Both show up on the workflow run. An error stops semantic-release before it commits, tags or publishes
+anything: fix the cause and push again.
+
+A commit is checked per app: its text has to be under every app it is for, so the same line under
+another app does not hide a missing one. A reason to leave it out counts for that app only.
+
+semantic-release makes the notes a second time after it pushed the release commit. That run prints
+the notes from the commit, so the GitHub release gets exactly the text that was checked and is in
+`CHANGELOG.md`. It compares them with the released patch list once more, but only reports an error,
+as stopping would leave half a release.
+
+The tests make the notes of fixed past releases again and fail on any error, so most mistakes show up
+before the Release step.
+
 ## When something goes wrong
 
-The script never fails a release. If the full notes fail, it logs `[release-notes] full notes failed
-(...)` in the Release step and writes a plain list of the commits instead. If that fails too, it
-writes the heading and the download link. Every run logs the range it used, for example
+If the full notes fail, the script logs `[release-notes] full notes failed (...)` in the Release step
+and prints a plain list of the commits instead, or just the heading and the download link if that
+fails too. That is an error as described above, except for a first release, which has no earlier list
+to compare with. Every run logs the range it used, for example
 `[release-notes] range: v3.2.0..HEAD (stable)`.

@@ -56,3 +56,12 @@ internal object VideoMediaConstructorFingerprint : Fingerprint(
         "Ljava/lang/String;",
     ),
 )
+
+// The state of the "Upgrade to Flashscore+ / Remove banner ads" row on the Settings screen (HIDDEN,
+// SUBSCRIBE or MANAGE; R8-renamed, wvn in 26.12.2). Enum names survive R8, and no other class's
+// static initialiser names all three.
+internal object UpgradeOfferStateFingerprint : Fingerprint(
+    name = "<clinit>",
+    returnType = "V",
+    strings = listOf("HIDDEN", "SUBSCRIBE", "MANAGE"),
+)

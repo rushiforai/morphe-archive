@@ -8,6 +8,7 @@ import android.view.ViewParent;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Sorting from a button of ours: the bar's, the floating button's, or the comment bar's (issue
@@ -81,7 +82,7 @@ public final class Sorts {
     }
 
     private static int id(View root, String name) {
-        return root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
+        return Ids.id(name);
     }
 
     @Nullable

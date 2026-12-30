@@ -9,6 +9,7 @@ package app.morphe.extension.instagram.settings;
 import static app.morphe.extension.instagram.utils.IgStr.str;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -17,6 +18,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.app.Fragment;
 import android.app.FragmentManager;
+import android.webkit.URLUtil;
 
 import app.morphe.extension.crimera.PikoUtils;
 import app.morphe.extension.crimera.legacydownloader.FolderPickerFragment;
@@ -267,6 +269,35 @@ public class ActivityHook {
         intent.putExtra(EXTRA_PIKO_LAUNCH_TYPE, launchType);
         intent.putExtra(bundleKey, true);
         launchActivity(ctx, intent);
+    }
+
+    public static void openMediaExternally(Context context, String mediaUrl, boolean isVideo) {
+        openMediaExternally(context, mediaUrl,
+                isVideo ? "video/*" : "image/*",
+                isVideo ? "piko_open_video_with" : "piko_open_image_with");
+    }
+
+    public static void openAudioExternally(Context context, String mediaUrl) {
+        openMediaExternally(context, mediaUrl, "audio/*", "piko_open_voice_with_player");
+    }
+
+    private static void openMediaExternally(Context context, String mediaUrl,
+                                            String mimeType, String chooserTitleKey) {
+        if (!URLUtil.isNetworkUrl(mediaUrl)) {
+            app.morphe.extension.shared.Utils.showToastShort(str("piko_media_link_unavailable"));
+            return;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(mediaUrl), mimeType);
+        if (!(context instanceof Activity)) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+
+        try {
+            context.startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            launchActivity(context, Intent.createChooser(intent, str(chooserTitleKey)));
+        }
     }
 
     public static void handleUrlIntent(Boolean isVideo, String mediaUrl) {

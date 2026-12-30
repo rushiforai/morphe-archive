@@ -48,8 +48,11 @@ public final class LiquidGlassFeatures {
     public static boolean isNavSearchToolbarGlass() { return false; }
     public static boolean isNavAccountAvatarStyle() { return false; }
 
-    // ===== Account & Settings (3) =====
+    // ===== Account & Settings (6) =====
     public static boolean isAccountModGlassToggle() { return false; }
+    public static boolean isAccountModPosterGlow() { return false; }
+    public static boolean isAccountModShowPageBorderGlow() { return false; }
+    public static boolean isAccountModSearchBorderGlow() { return false; }
     public static boolean isAccountModDownloadLocation() { return false; }
     public static boolean isAccountProfileGlass() { return false; }
 

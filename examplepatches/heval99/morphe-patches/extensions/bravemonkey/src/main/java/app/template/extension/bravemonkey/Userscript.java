@@ -102,6 +102,27 @@ final class Userscript {
         return result;
     }
 
+    /**
+     * The code the install screen shows: the script, then every {@code @require} file it runs with
+     * (#298). A file longer than {@code limit} is cut, with its full length named.
+     */
+    String reviewText(int limit, int total) {
+        StringBuilder text = new StringBuilder(source);
+        int left = total;
+        for (int i = 0; i < requireSources.size(); i++) {
+            String body = requireSources.get(i);
+            text.append("\n\n==== @require ").append(i < requires.size() ? requires.get(i) : "")
+                    .append(" (").append(body.length()).append(" characters) ====\n");
+            int shown = Math.min(body.length(), Math.min(limit, left));
+            left -= shown;
+            text.append(body, 0, shown);
+            if (shown < body.length()) {
+                text.append("\n==== cut here, ").append(body.length() - shown).append(" more characters ====");
+            }
+        }
+        return text.toString();
+    }
+
     String effectiveUpdateUrl() {
         if (downloadUrl != null && !downloadUrl.trim().isEmpty()) return downloadUrl.trim();
         if (updateUrl != null && !updateUrl.trim().isEmpty()) return updateUrl.trim();

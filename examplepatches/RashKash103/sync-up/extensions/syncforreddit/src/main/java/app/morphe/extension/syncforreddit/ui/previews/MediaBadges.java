@@ -27,6 +27,7 @@ import java.util.Map;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Sync's media badges moved off the middle of the picture into a corner, as a small label in
@@ -209,6 +210,8 @@ public final class MediaBadges {
         badge.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
+                // A row scrolled away goes on being asked, as the window's frames do.
+                if (!badge.isAttachedToWindow()) return true;
                 settlePending(badge);
                 if (CHANGED.containsKey(badge)) place(badge);
                 return true;
@@ -241,8 +244,7 @@ public final class MediaBadges {
 
     /** How much of the foot of the frame the link's address takes, where it is shown there. */
     private static int addressAbove(ViewGroup frame, View badge) {
-        int id = frame.getResources().getIdentifier("url_label", "id",
-                frame.getContext().getPackageName());
+        int id = Ids.id("url_label");
         View address = id == 0 ? null : frame.findViewById(id);
         if (address == null || address == badge || address.getVisibility() != View.VISIBLE) return 0;
         return Math.max(0, frame.getHeight() - address.getTop());
@@ -277,7 +279,7 @@ public final class MediaBadges {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inScaled = true;
         for (String[] kind : KINDS) {
-            int id = resources.getIdentifier(kind[0], "drawable", context.getPackageName());
+            int id = Ids.drawable(kind[0]);
             if (id == 0) continue;
             try {
                 all.put(kind[1], BitmapFactory.decodeResource(resources, id, options));

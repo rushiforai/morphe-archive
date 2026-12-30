@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T19:34:12",
-  "description": "## [1.8.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.7.0...v1.8.0) (2026-12-23)\n\n### New Features\n\n* **calistree:** add 6.2.4 Pro unlock support ([647da38](https://github.com/logm1lo/logm1lo-patches/commit/647da38b31eb2b1eaf033334b817d777250492de))",
-  "download_url": "https://github.com/logm1lo/logm1lo-patches/releases/download/v1.8.0/patches-1.8.0.mpp",
+  "created_at": "2026-12-30T05:24:36",
+  "description": "## [1.9.0](https://github.com/logm1lo/logm1lo-patches/compare/v1.8.0...v1.9.0) (2026-12-30)\n\n### New Features\n\n* **calistree:** add 6.2.5 Pro unlock support ([f7eb05a](https://github.com/logm1lo/logm1lo-patches/commit/f7eb05af15e4b7730f932303cd00bc58df40fda0))",
+  "download_url": "https://github.com/logm1lo/logm1lo-patches/releases/download/v1.9.0/patches-1.9.0.mpp",
   "signature_download_url": "",
-  "version": "1.8.0"
+  "version": "1.9.0"
 }

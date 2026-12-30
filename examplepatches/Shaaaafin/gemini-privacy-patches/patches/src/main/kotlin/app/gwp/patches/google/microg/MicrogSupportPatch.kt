@@ -2,11 +2,9 @@ package app.gwp.patches.google.microg
 
 import app.gwp.patches.google.clone.googleCloneCompatibilityPatch
 import app.gwp.patches.shared.Constants.COMPATIBILITY_GOOGLE
+import app.gwp.patches.shared.Constants.GOOGLE_17_86_SA
 import app.gwp.patches.shared.Constants.GOOGLE_APP_SIGNATURE_SHA1
 import app.gwp.patches.shared.Constants.GOOGLE_PACKAGE
-import app.gwp.patches.shared.Constants.MICROG_EXTENDED_ACCESS
-import app.gwp.patches.shared.Constants.MICROG_PACKAGE
-import app.gwp.patches.shared.Constants.MICROG_VENDOR
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -14,7 +12,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
@@ -74,31 +74,49 @@ private val GMS_UI_ACTIONS = setOf(
     "com.google.android.gms.auth.GOOGLE_SIGN_IN",
 )
 
-private fun toMicrog(value: String) = value.replace("com.google", MICROG_VENDOR)
+private val microgVendors = mapOf(
+    "Morphe microG 8.x" to "app.morphe",
+    "MicroG-RE 7.x" to "app.revanced",
+)
+
+// One patch-time selection controls both the manifest and the injected permission request.
+private val vendorOption = stringOption(
+    key = "microgVendor",
+    default = "app.morphe",
+    values = microgVendors,
+    title = "microG version",
+    description = "Choose the microG installation that holds your account in this profile.",
+    required = true,
+    validator = { it in microgVendors.values },
+)
+private val microgVendor get() = vendorOption.value ?: throw PatchException("Choose a microG version")
+private val microgPackage get() = "$microgVendor.android.gms"
+internal val microgExtendedAccess get() = "$microgVendor.gms.EXTENDED_ACCESS"
+
+private fun toMicrog(value: String) = value.replace("com.google", microgVendor)
 
 /** Redirects Google Play services package names, account type, permissions and providers to microG. */
 private fun redirectGmsStrings() {
     val exact = mutableMapOf(
-        "com.google.android.gms" to MICROG_PACKAGE,
-        // Account type: microG accounts are of type "app.revanced".
-        "com.google" to MICROG_VENDOR,
-        "subscribedfeeds" to "$MICROG_VENDOR.subscribedfeeds",
+        "com.google.android.gms" to microgPackage,
+        // Account type: the authenticator uses the selected vendor prefix.
+        "com.google" to microgVendor,
+        "subscribedfeeds" to "$microgVendor.subscribedfeeds",
     )
     (GMS_PERMISSIONS + GMS_AUTHORITIES + GMS_UI_ACTIONS).forEach { exact[it] = toMicrog(it) }
 
+    val authorities = GMS_AUTHORITIES + "subscribedfeeds"
     fun transform(value: String): String? {
         exact[value]?.let { return it }
         if (!value.startsWith("content://")) return null
-        GMS_AUTHORITIES.firstOrNull { value.startsWith("content://$it") }?.let {
-            return value.replaceFirst("content://$it", "content://${toMicrog(it)}")
-        }
-        if (value.startsWith("content://subscribedfeeds")) return "content://$MICROG_VENDOR.subscribedfeeds"
-        return null
+        val authority = value.removePrefix("content://").takeWhile { it != '/' && it != '?' && it != '#' }
+        if (authority !in authorities) return null
+        return value.replaceFirst("content://$authority", "content://${exact.getValue(authority)}")
     }
 
     val classes = LinkedHashMap<String, ClassDef>()
     exact.keys.forEach { s -> classDefByStrings(s, StringComparisonType.EQUALS).forEach { classes[it.type] = it } }
-    (GMS_AUTHORITIES.map { "content://$it" } + "content://subscribedfeeds").forEach { s ->
+    authorities.map { "content://$it" }.forEach { s ->
         classDefByStrings(s, StringComparisonType.STARTS_WITH).forEach { classes[it.type] = it }
     }
 
@@ -153,9 +171,9 @@ private fun patchManifest() = document("AndroidManifest.xml").use { document ->
 
     // microG: present the original package name and Google's signature to Google servers.
     mapOf(
-        "$MICROG_VENDOR.android.gms.SPOOFED_PACKAGE_NAME" to GOOGLE_PACKAGE,
-        "$MICROG_VENDOR.android.gms.SPOOFED_PACKAGE_SIGNATURE" to GOOGLE_APP_SIGNATURE_SHA1,
-        "$MICROG_VENDOR.MICROG_PACKAGE_NAME" to MICROG_PACKAGE,
+        "$microgVendor.android.gms.SPOOFED_PACKAGE_NAME" to GOOGLE_PACKAGE,
+        "$microgVendor.android.gms.SPOOFED_PACKAGE_SIGNATURE" to GOOGLE_APP_SIGNATURE_SHA1,
+        "$microgVendor.MICROG_PACKAGE_NAME" to microgPackage,
     ).forEach { (name, value) ->
         val entry = (0 until metadata.length).map { metadata.item(it) as Element }
             .firstOrNull { it.parentNode == application && it.androidName() == name }
@@ -169,14 +187,14 @@ private fun patchManifest() = document("AndroidManifest.xml").use { document ->
     val queries = (document.getElementsByTagName("queries").item(0) as? Element)
         ?: document.createElement("queries").also { manifest.appendChild(it) }
     val queryPackages = queries.getElementsByTagName("package")
-    if ((0 until queryPackages.length).none { (queryPackages.item(it) as Element).androidName() == MICROG_PACKAGE }) {
-        queries.appendChild(document.createElement("package").apply { setAttributeNS(ANDROID_NS, "android:name", MICROG_PACKAGE) })
+    if ((0 until queryPackages.length).none { (queryPackages.item(it) as Element).androidName() == microgPackage }) {
+        queries.appendChild(document.createElement("package").apply { setAttributeNS(ANDROID_NS, "android:name", microgPackage) })
     }
 
     val permissions = manifest.getElementsByTagName("uses-permission")
     listOf(
         "android.permission.GET_ACCOUNTS",
-        MICROG_EXTENDED_ACCESS,
+        microgExtendedAccess,
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM",
     ).forEach { permission ->
@@ -185,11 +203,18 @@ private fun patchManifest() = document("AndroidManifest.xml").use { document ->
         }
     }
 
-    // Boot / update receivers crash in the clone.
+    // On 17.86.11.sa the :googleapp component lacks the search widget entry point.
+    // Android sends a widget update on package replacement, even without a pinned widget.
+    val brokenWidget = packageMetadata.versionName == GOOGLE_17_86_SA
+    val widgetProvider = "com.google.android.apps.gsa.staticplugins.searchwidget.GoogleSearchWidgetProvider"
+
     val receivers = document.getElementsByTagName("receiver")
     for (i in 0 until receivers.length) {
         val receiver = receivers.item(i) as Element
-        if (receiver.androidName().contains("BootOrUpdateReceiver")) receiver.setAttribute("android:enabled", "false")
+        val name = receiver.androidName()
+        if (name.contains("BootOrUpdateReceiver") || (brokenWidget && name == widgetProvider)) {
+            receiver.setAttributeNS(ANDROID_NS, "android:enabled", "false")
+        }
     }
 
     // Distinguishable labels.
@@ -210,12 +235,13 @@ private fun patchManifest() = document("AndroidManifest.xml").use { document ->
 @Suppress("unused")
 val microgSupportPatch = patch(
     name = "microG support",
-    description = "Installs the Google app as a separate clone that signs in with microG (app.revanced.android.gms) " +
+    description = "Installs the Google app as a separate clone that signs in with Morphe microG 8.x or MicroG-RE 7.x " +
         "instead of Google Play services. microG must be installed in the same profile.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GOOGLE)
     dependsOn(googleCloneCompatibilityPatch)
+    vendorOption()
 
     execute {
         redirectGmsStrings()

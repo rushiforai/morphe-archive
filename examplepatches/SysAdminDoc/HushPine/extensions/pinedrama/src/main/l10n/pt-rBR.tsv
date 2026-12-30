@@ -238,6 +238,8 @@ Buttons, profile grids and gestures	Botões, grades de perfil e gestos
 Capture crash reports locally	Guardar os relatórios de falha no aparelho
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.	Escolha entre %1$d e %2$d vídeos. Valores fora dessa faixa usam o limite válido mais próximo. Reinicie o PineDrama para aplicar.
 Choose a backup file. Your current settings are kept for Undo.	Escolha um arquivo de backup. Suas configurações atuais ficam guardadas para Desfazer.
+# context: Main settings page, the text behind the ? on Import settings. Undo is the backup page's Undo action
+Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.	Escolha um arquivo de configurações. As configurações dele valem para todas as contas deste app PineDrama, e as atuais ficam guardadas para Desfazer.
 Pick a folder on internal storage, not an SD card	Escolha uma pasta interna, não do cartão SD
 Choose a preset to fill the SIM details.	Escolha uma predefinição para preencher os dados do SIM.
 Choose a subfolder under %1$s.	Escolha uma subpasta dentro de %1$s.
@@ -828,6 +830,8 @@ Save field values	Salvar os valores dos campos
 Save full report	Salvar relatório completo
 Save media	Salvar a mídia
 Saves your HushPine settings and Feature Gate Lab rules to a file.	Salva suas configurações do HushPine e as regras do Feature Gate Lab em um arquivo.
+# context: Main settings page, the text behind the ? on Export settings
+Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.	Salve seus interruptores e escolhas de lista do HushPine em um arquivo, junto com as regras do Laboratório de gates. Eles valem para todas as contas deste app PineDrama.
 Saves PineDrama's latest crash report on this phone so it can go in the diagnostic report.	Salva neste celular o último relatório de falha do PineDrama para que ele possa entrar no relatório de diagnóstico.
 Save the sound as well	Salvar o som também
 Save videos without sound	Salvar os vídeos sem som

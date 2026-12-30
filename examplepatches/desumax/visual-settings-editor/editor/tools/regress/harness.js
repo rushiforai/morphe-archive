@@ -5,12 +5,15 @@
 const { python } = require("../python.js");
 const { chromium } = require("playwright");
 const { routeFonts } = require("../fonts.js");
-const { buildSite, serve } = require("../lib.js");
+const { buildSite, serve: serveAny } = require("../lib.js");
 const http = require("http"), fs = require("fs"), path = require("path"), os = require("os"), cp = require("child_process");
 
 const VE = path.resolve(__dirname, "..", "..");
 
 // ---- the site: web/ plus the App view build, as the preview is published (tools/lib.js) ----------------
+// Chromium refuses these ports (net::ERR_UNSAFE_PORT), and Windows can hand one out (2049, Dec 29): then the next one is taken
+const REFUSED = new Set([1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+async function serve(dir) { const srv = await serveAny(dir); if (!REFUSED.has(srv.address().port)) return srv; try { return await serve(dir); } finally { srv.close(); } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // open(page, opts): a fresh context and page with the tutorial marked as seen. Options: viewport, touch (touch + mobile),
 // light (YouTube light; colorScheme overrides it, null/false leaves the context default), dpr; init / initArg: a function

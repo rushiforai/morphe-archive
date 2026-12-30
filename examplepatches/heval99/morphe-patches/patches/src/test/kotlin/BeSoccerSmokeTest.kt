@@ -7,7 +7,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -211,11 +210,11 @@ class BeSoccerSmokeTest {
         assertForcedBoolean(autoLog, expected = false, label = "Facebook getAutoLogAppEventsEnabled")
         assertStockBehind(autoLog, added = 2, label = "Facebook getAutoLogAppEventsEnabled")
         val clinit = settings.method("<clinit>").instructions()
-        val keyAt = clinit.indexOfFirst { it.stringValue() == "com.facebook.sdk.AdvertiserIDCollectionEnabled" }
+        val keyAt = clinit.indexOfFirst { it.stringRef() == "com.facebook.sdk.AdvertiserIDCollectionEnabled" }
         assertTrue(keyAt >= 0, "advertiser ID key not in the Facebook UserSettings initializer")
-        val field = clinit.drop(keyAt + 1).first { it.opcode == Opcode.SPUT_OBJECT }.fieldRef()
+        val field = clinit.drop(keyAt + 1).first { it.opcode == Opcode.SPUT_OBJECT }.theField()
         val advertiserId = getters.filter { getter ->
-            getter.instructions().any { it.opcode == Opcode.SGET_OBJECT && it.fieldRef().name == field.name && it.fieldRef().definingClass == field.definingClass }
+            getter.instructions().any { it.opcode == Opcode.SGET_OBJECT && it.theField().name == field.name && it.theField().definingClass == field.definingClass }
         }
         assertEquals(1, advertiserId.size, "Facebook advertiser ID getters: ${advertiserId.map { it.name }}")
         assertForcedBoolean(advertiserId.single(), expected = false, label = "Facebook getAdvertiserIDCollectionEnabled")
@@ -224,9 +223,7 @@ class BeSoccerSmokeTest {
     }
 }
 
-private fun Instruction.stringValue(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-private fun Instruction.fieldRef(): FieldReference = (this as ReferenceInstruction).reference as FieldReference
-private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringValue() }
+private fun Instruction.theField(): FieldReference = (this as ReferenceInstruction).reference as FieldReference
 private fun Method.calls(): List<MethodReference> = instructions().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
 private fun ClassDef.holds(value: String) = methods.any { value in it.strings() }
 

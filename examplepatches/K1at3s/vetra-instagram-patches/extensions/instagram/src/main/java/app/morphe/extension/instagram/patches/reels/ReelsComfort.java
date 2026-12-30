@@ -22,12 +22,17 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.AbsSeekBar;
 import android.widget.SeekBar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -41,8 +46,9 @@ import app.morphe.extension.shared.Utils;
  * Reels comfort: edge drag for brightness (left) and volume (right), long-press clean view and
  * auto-scroll to the next Reel when the current one finishes.
  * <p>
- * Everything is attached at runtime to the visible Reels pager found in the view tree, so no
- * Instagram bytecode beyond the settings entry point is touched.
+ * Everything is attached at runtime, so no Instagram bytecode beyond the settings entry point is
+ * touched. The pager is found in the view tree; gestures are read from the window, because the page
+ * inside the pager takes every touch and a listener on the pager is never asked.
  */
 public final class ReelsComfort {
     private static final String MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity";
@@ -50,6 +56,12 @@ public final class ReelsComfort {
     private static final long AUTO_SCROLL_COOLDOWN_MS = 2500L;
     private static final long AUTO_SCROLL_CHECK_MS = 250L;
     private static final int AUTO_SCROLL_END_SLACK_MS = 200;
+    /** How much sooner than Instagram's own long press the clean view starts. */
+    private static final int LONG_PRESS_LEAD_MS = 100;
+
+    private static final String PAGER_ID = "clips_viewer_view_pager";
+
+    private static final WeakHashMap<Window, Boolean> WRAPPED = new WeakHashMap<>();
 
     private static volatile boolean registered;
 
@@ -80,6 +92,80 @@ public final class ReelsComfort {
         return Math.max(min, Math.min(max, value));
     }
 
+    /** The callback under the gesture layer, or the callback itself when it isn't ours. */
+    public static Window.Callback innerOf(Window.Callback callback) {
+        if (callback != null && Proxy.isProxyClass(callback.getClass())
+                && Proxy.getInvocationHandler(callback) instanceof WindowTouches) {
+            return ((WindowTouches) Proxy.getInvocationHandler(callback)).inner;
+        }
+        return callback;
+    }
+
+    /** The view that would react to a touch at this point of the window: the topmost, innermost one. */
+    @Nullable
+    static View touchTarget(View view, float x, float y) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        if (x < at[0] || x >= at[0] + view.getWidth() || y < at[1] || y >= at[1] + view.getHeight()) return null;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                View target = child == null ? null : touchTarget(child, x, y);
+                if (target != null) return target;
+            }
+        }
+        return view.isClickable() || view.isLongClickable() || view.isScrollContainer()
+                || view instanceof AbsSeekBar ? view : null;
+    }
+
+    static int pagerId(Context context) {
+        int id = context.getResources().getIdentifier(PAGER_ID, "id", context.getPackageName());
+        // The clone has another package name, its resources keep Instagram's.
+        return id != 0 ? id : context.getResources().getIdentifier(PAGER_ID, "id", "com.instagram.android");
+    }
+
+    /** Offers every touch of the main window to the active watcher before Instagram sees it. */
+    private static final class WindowTouches implements InvocationHandler {
+        final Window.Callback inner;
+        private final WeakReference<Activity> activity;
+
+        WindowTouches(Window.Callback inner, Activity activity) {
+            this.inner = inner;
+            this.activity = new WeakReference<>(activity);
+        }
+
+        static void install(Activity activity) {
+            Window window = activity.getWindow();
+            Window.Callback inner = window == null ? null : window.getCallback();
+            if (inner == null || WRAPPED.containsKey(window)) return;
+            window.setCallback((Window.Callback) Proxy.newProxyInstance(
+                    ReelsComfort.class.getClassLoader(),
+                    new Class<?>[]{Window.Callback.class},
+                    new WindowTouches(inner, activity)));
+            WRAPPED.put(window, Boolean.TRUE);
+        }
+
+        @Override
+        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+            if (args != null && args.length == 1 && args[0] instanceof MotionEvent
+                    && "dispatchTouchEvent".equals(method.getName())) {
+                try {
+                    ReelsWatcher watcher = ReelsWatcher.ACTIVE.get(activity.get());
+                    if (watcher != null && watcher.handleTouch((MotionEvent) args[0], inner)) return true;
+                } catch (Throwable failure) {
+                    Logger.printException(() -> "Reels comfort: touch failed", failure);
+                }
+            }
+            try {
+                return method.invoke(inner, args);
+            } catch (InvocationTargetException failure) {
+                throw failure.getCause() == null ? failure : failure.getCause();
+            }
+        }
+    }
+
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityResumed(@NonNull Activity activity) {
@@ -103,12 +189,12 @@ public final class ReelsComfort {
     }
 
     /** Per main-activity watcher: finds the visible Reels pager and drives the comfort features. */
-    private static final class ReelsWatcher implements ViewTreeObserver.OnPreDrawListener, View.OnTouchListener {
+    private static final class ReelsWatcher implements ViewTreeObserver.OnPreDrawListener {
         private static final WeakHashMap<Activity, ReelsWatcher> ACTIVE = new WeakHashMap<>();
 
         private final Activity activity;
         private final View decor;
-        private final WeakHashMap<View, Boolean> touchInstalled = new WeakHashMap<>();
+        private final int pagerId;
         private WeakReference<ViewGroup> pagerRef = new WeakReference<>(null);
         private long lastScanAt;
         private long lastAutoScrollAt;
@@ -117,11 +203,14 @@ public final class ReelsComfort {
         // Touch gesture state.
         private int edge; // 0 none, 1 left (brightness), 2 right (volume)
         private float downX, downY;
+        /** Instagram got a cancel and the rest of this gesture is ours. */
         private boolean claimed;
-        private boolean cancelling;
         private boolean cleanHidden;
         private float startBrightness;
         private int startVolume, maxVolume;
+        /** The window's brightness before the gesture changed it, or null while it is untouched. */
+        private Float hostBrightness;
+        private final int[] location = new int[2];
         private final List<View> hiddenViews = new ArrayList<>();
         private final List<Float> hiddenAlphas = new ArrayList<>();
         private Runnable longPress;
@@ -129,6 +218,7 @@ public final class ReelsComfort {
         private ReelsWatcher(Activity activity, View decor) {
             this.activity = activity;
             this.decor = decor;
+            this.pagerId = pagerId(activity);
         }
 
         static void attach(Activity activity) {
@@ -150,7 +240,10 @@ public final class ReelsComfort {
                 if (decor.getViewTreeObserver().isAlive()) {
                     decor.getViewTreeObserver().removeOnPreDrawListener(this);
                 }
+                // Otherwise it fires after the app is left and hides the overlays.
+                cancelLongPress();
                 restoreCleanView();
+                restoreBrightness();
             } catch (Throwable failure) {
                 Logger.printException(() -> "Reels comfort: dispose failed", failure);
             }
@@ -161,17 +254,16 @@ public final class ReelsComfort {
             try {
                 long now = SystemClock.uptimeMillis();
                 ViewGroup pager = pagerRef.get();
-                if (pager == null || !pager.isAttachedToWindow() || !pager.isShown()) {
+                if (pager == null || !pager.isAttachedToWindow() || !pager.isShown() || !onScreen(pager)) {
+                    restoreBrightness();
                     if (now - lastScanAt < SCAN_INTERVAL_MS) return true;
                     lastScanAt = now;
-                    pager = findVerticalReelsPager(decor);
+                    pager = findVerticalReelsPager(decor, pagerId);
                     pagerRef = new WeakReference<>(pager);
                     if (pager == null) return true;
                 }
                 if (Pref.reelsEdgeGestures() || Pref.reelsCleanView()) {
-                    if (touchInstalled.put(pager, Boolean.TRUE) == null) {
-                        pager.setOnTouchListener(this);
-                    }
+                    WindowTouches.install(activity);
                 }
                 if (Pref.reelsAutoScroll()) autoScroll(pager, now);
             } catch (Throwable failure) {
@@ -197,79 +289,96 @@ public final class ReelsComfort {
 
         // ----- touch -----
 
-        @Override
-        public boolean onTouch(View view, MotionEvent event) {
-            try {
-                return handleTouch(view, event);
-            } catch (Throwable failure) {
-                Logger.printException(() -> "Reels comfort: touch failed", failure);
-                return false;
+        /** @return true when the event is ours and Instagram must not see it. */
+        private boolean handleTouch(MotionEvent event, Window.Callback inner) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    endGesture();
+                    startGesture(event, inner);
+                    return false;
+                case MotionEvent.ACTION_MOVE:
+                    return moveGesture(event, inner);
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    boolean wasClaimed = claimed;
+                    endGesture();
+                    return wasClaimed;
+                default:
+                    // A second finger is a pinch, unless the gesture is already ours.
+                    if (!claimed) endGesture();
+                    return claimed;
             }
         }
 
-        private boolean handleTouch(View view, MotionEvent event) {
-            if (cancelling) return false;
-            int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_DOWN) {
-                downX = event.getRawX();
-                downY = event.getRawY();
-                claimed = false;
-                edge = 0;
-                if (Pref.reelsEdgeGestures()) {
-                    int width = view.getRootView().getWidth();
-                    float edgeSize = 24 * view.getResources().getDisplayMetrics().density;
-                    if (downX < edgeSize) edge = 1;
-                    else if (width > 0 && downX > width - edgeSize) edge = 2;
-                    if (edge != 0) captureStart();
-                }
-                if (edge == 0 && Pref.reelsCleanView()) scheduleLongPress(view);
-                return false;
+        private void startGesture(MotionEvent event, Window.Callback inner) {
+            boolean edges = Pref.reelsEdgeGestures();
+            boolean cleanView = Pref.reelsCleanView();
+            if (!edges && !cleanView) return;
+            // Null too when a sheet or the tab bar covers the Reel here.
+            View target = touchTarget(decor, event.getX(), event.getY());
+            ViewGroup pager = pagerOf(target);
+            if (pager == null) return;
+            downX = event.getX();
+            downY = event.getY();
+            if (edges) {
+                float edgeSize = 24 * decor.getResources().getDisplayMetrics().density;
+                if (downX < edgeSize) edge = 1;
+                else if (downX > decor.getWidth() - edgeSize) edge = 2;
+                if (edge != 0) captureStart();
             }
-            if (action == MotionEvent.ACTION_MOVE) {
-                float dx = event.getRawX() - downX;
-                float dy = event.getRawY() - downY;
-                int slop = ViewConfiguration.get(view.getContext()).getScaledTouchSlop();
-                if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
-                    if (longPress != null) cancelLongPress(view);
-                    if (cleanHidden) restoreCleanView();
-                }
+            // Buttons, the caption and the seek bar keep their own long press.
+            if (edge == 0 && cleanView && target.getHeight() >= pager.getHeight() * 0.5f) {
+                scheduleLongPress(pager, inner);
+            }
+        }
+
+        private boolean moveGesture(MotionEvent event, Window.Callback inner) {
+            float dx = event.getX() - downX;
+            float dy = event.getY() - downY;
+            if (!claimed) {
+                int slop = ViewConfiguration.get(activity).getScaledTouchSlop();
+                if (Math.abs(dx) <= slop && Math.abs(dy) <= slop) return false;
+                cancelLongPress();
                 if (edge == 0) return false;
-                if (!claimed) {
-                    if (Math.abs(dy) > slop * 2 && Math.abs(dy) > Math.abs(dx) * 1.2f) {
-                        claimed = true;
-                        sendCancel(view);
-                    } else {
-                        return false;
-                    }
+                if (Math.abs(dy) <= Math.abs(dx) * 1.2f) {
+                    edge = 0;
+                    return false;
                 }
-                if (edge == 1) setBrightness(startBrightness
-                        + (downY - event.getRawY()) / Math.max(1, decor.getHeight()) * 1.3f);
-                else setVolume(Math.round(startVolume
-                        + (downY - event.getRawY()) / Math.max(1, decor.getHeight()) * maxVolume * 1.3f));
-                return true;
+                claim(inner);
             }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                boolean wasClaimed = claimed;
-                claimed = false;
-                edge = 0;
-                cancelLongPress(view);
-                if (cleanHidden) {
-                    restoreCleanView();
-                }
-                return wasClaimed;
-            }
-            return false;
+            float change = -dy / Math.max(1, decor.getHeight()) * 1.3f;
+            if (edge == 1) setBrightness(startBrightness + change);
+            else if (edge == 2) setVolume(Math.round(startVolume + change * maxVolume));
+            return true;
         }
 
-        private void sendCancel(View view) {
-            cancelling = true;
+        private void endGesture() {
+            claimed = false;
+            edge = 0;
+            cancelLongPress();
+            restoreCleanView();
+        }
+
+        @Nullable
+        private ViewGroup pagerOf(@Nullable View target) {
+            ViewGroup known = pagerRef.get();
+            for (Object at = target; at instanceof View; at = ((View) at).getParent()) {
+                if (at instanceof ViewGroup && (at == known || pagerId != 0 && ((View) at).getId() == pagerId)) {
+                    return (ViewGroup) at;
+                }
+            }
+            return null;
+        }
+
+        /** Takes the running gesture over: Instagram must not scroll, tap or long press with it. */
+        private void claim(Window.Callback inner) {
+            claimed = true;
+            long now = SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0);
             try {
-                MotionEvent cancel = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(),
-                        MotionEvent.ACTION_CANCEL, 0, 0, 0);
-                view.dispatchTouchEvent(cancel);
-                cancel.recycle();
+                inner.dispatchTouchEvent(cancel);
             } finally {
-                cancelling = false;
+                cancel.recycle();
             }
         }
 
@@ -302,8 +411,27 @@ public final class ReelsComfort {
             Window window = activity.getWindow();
             if (window == null) return;
             WindowManager.LayoutParams params = window.getAttributes();
+            if (hostBrightness == null) hostBrightness = params.screenBrightness;
             params.screenBrightness = clamp(value, 0.02f, 1f);
             window.setAttributes(params);
+        }
+
+        /** The chosen brightness is for Reels only: the rest of the app follows the system again. */
+        private void restoreBrightness() {
+            if (hostBrightness == null) return;
+            float brightness = hostBrightness;
+            hostBrightness = null;
+            Window window = activity.getWindow();
+            if (window == null) return;
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.screenBrightness = brightness;
+            window.setAttributes(params);
+        }
+
+        // Tab pages stay attached and visible while they are swiped out of view.
+        private boolean onScreen(View pager) {
+            pager.getLocationInWindow(location);
+            return location[0] + pager.getWidth() > 0 && location[0] < decor.getWidth();
         }
 
         private void setVolume(int value) {
@@ -315,28 +443,31 @@ public final class ReelsComfort {
 
         // ----- clean view -----
 
-        private void scheduleLongPress(final View view) {
-            cancelLongPress(view);
+        private void scheduleLongPress(ViewGroup pager, Window.Callback inner) {
             longPress = () -> {
                 longPress = null;
-                hideOverlays(view);
+                try {
+                    // Without a video (photo Reels) Instagram's own long press stays.
+                    if (hideOverlays(pager)) claim(inner);
+                } catch (Throwable failure) {
+                    Logger.printException(() -> "Reels comfort: clean view failed", failure);
+                }
             };
-            view.postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
+            decor.postDelayed(longPress, Math.max(LONG_PRESS_LEAD_MS,
+                    ViewConfiguration.getLongPressTimeout() - LONG_PRESS_LEAD_MS));
         }
 
-        private void cancelLongPress(View view) {
+        private void cancelLongPress() {
             if (longPress != null) {
-                view.removeCallbacks(longPress);
+                decor.removeCallbacks(longPress);
                 longPress = null;
             }
         }
 
-        private void hideOverlays(View view) {
-            if (!(view instanceof ViewGroup)) return;
-            View page = currentPage((ViewGroup) view);
-            if (page == null) return;
-            View video = findVideo(page);
-            if (video == null) return;
+        private boolean hideOverlays(ViewGroup pager) {
+            View page = currentPage(pager);
+            View video = page == null ? null : findVideo(page);
+            if (video == null) return false;
             cleanHidden = true;
             View child = video;
             View parent = video.getParent() instanceof View ? (View) video.getParent() : null;
@@ -355,6 +486,7 @@ public final class ReelsComfort {
                 child = parent;
                 parent = parent.getParent() instanceof View ? (View) parent.getParent() : null;
             }
+            return true;
         }
 
         private void restoreCleanView() {
@@ -437,7 +569,7 @@ public final class ReelsComfort {
             return false;
         }
 
-        private static ViewGroup findVerticalReelsPager(View root) {
+        private static ViewGroup findVerticalReelsPager(View root, int pagerId) {
             if (root == null) return null;
             int rootHeight = root.getHeight();
             int rootWidth = root.getWidth();
@@ -451,7 +583,9 @@ public final class ReelsComfort {
                 if (view == null || view.getVisibility() != View.VISIBLE || !view.isShown()) continue;
                 if (view instanceof ViewGroup) {
                     ViewGroup group = (ViewGroup) view;
-                    if (group.getHeight() >= rootHeight * 0.7f && group.getChildCount() >= 1 && isPagerLike(group)) {
+                    // A tall post makes the home feed look the same, so the id decides when it is known.
+                    if ((pagerId == 0 || group.getId() == pagerId)
+                            && group.getHeight() >= rootHeight * 0.7f && group.getChildCount() >= 1 && isPagerLike(group)) {
                         if (rootWidth > 0) {
                             group.getLocationInWindow(location);
                             if (location[0] + group.getWidth() <= 0 || location[0] >= rootWidth) continue;

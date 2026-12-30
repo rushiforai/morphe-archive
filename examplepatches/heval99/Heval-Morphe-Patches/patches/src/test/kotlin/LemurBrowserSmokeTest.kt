@@ -29,8 +29,6 @@ class LemurBrowserSmokeTest {
     private fun Method.strings(): Set<String> =
         instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
 
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-
     private fun Instruction.shape(): String = buildString {
         append(opcode.name)
         if (this@shape is ReferenceInstruction) append(' ').append(reference.toString())

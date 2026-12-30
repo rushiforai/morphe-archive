@@ -27,9 +27,8 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.navigation.Frost;
 
 /**
@@ -264,7 +263,7 @@ public final class GlassLook {
         if (GlassConfig.on) {
             GlassTouch.follow(activity);
         }
-        if (!FEEDS.contains(activity.getClass().getSimpleName()) || watched.contains(activity)) {
+        if (!FEEDS.contains(Ids.className(activity)) || watched.contains(activity)) {
             return;
         }
         watched.add(activity);
@@ -355,14 +354,35 @@ public final class GlassLook {
             stale.putAll(given);
             Palette.last = null;
         }
-        String screen = activity.getClass().getSimpleName();
+        String screen = Ids.className(activity);
         boolean on = on() && (!"PreferencesActivity".equals(screen) || GlassConfig.settings);
         float density = activity.getResources().getDisplayMetrics().density;
+        // Glass has not been worn since the app started and is not to be: nothing to take away
+        // either, so Stock and Expressive pay for one check a frame rather than for a walk of the
+        // window for every part Glass dresses.
+        if (!on && !everWorn) return;
+        if (on) everWorn = true;
         View root = activity.getWindow().getDecorView();
-        if (MEDIA.contains(screen)) {
-            GlassMedia.dress(root, on && GlassConfig.media, density);
-            return;
+        index.begin(root);
+        try {
+            if (MEDIA.contains(screen)) {
+                GlassMedia.dress(root, on && GlassConfig.media, density);
+            } else {
+                dress(activity, root, on, density);
+            }
+        } finally {
+            index.end();
         }
+    }
+
+    /** Whether Glass has dressed anything since the app started. */
+    private static boolean everWorn;
+
+    /** The frame's views by id. A row of a list holds none of them, and there can be many rows. */
+    private static final app.morphe.extension.syncforreddit.ui.ViewIndex index =
+            new app.morphe.extension.syncforreddit.ui.ViewIndex(true);
+
+    private static void dress(Activity activity, View root, boolean on, float density) {
         boolean header = on && GlassConfig.header;
         boolean feeds = on && GlassConfig.feed;
         boolean comments = on && GlassConfig.comments;
@@ -534,28 +554,7 @@ public final class GlassLook {
      * subreddit's own window has a second list by the same name beside its feed.
      */
     static java.util.List<View> all(View root, String name) {
-        java.util.List<View> found = new java.util.ArrayList<>();
-        int id = id(name);
-        if (id != 0) {
-            collect(root, id, found);
-        }
-        return found;
-    }
-
-    private static void collect(View view, int id, java.util.List<View> found) {
-        if (view.getId() == id) {
-            found.add(view);
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            // A row of a list holds none of these, and there can be many rows.
-            if (group.getClass().getName().endsWith("RecyclerView")) {
-                return;
-            }
-            for (int at = 0; at < group.getChildCount(); at++) {
-                collect(group.getChildAt(at), id, found);
-            }
-        }
+        return index.all(root, id(name));
     }
 
     /**
@@ -585,6 +584,7 @@ public final class GlassLook {
                     uncard(child);
                 }
                 unpadRow(child);
+                app.morphe.extension.syncforreddit.ui.RoundedHighlight.giveBack("glass", child);
                 continue;
             }
             padRow(child);
@@ -614,6 +614,8 @@ public final class GlassLook {
             float foot = last ? radius : 0f;
             wear(child, () -> palette.piece(top, foot, density));
             GlassMotion.pressable(child);
+            // Sync's highlight of a searched row, in the piece's shape rather than square.
+            app.morphe.extension.syncforreddit.ui.RoundedHighlight.round("glass", child, top, foot, 0);
         }
     }
 
@@ -1623,7 +1625,7 @@ public final class GlassLook {
     static int id(String name) {
         Integer known = ids.get(name);
         if (known == null) {
-            known = ResourceUtils.getIdentifier(ResourceType.ID, name);
+            known = Ids.id(name);
             ids.put(name, known);
         }
         return known;

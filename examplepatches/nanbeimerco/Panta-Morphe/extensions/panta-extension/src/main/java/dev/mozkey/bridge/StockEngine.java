@@ -51,24 +51,49 @@ final class StockEngine {
 
     private static native boolean nativeStart(String modelDir, boolean typing);
 
-    private static native byte[] nativeCorrect(boolean undo);
+    private static native byte[] nativeCorrect(boolean undo, boolean pause);
+
+    private static native byte[] nativeBeats();
 
     private static native byte[] nativeProbe(byte[] lines);
 
     /**
      * The correction for the open sentence: "letters typed TAB corrected reading", "" for none,
-     * "\u0018" when a key cancelled it. Worker thread.
+     * "\u0018" when a key cancelled it; "? TAB" and that with its changed words for one only to be
+     * offered. Without Gboard's engine, by the taps alone (Settings.TYPO_TAPS). [pause]: the user
+     * stopped typing; else only what a mark ended is looked at. Worker thread.
      */
-    static synchronized String correct(Context context) {
-        if (!start(context, true)) return "";
+    static synchronized String correct(Context context, boolean pause) {
+        if (!start(context, true) && !Settings.bool(context, Settings.TYPO_TAPS, false)) return "";
         try {
-            byte[] r = nativeCorrect(gboardPref(context, PREF_UNDO, false));
+            byte[] r = nativeCorrect(gboardPref(context, PREF_UNDO, false), pause);
             return r == null ? "" : new String(r, StandardCharsets.UTF_8);
         } catch (Throwable t) {
             MozkeyBridge.trace("typo correction failed: " + t);
             if (++failures >= 3) typing = false;
             return "";
         }
+    }
+
+    /**
+     * The judgement after each beat (Settings.TYPO_BEATS): the correction to make as from correct,
+     * or "", and a line break; "" alone when it could not be judged now.
+     * On the strip's thread for it.
+     */
+    static String beats() {
+        try {
+            byte[] r = MozkeyBridge.isBound() ? nativeBeats() : null;
+            return r == null ? "" : new String(r, StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            MozkeyBridge.trace("typo beats failed: " + t);
+            return "";
+        }
+    }
+
+    /** Whether the sentence is judged after each beat. */
+    static boolean beatsOn(Context context) {
+        return on(context) && Settings.bool(context, Settings.TYPO_TAPS, false)
+            && Settings.bool(context, Settings.TYPO_BEATS, false);
     }
 
     /** Gboard's settings: the default preferences of device-protected storage. */

@@ -94,8 +94,10 @@ final class GoogleTranslator {
             }
 
             for (int each = 0; each < some.size() && each < translations.length(); each++) {
-                answered.put(some.get(each),
-                        translations.getJSONObject(each).optString("translatedText", null));
+                JSONObject one = translations.getJSONObject(each);
+                answered.put(some.get(each), one.optString("translatedText", null));
+                // Only given where no language was sent.
+                Detected.heard(one.optString("detectedSourceLanguage", null));
             }
         }
         return answered;

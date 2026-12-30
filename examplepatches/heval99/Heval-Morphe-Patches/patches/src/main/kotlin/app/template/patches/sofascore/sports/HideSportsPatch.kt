@@ -61,6 +61,14 @@ internal object SelectSportFingerprint : Fingerprint(
     ),
 )
 
+/** The icon Sofascore's own sport menu shows for a sport; futsal and minifootball have no menu icon. */
+internal fun sportIcon(slug: String): String = "app:" + when (slug) {
+    "futsal", "minifootball" -> "ic_${slug}_24"
+    "esports" -> "ic_sport_menu_esport"
+    "beach-volley" -> "ic_sport_menu_beach_volleyball"
+    else -> "ic_sport_menu_" + slug.replace('-', '_')
+}
+
 /** Sofascore's sports (Sports.getEntries order) with their row titles. */
 private val SPORT_TITLES = listOf(
     "football" to "Football", "tennis" to "Tennis", "basketball" to "Basketball", "ice-hockey" to "Ice hockey",
@@ -82,6 +90,9 @@ internal val SPORT_FEATURES: List<Pair<String, HevalFeature>> = SPORT_TITLES.map
         id = "sofascore.hide_sport_" + slug.replace('-', '_'),
         name = "Hide $title",
         description = "Hides $title from the sport list.",
+        checklist = "Hide sports",
+        label = title,
+        icon = sportIcon(slug),
         category = SofascoreControlsCategory.SPORTS,
         default = false,
         restartRequired = true,
@@ -188,7 +199,7 @@ private fun BytecodePatchContext.methodsHolding(value: String): List<MutableMeth
 val hideSportsPatch = bytecodePatch(
     name = "Hide sports",
     description = "Adds switches to hide sports you don't follow.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

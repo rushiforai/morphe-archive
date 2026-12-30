@@ -14,6 +14,7 @@ val wearOsMediaControlsPatch = resourcePatch(
     name = "Fix Wear OS media controls",
     description = "Lets watch companion apps with notification access control playback and select upcoming songs.",
 ) {
+    dependsOn(recordApplied("Fix Wear OS media controls"))
     category("Integrations & System")
 
     compatibleWith(appleMusicCompatibility)

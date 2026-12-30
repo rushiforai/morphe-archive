@@ -1,9 +1,8 @@
 package app.morphe.extension.chmate;
 
-import android.net.Uri;
 import java.lang.reflect.Method;
 
-/** Do not replace a cleared Edge reply with a blank row in the native draft store. */
+/** Prevent empty replies and new threads from becoming native draft rows. */
 public final class EmptyPostDrafts {
     public static boolean handle(Object store, Object data) {
         if (store == null || data == null) return false;
@@ -12,16 +11,15 @@ public final class EmptyPostDrafts {
             boolean old=type.equals("o.n7"), middle=type.equals("o.setBorderWidth");
             if (!old && !middle && !type.equals("jp.syoboi.a2chMate.postdata.PostData")) return false;
             String url=(String)NativeFields.find(data.getClass(),old?"l":"n").get(data);
-            String bodyField=old?"b":middle?"h":"g";
+            String bodyField=old?"b":middle?"e":"d";
             String body=(String)NativeFields.find(data.getClass(),bodyField).get(data);
             long posted=NativeFields.find(data.getClass(),middle?"g":"j").getLong(data);
             if (posted != 0 || url == null) return false;
-            String host=Uri.parse(url).getHost();
-            if (!("bbs.eddibb.cc".equalsIgnoreCase(host) || "bbs.eddibb.net".equalsIgnoreCase(host)
-                    || "bbs.eddibb.org".equalsIgnoreCase(host)) || !BoardUrlPicker.threadUrl(url)) return false;
+            String title=(String)NativeFields.find(data.getClass(),old||middle?"h":"g").get(data);
+            if (!BoardUrlPicker.threadUrl(url) && title != null && !title.isEmpty()) return false;
 
             // ChMate may enqueue a ViewModel update and persist the previous blank snapshot
-            // in the same onPause call. Read the still-attached editor only for this exact Edge thread.
+            // in the same onPause call. Read the still-attached editor only for this exact thread.
             if (EdgeDraftAutosave.restoreLiveBody(data,url,bodyField)) return false;
             body=(String)NativeFields.find(data.getClass(),bodyField).get(data);
             if (body != null && !body.isEmpty()) return false;
@@ -35,7 +33,7 @@ public final class EmptyPostDrafts {
             }
             return true;
         } catch (ReflectiveOperationException | RuntimeException unavailable) {
-            android.util.Log.w("Haiagaru.Posting","Empty Edge draft cleanup unavailable",unavailable);
+            android.util.Log.w("Haiagaru.Posting","Empty post draft cleanup unavailable",unavailable);
             return false;
         }
     }

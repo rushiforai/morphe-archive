@@ -7,31 +7,21 @@
 import "./list-captions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, VIDEOS, thumb, state, setPrefs, defaults, tapFeel } from "./core.js";
+import { I, VIDEOS, defaults, esc, setPrefs, state, tapFeel, thumb } from "./core.js";
+import { orderList } from "./btnorder.js";
 import { headerLogo } from "./scenes/nav.js";
 import { deviceSdk } from "./stories/version.js";
-import { themeColor, themeRole, themeInk } from "./stories/misc.js";
+import { THEME_PRESETS, themeColor, themeInk, themeRole } from "./stories/misc.js";
 import { sameVal } from "./list-controls.js";
-import { resetGuard, pickerHTML, pickerWire } from "./list-dialogs.js";
-import { toggleGlide } from "./list-glide.js";
+import { pickerHTML, pickerWire, resetGuard } from "./list-dialogs.js";
+import { GLIDE_REDUCED, toggleGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
-import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
-import { capSeg, capPlaceThumb, capSegPick } from "./list-captions.js";
+import { closeDialog, dlgFit, openDialog, setDlgOnClose } from "./list-popups.js";
+import { capPlaceThumb, capSeg, capSegPick } from "./list-captions.js";
 import { ensureMod } from "./select.js";
 import { ytDark } from "./layout.js";
 
-// Morphe's presets [name, listed background or null (one of its own), background, text, accent]
-const RED = "#FF0000", SYS = "@android:color/system_";
-const THEME_PRESETS = {
-  dark: [["Pure black", "PURE_BLACK", "#000000", "#FFFFFF", RED], ["App default", "APP_DEFAULT", "#0F0F0F", "#FFFFFF", RED], ["Classic YouTube", "CLASSIC_YOUTUBE", "#212121", "#FFFFFF", RED],
-    ["Catppuccin (Mocha)", "CATPPUCCIN_MOCHA", "#181825", "#CDD6F4", "#F38BA8"], ["Dark blue", "DARK_BLUE", "#001029", "#E0E8FF", "#7AA2F7"], ["Dark pink", "DARK_PINK", "#290025", "#FFE0F7", "#FF6EC7"],
-    ["Dark green", "DARK_GREEN", "#002905", "#E0FFE4", "#4CD964"], ["Dark yellow", "DARK_YELLOW", "#282900", "#FFFFE0", "#FFD60A"], ["Dark orange", "DARK_ORANGE", "#291800", "#FFF0E0", "#FF9F0A"],
-    ["Dark red", "DARK_RED", "#290000", "#FFE0E0", "#FF453A"], ["Nord", null, "#2E3440", "#ECEFF4", "#88C0D0"], ["Solarized", null, "#002B36", "#EEE8D5", "#CB4B16"]],
-  light: [["White", "WHITE", "#FFFFFF", "#000000", RED], ["App default", "APP_DEFAULT", "#FFFFFF", "#000000", RED], ["Catppuccin (Latte)", "CATPPUCCIN_LATTE", "#E6E9EF", "#4C4F69", "#D20F39"],
-    ["Light blue", "LIGHT_BLUE", "#D1E0FF", "#0A1A3A", "#2F5FD0"], ["Light pink", "LIGHT_PINK", "#FCCFF3", "#3A0030", "#C2185B"], ["Light green", "LIGHT_GREEN", "#CCFFCC", "#0A2A0F", "#2E7D32"],
-    ["Light yellow", "LIGHT_YELLOW", "#FDFFCC", "#2A2A00", "#8A6D00"], ["Light orange", "LIGHT_ORANGE", "#FFE6CC", "#3A1F00", "#C25E00"], ["Light red", "LIGHT_RED", "#FFD6D6", "#3A0000", "#C62828"],
-    ["Nord", null, "#ECEFF4", "#2E3440", "#5E81AC"], ["Solarized", null, "#FDF6E3", "#073642", "#CB4B16"]],
-};
+const SYS = "@android:color/system_";
 const THEME_SYSTEM = { dark: { foreground: SYS + "neutral1_50", accent: SYS + "accent1_200" }, light: { foreground: SYS + "neutral1_900", accent: SYS + "accent1_600" } };
 const THEME_ROLES = [["", "Background"], ["foreground", "Text and icons"], ["accent", "Accent"]];
 // Material You's (Android 12+), with the text and the accent of the same palette
@@ -51,12 +41,14 @@ const thPresets = () => { const sdk = deviceSdk(); return [...(sdk >= 31 ? theme
 const thOn = p => Object.entries(thPuts(p)).every(([k, v]) => String(thGet(k)).toUpperCase() === v.toUpperCase());
 const thDots = () => thPresets().map((p, i) => { const puts = thPuts(p), get = k => k in puts ? puts[k] : thGet(k), d = thDark();
   return `<button class="thdot" role="radio" data-thp="${i}" aria-checked="${thOn(p)}" aria-label="${esc(p[0])}" title="${esc(p[0])}" style="--b:${themeColor(d, get)};--t:${themeInk(d, get)};--a:${themeRole("accent", d, get) || "#ff0000"}"><i></i></button>`; }).join("");
+// the buttons of the toolbar or the navigation bar as they are set, in their order (Chat, which YouTube shows to some only, left out as in the previews)
+const thBtns = (bar, dotted, ic) => orderList(`morphe_${bar}_buttons_order`).filter(b => b.shown && b.icon && b.icon !== "chat").map(b => ic(b.icon, b.icon === dotted ? '<i class="thred thbell"></i>' : "")).join("");
 // the parts of YouTube the three colours reach: the page, words and icons, and what is red (logo, bell, watched line, dot)
 function thView() {
   const v = VIDEOS[thDark() ? 2 : 4], ic = (n, more = "") => `<span class="thi">${I(n)}${more}</span>`;
-  return `<div class="thtop"><i class="thred thlogo"></i><b>${esc(headerLogo()[0])}</b>${ic("bell", '<i class="thred thbell"></i>')}${ic("search")}</div>
+  return `<div class="thtop"><i class="thred thlogo"></i><b>${esc(headerLogo()[0])}</b>${thBtns("toolbar", "bell", ic)}</div>
     <div class="thvid"><div class="ththumb">${thumb(thDark() ? 2 : 4, "border-radius:0")}<i class="thred thbar"></i></div><div class="thtxt"><b>${esc(v.t)}</b><span>${esc(v.c)}</span><div>${["like", "share", "save"].map(n => ic(n)).join("")}</div></div></div>
-    <div class="thnav">${ic("home")}${ic("shorts")}${ic("plus")}${ic("subs", '<i class="thred thbell"></i>')}${ic("you")}</div>`;
+    <div class="thnav">${thBtns("navigation", "subs", ic)}</div>`;
 }
 let thResetChk = () => {};
 function thPaint() {
@@ -74,7 +66,7 @@ function thPart(grow = true) {
   sw.hidden = !swOn; box.querySelector(".cpk").hidden = !pick;
   if (t.dataset.at !== (sys ? "r" : "l")) toggleGlide(t, t.dataset.at, sys ? "r" : "l", s => { t.dataset.at = s; t.dataset.tone = s === "l" ? "neg" : "pos"; t.setAttribute("aria-checked", String(s === "r")); });
   THD.pick.set(thPicked(THD.role));
-  const h1 = box.offsetHeight; if (grow && h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: 240, easing: "cubic-bezier(.2,0,0,1)" });
+  const h1 = box.offsetHeight; if (grow && h1 !== h0) box.animate([{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], { duration: GLIDE_REDUCED.matches ? 0 : 240, easing: "cubic-bezier(.2,0,0,1)" });
 }
 function thTheme(first) {
   const row = $("thDots"); row.innerHTML = thDots(); $("thView").innerHTML = thView();
@@ -96,7 +88,7 @@ function themeDialog() {
   THD.pick = pickerWire(box.querySelector(".cpk"), false, v => put(THD.role ? { [thKey(THD.role)]: v } : { [thKey()]: "CUSTOM", [thKey("custom")]: v }));
   box.querySelectorAll(".capseg").forEach(s => capPlaceThumb(s, false));
   thResetChk = resetGuard($("thReset"), () => keys.every(k => sameVal(String(thGet(k)).toUpperCase(), String(defaults[k]).toUpperCase())));
-  thTheme(true);
+  thTheme(true); dlgFit();
   box.onclick = e => {
     const seg = e.target.closest(".capseg button[data-capv]"), dot = e.target.closest("[data-thp]"), role = e.target.closest("[data-throle]");
     if (seg) { if (seg.getAttribute("aria-checked") === "true") return; capSegPick(seg.closest(".capseg"), seg.dataset.capv); THD.theme = seg.dataset.capv; thTheme(); }
@@ -117,11 +109,27 @@ function themeDialog() {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { themeDialog };
-expose({ RED: () => RED, SYS: () => SYS, THEME_PRESETS: () => THEME_PRESETS, THEME_SYSTEM: () => THEME_SYSTEM,
-  THEME_ROLES: () => THEME_ROLES, themeYou: () => themeYou, THD: () => THD, thKey: () => thKey, thGet: () => thGet,
-  thDark: () => thDark, thColor: () => thColor, thPicked: () => thPicked, thPuts: () => thPuts,
-  thPresets: () => thPresets, thOn: () => thOn, thDots: () => thDots, thView: () => thView,
-  thResetChk: () => thResetChk, thPaint: () => thPaint, thIsSys: () => thIsSys, thPart: () => thPart,
-  thTheme: () => thTheme, themeDialog: () => themeDialog },
-  { THD: v => (THD = v), thView: v => (thView = v), thResetChk: v => (thResetChk = v), thPaint: v => (thPaint = v),
-  thPart: v => (thPart = v), thTheme: v => (thTheme = v), themeDialog: v => (themeDialog = v) });
+expose({
+  SYS: () => SYS,
+  THD: () => THD,
+  THEME_ROLES: () => THEME_ROLES,
+  THEME_SYSTEM: () => THEME_SYSTEM,
+  thBtns: () => thBtns,
+  thColor: () => thColor,
+  thDark: () => thDark,
+  thDots: () => thDots,
+  thGet: () => thGet,
+  thIsSys: () => thIsSys,
+  thKey: () => thKey,
+  thOn: () => thOn,
+  thPaint: () => thPaint,
+  thPart: () => thPart,
+  thPicked: () => thPicked,
+  thPresets: () => thPresets,
+  thPuts: () => thPuts,
+  thResetChk: () => thResetChk,
+  thTheme: () => thTheme,
+  thView: () => thView,
+  themeDialog: () => themeDialog,
+  themeYou: () => themeYou,
+}, { THD: v => (THD = v), thResetChk: v => (thResetChk = v) });

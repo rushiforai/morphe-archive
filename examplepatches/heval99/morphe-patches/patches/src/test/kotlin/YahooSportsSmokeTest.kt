@@ -2,13 +2,10 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -25,12 +22,6 @@ class YahooSportsSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef(): MethodReference? =
-        (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.stringRef(): String? =
-        ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
     private fun List<ClassDef>.byType(type: String): ClassDef =
         firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")

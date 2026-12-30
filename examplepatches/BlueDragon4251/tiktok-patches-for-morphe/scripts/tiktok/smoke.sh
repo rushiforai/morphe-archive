@@ -230,12 +230,12 @@ for key in ("functions", "functionChecks", "functionFailures"):
 sections = "8"
 if (not re.search(r"^CODE -1$", result, re.M)
         or fields.get("probe") != "PASS" or fields.get("flags") != "27/27"
-        or fields.get("functions") != "38/38" or fields.get("sections") != sections):
+        or fields.get("tools") != "6/6" or fields.get("functions") != "38/38" or fields.get("sections") != sections):
     for key in ("stage", "flags", "mismatch", "failureType"):
         if re.fullmatch(r"[a-zA-Z0-9_,/]{1,800}", fields.get(key, "")):
             print(f"{key}={fields[key]}")
     print("code=", re.findall(r"^CODE (-?\d+)", result, re.M))
     fail("BlueIT instrumentation")
-print(f"BLUEIT=PASS PROFILE={profile} FLAG_CHECKS=27/27 SECTIONS={sections}")
+print(f"BLUEIT=PASS PROFILE={profile} FLAG_CHECKS=27/27 TOOL_SWITCHES=6/6 SECTIONS={sections}")
 print("CRASH_CHECK=PASS")
 PY

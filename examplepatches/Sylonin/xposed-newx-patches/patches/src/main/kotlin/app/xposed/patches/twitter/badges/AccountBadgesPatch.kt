@@ -164,9 +164,8 @@ val accountBadgesPatch = bytecodePatch(
         hookInlineBadges(badges.nameRows.map { it.first }, badges.itemType, badges.url)
 
         // Whose each badge list is, and the post of each post header's list.
-        val rowClass = badges.composable.originalClassDef
-        val builders = hookBadgeBuilder(user.type, rowClass, badges.listType, badges.toImmutableList)
-        hookPostHeaders(user.type, rowClass, builders)
+        val builders = hookBadgeBuilder(user.type, badges.listType, badges.toImmutableList)
+        val postHeaders = hookPostHeaders(user.type, badges.nameRows.map { it.first }, builders)
         hookQuoteComposer()
 
         // Affiliate badge: (item, bitmap, modifier, size, composer, changed). Ours are drawn by the extension.
@@ -216,16 +215,15 @@ val accountBadgesPatch = bytecodePatch(
         }
 
         // Replies and condensed posts: layouts that start with the post and draw the
-        // (time, author, ...) header, which reaches a name row through the row class.
-        val rowType = rowClass.type
+        // (time, author, ...) header, which reaches a name row through the (author, ..., time, ...) one.
         val headers = Fingerprint(
             isStatic = true,
             returnType = "V",
-            custom = { method, classDef ->
+            custom = { method, _ ->
                 val types = method.types
-                classDef.type != rowType && types.size > 2 && types[0] == "Lkotlin/time/Instant;" &&
+                types.size > 2 && types[0] == "Lkotlin/time/Instant;" &&
                     types[1] == user.type && COMPOSER in types &&
-                    method.instructionList.any { it.methodRef?.definingClass == rowType }
+                    method.instructionList.any { it.methodRef?.descriptor in postHeaders }
             },
         ).matchAll().map { it.originalMethod.descriptor }.toSet()
         if (headers.isEmpty()) throw PatchException("No post header composable found")
@@ -568,31 +566,32 @@ private fun BytecodePatchContext.resolveBadges(): BadgeModel {
         }
         .distinctBy { it.descriptor }.single("Image(painter, contentDescription, modifier, ...) composable")
 
-    // The badge row draws each item; the name row lays out name, badges and handle.
-    val rowClass = composable.originalClassDef
-    val badgeRow = rowClass.methods.filter { method ->
-        method.isStatic && method.instructionList.any { it.methodRef?.descriptor == composableMethod.descriptor } &&
-            method.instructionList.any { it.opcode == Opcode.INSTANCE_OF && it.typeRef == itemType }
-    }.single("badge row in ${rowClass.type}")
+    // The badge row draws each item; the name row lays out name, badges and handle. R8 may move
+    // each of these functions into any class (X 12.54 scatters them), so all are found by shape.
+    val badgeRow = Fingerprint(
+        isStatic = true,
+        custom = { method, _ ->
+            method.instructionList.any { it.methodRef?.descriptor == composableMethod.descriptor } &&
+                method.instructionList.any { it.opcode == Opcode.INSTANCE_OF && it.typeRef == itemType }
+        },
+    ).matchAll().map { it.originalMethod }.single("badge row")
     val listType = badgeRow.types.filter { type ->
         type.startsWith("L") && classDefByOrNull(type)?.interfaces?.contains("Ljava/util/List;") == true
     }.single("badge list parameter of ${badgeRow.name}")
     // Name rows lay out (name, ..., badges, ..., "@handle", ...): the post and user row, and
     // the reply header's row, which also shows the time. Some show no handle, such as the
-    // profile header and the chat header. They are in the row class's package; X 12.50 moved
-    // the post and user row into a class of its own there.
+    // profile header and the chat header. Only they take the name's font weight: scheduled calls
+    // and broadcast controls also draw a (name, ..., badges, ...) row, but style it themselves.
     fun handleIndex(types: List<String>) = types.indices.firstOrNull { it > 0 && types[it] == STRING }
-    val rowPackage = rowClass.type.substringBeforeLast('/')
     val nameRows = Fingerprint(
         isStatic = true,
-        custom = { method, classDef ->
+        custom = { method, _ ->
             val t = method.types
-            classDef.type.substringBeforeLast('/') == rowPackage && t.size > 3 && t[0] == STRING &&
-                listType in t && COMPOSER in t &&
+            t.size > 3 && t[0] == STRING && listType in t && COMPOSER in t && t.any { it.startsWith(FONT_PACKAGE) } &&
                 method.instructionList.any { it.methodRef?.descriptor == badgeRow.descriptor }
         },
     ).matchAll().map { it.originalMethod to handleIndex(it.originalMethod.types) }
-    if (nameRows.none { it.second != null }) throw PatchException("No name row in ${rowClass.type}")
+    if (nameRows.none { it.second != null }) throw PatchException("No name row with a handle calls ${badgeRow.descriptor}")
 
     val toImmutableList = Fingerprint(
         isStatic = true,

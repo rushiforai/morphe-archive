@@ -7,13 +7,11 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Build;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.view.ContextThemeWrapper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -287,7 +285,7 @@ public final class AutoReplyPage {
             LinearLayout root = new LinearLayout(context);
             root.setOrientation(LinearLayout.VERTICAL);
             GradientDrawable background = new GradientDrawable();
-            background.setColor(sheetColor());
+            background.setColor(ZaloForm.sheetColor(context, dark));
             float radius = dp(20);
             background.setCornerRadii(new float[] { radius, radius, radius, radius, 0, 0, 0, 0 });
             root.setBackground(background);
@@ -500,7 +498,7 @@ public final class AutoReplyPage {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(20), dp(20), dp(16));
-        box.setBackground(rounded(sheetColor(), 20));
+        box.setBackground(rounded(ZaloForm.sheetColor(context, dark), 20));
         TextView title = label(vi ? "Chọn khung giờ" : "Pick hours", 18, ZaloUi.primaryText(context, dark));
         title.setTypeface(Typeface.create(title.getTypeface(), Typeface.BOLD));
         box.addView(title);
@@ -520,8 +518,8 @@ public final class AutoReplyPage {
         tabsParams.topMargin = dp(16);
         box.addView(tabs, tabsParams);
 
-        NumberPicker hour = wheel(24, vi ? "Giờ" : "Hour");
-        NumberPicker minute = wheel(60, vi ? "Phút" : "Minute");
+        NumberPicker hour = ZaloForm.wheel(context, dark, vi ? "Giờ" : "Hour", 24);
+        NumberPicker minute = ZaloForm.wheel(context, dark, vi ? "Phút" : "Minute", 60);
         FrameLayout wheels = new FrameLayout(context);
         View band = new View(context);
         band.setBackground(rounded(fieldColor(), 12));
@@ -587,26 +585,6 @@ public final class AutoReplyPage {
         actionsParams.topMargin = dp(12);
         box.addView(actions, actionsParams);
         ZaloForm.showDialog(dialog, box, context);
-    }
-
-    private NumberPicker wheel(int count, String name) {
-        NumberPicker wheel = new NumberPicker(new ContextThemeWrapper(context, dark
-            ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light));
-        String[] values = new String[count];
-        for (int value = 0; value < count; value++) values[value] = String.format(Locale.ROOT, "%02d", value);
-        wheel.setMinValue(0);
-        wheel.setMaxValue(count - 1);
-        wheel.setDisplayedValues(values);
-        wheel.setWrapSelectorWheel(true);
-        // Wheels only: no keyboard over the dialog.
-        wheel.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
-        wheel.setContentDescription(name);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            wheel.setTextColor(ZaloUi.primaryText(context, dark));
-            wheel.setTextSize(dp(20));
-            wheel.setSelectionDividerHeight(0);
-        }
-        return wheel;
     }
 
     // ---- friend picker ----
@@ -845,10 +823,6 @@ public final class AutoReplyPage {
         input.setBackground(rounded(fieldColor(), 12));
         input.setPadding(dp(14), dp(12), dp(14), dp(12));
         return input;
-    }
-
-    private int sheetColor() {
-        return dark ? 0xFF222427 : ZaloUi.dialogColor(context, false);
     }
 
     private static int tint(int color) {

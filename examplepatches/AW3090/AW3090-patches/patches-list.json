@@ -1,11 +1,11 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "patches": [
     {
       "name": "Add a song to multiple playlists",
       "description": "Select multiple playlists in Apple's Add to Playlist screen and add the song to all selected playlists in order.",
-      "default": false,
+      "default": true,
       "category": "Library & Playlists",
       "compatiblePackages": [
         {
@@ -189,7 +189,7 @@
     {
       "name": "Android Auto full library lists",
       "description": "Adds Songs to the Android Auto library and shows complete song, album, artist, and playlist lists.",
-      "default": false,
+      "default": true,
       "category": "Android Auto",
       "compatiblePackages": [
         {
@@ -281,7 +281,7 @@
     {
       "name": "Android Auto full playback queue",
       "description": "Show all upcoming tracks in a single scrollable Android Auto playback queue.",
-      "default": false,
+      "default": true,
       "category": "Android Auto",
       "compatiblePackages": [
         {
@@ -1126,8 +1126,8 @@
       ]
     },
     {
-      "name": "Discord Rich Presence",
-      "description": "Shares playback on Discord using local IPC or OAuth, with optional song and project buttons.",
+      "name": "Download via Mornye",
+      "description": "Adds Download via Mornye to song menus and the album download button. It opens the Mornye app on its search screen with the song or album and artist.",
       "default": false,
       "category": "Integrations & System",
       "compatiblePackages": [
@@ -1215,23 +1215,13 @@
           ]
         }
       ],
-      "options": [
-        {
-          "key": "applicationId",
-          "title": "Discord Application ID",
-          "description": "Default application for Rich Presence. You can override this ID in Apple Music settings.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "1578746577605103749",
-          "values": null
-        }
-      ]
+      "options": []
     },
     {
-      "name": "Download via Mornye",
-      "description": "Adds Download via Mornye to song menus and the album download button. It opens the Mornye app on its search screen with the song or album and artist.",
-      "default": false,
-      "category": "Integrations & System",
+      "name": "Fade on pause and resume",
+      "description": "Fades the volume out when playback pauses and back in when it resumes.",
+      "default": true,
+      "category": "Audio & Playback",
       "compatiblePackages": [
         {
           "packageName": "com.apple.android.music",
@@ -1506,7 +1496,7 @@
     {
       "name": "Fix playlist header metadata",
       "description": "Keeps audio badges and the updated date when a playlist refresh omits them from the catalog response.",
-      "default": false,
+      "default": true,
       "category": "Fixes",
       "compatiblePackages": [
         {
@@ -1648,98 +1638,6 @@
       "options": []
     },
     {
-      "name": "Immersive player",
-      "description": "Expand Now Playing artwork edge to edge, hide system bars and fade controls after inactivity.",
-      "default": false,
-      "category": "Now Playing",
-      "compatiblePackages": [
-        {
-          "packageName": "com.apple.android.music",
-          "name": "Apple Music",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FA243C",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "7.1.0-beta",
-              "versionCodes": {
-                "ARM64_V8A": 1629,
-                "ARMEABI_V7A": 1629,
-                "X86_64": 1629,
-                "X86": 1629
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "7.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 1635,
-                "ARMEABI_V7A": 1635,
-                "X86_64": 1635,
-                "X86": 1635
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "7.0.3",
-              "versionCodes": {
-                "ARM64_V8A": 1626,
-                "ARMEABI_V7A": 1626,
-                "X86_64": 1626,
-                "X86": 1626
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "7.0.2",
-              "versionCodes": {
-                "ARM64_V8A": 1624,
-                "ARMEABI_V7A": 1624,
-                "X86_64": 1624,
-                "X86": 1624
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "7.0.1",
-              "versionCodes": {
-                "ARM64_V8A": 1622,
-                "ARMEABI_V7A": 1622,
-                "X86_64": 1622,
-                "X86": 1622
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "7.0.0",
-              "versionCodes": {
-                "ARM64_V8A": 1614,
-                "ARMEABI_V7A": 1614,
-                "X86_64": 1614,
-                "X86": 1614
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Keep playback controls visible in lyrics",
       "description": "Adds a switch in Lyrics settings to keep playback controls visible during playback and scrolling. Off by default.",
       "default": false,
@@ -1834,7 +1732,7 @@
     {
       "name": "Keep playing after closing",
       "description": "Keeps music playing after Apple Music is swiped away from recent apps.",
-      "default": false,
+      "default": true,
       "category": "Audio & Playback",
       "compatiblePackages": [
         {
@@ -2948,7 +2846,7 @@
     {
       "name": "Now Playing swipe gestures",
       "description": "Swipe sideways to change songs, swipe up for lyrics (left half) or the queue (right half), and hold an artwork edge to seek.",
-      "default": false,
+      "default": true,
       "category": "Now Playing",
       "compatiblePackages": [
         {
@@ -3204,9 +3102,101 @@
       "options": []
     },
     {
+      "name": "Pause at zero volume",
+      "description": "Pauses playback when the media volume reaches zero and resumes when the volume is raised.",
+      "default": false,
+      "category": "Audio & Playback",
+      "compatiblePackages": [
+        {
+          "packageName": "com.apple.android.music",
+          "name": "Apple Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FA243C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.1.0-beta",
+              "versionCodes": {
+                "ARM64_V8A": 1629,
+                "ARMEABI_V7A": 1629,
+                "X86_64": 1629,
+                "X86": 1629
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.1.0",
+              "versionCodes": {
+                "ARM64_V8A": 1635,
+                "ARMEABI_V7A": 1635,
+                "X86_64": 1635,
+                "X86": 1635
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.3",
+              "versionCodes": {
+                "ARM64_V8A": 1626,
+                "ARMEABI_V7A": 1626,
+                "X86_64": 1626,
+                "X86": 1626
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.2",
+              "versionCodes": {
+                "ARM64_V8A": 1624,
+                "ARMEABI_V7A": 1624,
+                "X86_64": 1624,
+                "X86": 1624
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.1",
+              "versionCodes": {
+                "ARM64_V8A": 1622,
+                "ARMEABI_V7A": 1622,
+                "X86_64": 1622,
+                "X86": 1622
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "7.0.0",
+              "versionCodes": {
+                "ARM64_V8A": 1614,
+                "ARMEABI_V7A": 1614,
+                "X86_64": 1614,
+                "X86": 1614
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Playback history",
       "description": "Adds a Library section for browsing and playing recently played Apple Music tracks.",
-      "default": false,
+      "default": true,
       "category": "Library & Playlists",
       "compatiblePackages": [
         {

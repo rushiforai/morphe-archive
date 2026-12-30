@@ -35,6 +35,8 @@ Ported HushGram Features & PR Attributions:
 - Find the reel you came from (crimera/piko#2476): PrathxmOp & HushGram contributors
 - Save chat photos and videos (SysAdminDoc/HushGram#1040): jizzy002 & HushGram contributors
 - No menu on a long press (SysAdminDoc/HushGram#187): HushGram contributors
+- Rounded reel corners: HushGram contributors
+- Upload at full quality: HushGram contributors
 All individual feature ports and community PR ports are credited in CREDITS.md,
 README.md, and per-file source headers.
 

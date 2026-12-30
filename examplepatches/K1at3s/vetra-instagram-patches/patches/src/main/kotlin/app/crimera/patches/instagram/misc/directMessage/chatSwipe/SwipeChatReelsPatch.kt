@@ -111,7 +111,7 @@ val swipeChatReelsPatch = bytecodePatch(
     name = PATCH,
     description = "Swiping up on a reel opened from a chat goes through other reels shared in that chat " +
         "with working replies, can stop before suggested reels, skip your sent reels, point out messages " +
-        "sent after a reel, or block opening reels from chats. Starts off; enable in Melo Settings > Messages.",
+        "sent after a reel, or block opening reels from chats. Starts off; enable in Vetra Settings > Messages.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)

@@ -4,13 +4,14 @@ import "./list-render.js"; // runs first: the files keep their old order (tools/
 import { expose } from "./env.js";
 import { $ } from "./dom.js";
 import { isMove } from "./motion.js";
-import { I, section, selected, LS, parentsOk } from "./core.js";
+import { I, parentsOk, section, selected } from "./core.js";
+import { moveEase } from "./stories/kit.js";
 import { sectionOf } from "./stories/members.js";
-import { listQuiet, fitCards } from "./list.js";
-import { editorRuleUnmet, blockerOf } from "./list-needs.js";
+import { fitCards, listQuiet } from "./list.js";
+import { blockerOf, editorRuleUnmet } from "./list-needs.js";
 import { fitLines } from "./list-fit.js";
 import { folded, keepFold, rowHid } from "./list-render.js";
-import { LOCK_COVER, lockHost, lockOpening, lockClosed, lockLens } from "./list-lock.js";
+import { LOCK_COVER, lockClosed, lockHost, lockLens, lockOpening } from "./list-lock.js";
 import { sizeAnim } from "./select.js";
 import { liquidGlide } from "./liquid.js";
 
@@ -102,11 +103,6 @@ function fitOpts(root = $("list")) {
 // shows again, in place, when they finish. Each motion is sampled once into keyframes (transform, size,
 // corner, opacity) and played by the compositor-friendly Web Animations engine: no per-frame script.
 // A tap during a glide carries on from where the colour is (glideNow).
-// The motions are the five iterations from Nov 23 (option-glide/iterations); the preview page can switch
-// between them (inspector, "Glide style").
-const GLIDE_STYLES = [["pour", "Smooth pour (D1, chosen)"], ["goo", "Goo drop"], ["spring", "Spring slide"], ["lens", "Liquid lens"], ["worm", "Worm"], ["grow", "Grow in place"]];
-let glideStyle = (() => { try { const v = localStorage.getItem(LS + "-glide"); return GLIDE_STYLES.some(s => s[0] === v) ? v : "pour"; } catch { return "pour"; } })();
-function setGlideStyle(v) { glideStyle = v; try { localStorage.setItem(LS + "-glide", v); } catch { /* storage unavailable */ } }
 // smoothstep on 0..1, clamped
 const smooth01 = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 // Option pills on two different lines of a card ("selecting option pills in settings cards that have multiple lines is
@@ -129,50 +125,24 @@ const gLerp = (a, b, p) => a + (b - a) * p;
 // the settings' toggles (switches, two-way toggles, option pills: off/on, show/hide...) change 15 % slower than the
 // motions were drawn ("current animation is too fast"); the glass design's toggles too (liquid.js)
 const TOGGLE_PACE = .85;
-// each motion: the blobs at d ms from the old place f to the new place t ({x, y, w, h} in the box)
-const GLIDE_MOTION = {
-  // D1 "Smooth pour" (the chosen one): the drop travels on a critically damped spring; the old
-  // fill drains into a drop as it leaves and the drop melts into the new fill as it lands, so the colour
-  // is always somewhere. Its goo neck is a little wider than goo's (stdDeviation 7, alpha 18 -7).
-  // iOS-like landing: the new fill grows on its own spring from the moment the drop is 40% of the
-  // way (113 ms); since Dec 1 it stops at its size instead of swelling 6% past it (it spilled over the pill's border).
-  pour: { goo: [7, 18, -7], end: 800, draw: (f, t, d) => {
-    const sm = smooth01;
-    const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : Math.min(1, gSpring(d - 113, 180, .66)[0]);
-    const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
-    const bell = Math.pow(Math.max(0, 1 - Math.abs(2 * p - 1)), .35), s0 = Math.min(f.h, t.h) * .95 * bell, sp = Math.min(1, Math.abs(v) * .6);
-    // the landing stays inside the pill it lands in (Translation provider: the bubble swelled past the
-    // pill's border at the end of the glide, which broke the motion): the new fill grows to its size without
-    // overshooting, and the drop is never wider or taller than the pill it reaches
-    const dw = Math.min(s0 * (hor ? 1 + sp * .8 : 1 - sp * .2), p > .5 ? t.w : Infinity), dh = Math.min(s0 * (hor ? 1 - sp * .2 : 1 + sp * .8), p > .5 ? t.h : Infinity), on = p > .005 && p < .995 ? 1 : 0;
-    return [{ x: t.x + t.w * (1 - newK) / 2, y: t.y + t.h * (1 - newK) / 2, w: t.w * newK, h: t.h * newK },
-      { x: gLerp(fx, tx, p) - dw * on / 2, y: gLerp(fy, ty, p) - dh * on / 2, w: dw * on, h: dh * on },
-      { x: f.x + f.w * (1 - oldK) / 2, y: f.y + f.h * (1 - oldK) / 2, w: f.w * oldK, h: f.h * oldK }]; } },
-  spring: { end: 520, draw: (f, t, d) => { const [p] = gSpring(d, 560, .78); return [{ x: gLerp(f.x, t.x, p), y: gLerp(f.y, t.y, p), w: gLerp(f.w, t.w, p), h: gLerp(f.h, t.h, p) }]; } },
-  lens: { end: 600, draw: (f, t, d) => {
-    const [p, v] = gSpring(d, 480, .74), lift = Math.max(0, Math.min(1, Math.abs(v) * 1.2)), dist = Math.hypot(t.x - f.x, t.y - f.y), hor = Math.abs(t.x - f.x) >= Math.abs(t.y - f.y) || !dist;
-    const st = 1 + Math.min(.35, lift * .35 * Math.min(1, dist / 60)), sq = 1 - (st - 1) * .45, up = 1 + lift * .1;
-    const w = gLerp(f.w, t.w, p) * (hor ? st : sq) * up, h = gLerp(f.h, t.h, p) * (hor ? sq : st) * up, cx = gLerp(f.x + f.w / 2, t.x + t.w / 2, p), cy = gLerp(f.y + f.h / 2, t.y + t.h / 2, p);
-    return [{ x: cx - w / 2, y: cy - h / 2, w, h, o: 1 - lift * .25 }]; } },
-  worm: { end: 560, draw: (f, t, d) => {
-    const fast = gSpring(d, 760, .8)[0], slow = gSpring(Math.max(0, d - 20), 400, .84)[0], right = t.x + t.w / 2 >= f.x + f.w / 2, down = t.y + t.h / 2 >= f.y + f.h / 2;
-    const l = gLerp(f.x, t.x, right ? slow : fast), r = gLerp(f.x + f.w, t.x + t.w, right ? fast : slow), tp = gLerp(f.y, t.y, down ? slow : fast), bt = gLerp(f.y + f.h, t.y + t.h, down ? fast : slow);
-    return [{ x: l, y: tp, w: r - l, h: bt - tp }]; } },
-  // metaball liquid: the old fill shrinks, a drop pulls away from it, travels stretched by its speed and
-  // melts into the new fill as it swells (the blobs are joined by the goo filter on the layer)
-  goo: { goo: [5, 20, -8], end: 620, draw: (f, t, d) => {
-    const [p, v] = gSpring(d, 400, .82), old = Math.max(0, 1 - Math.pow(Math.min(1, d / 270), 1.3)), nw = gSpring(Math.max(0, d - 70), 520, .72)[0];
-    const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
-    const s0 = Math.min(f.h, t.h) * .9, sp = Math.min(1, Math.abs(v) * .6), dw = s0 * (hor ? 1 + sp * 1.4 : 1 - sp * .25), dh = s0 * (hor ? 1 - sp * .25 : 1 + sp * 1.4), on = p < .97 ? 1 : 0;
-    return [{ x: t.x + t.w * (1 - nw) / 2, y: t.y + t.h * (1 - nw) / 2, w: t.w * nw, h: t.h * nw },
-      { x: gLerp(fx, tx, p) - dw * on / 2, y: gLerp(fy, ty, p) - dh * on / 2, w: dw * on, h: dh * on },
-      { x: f.x + f.w * (1 - old) / 2, y: f.y + f.h * (1 - old) / 2, w: f.w * old, h: f.h * old }]; } },
-  // Material 3 Expressive: nothing crosses the other choices; the old fill melts, the new springs out
-  grow: { end: 520, draw: (f, t, d) => {
-    const out = Math.max(0, 1 - d / 160), g = gSpring(d, 620, .62)[0], w = t.w * g, h = t.h * (.4 + .6 * g);
-    return [{ x: t.x + (t.w - w) / 2, y: t.y + (t.h - h) / 2, w, h, r: gLerp(t.h * .2, t.h / 2, Math.min(1, d / 260)) },
-      { x: f.x + f.w * (1 - out) * .15, y: f.y + f.h * (1 - out) * .15, w: f.w * (1 - (1 - out) * .3), h: f.h * (1 - (1 - out) * .3), o: out }]; } },
-};
+// a motion: the blobs at d ms from the old place f to the new place t ({x, y, w, h} in the box)
+// "Smooth pour", the one Max chose: the drop travels on a critically damped spring; the old
+// fill drains into a drop as it leaves and the drop melts into the new fill as it lands, so the colour
+// is always somewhere. goo: its neck (stdDeviation 7, alpha 18 -7).
+// iOS-like landing: the new fill grows on its own spring from the moment the drop is 40% of the
+// way (113 ms); since Dec 1 it stops at its size instead of swelling 6% past it (it spilled over the pill's border).
+const GLIDE_POUR = { goo: [7, 18, -7], end: 800, draw: (f, t, d) => {
+  const sm = smooth01;
+  const [p, v0] = gSpring(d, 150, 1), v = v0 * 1.6, oldK = 1 - sm(p / .55), newK = d < 113 ? 0 : Math.min(1, gSpring(d - 113, 180, .66)[0]);
+  const fx = f.x + f.w / 2, fy = f.y + f.h / 2, tx = t.x + t.w / 2, ty = t.y + t.h / 2, hor = Math.abs(tx - fx) >= Math.abs(ty - fy);
+  const bell = Math.pow(Math.max(0, 1 - Math.abs(2 * p - 1)), .35), s0 = Math.min(f.h, t.h) * .95 * bell, sp = Math.min(1, Math.abs(v) * .6);
+  // the landing stays inside the pill it lands in (Translation provider: the bubble swelled past the
+  // pill's border at the end of the glide, which broke the motion): the new fill grows to its size without
+  // overshooting, and the drop is never wider or taller than the pill it reaches
+  const dw = Math.min(s0 * (hor ? 1 + sp * .8 : 1 - sp * .2), p > .5 ? t.w : Infinity), dh = Math.min(s0 * (hor ? 1 - sp * .2 : 1 + sp * .8), p > .5 ? t.h : Infinity), on = p > .005 && p < .995 ? 1 : 0;
+  return [{ x: t.x + t.w * (1 - newK) / 2, y: t.y + t.h * (1 - newK) / 2, w: t.w * newK, h: t.h * newK },
+    { x: gLerp(fx, tx, p) - dw * on / 2, y: gLerp(fy, ty, p) - dh * on / 2, w: dw * on, h: dh * on },
+    { x: f.x + f.w * (1 - oldK) / 2, y: f.y + f.h * (1 - oldK) / 2, w: f.w * oldK, h: f.h * oldK }]; } };
 // the goo filter of a motion ([blur, alpha gain, alpha offset]), made once per motion
 // Nov 24 round 3 (a toggle's travelling pill lost the reflective glass edge, which came back only
 // when the glide ended): the goo filter turns every box-shadow into nothing, so the filter now draws the
@@ -233,7 +203,8 @@ function settledPaint(el) { const keep = el.style.transition; el.style.transitio
 // Speed change notifications, which unlocks nothing, had both). At most GLIDE_WAIT_MAX ms.
 const GLIDE_WAIT_MAX = 1200;
 const glidesBusy = () => !!document.querySelector("#list .gliding, #list .glanding, #dlgBox .gliding, #list glide-layer, #list .glayer, #list .lqhold, #dlgBox .lqhold")
-  || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running");
+  || [...document.querySelectorAll("#list .sw")].some(x => x._swAnim && x._swAnim.playState === "running")
+  || !!$("list")?.getAnimations({ subtree: true }).some(a => a.playState === "running" && (a.id === "fold" || a.transitionProperty === "grid-template-rows" && a.effect.target.matches(".kids"))); // (a section or a sub-settings fold: cut off, it snapped)
 function afterGlides(fn, t0 = performance.now()) {
   if (!glidesBusy() || performance.now() - t0 > GLIDE_WAIT_MAX) { fn(); return; }
   setTimeout(() => afterGlides(fn, t0), 80);
@@ -348,7 +319,7 @@ function glideRun(box, f, t, o) {
   // the Glass design's controls move by the liquid glass instead (liquid.js: HushFeed's press)
   if (liquidGlide(box, f, t, o)) return;
   if (GLIDE_REDUCED.matches || Math.hypot(t.x - f.x, t.y - f.y) < 1 && Math.abs(t.w - f.w) < 1) { if (o.done) o.done(false); return; }
-  const M = o.motion || GLIDE_MOTION[glideStyle] || GLIDE_MOTION.pour, goo = M.goo && gooFilter(M.goo, o.rim);
+  const M = o.motion || GLIDE_POUR, goo = M.goo && gooFilter(M.goo, o.rim);
   // (a setting's toggle, in the list or a popup list, moves at TOGGLE_PACE of the motion's speed: too fast)
   const STEP = 1000 / 60, frames = [], pace = box.closest("#list, #dlgBox") ? TOGGLE_PACE : 1;
   for (let d = 0; d < M.end / pace; d += STEP) frames.push(M.draw(f, t, d * pace));
@@ -582,13 +553,15 @@ if (document.fonts) document.fonts.ready.then(() => listQuiet(() => fitLines($("
 // screen' menu, locked by the Settings button in Player > Controls, and the other entries of the Settings button's
 // menu: Player menu showed none of them, search found one, squeezed into half a box with no way to unlock it)
 const lockedFromAfar = k => { const b = blockerOf(k); return !!b && sectionOf(b) !== section; };
+// (a hidden card takes its unit along: not while the selected card is inside)
+const holdsCard = (box, k) => !!box.querySelector(`[data-row="${CSS.escape(String(k))}"]`);
 function hideLocked(list) {
   const gone = new Set();
   list.querySelectorAll(".row.dis[data-row]").forEach(r => {
     const k = r.dataset.row; if (r.closest(".kids")) return;
-    const out = k !== selected && !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k);
     const unit = r.parentElement.classList.contains("unit") && r.parentElement.firstElementChild === r ? r.parentElement : r;
-    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", out); if (out) gone.add(k);
+    const hides = !editorRuleUnmet(k)?.keepShown && !lockedFromAfar(k), out = hides && k !== selected && !holdsCard(unit, selected);
+    unit.classList.toggle("gone", out); unit.classList.toggle("gunit", hides); if (out) gone.add(k); // (gunit: syncLocked folds it once another is selected)
   });
   syncHeads(list, null);
   return gone;
@@ -657,11 +630,6 @@ function applyFolds(list) {
 // band's own bottom corners. Unfolding is the same, the other way. An area box is a card already: it is cut by its own
 // rounded shape while it shrinks.
 const FOLD_STEPS = 24;
-const foldEase = t => { // cubic-bezier(.4,0,.2,1), solved for x
-  let a = 0, b = 1, x = t;
-  for (let i = 0; i < 20; i++) { const m = (a + b) / 2, u = 1 - m, bx = 3 * u * u * m * .4 + 3 * u * m * m * .2 + m * m * m; if (bx < t) a = m; else b = m; x = m; }
-  const u = 1 - x; return 3 * u * x * x + x * x * x;
-};
 const px = v => parseFloat(v) || 0;
 // the bottom corner radius a card draws (a group of cards: its last shown card's)
 function bottomRadius(e) { for (let n = e; n; n = [...n.children].reverse().find(shownEl)) { const r = px(getComputedStyle(n).borderBottomLeftRadius); if (r) return r; } return 0; }
@@ -697,7 +665,7 @@ function foldPlan(h, els, list, shutNow) {
 function foldFrames(P, h, els, fold) {
   const band = [], cards = els.map(() => []), last = [];
   for (let k = 0; k <= FOLD_STEPS; k++) {
-    const t = k / FOLD_STEPS, q = foldEase(t), p = fold ? q : 1 - q, edge = P.bandBottom + P.reach * (1 - p), d = edge - P.bandBottom;
+    const t = k / FOLD_STEPS, q = moveEase(t), p = fold ? q : 1 - q, edge = P.bandBottom + P.reach * (1 - p), d = edge - P.bandBottom;
     // an area box is one card: it shrinks, its rounded bottom rising, and cuts what it holds (overflow: clip)
     if (P.box) { last.push({ offset: t, boxSizing: "border-box", height: `${P.openBox + (P.shutBox - P.openBox) * p}px` }); continue; }
     last.push({ offset: t, marginBottom: `${P.m - P.drop * p}px` });
@@ -879,7 +847,7 @@ function unlockPlan(row, out) {
     const host = lockHost(row), u = host && lockOpening(host); if (u) lockLens(host, u, el);
     if (!host) setTimeout(() => row.classList.remove("unlock"), ULK_MS - el);
     // locked again mid-animation (the parent tapped off): the badge fades from where it is, no jump
-    else if (out) { unlocking.delete(k); u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).onfinish = () => { lockClosed(host, u); row.classList.remove("unlock"); }; }
+    else if (out) { unlocking.delete(k); u.animate([{ opacity: 1 }, { opacity: 0 }], { duration: GLIDE_REDUCED.matches ? 0 : 150, fill: "forwards" }).onfinish = () => { lockClosed(host, u); row.classList.remove("unlock"); }; }
     else setTimeout(() => { lockClosed(host, u); row.classList.remove("unlock"); }, ULK_MS - el);
     return resume ? { row, host, el } : null; // a new opening starts at zero by itself
   };
@@ -929,52 +897,145 @@ function carryUnlocks(list) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { fitOpts, GLIDE_STYLES, glideStyle, setGlideStyle, GLIDE_REDUCED, TOGGLE_PACE, gRect, glideNow, fillPaint,
-  settledPaint, afterGlides, glideStop, settled, settledBg, settledRim, glideRun, toggleGlide, modeButtons, pickSnap,
-  pickGlide, optSnap, optGlide, lockedFromAfar, hideLocked, BANDS, bandBody, BAND_PILL, bandAttrs, applyFolds, foldPlan,
-  foldFrames, toggleBand, unfoldFor, isOut, shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS,
-  unlocking, unlockBatch, unlockFx, relockFx, ulkMust, offScreen, carryUnlocks };
-expose({ optCtx: () => optCtx, pillsMeasure: () => pillsMeasure, fitPills: () => fitPills, fitOpts: () => fitOpts,
-  GLIDE_STYLES: () => GLIDE_STYLES, glideStyle: () => glideStyle, setGlideStyle: () => setGlideStyle,
-  smooth01: () => smooth01, SWAP_MOTION: () => SWAP_MOTION, GLIDE_REDUCED: () => GLIDE_REDUCED, gSpring: () => gSpring,
-  gLerp: () => gLerp, TOGGLE_PACE: () => TOGGLE_PACE, GLIDE_MOTION: () => GLIDE_MOTION, rimParts: () => rimParts,
-  gooFilter: () => gooFilter, gRect: () => gRect, glideNow: () => glideNow, GLIDE_HANDOFF: () => GLIDE_HANDOFF,
-  GLIDE_LAND: () => GLIDE_LAND, GLIDE_TAG: () => GLIDE_TAG, fillPaint: () => fillPaint,
-  settledPaint: () => settledPaint, GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX, glidesBusy: () => glidesBusy,
-  afterGlides: () => afterGlides, glideStop: () => glideStop, settled: () => settled, settledStyle: () => settledStyle,
-  settledBg: () => settledBg, settledRim: () => settledRim, INK_STRIP: () => INK_STRIP, inkPrep: () => inkPrep,
-  inkRun: () => inkRun, inkClear: () => inkClear, GLIDE_SHADE_MS: () => GLIDE_SHADE_MS, glideShade: () => glideShade,
-  GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES, glideWords: () => glideWords, glideRun: () => glideRun,
-  thumbBox: () => thumbBox, toggleGlide: () => toggleGlide, thumbSettle: () => thumbSettle, SW_SWELL: () => SW_SWELL,
-  SW_GLIDE_MS: () => SW_GLIDE_MS, glassSwitchGlide: () => glassSwitchGlide, modeButtons: () => modeButtons,
-  pickSnap: () => pickSnap, pickGlide: () => pickGlide, optFrom: () => optFrom, optSnap: () => optSnap,
-  optGlide: () => optGlide, OPT_PAD: () => OPT_PAD, LCHIP_CHROME: () => LCHIP_CHROME,
-  lockedFromAfar: () => lockedFromAfar, hideLocked: () => hideLocked, HEADS: () => HEADS, BANDS: () => BANDS,
-  bandId: () => bandId, bandBody: () => bandBody, shownEl: () => shownEl, bandJoin: () => bandJoin,
-  BAND_PILL: () => BAND_PILL, bandAttrs: () => bandAttrs, applyFolds: () => applyFolds, FOLD_STEPS: () => FOLD_STEPS,
-  foldEase: () => foldEase, px: () => px, bottomRadius: () => bottomRadius, refit: () => refit,
-  foldPlan: () => foldPlan, foldFrames: () => foldFrames, toggleBand: () => toggleBand, unfoldFor: () => unfoldFor,
-  isOut: () => isOut, headId: () => headId, shownHeads: () => shownHeads, headBody: () => headBody,
-  syncHeads: () => syncHeads, syncGroups: () => syncGroups, foldAway: () => foldAway,
-  mergeZonePreview: () => mergeZonePreview, ULK_MS: () => ULK_MS, unlocking: () => unlocking, ulkBatch: () => ulkBatch,
-  unlockBatch: () => unlockBatch, unlockFx: () => unlockFx, ulkLate: () => ulkLate, unlockLate: () => unlockLate,
-  unlockPlan: () => unlockPlan, relockFx: () => relockFx, ulkMust: () => ulkMust, offScreen: () => offScreen,
-  carryUnlocks: () => carryUnlocks },
-  { optCtx: v => (optCtx = v), pillsMeasure: v => (pillsMeasure = v), fitPills: v => (fitPills = v),
-  fitOpts: v => (fitOpts = v), glideStyle: v => (glideStyle = v), setGlideStyle: v => (setGlideStyle = v),
-  gSpring: v => (gSpring = v), rimParts: v => (rimParts = v), gooFilter: v => (gooFilter = v), gRect: v => (gRect = v),
-  glideNow: v => (glideNow = v), fillPaint: v => (fillPaint = v), settledPaint: v => (settledPaint = v),
-  afterGlides: v => (afterGlides = v), glideStop: v => (glideStop = v), settled: v => (settled = v),
-  settledStyle: v => (settledStyle = v), inkPrep: v => (inkPrep = v), inkRun: v => (inkRun = v),
-  inkClear: v => (inkClear = v), glideShade: v => (glideShade = v), glideWords: v => (glideWords = v),
-  glideRun: v => (glideRun = v), thumbBox: v => (thumbBox = v), toggleGlide: v => (toggleGlide = v),
-  thumbSettle: v => (thumbSettle = v), glassSwitchGlide: v => (glassSwitchGlide = v),
-  modeButtons: v => (modeButtons = v), pickSnap: v => (pickSnap = v), pickGlide: v => (pickGlide = v),
-  optFrom: v => (optFrom = v), optSnap: v => (optSnap = v), optGlide: v => (optGlide = v),
-  hideLocked: v => (hideLocked = v), bandBody: v => (bandBody = v), bandJoin: v => (bandJoin = v),
-  applyFolds: v => (applyFolds = v), bottomRadius: v => (bottomRadius = v), foldPlan: v => (foldPlan = v),
-  foldFrames: v => (foldFrames = v), toggleBand: v => (toggleBand = v), unfoldFor: v => (unfoldFor = v),
-  headBody: v => (headBody = v), syncHeads: v => (syncHeads = v), foldAway: v => (foldAway = v),
-  mergeZonePreview: v => (mergeZonePreview = v), ulkBatch: v => (ulkBatch = v), unlockBatch: v => (unlockBatch = v),
-  unlockFx: v => (unlockFx = v), unlockLate: v => (unlockLate = v), unlockPlan: v => (unlockPlan = v),
-  relockFx: v => (relockFx = v), offScreen: v => (offScreen = v), carryUnlocks: v => (carryUnlocks = v) });
+export {
+  BANDS,
+  BAND_PILL,
+  GLIDE_REDUCED,
+  GLIDE_WAIT_MAX,
+  TOGGLE_PACE,
+  ULK_MS,
+  afterGlides,
+  applyFolds,
+  bandAttrs,
+  bandBody,
+  carryUnlocks,
+  fillPaint,
+  fitOpts,
+  foldAway,
+  foldFrames,
+  foldPlan,
+  gRect,
+  glideNow,
+  glideRun,
+  glideStop,
+  glidesBusy,
+  hideLocked,
+  holdsCard,
+  isOut,
+  lockedFromAfar,
+  mergeZonePreview,
+  modeButtons,
+  offScreen,
+  optGlide,
+  optSnap,
+  pickGlide,
+  pickSnap,
+  relockFx,
+  settled,
+  settledBg,
+  settledPaint,
+  settledRim,
+  shownHeads,
+  syncGroups,
+  syncHeads,
+  toggleBand,
+  toggleGlide,
+  ulkMust,
+  unfoldFor,
+  unlockBatch,
+  unlockFx,
+  unlocking,
+};
+expose({
+  BANDS: () => BANDS,
+  BAND_PILL: () => BAND_PILL,
+  FOLD_STEPS: () => FOLD_STEPS,
+  GLIDE_HANDOFF: () => GLIDE_HANDOFF,
+  GLIDE_LAND: () => GLIDE_LAND,
+  GLIDE_POUR: () => GLIDE_POUR,
+  GLIDE_REDUCED: () => GLIDE_REDUCED,
+  GLIDE_SHADE_MS: () => GLIDE_SHADE_MS,
+  GLIDE_TAG: () => GLIDE_TAG,
+  GLIDE_WAIT_MAX: () => GLIDE_WAIT_MAX,
+  GLIDE_WORDS_FRAMES: () => GLIDE_WORDS_FRAMES,
+  HEADS: () => HEADS,
+  INK_STRIP: () => INK_STRIP,
+  LCHIP_CHROME: () => LCHIP_CHROME,
+  OPT_PAD: () => OPT_PAD,
+  SWAP_MOTION: () => SWAP_MOTION,
+  SW_GLIDE_MS: () => SW_GLIDE_MS,
+  SW_SWELL: () => SW_SWELL,
+  TOGGLE_PACE: () => TOGGLE_PACE,
+  ULK_MS: () => ULK_MS,
+  afterGlides: () => afterGlides,
+  applyFolds: () => applyFolds,
+  bandAttrs: () => bandAttrs,
+  bandBody: () => bandBody,
+  bandId: () => bandId,
+  bandJoin: () => bandJoin,
+  bottomRadius: () => bottomRadius,
+  carryUnlocks: () => carryUnlocks,
+  fillPaint: () => fillPaint,
+  fitOpts: () => fitOpts,
+  fitPills: () => fitPills,
+  foldAway: () => foldAway,
+  foldFrames: () => foldFrames,
+  foldPlan: () => foldPlan,
+  gLerp: () => gLerp,
+  gRect: () => gRect,
+  gSpring: () => gSpring,
+  glassSwitchGlide: () => glassSwitchGlide,
+  glideNow: () => glideNow,
+  glideRun: () => glideRun,
+  glideShade: () => glideShade,
+  glideStop: () => glideStop,
+  glideWords: () => glideWords,
+  glidesBusy: () => glidesBusy,
+  gooFilter: () => gooFilter,
+  headBody: () => headBody,
+  headId: () => headId,
+  hideLocked: () => hideLocked,
+  holdsCard: () => holdsCard,
+  inkClear: () => inkClear,
+  inkPrep: () => inkPrep,
+  inkRun: () => inkRun,
+  isOut: () => isOut,
+  lockedFromAfar: () => lockedFromAfar,
+  mergeZonePreview: () => mergeZonePreview,
+  modeButtons: () => modeButtons,
+  offScreen: () => offScreen,
+  optCtx: () => optCtx,
+  optFrom: () => optFrom,
+  optGlide: () => optGlide,
+  optSnap: () => optSnap,
+  pickGlide: () => pickGlide,
+  pickSnap: () => pickSnap,
+  pillsMeasure: () => pillsMeasure,
+  px: () => px,
+  refit: () => refit,
+  relockFx: () => relockFx,
+  rimParts: () => rimParts,
+  settled: () => settled,
+  settledBg: () => settledBg,
+  settledPaint: () => settledPaint,
+  settledRim: () => settledRim,
+  settledStyle: () => settledStyle,
+  shownEl: () => shownEl,
+  shownHeads: () => shownHeads,
+  smooth01: () => smooth01,
+  syncGroups: () => syncGroups,
+  syncHeads: () => syncHeads,
+  thumbBox: () => thumbBox,
+  thumbSettle: () => thumbSettle,
+  toggleBand: () => toggleBand,
+  toggleGlide: () => toggleGlide,
+  ulkBatch: () => ulkBatch,
+  ulkLate: () => ulkLate,
+  ulkMust: () => ulkMust,
+  unfoldFor: () => unfoldFor,
+  unlockBatch: () => unlockBatch,
+  unlockFx: () => unlockFx,
+  unlockLate: () => unlockLate,
+  unlockPlan: () => unlockPlan,
+  unlocking: () => unlocking,
+}, { optCtx: v => (optCtx = v), optFrom: v => (optFrom = v), ulkBatch: v => (ulkBatch = v) });

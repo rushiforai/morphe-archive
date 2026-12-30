@@ -93,6 +93,29 @@ private fun hideReelLikes() {
             fieldAccess(reference = likedBy, opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
             opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
         ),
+    ).matchOrNull() ?: Fingerprint(
+        parameters = listOf(
+            "L",
+            USER_SESSION_CLASS,
+            "L",
+            "L",
+            "L",
+            "Ljava/lang/String;",
+            "Ljava/lang/String;",
+            "Ljava/util/List;",
+            "Ljava/util/List;",
+            "Ljava/util/List;",
+            "Ljava/util/List;",
+        ),
+        returnType = "L",
+        filters = listOf(
+            string("mutual_follower"),
+            fieldAccess(reference = likedBy, opcode = Opcode.SGET_OBJECT),
+            opcode(Opcode.IF_NE, location = MatchAfterImmediately()),
+            opcode(Opcode.IF_EQZ),
+            fieldAccess(reference = likedBy, opcode = Opcode.SGET_OBJECT, location = MatchAfterImmediately()),
+            opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
+        ),
     ).match()
     val method = selector.method
     for (gate in listOf(selector.instructionMatches[3], selector.instructionMatches[2])) {
@@ -161,6 +184,22 @@ private fun hideStoryLikes() {
                 definingClass = component,
                 opcode = Opcode.INVOKE_DIRECT,
                 parameters = listOf("Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;"),
+                returnType = "V",
+                location = MatchAfterImmediately(),
+            ),
+        ),
+    ).matchOrNull() ?: storyBindingFingerprint(
+        component,
+        filters = listOf(
+            opcode(Opcode.CHECK_CAST),
+            fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN, location = MatchAfterImmediately()),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            methodCall(
+                definingClass = component,
+                opcode = Opcode.INVOKE_STATIC,
+                parameters = listOf("Lcom/instagram/ui/widget/bouncyufibutton/IgBouncyUfiButtonImageView;", component),
                 returnType = "V",
                 location = MatchAfterImmediately(),
             ),

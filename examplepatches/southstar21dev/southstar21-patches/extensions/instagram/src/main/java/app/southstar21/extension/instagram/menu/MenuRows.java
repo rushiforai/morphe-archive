@@ -42,6 +42,7 @@ import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.StringSetting;
 import app.southstar21.extension.instagram.settings.TimeSetting;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's rows: one factory per kind of setting (switch, slider, choice, time, text, button) and the sheets they open. */
 final class MenuRows {
@@ -159,7 +160,7 @@ final class MenuRows {
 
     private void setRowValue(View row, String value) {
         View v = row.findViewWithTag("row_value");
-        if (v instanceof TextView) ((TextView) v).setText(value);
+        if (v instanceof TextView) ((TextView) v).setText(Tr.t(value));
     }
 
     View textRow(StringSetting setting) {
@@ -193,7 +194,7 @@ final class MenuRows {
         input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         input.setTextColor(p.text);
         input.setHintTextColor(p.sub);
-        input.setHint(setting.hint);
+        input.setHint(Tr.t(setting.hint));
         input.setText(setting.get());
         input.setMaxLines(3);
         input.setHorizontallyScrolling(false);
@@ -201,7 +202,7 @@ final class MenuRows {
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         input.setRawInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setContentDescription(setting.title);
+        input.setContentDescription(Tr.t(setting.title));
         if (android.os.Build.VERSION.SDK_INT >= 29) {
             GradientDrawable cursor = new GradientDrawable();
             cursor.setColor(p.accent);
@@ -300,7 +301,7 @@ final class MenuRows {
             button.setEllipsize(TextUtils.TruncateAt.END);
             button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             button.setPadding(dp(12), 0, dp(12), 0);
-            if (!TextUtils.isEmpty(action.summary)) button.setContentDescription(action.title + ". " + action.summary);
+            if (!TextUtils.isEmpty(action.summary)) button.setContentDescription(Tr.t(action.title) + ". " + Tr.t(action.summary));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(alone ? ViewGroup.LayoutParams.MATCH_PARENT : 0,
                     dp(48), alone ? 0f : 1f);
             if (i % 2 == 1) lp.setMarginStart(dp(10));
@@ -311,7 +312,30 @@ final class MenuRows {
 
     private void runAction(ActionSetting setting) {
         String message = setting.action.run();
-        if (message != null) Toast.makeText(settingsMenu.activity, message, Toast.LENGTH_SHORT).show();
+        if (message != null) Toast.makeText(settingsMenu.activity, Tr.t(message), Toast.LENGTH_SHORT).show();
+    }
+
+    /** A setting's caution: a warning sign and why, on a light orange tint. */
+    private View caution(String text) {
+        Fluid.Palette p = settingsMenu.pal();
+        LinearLayout box = new LinearLayout(settingsMenu.activity);
+        box.setPaddingRelative(dp(10), dp(8), dp(12), dp(8));
+        android.graphics.drawable.GradientDrawable tint = new android.graphics.drawable.GradientDrawable();
+        tint.setCornerRadius(dp(14));
+        tint.setColor((p.warn & 0x00FFFFFF) | 0x1F000000);
+        box.setBackground(tint);
+        ImageView sign = new ImageView(settingsMenu.activity);
+        sign.setImageDrawable(PatchIcons.line("warning", p.warn, settingsMenu.density, 18));
+        box.addView(sign, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        TextView why = Fluid.text(settingsMenu.activity, text, 13, p.text, Typeface.DEFAULT);
+        why.setLineSpacing(0, 1.1f);
+        LinearLayout.LayoutParams whyLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        whyLp.setMarginStart(dp(8));
+        box.addView(why, whyLp);
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.topMargin = dp(8);
+        box.setLayoutParams(lp);
+        return box;
     }
 
     View switchRow(BooleanSetting setting, String title, String summary, BooleanListener listener) {
@@ -328,12 +352,13 @@ final class MenuRows {
     View switchRow(BooleanSetting setting, String title, String summary, BooleanListener listener,
                            View lead, int leadDp, int indent, boolean menu) {
         LinearLayout row = settingsMenu.settingRow(lead, leadDp, indent);
-        row.addView(settingsMenu.labels(title, summary, false, menu ? setting : null),
-                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout labels = settingsMenu.labels(title, summary, false, menu ? setting : null);
+        if (setting.caution != null && setting.cautionWhen.getAsBoolean()) labels.addView(caution(setting.caution));
+        row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         SpringSwitch toggle = new SpringSwitch(settingsMenu.activity, settingsMenu.dark, settingsMenu.pal().accent);
         toggle.setChecked(setting.get(), false);
-        toggle.setContentDescription(title);
+        toggle.setContentDescription(Tr.t(title));
         toggle.setListener(checked -> {
             setting.set(checked);
             settingsMenu.trackChange(setting, !checked, checked);
@@ -392,7 +417,7 @@ final class MenuRows {
                 settingsMenu.refreshDots(setting);
             }
         });
-        slider.setContentDescription(setting.title);
+        slider.setContentDescription(Tr.t(setting.title));
         slider.setOnLongPress(() -> settingsMenu.sheets.showSettingMenu(row, setting));
         if (TextUtils.isEmpty(setting.help)) {
             row.addView(slider, matchWrap());
@@ -450,7 +475,7 @@ final class MenuRows {
                 setting.set(index);
                 settingsMenu.trackChange(setting, before, index);
                 settingsMenu.refreshDots(setting);
-                chosen.setText(choiceLabel(setting, index));
+                chosen.setText(Tr.t(choiceLabel(setting, index)));
             });
             LinearLayout.LayoutParams segLp = matchWrap();
             segLp.setMargins(dp(20), dp(2), dp(20), 0);
@@ -484,12 +509,12 @@ final class MenuRows {
                 label.setLayoutParams(lp);
                 chip = label;
             }
-            chip.setContentDescription(setting.labels[i]);
+            chip.setContentDescription(Tr.t(setting.labels[i]));
             chip.setOnClickListener(v -> {
                 if (setting.isCustom(index)) {
                     showColorPicker(setting, index, () -> {
                         refreshCustomSwatch(setting, v);
-                        chosen.setText(choiceLabel(setting, setting.get()));
+                        chosen.setText(Tr.t(choiceLabel(setting, setting.get())));
                         markChoice(setting, chips, setting.get());
                         settingsMenu.refreshDots(setting);
                     });
@@ -499,8 +524,9 @@ final class MenuRows {
                 setting.set(index);
                 settingsMenu.trackChange(setting, before, index);
                 settingsMenu.refreshDots(setting);
-                chosen.setText(choiceLabel(setting, index));
+                chosen.setText(Tr.t(choiceLabel(setting, index)));
                 markChoice(setting, chips, index);
+                settingsMenu.refreshColors();
             });
             chips.add(chip);
             options.addView(chip);
@@ -606,7 +632,8 @@ final class MenuRows {
     /** The option's name, with the picked color's hex for the custom one. */
     static String choiceLabel(ChoiceSetting setting, int index) {
         if (!setting.isCustom(index)) return setting.labels[index];
-        return hex(setting.getCustomColor());
+        // The mark, which isn't seen, keeps the # in front in a menu that runs right to left.
+        return (Tr.rtl() ? "\u200E" : "") + hex(setting.getCustomColor());
     }
 
     private static String hex(int color) {
@@ -630,7 +657,7 @@ final class MenuRows {
         final boolean[] kept = {false};
 
         LinearLayout content = settingsMenu.sheets.sheetCard();
-        content.addView(settingsMenu.sheets.sheetTitle("Custom " + setting.title.toLowerCase(java.util.Locale.ROOT)));
+        content.addView(settingsMenu.sheets.sheetTitle("Custom color"));
         content.addView(settingsMenu.sheets.sheetText("It shows on the preview as you pick it."));
 
         // The color as a swatch and an editable hex code, in a field.
@@ -651,6 +678,7 @@ final class MenuRows {
         hexInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         hexInput.setTextColor(p.text);
         hexInput.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        hexInput.setTextDirection(View.TEXT_DIRECTION_LTR);
         hexInput.setSingleLine(true);
         hexInput.setBackground(null);
         hexInput.setPadding(0, 0, 0, 0);
@@ -659,7 +687,7 @@ final class MenuRows {
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         hexInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        hexInput.setContentDescription("Hex code");
+        hexInput.setContentDescription(Tr.t("Hex code"));
         LinearLayout.LayoutParams hexLp = new LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT);
         hexLp.setMarginStart(dp(10));
         top.addView(hexInput, hexLp);
@@ -794,7 +822,7 @@ final class MenuRows {
         cols.setGravity(Gravity.CENTER_VERTICAL);
         int hour = Math.max(minHour, Math.min(maxHour, minutes / 60));
         WheelPicker hourWheel = new WheelPicker(settingsMenu.activity, p, hours, hour - minHour);
-        hourWheel.setContentDescription("Hour");
+        hourWheel.setContentDescription(Tr.t("Hour"));
         cols.addView(hourWheel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final WheelPicker minuteWheel = hourOnly ? null : new WheelPicker(settingsMenu.activity, p, mins, minutes % 60);
         if (minuteWheel != null) {
@@ -802,7 +830,7 @@ final class MenuRows {
             TextView colon = Fluid.text(settingsMenu.activity, h24 ? ":" : "", 28, p.text, Fluid.BOLD);
             colon.setGravity(Gravity.CENTER);
             cols.addView(colon, new LinearLayout.LayoutParams(dp(20), ViewGroup.LayoutParams.WRAP_CONTENT));
-            minuteWheel.setContentDescription("Minutes");
+            minuteWheel.setContentDescription(Tr.t("Minutes"));
             cols.addView(minuteWheel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         wheels.addView(cols, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -834,7 +862,7 @@ final class MenuRows {
             };
             hourWheel.setListener(follow);
             minuteWheel.setListener(follow);
-            quick.setContentDescription("Quick picks");
+            quick.setContentDescription(Tr.t("Quick picks"));
             LinearLayout.LayoutParams quickLp = matchWrap();
             quickLp.setMargins(dp(16), dp(12), dp(16), 0);
             sheet.addView(quick, quickLp);

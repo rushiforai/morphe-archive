@@ -46,9 +46,9 @@ internal const val RECYCLER_VIEW = "Landroidx/recyclerview/widget/RecyclerView;"
 internal const val TRANSITION_NAME = "Landroid/view/View;->getTransitionName()Ljava/lang/String;"
 
 /**
- * The Reels tab's argument the extension reads to know whose profile it is. 456 dropped the purge
- * markers the tab was found by, so the tab is the class whose onCreate reads this, and the opener the
- * Reels viewer's author row calls is Keep the tab bar on a reel's profile's [authorProfileOpeners].
+ * The Reels tab's argument the extension reads to know whose profile it is. The tab is the class
+ * whose onCreate reads this (091H on 386614099), and the opener the Reels viewer's author row calls
+ * is Keep the tab bar on a reel's profile's [authorProfileOpeners].
  */
 internal const val USER_KEY = "ClipsProfileTabFragment.ARGS_PROFILE_USER_ID"
 
@@ -60,17 +60,16 @@ internal const val POSTS_GRID = "Lcom/instagram/profile/fragment/ProfileMediaTab
 internal const val GRID_KEY = "ProfileMediaTabFragment.profile_tab_identifier"
 
 /**
- * What the posts grid's tile binder names a tile's picture by, its place in the grid after it. 454
- * names the tile by nothing the search can match, so the binder hands the extension the tile and its
- * media instead (#689).
+ * What the posts grid's tile binder names a tile's picture by, its place in the grid after it
+ * (094u.A02 on 386614099). That name is nothing the search can match, so the binder hands the
+ * extension the tile and its media instead (#689).
  */
 internal const val POSTS_TILE = "profile_grid_item_"
 
 /**
- * What the patch writes into: the profile opener and the reel's media field it reads, the Reels
- * tab's onResume, for photo reels the posts grid's, and the step that writes the trial reel bridge,
- * each of the last two when it can be told. Up to 457 the opener's argument holds the media itself.
- * 458's holds the reel's item, [item], and [media] is that item's field.
+ * What the patch writes into: the profile opener, the reel's item its argument holds, [item], and
+ * that item's media field, [media], the Reels tab's onResume, for photo reels the posts grid's, and
+ * the step that writes the trial reel bridge, each of the last two when it can be told.
  */
 internal class ReelOriginTargets(
     val openProfile: Method,
@@ -78,7 +77,7 @@ internal class ReelOriginTargets(
     val tabResume: Method,
     val photoReels: PhotoReelTargets?,
     val writeTrial: (() -> Unit)?,
-    val item: Field? = null,
+    val item: Field,
 )
 
 /**
@@ -95,7 +94,8 @@ private fun refuse(why: String): Nothing = throw PatchException("$REEL_ORIGIN_PA
 /**
  * Resolve both hook sites and prove what the extension relies on, before any edit. The profile
  * opener is the one method loading both of its strings, an instance method of one object, whose
- * class has one Media field it reads; nothing jumps to its first instruction, and v0 is a local it
+ * class holds one item it reads, a public class with one public Media field; nothing jumps to its
+ * first instruction, and v0 is a local it
  * writes before any read, so the hook can borrow it. Media has a public id getter. The Reels tab is
  * the one class whose onCreate(Bundle) reads the user id key; its onResume is the framework's own
  * ()V, entered only at its first instruction, in a Fragment whose getActivity, getArguments and
@@ -116,24 +116,18 @@ internal fun findReelOriginTargets(): ReelOriginTargets {
     if (open.localRegisterCount() < 1) refuse("$opener has no local register for the hook")
     if (0 in RegisterLiveness.of(open).liveInto(0)) refuse("$opener reads v0 before writing it")
     val held = classDefByOrNull(destination)?.fields?.filter { !AccessFlags.STATIC.isSet(it.accessFlags) } ?: emptyList()
-    val own = held.filter { it.type == MEDIA }
-    // 458's argument holds the reel's item in place of its media, and the item holds the media
-    // (0Oba.A01 is the item 0050, whose A0g is the Media, on 386421780).
-    val through = if (own.isEmpty()) held.mapNotNull { item -> onlyMediaOf(item.type)?.let { item to it } } else emptyList()
-    val (item, media) = when {
-        own.size == 1 -> null to own.single()
-        through.size == 1 -> through.single()
-        else -> refuse("$destination doesn't hold exactly one $MEDIA")
-    }
-    val read = item ?: media
+    // The argument holds the reel's item, and the item holds the media (0HbZ.A02 takes 0Maz on
+    // 386614099; no 460 build's argument holds a Media itself).
+    val through = held.mapNotNull { item -> onlyMediaOf(item.type)?.let { item to it } }
+    val (item, media) = through.singleOrNull() ?: refuse("$destination doesn't hold exactly one item holding a $MEDIA")
     if (open.implementation!!.instructions.none { instruction ->
             instruction.opcode == Opcode.IGET_OBJECT &&
                 ((instruction as ReferenceInstruction).reference as FieldReference).let {
-                    it.definingClass == destination && it.name == read.name && it.type == read.type
+                    it.definingClass == destination && it.name == item.name && it.type == item.type
                 }
-        }) refuse("$opener doesn't read $destination->${read.name}")
+        }) refuse("$opener doesn't read $destination->${item.name}")
     // The opener reads its argument's own field, so it can. The item's media it doesn't read itself.
-    if (item != null && (!AccessFlags.PUBLIC.isSet(media.accessFlags) || classDefByOrNull(item.type)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true)) {
+    if (!AccessFlags.PUBLIC.isSet(media.accessFlags) || classDefByOrNull(item.type)?.let { AccessFlags.PUBLIC.isSet(it.accessFlags) } != true) {
         refuse("${item.type}->${media.name} isn't a public field of a public class, so the opener can't read it")
     }
     mediaIdGetter() ?: refuse("$MEDIA has no public id getter answering a String")
@@ -179,9 +173,10 @@ private fun onlyMediaOf(type: String): Field? =
     classDefByOrNull(type)?.fields?.filter { it.type == MEDIA && !AccessFlags.STATIC.isSet(it.accessFlags) }?.singleOrNull()
 
 /**
- * Media's one getter of `is_active_trial`, which the extension reads to skip a trial reel, one that
- * isn't on its poster's profile (#225). Only that skip needs it, so a build where it can't be told
- * answers null, after the patch log says why, and every reel is looked for.
+ * The bridge to whether a reel is on trial, which the extension reads to skip a trial reel, one that
+ * isn't on its poster's profile (#225), answered from the trial dict Media's holder keeps. Only that
+ * skip needs it, so a build where it can't be told answers null, after the patch log says why, and
+ * every reel is looked for.
  */
 private fun findTrialBridge(): (() -> Unit)? = try {
     activeTrialBridge(REEL_ORIGIN_PATCH)
@@ -194,7 +189,8 @@ private fun findTrialBridge(): (() -> Unit)? = try {
  * The posts grid's hook site and the media type bridge, proved the same way: the grid's own
  * onResume()V, still holding itself just past its one super.onResume(), in a Fragment that creates it
  * reading [GRID_KEY] and keeps its grid in one public RecyclerView field; the extension's
- * postsGridResumed; the grid's tile binder ([findTileBind]); and Media's one getter of `media_type`.
+ * postsGridResumed; the grid's tile binder ([findTileBind]); and Media's `media_type`, which its
+ * holder keeps on 460, so the patch writes Media a getter of it.
  * Photo reels alone need them, so a build where any can't be told answers null, after the patch log
  * says why, and the patch goes in finding video reels alone.
  */

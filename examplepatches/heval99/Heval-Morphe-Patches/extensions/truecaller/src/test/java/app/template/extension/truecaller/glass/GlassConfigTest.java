@@ -129,6 +129,25 @@ public class GlassConfigTest {
         assertFalse(GlassConfig.centeredIcon(0x11, 31, 0));
         assertEquals(2, GlassConfig.LABEL_VISIBILITY_UNLABELED);
     }
+
+    @Test
+    public void barIsSolidOnlyBeforeAndroid12() {
+        for (int sdk = FloatingNavigationBar.MIN_SDK; sdk <= 40; sdk++) {
+            assertEquals("API " + sdk, sdk <= 30, GlassConfig.drawsSolid(sdk));
+        }
+        // The extension's own minSdk: the bar has no Android version of its own any more (#278).
+        assertEquals(23, FloatingNavigationBar.MIN_SDK);
+    }
+
+    @Test
+    public void systemBarInsetLeavesOutTheKeyboardAndHiddenBars() {
+        // Navigation buttons; the same with the keyboard open; bars hidden; no bar on this side.
+        assertEquals(126, GlassConfig.systemBarInset(126, 126));
+        assertEquals(126, GlassConfig.systemBarInset(900, 126));
+        assertEquals(0, GlassConfig.systemBarInset(0, 126));
+        assertEquals(0, GlassConfig.systemBarInset(0, 0));
+    }
+
     @Test
     public void widthStepsGoFromCompactThroughNaturalToFull() {
         // 0 is the natural fit; positive steps are the upstream range (unchanged).

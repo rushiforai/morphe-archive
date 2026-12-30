@@ -47,6 +47,12 @@ public class SettingsRestartBarTest {
             View root = screen.get().getWindow().getDecorView();
             View bar = root.findViewWithTag("restart_row");
             assertEquals("Off until a change waits on a restart", View.GONE, bar.getVisibility());
+            // No standing "restart to apply" line either: the list is all there is on the page, the main one or a category's.
+            ViewGroup controls = root.findViewWithTag("controls_page");
+            assertEquals("home: nothing under the list", 1, controls.getChildCount());
+            root.findViewWithTag("category_navigation").performClick();
+            assertEquals("navigation: nothing under the list", 1, controls.getChildCount());
+            root.findViewWithTag("back").performClick();
             ((Switch) root.findViewWithTag("meta_ai")).performClick();
             lay(root);
             // The main page, then a category's page.

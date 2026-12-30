@@ -29,6 +29,7 @@ import app.morphe.extension.tiktok.settings.preference.SavesNowPreference;
 import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.TikTokPreferenceFragment;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
+import app.morphe.extension.tiktok.settings.preference.WatchedCreatorsPreference;
 import app.morphe.extension.tiktok.download.DownloadDestination;
 import app.morphe.extension.tiktok.download.DownloadNamePreview;
 import app.morphe.extension.tiktok.download.ExternalDownloader;
@@ -248,9 +249,11 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
             // The button sits in the share sheet's row of copy buttons, which Copy bio and IDs adds.
             if (SettingsStatus.copyIdsEnabled) {
                 addPreference(new TogglePreference(context, "Archive new posts",
-                        "Tap Watch creator in a profile's share sheet to save new public posts that allow downloads. "
-                                + "TikTok checks while you use the app. This doesn't follow anyone.",
+                        "Adds Watch creator to a profile's share sheet. Save new posts in that sheet saves a watched "
+                                + "creator's new public posts that allow downloads. Nothing is checked until you tap "
+                                + "it. This doesn't follow anyone.",
                         Settings.WATCH_CREATORS));
+                addPreference(new WatchedCreatorsPreference(context));
                 addPreference(new TogglePreference(context, "Save whole profile in the share sheet",
                         "Adds Save whole profile when you share someone's profile. It scrolls their grid at a "
                                 + "person's pace to load posts, then saves the profile picture, the cover, a "
@@ -376,6 +379,12 @@ public class DownloadsPreferenceCategory extends ConditionalPreferenceCategory {
             addPreference(new TogglePreference(context, "Pick which stories to save",
                     "When someone has more than one story, saving asks which ones to keep. The story "
                             + "you're watching is already checked.", Settings.SAVE_STORY_PICK));
+            // #835: a Live Photo story kept moving, as one Motion Photo or the clip beside its still.
+            addPreference(new ChoicePreference(context, "Live Photo stories save as", Settings.LIVE_PHOTO_STORY_SAVE,
+                    new String[]{"Still only", "Still and clip", "Motion Photo"},
+                    new String[]{"still", "still_and_clip", "motion_photo"})
+                    .withNote("A Motion Photo is one picture that plays its moment in Google Photos and "
+                            + "Samsung Gallery. Still and clip saves an MP4 beside the picture."));
         }
         if (SettingsStatus.subtitleToolsEnabled) {
             addPreference(new SectionHeadingPreference(context, "Subtitles"));

@@ -14,7 +14,7 @@ internal val DISABLE_LIVE_MATCH_NOTIFICATION = HevalFeature(
     default = false,
 )
 
-// A Patch settings feature (2026-11-29, 242): off in Manager and in Patch settings until chosen. FotMob
+// A Patch settings feature (2026-11-29, 242): off in Patch settings until chosen. FotMob
 // gates the live-update notification on the Remote Config boolean
 // "android_enable_live_update_notifications" (5 readers; at cai.f(Context)Z a false value jumps to
 // the "return false" exit before the notification manager is touched). While the switch is on the
@@ -23,7 +23,7 @@ internal val DISABLE_LIVE_MATCH_NOTIFICATION = HevalFeature(
 @Suppress("unused")
 val disableLiveMatchNotificationPatch = fotMobControls.featurePatch(
     DISABLE_LIVE_MATCH_NOTIFICATION,
-    default = false,
+    default = true,
     dependencies = setOf(remoteConfigOverridesPatch),
 ) {
     // Loud failure when the extension's rule table lost the key.

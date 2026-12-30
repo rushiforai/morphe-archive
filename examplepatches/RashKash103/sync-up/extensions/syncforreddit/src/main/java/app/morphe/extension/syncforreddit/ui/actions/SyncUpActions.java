@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Actions of our own, offered anywhere Sync offers one of its own.
@@ -98,8 +99,7 @@ public final class SyncUpActions {
                     : action == MORE_ACTIONS ? "outline_more_horiz_24"
                     : action == HIDE_READ ? "outline_eye_hide"
                     : "outline_report_24";
-            return context.getResources().getIdentifier(
-                    name, "drawable", context.getPackageName());
+            return Ids.drawable(name);
         } catch (Throwable ex) {
             Logger.printInfo(() -> "actions: no icon for " + action + ": " + ex);
             return 0;

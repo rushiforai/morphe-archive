@@ -17,12 +17,13 @@ jobs:
     name: Release
     permissions:
       contents: write
-      # Read-only: the Morphe Gradle plugin and libraries come from the MorpheApp GitHub Packages
-      # registry. The build itself only publishes to mavenLocal (the plugin's DummyMavenLocal).
-      packages: read
       id-token: write
       attestations: write
     runs-on: ubuntu-latest
+    # semantic-release starts Gradle itself, without the sizes the Test step passes. At the default 512 MB
+    # the Kotlin compiler ran out of memory there (4.0.0-dev.2); its daemon takes over the size set here.
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx4g
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +37,7 @@ jobs:
           java-version: '21'
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 'lts/*'
           cache: 'npm'
@@ -46,65 +47,79 @@ jobs:
       - name: Install dependencies
         run: npm ci --allow-git=root
 
-      # Run the tests that need no APK before anything is released: the helper, registry and
-      # bundle-selection tests, the extension unit tests (webviewads, fotmob, sofascore, wemuslim,
-      # bravemonkey, flashscore, scores365, the Patch settings core and the Patch settings UI) and the release-script tests. The
+      # Compile everything and run the tests that need no APK before anything is released (and on every
+      # other branch, where this step is the compile check): the helper, registry and
+      # bundle-selection tests, the unit tests of every extension that has them (ExtensionTestsInReleaseTest
+      # fails when one is missing here) and the release-script tests. The
       # per-app smoke tests skip here (their APKs are gitignored), so they stay a local check.
       # A cold compile runs out of memory at Gradle's default heap, hence the explicit sizes.
-      # The tests build a bundle with the CURRENT version number. It is deleted afterwards: the release
+      # The tests build a bundle with the CURRENT version number. It is moved away afterwards: the release
       # builds its own with the next version, and a leftover file would be published with it (it was
       # once, as patches-2.3.0-dev.6.mpp inside the dev.7 release) and make the attest step skip.
+      # The release does not run these tests again: check_release_bundle.py (see .releaserc) stops it unless
+      # its bundle has the same contents as this tested one, apart from the version and the build time.
       - name: Test
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g -Dorg.gradle.jvmargs=-Xmx3g --no-daemon \
+          ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g -Dorg.gradle.jvmargs=-Xmx3g -Pmorphe.testForks=3 --no-daemon \
             :patches:test :extensions:webviewads:testDebugUnitTest :extensions:fotmob:testDebugUnitTest \
-            :extensions:sofascore:testDebugUnitTest :extensions:wemuslim:testDebugUnitTest \
+            :extensions:sofascore:testDebugUnitTest \
             :extensions:bravemonkey:testDebugUnitTest :extensions:flashscore:testDebugUnitTest \
             :extensions:scores365:testDebugUnitTest :extensions:truecaller:testDebugUnitTest \
-            :extensions:hevalcontrols:core:testDebugUnitTest :extensions:hevalcontrols:testDebugUnitTest
+            :extensions:hevalcontrols:core:testDebugUnitTest :extensions:hevalcontrols:testDebugUnitTest \
+            :extensions:aquamail:testDebugUnitTest :extensions:brave:testDebugUnitTest :extensions:cleanlinks:testDebugUnitTest \
+            :extensions:firefox:testDebugUnitTest :extensions:firefoxfocus:testDebugUnitTest :extensions:guardian:testDebugUnitTest :extensions:niagara:testDebugUnitTest \
+            :extensions:shazam:testDebugUnitTest :extensions:smartlauncher:testDebugUnitTest \
+            :extensions:monefy:testDebugUnitTest :extensions:samsungkeyboard:testDebugUnitTest \
+            :extensions:volumekeys:testDebugUnitTest
           python3 -m unittest discover -s .github/scripts/tests
-          rm -f patches/build/libs/*.mpp
+          bundles=(patches/build/libs/patches-*.mpp)
+          if [ "${#bundles[@]}" -ne 1 ] || [ ! -f "${bundles[0]}" ]; then
+            echo "::error::Expected one tested bundle, found: ${bundles[*]}"
+            exit 1
+          fi
+          mv "${bundles[0]}" "$RUNNER_TEMP/tested-bundle.mpp"
 
-      # Report how many tests ran and which smoke test classes were skipped (their APK fixtures are
-      # gitignored). A skipped test counts as green, so without this a CI pass says nothing about
-      # patch regressions on a new app version. Never fails the job.
+      # Report how many tests ran, per extension too, and which smoke test classes were skipped (their APK
+      # fixtures are gitignored). A skipped test counts as green, so without this a CI pass says nothing
+      # about patch regressions on a new app version. Never fails the job.
       - name: Test summary
         if: ${{ always() }}
         run: |
           python3 - <<'PY'
           import glob, os
           import xml.etree.ElementTree as ET
-          total = failed = skipped = 0
           skipped_classes = set()
-          for f in glob.glob('patches/build/test-results/**/*.xml', recursive=True):
-              try:
-                  root = ET.parse(f).getroot()
-              except ET.ParseError:
-                  continue
-              for case in root.iter('testcase'):
-                  total += 1
-                  if case.find('skipped') is not None:
-                      skipped += 1
-                      name = case.get('classname', '')
-                      if name.endswith('SmokeTest'):
-                          skipped_classes.add(name.rsplit('.', 1)[-1])
-                  elif case.find('failure') is not None or case.find('error') is not None:
-                      failed += 1
-          passed = total - failed - skipped
-          lines = [
-              '### Patch tests (:patches:test)',
-              '',
-              '| Total | Passed | Failed | Skipped |',
-              '| --- | --- | --- | --- |',
-              f'| {total} | {passed} | {failed} | {skipped} |',
-              '',
-              f'Skipped smoke test classes: {len(skipped_classes)}',
-          ]
+
+          def count(pattern):
+              total = failed = skipped = 0
+              for f in glob.glob(pattern, recursive=True):
+                  try:
+                      root = ET.parse(f).getroot()
+                  except ET.ParseError:
+                      continue
+                  for case in root.iter('testcase'):
+                      total += 1
+                      if case.find('skipped') is not None:
+                          skipped += 1
+                          name = case.get('classname', '')
+                          if name.endswith('SmokeTest'):
+                              skipped_classes.add(name.rsplit('.', 1)[-1])
+                      elif case.find('failure') is not None or case.find('error') is not None:
+                          failed += 1
+              return total, total - failed - skipped, failed, skipped
+
+          rows = [('patches', count('patches/build/test-results/**/*.xml'))]
+          for tests in sorted(glob.glob('extensions/**/src/test', recursive=True)):
+              module = tests.replace(os.sep, '/')[:-len('/src/test')]
+              rows.append((module, count(module + '/build/test-results/**/*.xml')))
+          lines = ['### Tests', '', '| Module | Total | Passed | Failed | Skipped |', '| --- | --- | --- | --- | --- |']
+          for module, numbers in rows:
+              cells = numbers if numbers[0] else ('not run', '-', '-', '-')
+              lines.append(f'| {module} | ' + ' | '.join(map(str, cells)) + ' |')
+          lines += ['', f'Skipped smoke test classes (patches not applied to a real app here): {len(skipped_classes)}']
           if skipped_classes:
               lines += ['', '<details><summary>Names</summary>', '', ', '.join(sorted(skipped_classes)), '', '</details>']
-          lines += ['', 'Smoke tests that need APK fixtures are skipped in CI; run them locally before a release (see AGENTS.md).']
+          lines += ['', 'Smoke tests that need APK fixtures are skipped in CI; run them locally before a release (see CONTRIBUTING.md).']
           out = '\n'.join(lines) + '\n'
           print(out)
           path = os.environ.get('GITHUB_STEP_SUMMARY')
@@ -123,6 +138,7 @@ jobs:
           semantic_version: 25.0.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TESTED_BUNDLE: ${{ runner.temp }}/tested-bundle.mpp
 
       # Decide whether this run published a release, independently of the Release step's outcome.
       # semantic-release can fail AFTER the GitHub release and its assets are published (e.g. the
@@ -202,11 +218,3 @@ jobs:
         with:
           subject-name: 'Morphe Patches ${{ steps.published.outputs.tag }}'
           subject-path: ${{ steps.published.outputs.bundle }}
-
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers non-main/dev branches, chore commits, docs commits, etc.
-      - name: Verify project compiles
-        if: steps.release.outputs.new_release_published != 'true'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon

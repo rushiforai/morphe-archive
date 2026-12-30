@@ -11,6 +11,7 @@ import android.content.Context;
 import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.instagram.db.PikoInstantsDb;
 import app.morphe.extension.instagram.entity.MediaData;
+import app.morphe.extension.instagram.entity.UserData;
 import app.morphe.extension.instagram.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -22,51 +23,63 @@ import app.morphe.extension.shared.Utils;
 @SuppressWarnings("unused")
 public class InstantsDownloadHook {
 
-    /** The item constructor runs again whenever the app rebuilds an item. */
-    private static volatile String sLastCapturedId;
-
     /** Called from the per-instant item's constructor with that instant's Media. */
     public static void noteInstantMedia(Object media) {
+        noteInstantMedia(media, null);
+    }
+
+    /** Called from the per-instant item's constructor with that instant's Media and sender User. */
+    public static void noteInstantMedia(Object media, Object sender) {
         try {
             if (media == null) return;
             if (!SharedPref.getBooleanPref(Settings.INSTANTS_DOWNLOAD)) return;
 
-            captureMedia(media);
+            captureMedia(media, sender);
         } catch (Throwable t) {
             Logger.printException(() -> "instants capture: noteInstantMedia failed", t);
         }
     }
 
-    private static void captureMedia(Object media) {
+    private static void captureMedia(Object media, Object sender) {
         try {
             MediaData md = new MediaData(media);
-
-            String id;
-            try {
-                id = md.getMediaPkId();
-            } catch (Throwable t) {
-                return; // without a stable id it can't be deduped or referenced later
-            }
-            if (id == null || id.isEmpty() || id.equals(sLastCapturedId)) return;
-            sLastCapturedId = id;
-
-            Context ctx = Utils.getContext();
-            if (ctx == null) return;
-            PikoInstantsDb db = PikoInstantsDb.getInstance(ctx);
-            if (db.has(id)) return;
 
             boolean isVideo = safeBool(() -> md.isVideo());
             String imageUrl = safeStr(() -> md.getImageLink());
             String videoUrl = isVideo ? safeStr(() -> md.getVideoLink()) : null;
+            String dedupKey = PikoInstantsDb.dedupKey(imageUrl, videoUrl, isVideo);
+
+            String id = safeStr(() -> md.getMediaPkId());
+            if (id == null || id.isEmpty()) {
+                id = dedupKey;
+            }
+            if (id == null || id.isEmpty()) return;
+
             String username = safeStr(() -> md.getUserData().getUsername());
             String userId = safeStr(() -> md.getUserData().getUserId());
+            if (sender != null && (isEmpty(username) || isEmpty(userId))) {
+                UserData senderData = new UserData(sender);
+                if (isEmpty(username)) username = safeStr(senderData::getUsername);
+                if (isEmpty(userId)) userId = safeStr(senderData::getUserId);
+            }
+
+            Context ctx = Utils.getContext();
+            if (ctx == null) return;
+            PikoInstantsDb db = PikoInstantsDb.getInstance(ctx);
+
             Long takenAtMillis = safeTakenAtMillis(md);
             String shortcode = safeStr(md::getShortcode);
 
+            // Always delegate dedup, refresh, and sender backfill to the DB so renewed URLs,
+            // post-purge recaptures, and partial sender updates are never suppressed by a cache.
             db.insertOrIgnore(id, username, userId, imageUrl, videoUrl, isVideo, takenAtMillis, shortcode);
         } catch (Throwable t) {
             Logger.printException(() -> "instants capture: captureMedia failed", t);
         }
+    }
+
+    private static boolean isEmpty(String value) {
+        return value == null || value.isEmpty();
     }
 
     // ---- best-effort helpers ----

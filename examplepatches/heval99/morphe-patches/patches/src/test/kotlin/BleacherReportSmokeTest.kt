@@ -6,13 +6,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -35,15 +30,6 @@ class BleacherReportSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Instruction.typeRef(): String? = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
-
-    private fun Instruction.stringRef(): String? =
-        ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
     private fun Instruction.register(): Int? = (this as? OneRegisterInstruction)?.registerA
 
     private fun Instruction.passes(register: Int): Boolean = when (this) {
@@ -56,12 +42,6 @@ class BleacherReportSmokeTest {
     private fun Instruction.isConst(register: Int, value: Int) =
         this is NarrowLiteralInstruction && narrowLiteral == value && register() == register &&
             (opcode == Opcode.CONST_4 || opcode == Opcode.CONST_16)
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringRef() }
-
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
     private fun Method.label() = "$definingClass->$name(${params().joinToString("")})"
 

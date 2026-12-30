@@ -22,7 +22,8 @@ internal object FirebaseMessagingHandleIntentFingerprint : Fingerprint(
 val debugLogPatch = patch(
     name = "Debug log",
     description = "Adds live-toggleable logcat & push capture to Downloads/morphe-voice-logcat-<time>.txt " +
-        "for troubleshooting. Starts OFF by default (writes nothing) and can be turned on/off anytime inside Patch settings.",
+        "(includes Stock Voice relay, Morphe MicroG 8 GCM, and Voice tags when Shizuku is active). " +
+        "Starts OFF by default and can be toggled anytime inside Patch settings.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GOOGLE_VOICE)

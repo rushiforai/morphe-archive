@@ -52,6 +52,7 @@
       "SAVE_STORY",
       "SAVE_STORY_FROM_SHARE",
       "SAVE_STORY_PICK",
+      "LIVE_PHOTO_STORY_SAVE",
       "PICK_GRID_VIDEOS",
       "DELETE_PICKED_POSTS",
       "SAVE_WHOLE_PROFILE",
@@ -203,6 +204,7 @@
       "COMMENT_BRACKET_EMOJI",
       "COMMENT_FONT",
       "COMMENT_LINKS",
+      "COMMENT_PLAIN_MENTIONS",
       "FOLD_LONG_COMMENTS",
       "FOLD_LONG_COMMENTS_LINES",
       "HIDE_COMMENT_MEDIA",
@@ -294,6 +296,9 @@
     "Dark mode": [
       "LITE_DARK_MODE"
     ],
+    "Decode videos at low priority": [
+      "LOW_PRIORITY_DECODE"
+    ],
     "Device privacy guard": [
       "BLOCK_CLIPBOARD_READS",
       "HIDE_VPN",
@@ -307,6 +312,9 @@
       "FREE_MEMORY_EARLY",
       "DEBUG_STACKTRACE",
       "DEBUG_TOAST_ON_ERROR"
+    ],
+    "Disable login requirement": [
+      "LIVE_SIGNED_OUT"
     ],
     "Disable telemetry": [
       "DISABLE_ANALYTICS"
@@ -649,7 +657,8 @@
       "STORY_HIGHLIGHTS"
     ],
     "Hide read receipts": [
-      "HIDE_READ_RECEIPTS"
+      "HIDE_READ_RECEIPTS",
+      "READ_RECEIPTS_AFTER_REPLY"
     ],
     "Hide search suggestions": [
       "HIDE_SEARCH_REWARDS",
@@ -708,7 +717,7 @@
       "SEE_THROUGH_BOTTOM_BAR",
       "SEE_THROUGH_VIDEO_IN_WINDOW",
       "PAGES_UNDER_BOTTOM_BAR",
-      "ONLY_FULL_VIDEOS_UNDER_BARS",
+      "FEED_VIDEOS_UNDER_BAR",
       "FLOATING_BOTTOM_BAR",
       "COLLAPSE_BOTTOM_BAR",
       "HIDE_BOTTOM_BAR_LINE",
@@ -717,6 +726,8 @@
       "GLASS_SHEETS",
       "COMMENT_SHEET_OPACITY",
       "COMMENT_SHEET_BLUR",
+      "SHARE_SHEET_OPACITY",
+      "SHARE_SHEET_BLUR",
       "GLASS_VIDEO_BLUR",
       "GLASS_REFRACTION",
       "GLASS_EDGE_LIGHT",
@@ -735,7 +746,7 @@
       "BURN_IN_GUARD_LEVEL",
       "HIDE_SHARE_GUIDE",
       "HIDE_RAIL_FOLLOW",
-      "BOTTOM_VIDEO_ACTIONS",
+      "VIDEO_BUTTONS_PLACE",
       "HIDE_RAIL_LIKE",
       "HIDE_RAIL_COMMENTS",
       "HIDE_RAIL_FAVOURITE",
@@ -748,6 +759,7 @@
       "HIDE_STATUS_BAR_IN_LIVE",
       "LIVE_UNDER_STATUS_BAR",
       "TOUCH_TARGET_SCALE",
+      "FEED_BUTTON_SHIFT",
       "HIDE_OPENED_VIDEO_SEARCH",
       "HIDE_OPENED_VIDEO_BACK",
       "HIDE_PROFILE_VIEWS_BUTTON",
@@ -793,7 +805,8 @@
     "Keep playing in the background": [
       "BACKGROUND_PLAY",
       "BACKGROUND_PLAY_MENU",
-      "BACKGROUND_REPLAY"
+      "BACKGROUND_REPLAY",
+      "BACKGROUND_NEXT"
     ],
     "Keep pulled sounds": [
       "KEEP_PULLED_SOUNDS"
@@ -816,6 +829,7 @@
       "FULL_SCREEN_CLEAR",
       "FULL_SCREEN_COLLECTIONS",
       "FULL_SCREEN_BLACK_MENU",
+      "FULL_SCREEN_HOLD_MENU",
       "FULL_SCREEN_IN_HOLD_MENU"
     ],
     "Keep the screen's brightness in the camera": [
@@ -827,7 +841,8 @@
     "Keep unsent messages": [
       "KEEP_UNSENT_MESSAGES",
       "MARK_KEPT_UNSENT_MESSAGES",
-      "MARK_KEPT_UNSENT_WITH_BIN"
+      "MARK_KEPT_UNSENT_WITH_BIN",
+      "LOCAL_MESSAGE_EDITS"
     ],
     "Keep your LIVE's quality up": [
       "KEEP_LIVE_QUALITY_UP"
@@ -1077,15 +1092,19 @@
     "Share sheet tools": [
       "HIDE_SHARE_CHANNELS",
       "KEEP_SHARE_REPOST",
+      "KEEP_SHARE_COPY_LINK",
       "HIDE_SHARE_ACTIONS",
       "SHARE_ACTION_LAYOUT",
       "LONG_PRESS_ACTION_LAYOUT",
       "SHARE_FULL_HEIGHT",
+      "SHARE_SHEET_HEIGHT",
       "LONG_PRESS_FULL_HEIGHT",
       "SHARE_VISIBLE_ACTIONS",
       "LONG_PRESS_VISIBLE_ACTIONS",
       "HIDE_SHARE_NOT_INTERESTED",
       "SHARE_BLOCK_AUTHOR",
+      "PROFILE_IN_HOLD_MENU",
+      "FEED_TAB_IN_HOLD_MENU",
       "HIDE_SHARE_CONTACTS",
       "SHARE_TAP_COPIES_LINK",
       "HIDE_SHARE_NEW_GROUP",
@@ -1120,7 +1139,8 @@
       "SHOW_ENGAGEMENT_RATE"
     ],
     "Show exact counts": [
-      "SHOW_EXACT_COUNTS"
+      "SHOW_EXACT_COUNTS",
+      "SHORT_COUNTS"
     ],
     "Show follow status": [
       "SHOW_FOLLOW_STATUS",
@@ -1142,7 +1162,8 @@
       "LOCAL_PROFILE_COUNT_VALUES",
       "LOCAL_OTHER_PROFILE_VALUES",
       "HIDE_MY_PROFILE_PHOTO",
-      "HIDE_PROFILE_PHOTO_PLUS"
+      "HIDE_PROFILE_PHOTO_PLUS",
+      "DEFAULT_PROFILE_PHOTO_ROW"
     ],
     "Show LIVE search": [
       "ENABLE_LIVE_SEARCH"
@@ -1153,6 +1174,7 @@
       "SEEKBAR_TIME_PLACEMENT",
       "SEEKBAR_FULL_WIDTH",
       "SEEKBAR_BIG_HANDLE",
+      "SEEKBAR_SMOOTH",
       "STORY_SEEKBAR",
       "SOUND_SEEKBAR"
     ],
@@ -1178,6 +1200,9 @@
     ],
     "Skip passkey sign-in": [
       "SKIP_PASSKEY_SIGN_IN"
+    ],
+    "Skip sponsor reads": [
+      "SKIP_SPONSOR_READS"
     ],
     "Skip the splash ad": [
       "SKIP_SPLASH_AD"
@@ -1247,6 +1272,10 @@
       "NO_VIDEO_AUTO_TRANSLATE",
       "TRANSLATE_INTO",
       "COMMENT_TRANSLATE_BUTTON",
+      "COMMENT_TRANSLATION_SERVICE",
+      "COMMENT_TRANSLATION_KEY",
+      "COMMENT_TRANSLATION_BASE_URL",
+      "COMMENT_TRANSLATION_MODEL",
       "SHOW_TRANSLATION_SETTINGS"
     ],
     "Translate one comment": [
@@ -1273,7 +1302,9 @@
   },
   "excluded": {
     "UNREAD_COUNT_VALUES": "Unread counts belong to the account and conversation on this phone.",
+    "BOTTOM_VIDEO_ACTIONS": "Runtime state or legacy migration data; not a configurable feature default.",
     "CAPTION_REGULAR_WEIGHT": "Runtime state or legacy migration data; not a configurable feature default.",
+    "ONLY_FULL_VIDEOS_UNDER_BARS": "Runtime state or legacy migration data; not a configurable feature default.",
     "LIVE_LISTEN_SOUND_IGNORED": "Runtime state or legacy migration data; not a configurable feature default.",
     "RECENT_SETTINGS_SEARCHES": "Runtime state or legacy migration data; not a configurable feature default.",
     "RISK_NOTICE_DISMISSED": "Runtime state or legacy migration data; not a configurable feature default.",

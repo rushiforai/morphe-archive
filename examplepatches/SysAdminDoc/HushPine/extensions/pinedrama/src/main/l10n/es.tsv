@@ -238,6 +238,8 @@ Buttons, profile grids and gestures	Botones, cuadrículas de perfil y gestos
 Capture crash reports locally	Guardar los informes de fallo en el dispositivo
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.	Elige entre %1$d y %2$d vídeos. Los valores fuera de ese rango usan el límite válido más cercano. Reinicia PineDrama para que se aplique.
 Choose a backup file. Your current settings are kept for Undo.	Elige un archivo de copia de seguridad. Tus ajustes actuales se guardan para Deshacer.
+# context: Main settings page, the text behind the ? on Import settings. Undo is the backup page's Undo action
+Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.	Elige un archivo de ajustes. Sus ajustes se aplican a todas las cuentas de esta app de PineDrama, y tus ajustes actuales se guardan para Deshacer.
 Pick a folder on internal storage, not an SD card	Elige una carpeta interna, no de la tarjeta SD
 Choose a preset to fill the SIM details.	Elige un ajuste preestablecido para rellenar los datos de la SIM.
 Choose a subfolder under %1$s.	Elige una subcarpeta dentro de %1$s.
@@ -828,6 +830,8 @@ Save field values	Guardar los valores de los campos
 Save full report	Guardar informe completo
 Save media	Guardar el contenido
 Saves your HushPine settings and Feature Gate Lab rules to a file.	Guarda tus ajustes de HushPine y las reglas del Feature Gate Lab en un archivo.
+# context: Main settings page, the text behind the ? on Export settings
+Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.	Guarda tus interruptores y opciones de lista de HushPine en un archivo, junto con tus reglas del Laboratorio de interruptores. Sirven para todas las cuentas de esta app de PineDrama.
 Saves PineDrama's latest crash report on this phone so it can go in the diagnostic report.	Guarda en este teléfono el último informe de fallos de PineDrama para que pueda ir en el informe de diagnóstico.
 Save the sound as well	Guardar también el sonido
 Save videos without sound	Guardar los vídeos sin sonido

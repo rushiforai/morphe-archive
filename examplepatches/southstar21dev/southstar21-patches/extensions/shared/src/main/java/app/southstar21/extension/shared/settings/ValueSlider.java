@@ -197,10 +197,10 @@ public final class ValueSlider extends LinearLayout {
                 return "";
             }
         }});
-        field.setContentDescription(s.title() + ", type a value from " + s.min() + " to " + s.max());
+        field.setContentDescription(Tr.f("%1$s, type a value from %2$s to %3$s", Tr.t(s.title()), s.min(), s.max()));
         editor.addView(field, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
         String unit = s.unit() == null || s.unit().startsWith(":") ? "" : "%".equals(s.unit()) || "×".equals(s.unit())
-                ? s.unit() : " " + s.unit();
+                ? s.unit() : " " + Tr.t(s.unit());
         if (!unit.isEmpty()) editor.addView(Fluid.text(context, unit, 15, Color.WHITE, Fluid.BOLD));
         editor.setVisibility(View.GONE);
         // Over the value, at the end of the line of words above the track.
@@ -262,10 +262,10 @@ public final class ValueSlider extends LinearLayout {
         TextView lo = Fluid.text(context, format.format(s.min()), 11, p.sub, Fluid.MEDIUM);
         lo.setSingleLine(true);
         ends.addView(lo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stock = Fluid.text(context, "Default " + format.format(s.getDefault()), 11, p.sub, Fluid.MEDIUM);
+        stock = Fluid.text(context, Tr.f("Default %s", format.format(s.getDefault())), 11, p.sub, Fluid.MEDIUM);
         stock.setGravity(Gravity.CENTER);
         stock.setPadding(dp(8), dp(4), dp(8), dp(4));
-        stock.setContentDescription("Back to the default, " + format.format(s.getDefault()));
+        stock.setContentDescription(Tr.f("Back to the default, %s", format.format(s.getDefault())));
         stock.setOnClickListener(v -> {
             int was = slider.value();
             if (was == s.getDefault()) return;

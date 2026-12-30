@@ -4,9 +4,9 @@
 //   - GET /stories/<storyId>/comments/pinned answers the pinned comment (module 3738).
 //   - GET /stories/<storyId>/comments with { sort: 'likeCount.desc', limit } answers
 //     { comments, nextCursor }, the first page of the story's comments, most liked first, as its
-//     "좋아요 많은 순" order asks (modules 3741 and 7762).
+//     "좋아요 많은 순" order asks (modules 3741 and 7726).
 //   - The same with { parentId, sort: 'createdAt.asc', cursor, limit } answers a page of the
-//     comment's replies, oldest first (modules 3741 and 7775).
+//     comment's replies, oldest first (modules 3741 and 7742).
 //   - A comment has _id, content, writer.nickname, isBlind, and isMaker, which is true for the
 //     story's author (modules 3745 and 5132).
 import { cursorTrail } from '../../lib/util.ts';

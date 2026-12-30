@@ -14,8 +14,10 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.Match
+import app.morphe.patcher.checkCast
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.opcode
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.string
 import app.morphe.patcher.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
@@ -43,18 +45,47 @@ fun addFlags(functionName: String) {
 internal val Match.InstructionMatch.typeReference: String
     get() = instruction.getReference<TypeReference>()!!.type
 
-internal fun storyComponentType(label: String) = Fingerprint(
-    returnType = "Ljava/lang/String;",
-    parameters = emptyList(),
-    filters = listOf(
-        string(label),
-        opcode(Opcode.RETURN_OBJECT, location = MatchAfterImmediately()),
-    ),
-).originalClassDef.type
+internal fun storyComponentType(label: String): String {
+    val match = Fingerprint(
+        returnType = "Ljava/lang/String;",
+        parameters = emptyList(),
+        filters = listOf(
+            string(label),
+            opcode(Opcode.RETURN_OBJECT, location = MatchAfterImmediately()),
+        ),
+    ).match()
+    val labelIndex = match.instructionMatches.first().index
+    val code = match.originalMethod.implementation?.instructions?.toList().orEmpty()
+    if (
+        labelIndex >= 2 &&
+        code[labelIndex - 1].opcode == Opcode.IF_EQZ &&
+        code[labelIndex - 2].opcode == Opcode.INSTANCE_OF
+    ) {
+        return code[labelIndex - 2].getReference<TypeReference>()!!.type
+    }
+    return match.originalClassDef.type
+}
 
-internal fun storyBindingFingerprint(component: String, filters: List<InstructionFilter>) = Fingerprint(
-    definingClass = component,
-    parameters = listOf("Ljava/lang/Object;"),
-    returnType = "V",
-    filters = filters,
-)
+internal fun storyBindingFingerprint(component: String, filters: List<InstructionFilter>): Fingerprint {
+    val hasOwnBinder = classDefBy(component).methods.any {
+        it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;")
+    }
+    if (hasOwnBinder) {
+        return Fingerprint(
+            definingClass = component,
+            parameters = listOf("Ljava/lang/Object;"),
+            returnType = "V",
+            filters = filters,
+        )
+    }
+    val anchoredFilters = if (filters.isNotEmpty()) {
+        listOf(checkCast(component)) + filters.drop(1)
+    } else {
+        listOf(checkCast(component))
+    }
+    return Fingerprint(
+        parameters = listOf("Ljava/lang/Object;"),
+        returnType = "V",
+        filters = anchoredFilters,
+    )
+}

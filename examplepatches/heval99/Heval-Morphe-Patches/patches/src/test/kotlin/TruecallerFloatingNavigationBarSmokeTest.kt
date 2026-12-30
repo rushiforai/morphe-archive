@@ -7,7 +7,6 @@ import app.template.patches.shared.hevalcontrols.HevalFeatureKind
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -19,8 +18,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,8 +40,12 @@ private val FNB_GLASS_CLASSES = listOf(
     "TabBadges", "TabIndicator", "TabLens", "GlassChoice", "GlassPreset", "GlassSheen",
     // #279 Hide on scroll (2026-12-18).
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
+    // #260 Hide on scroll on Compose pages: the window's touches (2026-12-24).
+    "FingerScroll", "TouchWatch",
     // Readable tab colours on Light/Dark glass; the search button class (unused on Truecaller) (2026-12-18).
     "GlassInk", "GlassSearchButton",
+    // The view under the stock bar's id that must not take its saved state (#304).
+    "FloatingNavigationBar\$PlaceholderView",
 )
 
 /**
@@ -56,14 +57,6 @@ class TruecallerFloatingNavigationBarSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
 
     /** Branch and switch targets of each instruction, as instruction indices. */
     private fun branchTargets(insns: List<Instruction>): Map<Int, List<Int>> {
@@ -119,6 +112,9 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals("${FNB_GLASS_PACKAGE}FloatingNavigationBar;", FLOATING_NAVIGATION_BAR_CLASS)
         val install = byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).method("install", listOf("Landroid/view/View;"))
         assertEquals("V", install.returnType, "install returns void")
+        // The bar runs on every Android version, solid where there is no blur (#278): no version check in install.
+        assertTrue(install.instructions().none { it.fieldRef()?.name == "SDK_INT" }, "install still checks the Android version")
+        assertVersionChecks(byType)
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
@@ -146,6 +142,54 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals(Opcode.RETURN_VOID, installInsns[offPath].opcode, "install's switch-off path does not return at once")
     }
 
+    /**
+     * The newer calls stay behind their version checks in the built extension. With too high a minSdk D8 drops the
+     * checks without a word, and the bar then failed on Android 11 (#278).
+     */
+    private fun assertVersionChecks(byType: Map<String, ClassDef>) {
+        fun code(name: String, method: String) = byType.getValue("$FNB_GLASS_PACKAGE$name;").methods.single { it.name == method }.instructions()
+        fun List<Instruction>.literals() = mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+        fun List<Instruction>.readsSdk() = any { it.fieldRef()?.name == "SDK_INT" }
+
+        val canBlur = code("GlassBackdrop", "isSupported")
+        assertTrue(canBlur.readsSdk() && 31 in canBlur.literals(), "GlassBackdrop.isSupported does not compare SDK_INT with 31")
+        assertTrue(code("GlassUnits", "drawsSolid").readsSdk(), "GlassUnits.drawsSolid does not read SDK_INT")
+        assertTrue(31 in code("GlassConfig", "drawsSolid").literals(), "the solid bar does not end at API 31")
+
+        // The blur (GlassBackdrop, API 31) is created in one place, after asking for Android 12.
+        val creators = byType.values.filter { it.type.startsWith(FNB_GLASS_PACKAGE) }.flatMap { cls ->
+            cls.methods.filter { m -> m.instructions().any { it.isCreating("GlassBackdrop") } }.map { "${cls.type}->${it.name}" }
+        }
+        assertEquals(listOf("${FNB_GLASS_PACKAGE}GlassSurface;->setBlurStrengthDp"), creators, "who creates the blur")
+        val blur = code("GlassSurface", "setBlurStrengthDp")
+        val beforeBlur = blur.take(blur.indexOfFirst { it.isCreating("GlassBackdrop") })
+        val sdk = beforeBlur.first { it.fieldRef()?.name == "SDK_INT" } as OneRegisterInstruction
+        val twelve = beforeBlur.first { (it as? NarrowLiteralInstruction)?.narrowLiteral == 31 } as OneRegisterInstruction
+        val compared = beforeBlur.indexOfFirst {
+            it.opcode == Opcode.IF_LT && (it as TwoRegisterInstruction).registerA == sdk.registerA && it.registerB == twelve.registerA
+        }
+        assertTrue(compared >= 0, "the blur is created without asking for Android 12")
+        assertTrue(branchTargets(blur).getValue(compared).single() > beforeBlur.size, "before Android 12 the blur is still created")
+
+        // Insets by type (API 30) and WindowInsets.inset (29), with the older calls beside them.
+        val insets = code("FloatingNavigationBar", "placeAboveSystemBars")
+        assertTrue(insets.readsSdk() && insets.literals().containsAll(listOf(29, 30)), "placeAboveSystemBars does not check API 29 and 30")
+        // D8 moves the newer calls into a class of its own ("...ApiModelOutline..."), so follow one step into it.
+        val insetCalls = insets.mapNotNull { it.methodRef() }.flatMap { ref ->
+            val outline = byType[ref.definingClass]?.takeIf { "ApiModelOutline" in it.type }
+            outline?.methods?.single { m ->
+                m.name == ref.name && m.returnType == ref.returnType && m.parameterTypes.map(CharSequence::toString) == ref.parameterTypes.map(CharSequence::toString)
+            }?.instructions()?.mapNotNull { it.methodRef()?.name } ?: listOf(ref.name)
+        }
+        assertTrue(
+            insetCalls.containsAll(listOf("getInsets", "getStableInsetBottom", "inset", "replaceSystemWindowInsets")),
+            "placeAboveSystemBars calls $insetCalls",
+        )
+    }
+
+    private fun Instruction.isCreating(name: String) =
+        opcode == Opcode.NEW_INSTANCE && (this as ReferenceInstruction).reference.toString() == "$FNB_GLASS_PACKAGE$name;"
+
     private fun assertRegistered(byType: Map<String, ClassDef>, patchDefault: Boolean?, patchDescription: String?) {
         assertEquals("truecaller.floating_navigation_bar", FLOATING_NAVIGATION_BAR.id)
         assertEquals("Floating navigation bar", FLOATING_NAVIGATION_BAR.name)
@@ -163,11 +207,16 @@ class TruecallerFloatingNavigationBarSmokeTest {
         assertEquals(listOf(FLOATING_NAVIGATION_BAR.id), FLOATING_NAVIGATION_BAR_PAGE.dependencies)
         assertFalse(FLOATING_NAVIGATION_BAR_PAGE.default, "a page row is never on")
         val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
-        val create = byType[pageClass]?.methods?.singleOrNull { it.name == "create" }
-        assertTrue(create != null && create.returnType == "Landroid/view/View;" &&
-            create.parameterTypes.map(CharSequence::toString) ==
-                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;"),
-            "the page class is merged with create(Activity, Runnable, Runnable): View")
+        // The plain factory, and the one that takes the Patch settings screen's colours (2026-12-23).
+        val factory = listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
+        assertEquals(
+            setOf(factory, factory + "[I"),
+            byType.getValue(pageClass).methods.filter {
+                it.name == "create" && it.returnType == "Landroid/view/View;" &&
+                    AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)
+            }.map { it.parameterTypes.map(CharSequence::toString) }.toSet(),
+            "the page class is merged with both public static create(Activity, Runnable, Runnable[, int[]]): View",
+        )
 
         // Only this feature patch is applied, so the registry holds exactly its record and that of the
         // Navigation bar page it registers (#260), in registration order.

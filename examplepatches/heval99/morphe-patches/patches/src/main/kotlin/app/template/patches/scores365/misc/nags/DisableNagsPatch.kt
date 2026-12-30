@@ -19,11 +19,16 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-/** Popup types whose "may this popup show" gate answers false (constants of the popup type enum). */
-internal val SCORES365_NAG_POPUPS = listOf("RateUs", "TournamentPromotion", "EncourageOnboarding")
+/**
+ * Popup types whose "may this popup show" gate answers false (constants of the popup type enum). The last three
+ * (2026-12-23) are the "follow this team" sheets after opening its pages and the "turn on notifications" promo.
+ */
+internal val SCORES365_NAG_POPUPS = listOf(
+    "RateUs", "TournamentPromotion", "EncourageOnboarding", "FollowPopup", "FollowEntityByUserBehaviour", "NotificationPromoNotification",
+)
 
 /** Names that only the popup type enum's <clinit> holds together (R8-renamed, wff in 15.0.4). */
-private val POPUP_TYPE_NAMES = SCORES365_NAG_POPUPS + listOf("UpdateApp", "MyScoresSortingSwitch", "FollowPopup")
+private val POPUP_TYPE_NAMES = SCORES365_NAG_POPUPS + listOf("UpdateApp", "MyScoresSortingSwitch")
 
 internal const val SORTING_POPUP_SHOWN = "my_scores_sorting_switch_popup_shown"
 
@@ -68,7 +73,7 @@ private fun ClassDef.constantFields(): Map<String, String> {
 @Suppress("unused")
 val disableNagsPatch = bytecodePatch(
     name = "Disable nags",
-    description = "Stops the rating, tournament promotion and onboarding pop-ups.",
+    description = "Stops the rating, tournament, follow, notification and onboarding pop-ups.",
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 

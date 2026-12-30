@@ -233,6 +233,62 @@ public final class FilterPosition {
         return -1;
     }
 
+    static boolean jumpToMediaResponse(String thread,int number){
+        if(thread==null)return false;
+        for(int i=fragments.size()-1;i>=0;i--){
+            Object fragment=fragments.get(i).get();if(fragment==null)continue;
+            try{
+                android.app.Activity activity=Haiagaru.toolbarActivity(fragment);
+                if(activity==null||activity.isFinishing()||activity.isDestroyed())continue;
+                String version=RuntimeVersion.get(activity);
+                if(!thread.equals(NativeThreadContext.url(NativeThreadContext.board(fragment,version),version,1)))continue;
+                View root=(View)fragment.getClass().getMethod("getView").invoke(fragment);
+                if(root==null||!root.isAttachedToWindow())continue;
+                View list=findListForBinding(root);
+                if(jumpToResponse(list,number,0)){
+                    if(!root.hasWindowFocus())deferMediaJump(fragment,root,thread,number);
+                    return true;
+                }
+            }catch(Exception ignored){}
+        }
+        return false;
+    }
+
+    private static void deferMediaJump(Object fragment,View root,String thread,int number){
+        WeakReference<Object> owner=new WeakReference<>(fragment);
+        WeakReference<View> surface=new WeakReference<>(root);
+        Handler handler=new Handler(Looper.getMainLooper());
+        long deadline=android.os.SystemClock.uptimeMillis()+2400;
+        handler.postDelayed(new Runnable(){
+            boolean applied;
+            @Override public void run(){
+                Object current=owner.get();View view=surface.get();
+                if(current==null||view==null||!view.isAttachedToWindow()
+                        ||android.os.SystemClock.uptimeMillis()>deadline)return;
+                if(!view.hasWindowFocus()||!view.isShown()){
+                    handler.postDelayed(this,100);return;
+                }
+                try{
+                    android.app.Activity activity=Haiagaru.toolbarActivity(current);
+                    if(activity==null||activity.isFinishing()||activity.isDestroyed())return;
+                    String version=RuntimeVersion.get(activity);
+                    if(!thread.equals(NativeThreadContext.url(NativeThreadContext.board(current,version),version,1)))return;
+                    View list=findList(view);
+                    if(list==null)return;
+                    // ChMate restores its pre-viewer reading position on resume.
+                    // Apply the requested response after that restoration has finished.
+                    if(!applied){
+                        applied=true;
+                        jumpToResponse(list,number,0);
+                        handler.postDelayed(this,250);
+                    }else if(!responseVisible(list,number)){
+                        jumpToResponse(list,number,0);
+                    }
+                }catch(Exception error){Log.w("Haiagaru","Return to media response",error);}
+            }
+        },300);
+    }
+
     static boolean jumpToResponse(Object fragment,int number) throws Exception {
         return jumpToResponse(fragment, number, 0);
     }

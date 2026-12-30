@@ -19,6 +19,7 @@ import app.southstar21.extension.instagram.menu.MenuUndo;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.Settings;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's Undo toast, and resetting settings with an Undo. */
 final class MenuUndo {
@@ -99,7 +100,7 @@ final class MenuUndo {
             undoLp.leftMargin = undoLp.rightMargin = dp(16);
             undoBar.setLayoutParams(undoLp);
         }
-        undoText.setText(message);
+        undoText.setText(Tr.t(message));
         menu.root.removeCallbacks(hideUndoLater);
         positionUndoBar();
         undoBar.animate().cancel();
@@ -157,7 +158,7 @@ final class MenuUndo {
             if (s.isChanged()) anyChanged = true;
         }
         if (!anyChanged) {
-            Toast.makeText(menu.activity, "Everything here is already at its default.", Toast.LENGTH_SHORT).show();
+            Toast.makeText(menu.activity, Tr.t("Everything here is already at its default."), Toast.LENGTH_SHORT).show();
             return;
         }
         Settings.Snapshot snapshot = new Settings.Snapshot(settings);

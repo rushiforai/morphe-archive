@@ -11,12 +11,15 @@ internal const val EXTENSION_CLASS =
  * Feed, Stories, Reels and the other feeds share this controller, so every ad Instagram
  * fetches passes through here before it's put into the ad pool.
  * The ads are the List parameter (p5).
+ *
+ * Only the string the handler holds itself is matched: 460 moved the part with "ad_pool_exhausted"
+ * into a method of its own.
  */
 internal object SponsoredContentDeliveredFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "L",
     parameters = listOf("L", "L", "L", "Ljava/lang/Integer;", "Ljava/util/List;", "I", "Z", "Z", "Z"),
-    strings = listOf("early_return_empty_items_outcome", "ad_pool_exhausted"),
+    strings = listOf("early_return_empty_items_outcome"),
 )
 
 /**

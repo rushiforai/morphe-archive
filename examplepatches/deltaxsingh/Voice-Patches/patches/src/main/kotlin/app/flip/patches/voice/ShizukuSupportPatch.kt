@@ -7,8 +7,8 @@ import app.morphe.patcher.patch.resourceXml
  * Shared internal sub-patch bundling extensions/emergency.mpe and registering the single
  * ShizukuBinderProvider, API_V23 permission, and Shizuku package visibility query.
  *
- * Depended on by both Default phone app (emergency override) and MicroG keep-alive so that
- * enabling either or both patches never creates duplicate Shizuku providers.
+ * Depended on by Default phone app (emergency override), Stock Voice relay, and Patch settings so
+ * enabling any combination never creates duplicate Shizuku providers.
  */
 internal val shizukuSupportPatch = patch {
     dependsOn(gmsCoreSupportPatch)

@@ -245,7 +245,7 @@ class VerifyHooks {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length != 2) throw new IllegalArgumentException("Expected patched.apk original.apk");
+        if (args.length != 2 && !(args.length == 3 && "--all-tools".equals(args[2]))) throw new IllegalArgumentException("Expected patched.apk original.apk [--all-tools]");
         // Only patched classes remain indexed. Original DEX files are streamed one at a time.
         visit(args[0], cls -> {
             if (classes.putIfAbsent(cls.getType(), cls) != null) duplicateOwners.add(cls.getType());
@@ -269,6 +269,16 @@ class VerifyHooks {
         if (!errors.isEmpty()) throw new IllegalStateException("Host linkage failed at " + errors.size() + " sites");
         if (checked.isEmpty()) throw new IllegalStateException("No direct BlueIT references to host members");
         if (calls.isEmpty()) throw new IllegalStateException("No BlueIT calls in the application");
+        if (args.length == 3 && "--all-tools".equals(args[2])) {
+            for (String hook : java.util.List.of("BlueTools;->boot(", "BlueTools;->panelCreated(",
+                    "BlueTools;->panel(", "BlueTools;->progress(", "BlueTools;->batch(",
+                    "social/SocialTools;->shareResult(", "social/SocialTools;->bindContact(",
+                    "social/SocialTools;->bindIndexed(", "social/SocialTools;->bindDetailed(")) {
+                if (calls.keySet().stream().noneMatch(s -> s.startsWith(TIKTOK + "plus/" + hook)))
+                    throw new IllegalStateException("Missing native tool call: " + hook);
+            }
+            System.out.println("BLUEIT_TOOL_BINDINGS=9/9");
+        }
         calls.forEach((name, count) -> System.out.println(count + "\t" + name));
         System.out.printf("HOOKS=PASS TARGETS=%d CALLS=%d%n", calls.size(),
                 calls.values().stream().mapToInt(Integer::intValue).sum());

@@ -28,12 +28,18 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         ViewTreeObserver.OnGlobalLayoutListener, View.OnAttachStateChangeListener {
     private static final Map<View, WeakReference<ProfileContrast>> WINDOWS = new WeakHashMap<>();
     private final Map<View, Saved> saved = new WeakHashMap<>();
+    private final java.util.ArrayList<TextView> actions = new java.util.ArrayList<>(2);
+    private final Runnable afterBind = this::checkSettledActions;
+    private boolean settling;
     private final Rect visible = new Rect();
     private final View window;
     private final boolean editing;
     private ViewTreeObserver observer;
     private ViewGroup scope;
-    private boolean dirty = true;
+    private ViewGroup outerPager;
+    private int pagerX;
+    private boolean dirty = true, detail;
+    private long nextDetail;
     private long nextCheck, nextPalette;
     private int budget;
     private String preset;
@@ -49,7 +55,9 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         if (activity == null || window == null) return;
         String owner = activity.getClass().getName();
         boolean editing = owner.equals("com.ss.android.ugc.profile.business.ur.ui.ProfileEditActivity");
-        if (!editing && !owner.equals("com.ss.android.ugc.aweme.splash.SplashActivity")) return;
+        if (!editing && !owner.equals("com.ss.android.ugc.aweme.splash.SplashActivity")
+                && !owner.equals("com.ss.android.ugc.aweme.main.MainActivity")
+                && !owner.equals("com.ss.android.ugc.profile.platform.framework.aweme.profile.ui.UserProfileHostActivity")) return;
         observe(window, editing);
     }
 
@@ -80,10 +88,18 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
             observer.removeOnGlobalLayoutListener(this);
         }
         observer = null;
+        outerPager = null;
         restore();
     }
 
     @Override public void onGlobalLayout() { dirty = true; }
+
+    private void checkSettledActions() {
+        settling = false;
+        if (actions.isEmpty() || !window.isAttachedToWindow() || !window.isShown()) return;
+        nextCheck = 0;
+        window.postInvalidateOnAnimation();
+    }
 
     @Override public boolean onPreDraw() {
         try {
@@ -94,7 +110,30 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
 
     private void refresh() {
         long now = SystemClock.uptimeMillis();
-        if (!dirty && now < nextCheck) return;
+        // A preloaded profile can slide in without another layout. The owner's
+        // cached tab may still say isShown() while the other page is in front.
+        if (outerPager != null && outerPager.getRootView() != window) {
+            outerPager = null;
+            dirty = true;
+        }
+        if (outerPager != null && pagerX != outerPager.getScrollX()) {
+            pagerX = outerPager.getScrollX();
+            dirty = true;
+        }
+        if (!dirty && now < nextCheck) {
+            // TUX can reset text colors after loading suggestions without
+            // requesting another layout. Only inspect the bound action labels.
+            for (int i = 0; i < actions.size(); i++) {
+                TextView action = actions.get(i);
+                Saved value = saved.get(action);
+                if (value != null && action.getTextColors() != value.appliedText) {
+                    dirty = true;
+                    break;
+                }
+            }
+            if (!dirty) return;
+        }
+        boolean layoutChanged = dirty || scope == null;
         dirty = false;
         Context context = window.getContext();
         String selected = ThemeStateStore.currentPreset(context);
@@ -105,6 +144,27 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         }
         if (scope != null && (!scope.isShown() || scope.getRootView() != window
                 || scope.getAlpha() == 0f || !scope.getGlobalVisibleRect(visible))) restore();
+        // A public profile opened from search is not a page of outerPager.
+        // Look at the topmost branches before the cached feed or the owner's tab.
+        if (!editing && (layoutChanged || now >= nextDetail)) {
+            budget = 180;
+            ViewGroup page = findDetail(window, 0);
+            nextDetail = now + 280;
+            if (page != null && page != scope) {
+                restore();
+                scope = page;
+                layoutChanged = true;
+            } else if (page == null && detail) restore();
+            detail = page != null;
+        }
+        if (!detail && outerPager != null) {
+            ViewGroup page = swipeProfile(outerPager);
+            if (page != null && page != scope) {
+                restore();
+                scope = page;
+                layoutChanged = true;
+            }
+        }
         if (scope == null) {
             budget = 180;
             scope = locate(window, 0);
@@ -120,27 +180,40 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
             page = ThemeEngine.backgroundColor(context) | 0xff000000;
             secondary = ThemeEngine.secondaryTextColor(context);
             int color = ThemeEngine.textColor(context);
-            if (icon == null || color != text) icon = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+            if (icon == null || color != text) {
+                icon = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
+            }
             text = color;
         }
         nextCheck = now + 180;
         budget = 640;
         if (editing) edit(scope, 0, false);
         else if (scope.getId() == 0x7f0a64fe) {
-            ViewGroup content = publicContent(scope);
+            ViewGroup content = detail ? detailContent(scope) : publicContent(scope);
             if (content == null) {
                 restore();
                 return;
             }
             // The profile reached by swiping from a video has its own TUX header.
             // Reuse the native header owner for both planes, icons and default restoration.
-            ThemeNativeTargets.header(direct(scope, 0x7f0a5249));
+            View status = detail ? slot(scope, 0x7f0a7b2e) : direct(scope, 0x7f0a7b2e);
+            if (status != null && !ThemePanelContrast.ownsPlane(status)) background(status, page);
+            ThemeNativeTargets.header(detail ? slot(scope, 0x7f0a5249) : direct(scope, 0x7f0a5249));
+            actions.clear();
             profile(content, 0);
+            // Recheck the final fill once after a layout. A static page may
+            // otherwise never draw another frame after the color animation.
+            if (layoutChanged && !actions.isEmpty() && !settling) {
+                settling = window.postDelayed(afterBind, 320);
+            }
         }
         else profile(scope, 0);
     }
 
     private void restore() {
+        window.removeCallbacks(afterBind);
+        settling = false;
+        actions.clear();
         for (Map.Entry<View, Saved> entry : saved.entrySet()) {
             View view = entry.getKey();
             if (view == null) continue;
@@ -148,6 +221,7 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         }
         saved.clear();
         scope = null;
+        detail = false;
         preset = null;
         dirty = true;
     }
@@ -156,6 +230,75 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         for (int i = 0; i < group.getChildCount(); i++) {
             View v = group.getChildAt(i);
             if (v.getId() == id) return v;
+        }
+        return null;
+    }
+
+    // Called by the inset owner. Do not rely on the previous player's seek
+    // controls: they can be detached or refer to a cached, hidden instance.
+    static View frontProfile(View root) {
+        WeakReference<ProfileContrast> ref = WINDOWS.get(root);
+        ProfileContrast observer = ref == null ? null : ref.get();
+        if (observer == null || observer.editing) return null;
+        try {
+            if (observer.dirty || SystemClock.uptimeMillis() >= observer.nextCheck) observer.refresh();
+            return observer.detail && observer.frontmost(observer.scope) ? observer.scope : null;
+        } catch (RuntimeException | LinkageError unavailable) { return null; }
+    }
+
+    private boolean frontmost(ViewGroup group) {
+        if (group == null || group.getRootView() != window || !group.isShown() || group.getAlpha() == 0
+                || !group.getGlobalVisibleRect(visible) || visible.width() < window.getWidth() * .85f
+                || !(group.getParent() instanceof ViewGroup)) return false;
+        ViewGroup parent = (ViewGroup) group.getParent();
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View v = parent.getChildAt(i);
+            if (v == group || v.getId() != 0x7f0a6dd0 || !v.isShown() || v.getAlpha() == 0
+                    || !v.getGlobalVisibleRect(visible) || visible.width() < window.getWidth() * .85f) continue;
+            if (v.getZ() > group.getZ() || (v.getZ() == group.getZ() && i > parent.indexOfChild(group)))
+                return false;
+        }
+        return true;
+    }
+
+    private static View slot(ViewGroup page, int id) {
+        View match = direct(page, id);
+        if (match != null) return match;
+        for (int i = 0; i < page.getChildCount(); i++) {
+            View child = page.getChildAt(i);
+            if (!(child instanceof ViewGroup) || child.getVisibility() != View.VISIBLE) continue;
+            match = direct((ViewGroup) child, id);
+            if (match != null) return match;
+        }
+        return null;
+    }
+
+    private static ViewGroup detailContent(ViewGroup page) {
+        // v_f > [one wrapper] > e_i, zev, rs0 and hdd. The same hdd and
+        // w7z IDs occur in the comment panel and in the video player.
+        if (slot(page, 0x7f0a0a1a) == null || slot(page, 0x7f0a7b2e) == null
+                || !ThemeNavigation.isHeader(slot(page, 0x7f0a5249))) return null;
+        View body = slot(page, 0x7f0a1ab4);
+        if (!(body instanceof ViewGroup) || !body.isShown()) return null;
+        View refresh = slot((ViewGroup) body, 0x7f0a69fc);
+        if (!(refresh instanceof ViewGroup)) return null;
+        View content = slot((ViewGroup) refresh, 0x7f0a6f4e);
+        if (content == null) content = slot((ViewGroup) refresh, 0x7f0a64fe);
+        return content instanceof ViewGroup && slot((ViewGroup) content, 0x7f0a6501) != null
+                ? (ViewGroup) content : null;
+    }
+
+    private ViewGroup findDetail(View view, int depth) {
+        if (budget-- <= 0 || depth > 40 || !(view instanceof ViewGroup)
+                || view.getVisibility() != View.VISIBLE || view.getAlpha() == 0 || view instanceof WebView) return null;
+        ViewGroup group = (ViewGroup) view;
+        int id = group.getId();
+        if (id == 0x7f0a64fe && frontmost(group) && detailContent(group) != null) return group;
+        // Never walk feed cells, grid pages, chat or the comments list.
+        if (id == 0x7f0a69fc || id == 0x7f0a647f || id == 0x7f0a1523 || id == 0x7f0a2d2e) return null;
+        for (int i = group.getChildCount() - 1; i >= 0 && budget > 0; i--) {
+            ViewGroup result = findDetail(group.getChildAt(i), depth + 1);
+            if (result != null) return result;
         }
         return null;
     }
@@ -174,11 +317,30 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         return (ViewGroup) content;
     }
 
+    // The horizontal feed pager has a separate hdd > v_f sibling after
+    // several hundred views in the feed. A preloaded offscreen page is not active.
+    private ViewGroup swipeProfile(ViewGroup pager) {
+        View holder = direct(pager, 0x7f0a1ab4);
+        if (!(holder instanceof ViewGroup) || !holder.isShown() || holder.getAlpha() == 0f
+                || !holder.getGlobalVisibleRect(visible) || visible.width() <= pager.getWidth() / 2) return null;
+        View root = direct((ViewGroup) holder, 0x7f0a64fe);
+        if (!(root instanceof ViewGroup) || !root.isShown() || root.getAlpha() == 0f
+                || !root.getGlobalVisibleRect(visible) || publicContent((ViewGroup) root) == null) return null;
+        return (ViewGroup) root;
+    }
+
     private ViewGroup locate(View view, int depth) {
         if (budget-- <= 0 || depth > 24 || !(view instanceof ViewGroup)
                 || view.getVisibility() != View.VISIBLE || view.getAlpha() == 0 || view instanceof WebView) return null;
         ViewGroup group = (ViewGroup) view;
         int id = view.getId();
+        if (!editing && id == 0x7f0a9b0f && group.getParent() instanceof View
+                && ((View) group.getParent()).getId() == 0x7f0a31fa) {
+            outerPager = group;
+            pagerX = group.getScrollX();
+            ViewGroup swipe = swipeProfile(group);
+            if (swipe != null) return swipe;
+        }
         if (editing && id == 0x7f0a6dd0 && direct(group, 0x7f0a2f56) != null
                 && group.findViewById(0x7f0a651d) != null) return group; // wxg -> l95 -> va_
         if (!editing && id == 0x7f0a64fe && publicContent(group) != null) {
@@ -192,6 +354,7 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
             return page == null ? null : locate(page, depth + 1);
         }
         for (int i = 0; i < group.getChildCount() && budget > 0; i++) {
+            if (group == outerPager && group.getChildAt(i).getId() == 0x7f0a1ab4) continue;
             ViewGroup match = locate(group.getChildAt(i), depth + 1);
             if (match != null) return match;
         }
@@ -239,15 +402,38 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
                 && (id == 0x7f0a3731 || id == 0x7f0a3d41 || id == View.NO_ID)) control((ImageView) view);
     }
 
+    // text_navigation draws its own selection line outside the child icon strip.
+    // In a one-tab profile the grid is always selected. Redraw only that line;
+    // multi-tab profiles keep TikTok's animated selection and badge colors.
     private void publicTabs(ViewGroup node, int depth) {
         if (depth > 8 || node.getVisibility() != View.VISIBLE) return;
         for (int i = 0; i < node.getChildCount(); i++) {
             View v = node.getChildAt(i);
+            if (v.getVisibility() != View.VISIBLE) continue;
             if (v instanceof ViewGroup) publicTabs((ViewGroup) v, depth + 1);
-            else if (v instanceof ImageView && (v.getId() == 0x7f0a36a5 || v.getId() == 0x7f0a0320)) {
-                control((ImageView) v); // mlp, cz9
-            }
+            else if (v instanceof ImageView && (v.getId() == 0x7f0a36a5 || v.getId() == 0x7f0a0320))
+                control((ImageView) v);
         }
+        if (depth != 0) return;
+        View strip = node.getChildCount() == 1 ? node.getChildAt(0) : null;
+        Saved s = saved.get(node);
+        if (!(strip instanceof ViewGroup) || ((ViewGroup) strip).getChildCount() != 1
+                || strip.getVisibility() != View.VISIBLE || strip.findViewById(0x7f0a36a5) == null
+                || node.getWidth() == 0 || node.getHeight() == 0) {
+            if (s != null) s.clearStrip(node);
+            return;
+        }
+        if (s == null) s = state(node);
+        float dp = node.getResources().getDisplayMetrics().density;
+        int half = Math.min(node.getWidth() / 2, Math.round(20 * dp));
+        int bottom = node.getHeight(), center = node.getWidth() / 2;
+        if (s.strip == null) {
+            s.strip = new android.graphics.drawable.GradientDrawable();
+            s.strip.setCornerRadius(dp);
+            node.getOverlay().add(s.strip);
+        }
+        if (s.stripColor != text) s.strip.setColor(s.stripColor = text);
+        s.strip.setBounds(center - half, bottom - Math.max(1, Math.round(2 * dp)), center + half, bottom);
     }
 
     private void playlists(ViewGroup row) {
@@ -267,14 +453,84 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         }
     }
 
+    // The primary and secondary actions share hyu. Use the actual fill rather
+    // than guessing by position, relationship, language or account name.
+    private void profileAction(ViewGroup group) {
+        View slot = direct(group, 0x7f0a1dd6); // hz2, absent on icon-only actions
+        if (!(slot instanceof ViewGroup)) return;
+        View title = direct((ViewGroup) slot, 0x7f0a1dd4); // hz0
+        if (!(title instanceof TextView) || title instanceof EditText) return;
+        actions.add((TextView) title);
+        View wrapper = group.getParent() instanceof View ? (View) group.getParent() : null;
+        View button = wrapper != null && wrapper.getParent() instanceof View
+                ? (View) wrapper.getParent() : null;
+        boolean tux = button != null && "03IL".equals(button.getClass().getSimpleName());
+        // Leave the native wrapper, ripple and neighbouring icon on their
+        // original rendering path. Only the text view needs a contrast override.
+        for (View part = title; part != null; ) {
+            int fill = actionFill(part);
+            if (Color.alpha(fill) > 0) {
+                if (Color.alpha(fill) < 255) {
+                    fill = ThemeEngine.compositeOver(fill, page);
+                }
+                label((TextView) title, ThemeEngine.ensureContrast(text, fill, 4.5), false);
+                return;
+            }
+            if (part == (tux ? button : group) || !(part.getParent() instanceof View)) break;
+            part = (View) part.getParent();
+        }
+        // Unfilled secondary action.
+        label((TextView) title, text, false);
+    }
+
+    private android.graphics.Bitmap colorProbe;
+    private android.graphics.Canvas probeCanvas;
+
+    private int actionFill(View part) {
+        Drawable bg = part.getBackground();
+        if (bg == null) return Color.TRANSPARENT;
+        ColorStateList colors = part.getBackgroundTintList();
+        if (colors == null && bg instanceof android.graphics.drawable.GradientDrawable
+                && android.os.Build.VERSION.SDK_INT >= 24) {
+            colors = ((android.graphics.drawable.GradientDrawable) bg).getColor();
+        }
+        if (colors != null) return colors.getColorForState(part.getDrawableState(), colors.getDefaultColor());
+        if (bg instanceof ColorDrawable) return ((ColorDrawable) bg).getColor();
+        // A custom TUX shape can hide its fill inside a state or ripple drawable.
+        // Draw only one point of that background, never the view or its children.
+        Rect r = bg.getBounds();
+        if (r.isEmpty() || bg instanceof android.graphics.drawable.BitmapDrawable) return Color.TRANSPARENT;
+        if (colorProbe == null) {
+            colorProbe = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+            probeCanvas = new android.graphics.Canvas(colorProbe);
+        }
+        colorProbe.eraseColor(Color.TRANSPARENT);
+        int level = probeCanvas.save();
+        try {
+            probeCanvas.translate(-r.centerX(), -r.centerY());
+            bg.draw(probeCanvas);
+            return colorProbe.getPixel(0, 0);
+        } catch (RuntimeException | LinkageError unsupported) {
+            return Color.TRANSPARENT;
+        } finally {
+            probeCanvas.restoreToCount(level);
+        }
+    }
+
     private void profile(View view, int depth) {
         if (budget-- <= 0 || depth > 24 || view.getVisibility() != View.VISIBLE
                 || view instanceof WebView || view instanceof EditText) return;
         int id = view.getId();
         if (id == 0x7f0a0939 || id == 0x7f0a095c) return; // avatar
+        if (detail && (id == 0x7f0a647f || id == 0x7f0a98e0
+                || "AvatarComponentView".equals(view.getClass().getSimpleName()))) return;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             if (scope.getId() == 0x7f0a64fe) {
+                if (id == 0x7f0a1dce) {
+                    profileAction(group);
+                    return;
+                }
                 if (id == 0x7f0a6553) { // vbq: display name only; the handle is in a separate row.
                     for (int i = 0; i < group.getChildCount(); i++) {
                         View name = group.getChildAt(i);
@@ -287,6 +543,16 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
                 }
                 if (id == 0x7f0a847b) {
                     publicTabs(group, 0);
+                    return;
+                }
+                if (id == 0x7f0a7b66) { // zgg: the empty posts panel inside the active page
+                    View title = direct(group, 0x7f0a8692);
+                    View detail = direct(group, 0x7f0a4e40);
+                    if (title instanceof TextView && detail instanceof TextView
+                            && !(title instanceof EditText) && !(detail instanceof EditText)) {
+                        label((TextView) title, text, false);
+                        label((TextView) detail, secondary, false);
+                    }
                     return;
                 }
             }
@@ -322,9 +588,32 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
                 return;
             }
             for (int i = 0; i < group.getChildCount() && budget > 0; i++) profile(group.getChildAt(i), depth + 1);
-        } else if (view instanceof TextView && (id == 0x7f0a6462 || id == 0x7f0a0398)) {
-            label((TextView) view, text, false); // profile bio and links
+        } else if (view instanceof TextView) {
+            if (id == 0x7f0a6462 || id == 0x7f0a0398) {
+                label((TextView) view, text, false); // profile bio and links
+            } else if (scope.getId() == 0x7f0a64fe) {
+                if (id == 0x7f0a933b && view.getParent() instanceof ViewGroup
+                        && isHighlightItem((ViewGroup) view.getParent())) {
+                    // The title of a story highlight sits beside its Compose cover.
+                    // tv_title is also used in unrelated cards.
+                    label((TextView) view, text, false);
+                } else if (id == 0x7f0a6487) { // v78: public bio
+                    label((TextView) view, text, false);
+                } else if ((detail && id == 0x7f0a654e) || "vbl".equals(ThemePanelContrast.name(view))) {
+                    label((TextView) view, secondary, false);
+                }
+            }
         }
+    }
+
+    private static boolean isHighlightItem(ViewGroup item) {
+        // The cover (hsd) sits immediately inside the title's sibling (hri).
+        // A recursive lookup also matches unrelated titles in the enclosing bio.
+        for (int i = 0; i < item.getChildCount(); i++) {
+            View frame = item.getChildAt(i);
+            if (frame instanceof ViewGroup && direct((ViewGroup) frame, 0x7f0a1cdf) != null) return true;
+        }
+        return false;
     }
 
     // Tint existing rounded card drawables so pressed states and corners survive.
@@ -435,8 +724,17 @@ final class ProfileContrast implements ViewTreeObserver.OnPreDrawListener,
         boolean hasShadow;
         ColorStateList originalTint, appliedTint;
         ColorFilter originalFilter, appliedFilter;
+        android.graphics.drawable.GradientDrawable strip;
+        int stripColor;
+
+        void clearStrip(View view) {
+            if (strip != null) view.getOverlay().remove(strip);
+            strip = null;
+            stripColor = 0;
+        }
 
         void restore(View view) {
+            clearStrip(view);
             if (plane != null && view.getBackground() == plane && view.getBackgroundTintList() == null) {
                 replace(view, background);
                 view.setBackgroundTintList(backgroundTint);

@@ -37,6 +37,8 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -49,9 +51,11 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -221,6 +225,13 @@ public final class RamblerEnhancementsActivity extends Activity {
     private LinearLayout contentContainer;
     private TextView topBarTitleView;
     private HexDotScopeSimulation.Stage previewStage = HexDotScopeSimulation.Stage.RECORDING;
+    private String waveformPreviewTheme = RamblerWaveformPreviewView.PREVIEW_THEME_AUTO;
+    private boolean livePreviewWaitingStage = false;
+    private boolean subpageSandboxVisible = false;
+    private LinearLayout subpageSandboxDrawer;
+    private EditText subpageSandboxInput;
+    private TextView subpageSandboxBtnLabel;
+    private String historyAppFilter = "";
     private String pendingExportPayload;
     private Runnable afterHomeNetworkPermission;
     private String activeSection;
@@ -234,6 +245,8 @@ public final class RamblerEnhancementsActivity extends Activity {
     private boolean firstResume = true;
 
     private String hubSearchQuery = "";
+    private boolean hubSearchFocused;
+    private int hubSearchAiGen;
     /** Shows the results for the current query again. */
     private Runnable hubSearchRefresher;
     private boolean showAllSearchResults;
@@ -277,6 +290,20 @@ public final class RamblerEnhancementsActivity extends Activity {
             return this;
         }
 
+        /** Appends a compact strip of real app icons below the row summary when non-empty. */
+        RowHandle attachAppIcons(
+                Context context, List<String> packages, Map<String, String> labels) {
+            LinearLayout strip = RamblerAppIconCache.createIconStrip(
+                    context, packages, labels, 5, 20);
+            if (strip != null) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = RamblerUiKit.dp(context, 7);
+                card.addView(strip, lp);
+            }
+            return this;
+        }
+
         void setEnabledState(boolean enabled, RamblerWaveformDialogs.Palette pal) {
             card.setEnabled(enabled);
             card.setClickable(enabled);
@@ -313,6 +340,9 @@ public final class RamblerEnhancementsActivity extends Activity {
         topBarTitleView = scaffold.titleView;
         scrollView = scaffold.scrollView;
         contentContainer = scaffold.contentContainer;
+        if (supportsQuickSandbox(activeSection)) {
+            attachSubpageSandbox(scaffold);
+        }
         setContentView(scaffold.root);
 
         refreshUi();
@@ -907,7 +937,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         return marked;
     }
 
-    private RamblerSettingsSearch.Result searchSettings(ViewGroup hubBody, String query) {
+    private List<RamblerSettingsSearch.Entry> currentSearchEntries(ViewGroup hubBody) {
         startSearchIndex();
         while (searchIndex == null) {
             indexNextPage();
@@ -928,7 +958,11 @@ public final class RamblerEnhancementsActivity extends Activity {
             }
         }
         all.addAll(searchIndex);
-        return RamblerSettingsSearch.find(all, query);
+        return all;
+    }
+
+    private RamblerSettingsSearch.Result searchSettings(ViewGroup hubBody, String query) {
+        return RamblerSettingsSearch.find(currentSearchEntries(hubBody), query);
     }
 
     private void buildHubScreen() {
@@ -936,6 +970,7 @@ public final class RamblerEnhancementsActivity extends Activity {
 
         // 1. Hub Settings Search Bar (filters all settings across subpages in place)
         LinearLayout searchBar = new LinearLayout(this);
+        searchBar.setTag("hub_search_bar");
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
         searchBar.setPadding(dp(14), dp(4), dp(8), dp(4));
@@ -943,8 +978,8 @@ public final class RamblerEnhancementsActivity extends Activity {
         searchBar.setBackground(RamblerUiKit.roundedBackground(this, 24, pal.surface, pal.stroke, 1));
 
         RamblerUiKit.VectorIconView searchIcon =
-                new RamblerUiKit.VectorIconView(this, RamblerUiKit.IconType.SEARCH, pal.secondary);
-        LinearLayout.LayoutParams sIconLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+                new RamblerUiKit.VectorIconView(this, RamblerUiKit.IconType.SEARCH_AI, pal.secondary);
+        LinearLayout.LayoutParams sIconLp = new LinearLayout.LayoutParams(dp(19), dp(19));
         sIconLp.rightMargin = dp(10);
         searchBar.addView(searchIcon, sIconLp);
 
@@ -977,8 +1012,14 @@ public final class RamblerEnhancementsActivity extends Activity {
         searchBar.addView(clearSearchBtn, new LinearLayout.LayoutParams(dp(36), dp(36)));
 
         LinearLayout.LayoutParams searchBarLp = matchWrap();
-        searchBarLp.bottomMargin = dp(12);
+        searchBarLp.bottomMargin = dp(10);
         contentContainer.addView(searchBar, searchBarLp);
+
+        // Dismissible "Describe what you want" smart search tip card (shown on focus when empty)
+        LinearLayout searchTipCard = buildSearchTipCard(pal, searchInput);
+        LinearLayout.LayoutParams tipCardLp = matchWrap();
+        tipCardLp.bottomMargin = dp(10);
+        contentContainer.addView(searchTipCard, tipCardLp);
 
         // Live search results container (hidden when search query is empty)
         LinearLayout searchResultsContainer = new LinearLayout(this);
@@ -1217,10 +1258,24 @@ public final class RamblerEnhancementsActivity extends Activity {
         creditParams.rightMargin = dp(4);
         hubBodyContainer.addView(creditView, creditParams);
 
+        Runnable updateSearchChrome = () -> {
+            String q = hubSearchQuery == null ? "" : hubSearchQuery.trim();
+            boolean active = hubSearchFocused || !q.isEmpty();
+            searchIcon.setIconColor(active ? pal.accent : pal.secondary);
+            searchBar.setBackground(RamblerUiKit.roundedBackground(
+                    this, 24, pal.surface, active ? pal.accent : pal.stroke, active ? 2 : 1));
+            boolean showTip = hubSearchFocused
+                    && q.isEmpty()
+                    && !RamblerEnhancementsSettings.readSearchTipDismissed(this);
+            searchTipCard.setVisibility(showTip ? View.VISIBLE : View.GONE);
+        };
+
         // Wire live Hub search filtering
         Runnable applyHubSearch = () -> {
+            hubSearchAiGen++;
             String q = hubSearchQuery == null ? "" : hubSearchQuery.trim();
             clearSearchBtn.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+            updateSearchChrome.run();
             if (q.isEmpty()) {
                 searchResultsContainer.setVisibility(View.GONE);
                 hubBodyContainer.setVisibility(View.VISIBLE);
@@ -1237,8 +1292,10 @@ public final class RamblerEnhancementsActivity extends Activity {
                 empty.setText(RamblerText.format(this, R.string.rambler_hub_search_empty, q));
                 empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
                 empty.setTextColor(pal.secondary);
-                empty.setPadding(dp(8), dp(20), dp(8), dp(20));
+                empty.setPadding(dp(8), dp(20), dp(8), dp(12));
                 searchResultsContainer.addView(empty);
+                appendOptionalAiSearchSection(
+                        searchResultsContainer, hubBodyContainer, searchInput, pal, q);
                 return;
             }
 
@@ -1247,7 +1304,9 @@ public final class RamblerEnhancementsActivity extends Activity {
                     result.exact
                             ? RamblerText.quantity(
                                     this, R.plurals.rambler_hub_search_results, matches.size())
-                            : RamblerText.get(this, R.string.rambler_hub_search_close));
+                            : RamblerText.get(this, result.intentMatched
+                                    ? R.string.rambler_hub_search_suggested
+                                    : R.string.rambler_hub_search_close));
             LinearLayout resGroup = RamblerUiKit.createCardGroup(this, false);
             int shown = showAllSearchResults
                     ? matches.size()
@@ -1269,24 +1328,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                                 q,
                                 !result.exact),
                         markMatches(item.sectionLabel, item.sectionLabel, q, !result.exact),
-                        () -> {
-                            if (item.section != null) {
-                                startActivity(searchResultIntent(item));
-                            } else if (RamblerSettingsCatalog.KEY_TRY_SANDBOX.equals(item.key)) {
-                                searchInput.setText("");
-                                if (expandAndFocusSandboxAction != null) {
-                                    expandAndFocusSandboxAction.run();
-                                }
-                            } else if (RamblerSettingsCatalog.KEY_UI_LANGUAGE.equals(item.key)) {
-                                searchInput.setText("");
-                                showUiLanguageDialog();
-                            } else if (RamblerSettingsCatalog.KEY_REPORT_PROBLEM.equals(item.key)) {
-                                searchInput.setText("");
-                                openProblemReport();
-                            } else if (item.row != null) {
-                                item.row.performClick();
-                            }
-                        });
+                        () -> openSearchResult(item, searchInput));
             }
             addGroupToParent(searchResultsContainer, resGroup);
             if (shown < matches.size()) {
@@ -1302,12 +1344,18 @@ public final class RamblerEnhancementsActivity extends Activity {
                 showAll.setTag("hub_search_show_all");
                 searchResultsContainer.addView(showAll, matchWrap());
             }
+            if (!result.exact) {
+                appendOptionalAiSearchSection(
+                        searchResultsContainer, hubBodyContainer, searchInput, pal, q);
+            }
         };
         hubSearchRefresher = applyHubSearch;
         searchInput.setOnFocusChangeListener((view, focused) -> {
+            hubSearchFocused = focused;
             if (focused) {
                 startSearchIndex();
             }
+            updateSearchChrome.run();
         });
 
         searchInput.addTextChangedListener(new TextWatcher() {
@@ -1329,6 +1377,228 @@ public final class RamblerEnhancementsActivity extends Activity {
         applyHubSearch.run();
     }
 
+    private void openSearchResult(RamblerSettingsSearch.Entry item, EditText searchInput) {
+        if (item == null) {
+            return;
+        }
+        if (item.section != null) {
+            startActivity(searchResultIntent(item));
+        } else if (RamblerSettingsCatalog.KEY_TRY_SANDBOX.equals(item.key)) {
+            searchInput.setText("");
+            if (expandAndFocusSandboxAction != null) {
+                expandAndFocusSandboxAction.run();
+            }
+        } else if (RamblerSettingsCatalog.KEY_UI_LANGUAGE.equals(item.key)) {
+            searchInput.setText("");
+            showUiLanguageDialog();
+        } else if (RamblerSettingsCatalog.KEY_REPORT_PROBLEM.equals(item.key)) {
+            searchInput.setText("");
+            openProblemReport();
+        } else if (item.row != null) {
+            item.row.performClick();
+        }
+    }
+
+    private LinearLayout buildSearchTipCard(
+            RamblerWaveformDialogs.Palette pal, EditText searchInput) {
+        LinearLayout card = new LinearLayout(this);
+        card.setTag("hub_search_tip_card");
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(12), dp(14));
+        card.setBackground(RamblerUiKit.roundedBackground(this, 20, pal.surface, pal.stroke, 1));
+        card.setVisibility(View.GONE);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
+        RamblerUiKit.VectorIconView sparkle = new RamblerUiKit.VectorIconView(
+                this, RamblerUiKit.IconType.SPARKLE, pal.accent);
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(dp(20), dp(20));
+        spLp.rightMargin = dp(10);
+        header.addView(sparkle, spLp);
+
+        TextView title = new TextView(this);
+        title.setText(RamblerText.get(this, R.string.rambler_hub_search_tip_title));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(pal.primary);
+        header.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView dismissBtn = new TextView(this);
+        dismissBtn.setTag("hub_search_tip_dismiss");
+        dismissBtn.setText("\u2715");
+        dismissBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        dismissBtn.setTextColor(pal.secondary);
+        dismissBtn.setGravity(Gravity.CENTER);
+        dismissBtn.setClickable(true);
+        dismissBtn.setFocusable(true);
+        dismissBtn.setContentDescription(
+                RamblerText.get(this, R.string.rambler_hub_search_tip_dismiss_cd));
+        dismissBtn.setBackground(RamblerUiKit.ovalRipple(this, Color.TRANSPARENT, pal.pressed));
+        dismissBtn.setOnClickListener(v -> {
+            RamblerEnhancementsSettings.writeSearchTipDismissed(this, true);
+            card.setVisibility(View.GONE);
+        });
+        header.addView(dismissBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        card.addView(header, matchWrap());
+
+        TextView body = new TextView(this);
+        body.setText(RamblerText.get(this, R.string.rambler_hub_search_tip_body));
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        body.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams bodyLp = matchWrap();
+        bodyLp.topMargin = dp(4);
+        bodyLp.rightMargin = dp(8);
+        card.addView(body, bodyLp);
+
+        RamblerUiKit.FlowRowLayout examples = new RamblerUiKit.FlowRowLayout(this, dp(6), dp(6));
+        int[] exampleRes = {
+                R.string.rambler_hub_search_tip_ex1,
+                R.string.rambler_hub_search_tip_ex2,
+                R.string.rambler_hub_search_tip_ex3
+        };
+        for (int i = 0; i < exampleRes.length; i++) {
+            final String exampleText = RamblerText.get(this, exampleRes[i]);
+            TextView chip = new TextView(this);
+            chip.setTag("hub_search_tip_ex_" + (i + 1));
+            chip.setText(exampleText);
+            chip.setSingleLine(true);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            chip.setTextColor(pal.primary);
+            chip.setPadding(dp(11), dp(6), dp(11), dp(6));
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            chip.setBackground(RamblerUiKit.pillBackground(
+                    this, pal.surfaceAlt, pal.stroke, 1, pal.pressed));
+            chip.setOnClickListener(v -> {
+                searchInput.setText(exampleText);
+                searchInput.setSelection(exampleText.length());
+            });
+            examples.addView(chip);
+        }
+        LinearLayout.LayoutParams exLp = matchWrap();
+        exLp.topMargin = dp(10);
+        exLp.rightMargin = dp(4);
+        card.addView(examples, exLp);
+        return card;
+    }
+
+    private void appendOptionalAiSearchSection(
+            LinearLayout container,
+            LinearLayout hubBody,
+            EditText searchInput,
+            RamblerWaveformDialogs.Palette pal,
+            String query) {
+        if (!RamblerSmartSearch.shouldOfferAiSearch(query)) {
+            return;
+        }
+        RamblerWritingToolsByokClient.Config cfg = RamblerWritingToolsByokClient.readConfig(this);
+        if (cfg == null || !cfg.isReady()) {
+            return;
+        }
+        final int runGen = hubSearchAiGen;
+        LinearLayout aiSlot = new LinearLayout(this);
+        aiSlot.setTag("hub_search_ai_slot");
+        aiSlot.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams slotLp = matchWrap();
+        slotLp.topMargin = dp(8);
+        container.addView(aiSlot, slotLp);
+
+        LinearLayout askBtn = new LinearLayout(this);
+        askBtn.setTag("hub_search_ask_ai");
+        askBtn.setOrientation(LinearLayout.HORIZONTAL);
+        askBtn.setGravity(Gravity.CENTER_VERTICAL);
+        askBtn.setPadding(dp(14), dp(11), dp(14), dp(11));
+        askBtn.setClickable(true);
+        askBtn.setFocusable(true);
+        askBtn.setBackground(RamblerUiKit.pillBackground(
+                this, pal.selected, RamblerWaveformDialogs.withAlpha(pal.accent, 90), 1, pal.pressed));
+
+        RamblerUiKit.VectorIconView sparkle = new RamblerUiKit.VectorIconView(
+                this, RamblerUiKit.IconType.SPARKLE, pal.accent);
+        LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(dp(17), dp(17));
+        spLp.rightMargin = dp(8);
+        askBtn.addView(sparkle, spLp);
+
+        TextView askLabel = new TextView(this);
+        askLabel.setText(RamblerText.format(
+                this, R.string.rambler_hub_search_ask_ai, cfg.serviceName()));
+        askLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        askLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        askLabel.setTextColor(pal.accent);
+        askBtn.addView(askLabel, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+        aiSlot.addView(askBtn, matchWrap());
+
+        TextView privacy = new TextView(this);
+        privacy.setText(RamblerText.get(this, R.string.rambler_hub_search_ai_privacy));
+        privacy.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        privacy.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams privLp = matchWrap();
+        privLp.topMargin = dp(5);
+        privLp.leftMargin = dp(6);
+        aiSlot.addView(privacy, privLp);
+
+        askBtn.setOnClickListener(v -> {
+            askBtn.setEnabled(false);
+            askBtn.setAlpha(0.7f);
+            askLabel.setText(RamblerText.format(
+                    this, R.string.rambler_hub_search_ai_loading, cfg.serviceName()));
+            final List<RamblerSettingsSearch.Entry> snapshot =
+                    new ArrayList<RamblerSettingsSearch.Entry>(currentSearchEntries(hubBody));
+            Runnable worker = () -> runAsync(() -> {
+                RamblerSmartSearch.AiSearchResult aiRes =
+                        RamblerSmartSearch.askAi(this, cfg, snapshot, query);
+                mainHandler.post(() -> {
+                    if (isFinishing() || isDestroyed() || runGen != hubSearchAiGen) {
+                        return;
+                    }
+                    aiSlot.removeAllViews();
+                    if (!aiRes.success) {
+                        TextView errView = new TextView(this);
+                        errView.setTag("hub_search_ai_error");
+                        errView.setText(aiRes.errorMessage);
+                        errView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                        errView.setTextColor(pal.isDark ? 0xFFF28B82 : 0xFFC5221F);
+                        errView.setPadding(dp(8), dp(6), dp(8), dp(6));
+                        aiSlot.addView(errView, matchWrap());
+                        return;
+                    }
+                    if (aiRes.matches.isEmpty()) {
+                        TextView none = new TextView(this);
+                        none.setText(RamblerText.format(
+                                this, R.string.rambler_hub_search_ai_empty, aiRes.serviceName));
+                        none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                        none.setTextColor(pal.secondary);
+                        none.setPadding(dp(8), dp(6), dp(8), dp(6));
+                        aiSlot.addView(none, matchWrap());
+                        return;
+                    }
+                    addSectionHeader(
+                            aiSlot,
+                            RamblerText.format(
+                                    this, R.string.rambler_hub_search_ai_header, aiRes.serviceName));
+                    LinearLayout aiGroup = RamblerUiKit.createCardGroup(this, false);
+                    aiGroup.setTag("hub_search_ai_results");
+                    for (RamblerSmartSearch.AiMatch m : aiRes.matches) {
+                        String sub = !m.reason.isEmpty() ? m.reason : m.entry.summary;
+                        addHubCategoryRow(
+                                aiGroup,
+                                m.entry.iconType,
+                                m.entry.title,
+                                sub,
+                                m.entry.sectionLabel,
+                                () -> openSearchResult(m.entry, searchInput));
+                    }
+                    addGroupToParent(aiSlot, aiGroup);
+                });
+            });
+            askHomeNetworkPermission(cfg.baseUrl, worker);
+        });
+    }
+
     private void showUiLanguageDialog() {
         String[] supported = RamblerText.supportedLanguageTags();
         final String[] values = new String[supported.length + 1];
@@ -1347,7 +1617,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 break;
             }
         }
-        new AlertDialog.Builder(this)
+        AlertDialog langDialog = new AlertDialog.Builder(this)
                 .setTitle(RamblerText.get(this, R.string.rambler_ui_language_dialog_title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     String chosen = values[which];
@@ -1365,7 +1635,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                     refreshUiPreservingScroll();
                 })
                 .setNegativeButton(RamblerText.get(this, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(langDialog);
     }
 
     // =========================================================================
@@ -1393,7 +1664,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         preview.setPadding(dp(20), dp(8), dp(20), dp(8));
         ScrollView scroll = new ScrollView(this);
         scroll.addView(preview);
-        new AlertDialog.Builder(this)
+        AlertDialog reportDialog = new AlertDialog.Builder(this)
                 .setTitle(RamblerText.get(this, R.string.rambler_report_title))
                 .setView(scroll)
                 .setPositiveButton(RamblerText.get(this, R.string.rambler_common_copy),
@@ -1407,7 +1678,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                                 openExternalUrl(GITHUB_NEW_ISSUE_URL);
                             }
                         })
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(reportDialog);
     }
 
     private boolean copyProblemReport(String report) {
@@ -1940,6 +2212,36 @@ public final class RamblerEnhancementsActivity extends Activity {
 
         previewCard.addView(preview, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
+        preview.setPreviewTheme(waveformPreviewTheme);
+
+        // Quick Dark / AMOLED / Light preview theme toggle
+        String initialThemeVal = RamblerWaveformPreviewView.PREVIEW_THEME_AUTO.equals(waveformPreviewTheme)
+                ? (pal.isDark
+                        ? RamblerWaveformPreviewView.PREVIEW_THEME_DARK
+                        : RamblerWaveformPreviewView.PREVIEW_THEME_LIGHT)
+                : waveformPreviewTheme;
+        RamblerUiKit.InlineChipGroup themeChips = RamblerUiKit.createInlineChoiceChips(
+                this,
+                new String[]{
+                        RamblerWaveformPreviewView.PREVIEW_THEME_DARK,
+                        RamblerWaveformPreviewView.PREVIEW_THEME_AMOLED,
+                        RamblerWaveformPreviewView.PREVIEW_THEME_LIGHT
+                },
+                new String[]{
+                        RamblerText.get(this, R.string.rambler_wf_theme_dark),
+                        RamblerText.get(this, R.string.rambler_wf_theme_amoled),
+                        RamblerText.get(this, R.string.rambler_wf_theme_light)
+                },
+                new int[]{0xFF1F2229, 0xFF000000, 0xFFF4F2EE},
+                initialThemeVal,
+                chosen -> {
+                    waveformPreviewTheme = chosen;
+                    preview.setPreviewTheme(chosen);
+                });
+        themeChips.view.setTag("waveform_preview_theme_toggle");
+        LinearLayout.LayoutParams themeLp = matchWrap();
+        themeLp.topMargin = dp(10);
+        previewCard.addView(themeChips.view, themeLp);
 
         LinearLayout.LayoutParams previewCardLp = matchWrap();
         previewCardLp.bottomMargin = dp(10);
@@ -2316,30 +2618,75 @@ public final class RamblerEnhancementsActivity extends Activity {
                             }));
             card.setOnClickListener(v -> editPrompt.run());
 
+            LinearLayout titleRow = new LinearLayout(this);
+            titleRow.setOrientation(LinearLayout.HORIZONTAL);
+            titleRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            FrameLayout pinStarBtn = RamblerUiKit.createIconButton(
+                    this,
+                    prompt.showInMainPanel
+                            ? RamblerUiKit.IconType.STAR_FILLED
+                            : RamblerUiKit.IconType.STAR_OUTLINE,
+                    RamblerText.get(this, R.string.rambler_wt_cd_pin_bar),
+                    prompt.showInMainPanel,
+                    false,
+                    pal,
+                    () -> {
+                        boolean next = !prompt.showInMainPanel;
+                        RamblerWritingToolsPrompts.setPromptInMainPanel(this, prompt.id, next);
+                        showToast(RamblerText.format(
+                                this,
+                                next
+                                        ? R.string.rambler_wt_toast_added_bar
+                                        : R.string.rambler_wt_toast_removed_bar,
+                                prompt.displayLabel()));
+                        refreshUiPreservingScroll();
+                    });
+            pinStarBtn.setTag("pin_prompt_" + prompt.id);
+            LinearLayout.LayoutParams starLp = new LinearLayout.LayoutParams(dp(34), dp(34));
+            starLp.rightMargin = dp(10);
+            titleRow.addView(pinStarBtn, starLp);
+
             TextView titleView = new TextView(this);
-            titleView.setText("\u2605 " + prompt.displayLabel() + (prompt.service.isEmpty()
-                    ? ""
-                    : " \u00b7 " + RamblerWritingToolsByokClient.serviceName(prompt.service)));
+            titleView.setText(prompt.displayLabel());
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             titleView.setTypeface(Typeface.DEFAULT_BOLD);
             titleView.setTextColor(pal.primary);
-            card.addView(titleView, matchWrap());
+            titleView.setSingleLine(true);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleRow.addView(titleView, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+            if (!prompt.service.isEmpty()) {
+                TextView svcPill = new TextView(this);
+                svcPill.setText(RamblerWritingToolsByokClient.serviceName(prompt.service));
+                svcPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                svcPill.setTypeface(Typeface.DEFAULT_BOLD);
+                svcPill.setTextColor(pal.accent);
+                svcPill.setPadding(dp(8), dp(2), dp(8), dp(2));
+                svcPill.setBackground(RamblerUiKit.roundedBackground(this, 999, pal.selected, 0, 0));
+                LinearLayout.LayoutParams svcLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                svcLp.leftMargin = dp(8);
+                titleRow.addView(svcPill, svcLp);
+            }
+            card.addView(titleRow, matchWrap());
 
             TextView summaryView = new TextView(this);
             summaryView.setText(preview);
             summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             summaryView.setTextColor(pal.secondary);
             LinearLayout.LayoutParams sumLp = matchWrap();
-            sumLp.topMargin = dp(3);
+            sumLp.topMargin = dp(5);
             card.addView(summaryView, sumLp);
 
             LinearLayout actionsRow = new LinearLayout(this);
             actionsRow.setOrientation(LinearLayout.HORIZONTAL);
             actionsRow.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams actLp = matchWrap();
-            actLp.topMargin = dp(8);
+            actLp.topMargin = dp(9);
 
-            TextView barToggleBtn = RamblerUiKit.createPillButton(
+            TextView barStatusChip = RamblerUiKit.createPillButton(
                     this,
                     RamblerText.get(
                             this,
@@ -2359,28 +2706,43 @@ public final class RamblerEnhancementsActivity extends Activity {
                                 prompt.displayLabel()));
                         refreshUiPreservingScroll();
                     });
+            barStatusChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            barStatusChip.setPadding(dp(11), dp(5), dp(11), dp(5));
+            barStatusChip.setMinimumHeight(dp(32));
             LinearLayout.LayoutParams barBtnLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             barBtnLp.rightMargin = dp(6);
-            actionsRow.addView(barToggleBtn, barBtnLp);
+            actionsRow.addView(barStatusChip, barBtnLp);
 
             if (index > 0) {
-                TextView upBtn = RamblerUiKit.createPillButton(this, "\u2191", false, pal, () -> {
-                    RamblerWritingToolsPrompts.movePrompt(this, index, index - 1);
-                    refreshUiPreservingScroll();
-                });
-                LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                FrameLayout upBtn = RamblerUiKit.createIconButton(
+                        this,
+                        RamblerUiKit.IconType.ARROW_UP,
+                        RamblerText.get(this, R.string.rambler_wt_cd_move_up),
+                        false,
+                        false,
+                        pal,
+                        () -> {
+                            RamblerWritingToolsPrompts.movePrompt(this, index, index - 1);
+                            refreshUiPreservingScroll();
+                        });
+                LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(dp(34), dp(34));
                 btnLp.rightMargin = dp(6);
                 actionsRow.addView(upBtn, btnLp);
             }
             if (index < savedPrompts.size() - 1) {
-                TextView downBtn = RamblerUiKit.createPillButton(this, "\u2193", false, pal, () -> {
-                    RamblerWritingToolsPrompts.movePrompt(this, index, index + 1);
-                    refreshUiPreservingScroll();
-                });
-                LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                FrameLayout downBtn = RamblerUiKit.createIconButton(
+                        this,
+                        RamblerUiKit.IconType.ARROW_DOWN,
+                        RamblerText.get(this, R.string.rambler_wt_cd_move_down),
+                        false,
+                        false,
+                        pal,
+                        () -> {
+                            RamblerWritingToolsPrompts.movePrompt(this, index, index + 1);
+                            refreshUiPreservingScroll();
+                        });
+                LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(dp(34), dp(34));
                 btnLp.rightMargin = dp(6);
                 actionsRow.addView(downBtn, btnLp);
             }
@@ -2388,22 +2750,25 @@ public final class RamblerEnhancementsActivity extends Activity {
             View spacer = new View(this);
             actionsRow.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1.0f));
 
-            TextView editBtn = RamblerUiKit.createPillButton(
+            FrameLayout editBtn = RamblerUiKit.createIconButton(
                     this,
+                    RamblerUiKit.IconType.EDIT,
                     RamblerText.get(this, R.string.rambler_common_edit),
+                    false,
                     false,
                     pal,
                     editPrompt);
             editBtn.setTag("edit_prompt_" + prompt.id);
-            LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(dp(34), dp(34));
             editLp.rightMargin = dp(6);
             actionsRow.addView(editBtn, editLp);
 
-            TextView deleteBtn = RamblerUiKit.createPillButton(
+            FrameLayout deleteBtn = RamblerUiKit.createIconButton(
                     this,
+                    RamblerUiKit.IconType.DELETE,
                     RamblerText.get(this, R.string.rambler_common_delete),
                     false,
+                    true,
                     pal,
                     () -> showConfirmDialog(
                             RamblerText.format(
@@ -2414,7 +2779,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                                 showToast(RamblerText.get(this, R.string.rambler_wt_toast_prompt_deleted));
                                 refreshUiPreservingScroll();
                             }));
-            actionsRow.addView(deleteBtn);
+            actionsRow.addView(deleteBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
             card.addView(actionsRow, actLp);
 
             RamblerUiKit.setSearchText(card, prompt.instruction);
@@ -2524,7 +2889,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                 break;
             }
         }
-        new AlertDialog.Builder(this)
+        AlertDialog placementDialog = new AlertDialog.Builder(this)
                 .setTitle(RamblerText.get(this, R.string.rambler_wt_dialog_placement_title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     RamblerWritingToolsPrompts.writeMainPanelPlacement(this, keys[which]);
@@ -2532,7 +2897,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                     refreshUiPreservingScroll();
                 })
                 .setNegativeButton(RamblerText.get(this, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(placementDialog);
     }
 
     // =========================================================================
@@ -2650,7 +3016,9 @@ public final class RamblerEnhancementsActivity extends Activity {
                                         RamblerCustomInstructionRules.deleteRule(this, rule.id);
                                         showToast(RamblerText.get(this, R.string.rambler_ci_toast_rule_deleted));
                                         refreshUiPreservingScroll();
-                                    })))).alsoFind(rule.instruction);
+                                    }))))
+                    .attachAppIcons(this, rule.packages, labels)
+                    .alsoFind(rule.instruction);
         }
 
         addGroupRow(
@@ -2763,7 +3131,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                                     : RamblerText.quantity(
                                             this, R.plurals.rambler_ci_toast_disabled_apps, picked.size()));
                             refreshUiPreservingScroll();
-                        })));
+                        })))
+                .attachAppIcons(this, new ArrayList<String>(disabledApps), labels);
         addGroupToParent(contentContainer, exclGroup);
     }
 
@@ -2783,6 +3152,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setMinLines(3);
         input.setMaxLines(8);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        RamblerUiKit.styleInput(this, input);
         container.addView(input, matchWrap());
 
         List<RamblerUiKit.TemplateChip> templates = new ArrayList<RamblerUiKit.TemplateChip>();
@@ -2844,7 +3215,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             }
         });
 
-        new AlertDialog.Builder(this)
+        AlertDialog defaultInstrDialog = new AlertDialog.Builder(this)
                 .setTitle(RamblerText.get(this, R.string.rambler_ci_dialog_default_title))
                 .setView(scroll)
                 .setPositiveButton(RamblerText.get(this, R.string.rambler_common_save), (ignored, which) -> {
@@ -2860,7 +3231,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                     refreshUiPreservingScroll();
                 })
                 .setNegativeButton(RamblerText.get(this, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(defaultInstrDialog);
     }
 
     // =========================================================================
@@ -2877,7 +3249,29 @@ public final class RamblerEnhancementsActivity extends Activity {
         LinearLayout startGroup = RamblerUiKit.createCardGroup(this, true);
         boolean spacebarEnabled =
                 RamblerEnhancementsSettings.readSpacebarLongPressRamblerEnabled(this);
+        boolean gesturesEnabled = RamblerEnhancementsSettings.readSpacebarGesturesEnabled(this);
+        final boolean[] spacebarEnabledRef = {spacebarEnabled};
+        final boolean[] gesturesEnabledRef = {gesturesEnabled};
+        final String[] spacebarModeRef = {
+                RamblerEnhancementsSettings.readSpacebarLongPressMode(this)
+        };
+        final boolean[] pauseEnabledRef = {
+                RamblerDynamicConfig.FEATURE_PAUSE_RESUME
+                        && RamblerEnhancementsSettings.readPauseResumeEnabled(this)
+        };
+
+        RamblerSpacebarGestureGuideView gestureGuide = new RamblerSpacebarGestureGuideView(this);
+        indentSubOption(gestureGuide);
+        gestureGuide.updateState(spacebarModeRef[0], pauseEnabledRef[0]);
+
         final View[] spacebarChildren = new View[2];
+        Runnable syncGestureGuide = () -> {
+            gestureGuide.updateState(spacebarModeRef[0], pauseEnabledRef[0]);
+            gestureGuide.setVisibility(
+                    (spacebarEnabledRef[0] && gesturesEnabledRef[0]) ? View.VISIBLE : View.GONE);
+            RamblerUiKit.updateGroupCorners(this, startGroup);
+        };
+
         addGroupToggleRow(
                 startGroup,
                 "spacebar_long_press",
@@ -2886,15 +3280,19 @@ public final class RamblerEnhancementsActivity extends Activity {
                 RamblerText.get(this, R.string.rambler_beh_spacebar_summary),
                 spacebarEnabled,
                 checked -> {
+                    spacebarEnabledRef[0] = checked;
                     RamblerEnhancementsSettings.writeSpacebarLongPressRamblerEnabled(this, checked);
                     for (View child : spacebarChildren) {
                         if (child != null) {
                             child.setVisibility(checked ? View.VISIBLE : View.GONE);
                         }
                     }
-                    RamblerUiKit.updateGroupCorners(this, startGroup);
+                    syncGestureGuide.run();
                 });
-        LinearLayout spacebarModeCard = buildSpacebarModeChipCard(pal);
+        LinearLayout spacebarModeCard = buildSpacebarModeChipCard(pal, chosen -> {
+            spacebarModeRef[0] = chosen;
+            gestureGuide.updateState(spacebarModeRef[0], pauseEnabledRef[0]);
+        });
         indentSubOption(spacebarModeCard);
         spacebarModeCard.setVisibility(spacebarEnabled ? View.VISIBLE : View.GONE);
         registerRowKey("spacebar_mode", spacebarModeCard);
@@ -2906,11 +3304,17 @@ public final class RamblerEnhancementsActivity extends Activity {
                 RamblerText.get(this, R.string.rambler_beh_spacebar_gestures_title),
                 null,
                 RamblerText.get(this, R.string.rambler_beh_spacebar_gestures_summary),
-                RamblerEnhancementsSettings.readSpacebarGesturesEnabled(this),
-                checked -> RamblerEnhancementsSettings.writeSpacebarGesturesEnabled(this, checked));
+                gesturesEnabled,
+                checked -> {
+                    gesturesEnabledRef[0] = checked;
+                    RamblerEnhancementsSettings.writeSpacebarGesturesEnabled(this, checked);
+                    syncGestureGuide.run();
+                });
         indentSubOption(gesturesRow);
         gesturesRow.setVisibility(spacebarEnabled ? View.VISIBLE : View.GONE);
         spacebarChildren[1] = gesturesRow;
+        gestureGuide.setVisibility((spacebarEnabled && gesturesEnabled) ? View.VISIBLE : View.GONE);
+        startGroup.addView(gestureGuide, matchWrap());
         addGroupToggleRow(
                 startGroup,
                 "toolbar_button",
@@ -2925,16 +3329,42 @@ public final class RamblerEnhancementsActivity extends Activity {
         addGroupToParent(contentContainer, startGroup);
 
         // While you're speaking
-        LinearLayout speakingGroup = RamblerUiKit.createCardGroup(this, false);
+        LinearLayout speakingGroup = RamblerUiKit.createCardGroup(this, true);
         if (RamblerDynamicConfig.FEATURE_PAUSE_RESUME) {
+            boolean pauseOn = RamblerEnhancementsSettings.readPauseResumeEnabled(this);
+            final LinearLayout[] pausePeekRowRef = {null};
             addGroupToggleRow(
                     speakingGroup,
                     "pause_resume_dictation",
                     RamblerText.get(this, R.string.rambler_beh_pause_resume_title),
                     RamblerText.get(this, R.string.rambler_ci_badge_experimental),
                     RamblerText.get(this, R.string.rambler_beh_pause_resume_summary),
-                    RamblerEnhancementsSettings.readPauseResumeEnabled(this),
-                    checked -> RamblerEnhancementsSettings.writePauseResumeEnabled(this, checked));
+                    pauseOn,
+                    checked -> {
+                        pauseEnabledRef[0] = checked;
+                        RamblerEnhancementsSettings.writePauseResumeEnabled(this, checked);
+                        gestureGuide.updateState(spacebarModeRef[0], pauseEnabledRef[0]);
+                        if (pausePeekRowRef[0] != null) {
+                            pausePeekRowRef[0].setVisibility(checked ? View.VISIBLE : View.GONE);
+                            RamblerUiKit.updateGroupCorners(this, speakingGroup);
+                        }
+                    });
+            boolean peekOn = RamblerEnhancementsSettings.readPauseTranscriptPeek(this);
+            LinearLayout peekPreview = buildPausePeekMiniPreview(pal, peekOn);
+            LinearLayout peekRow = addGroupToggleRowWithPreview(
+                    speakingGroup,
+                    "pause_transcript_peek",
+                    RamblerText.get(this, R.string.rambler_pause_peek_title),
+                    RamblerText.get(this, R.string.rambler_pause_peek_summary),
+                    peekOn,
+                    peekPreview,
+                    checked -> {
+                        RamblerEnhancementsSettings.writePauseTranscriptPeek(this, checked);
+                        peekPreview.setAlpha(checked ? 1.0f : 0.58f);
+                    });
+            indentSubOption(peekRow);
+            peekRow.setVisibility(pauseOn ? View.VISIBLE : View.GONE);
+            pausePeekRowRef[0] = peekRow;
         }
         if (productivity && RamblerDynamicConfig.FEATURE_MINIMIZE_KEYBOARD_BUTTON) {
             addGroupToggleRow(
@@ -3313,7 +3743,9 @@ public final class RamblerEnhancementsActivity extends Activity {
         return card;
     }
 
-    private LinearLayout buildSpacebarModeChipCard(RamblerWaveformDialogs.Palette pal) {
+    private LinearLayout buildSpacebarModeChipCard(
+            RamblerWaveformDialogs.Palette pal,
+            RamblerUiKit.StringSelectionConsumer onModeChanged) {
         String currentMode = RamblerEnhancementsSettings.readSpacebarLongPressMode(this);
         LinearLayout card = new LinearLayout(this);
         card.setTag("spacebar_mode_chip_card");
@@ -3345,6 +3777,9 @@ public final class RamblerEnhancementsActivity extends Activity {
                 chosen -> {
                     RamblerEnhancementsSettings.writeSpacebarLongPressMode(this, chosen);
                     descView.setText(describeSpacebarMode(chosen));
+                    if (onModeChanged != null) {
+                        onModeChanged.onSelected(chosen);
+                    }
                 });
         chips.view.setTag("spacebar_mode_chips");
         card.addView(chips.view, matchWrap());
@@ -3384,6 +3819,49 @@ public final class RamblerEnhancementsActivity extends Activity {
     private void buildLivePreviewSection() {
         RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
         boolean enabled = RamblerEnhancementsSettings.readLivePreviewEnabled(this);
+        final String[] styleRef = {RamblerEnhancementsSettings.readLivePreviewStyle(this)};
+        final boolean[] compactRef = {RamblerEnhancementsSettings.readLivePreviewCompact(this)};
+        final boolean[] waitingRef = {
+                RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(this)
+        };
+        final boolean[] badgesRef = {
+                RamblerEnhancementsSettings.readLivePreviewActiveBadges(this)
+        };
+
+        // Interactive live-preview mockup card (updates in place with zero rebuild flicker)
+        LinearLayout mockupCard = new LinearLayout(this);
+        mockupCard.setTag("live_preview_mockup_card");
+        mockupCard.setOrientation(LinearLayout.VERTICAL);
+        mockupCard.setPadding(dp(14), dp(12), dp(14), dp(14));
+        mockupCard.setBackground(RamblerUiKit.groupedCardBackground(
+                this, RamblerUiKit.CardPosition.SINGLE, false));
+        mockupCard.setAlpha(enabled ? 1.0f : 0.65f);
+
+        RamblerLivePreviewMockupView mockup = new RamblerLivePreviewMockupView(this);
+        Runnable syncMockup = () -> mockup.setPreviewOptions(
+                styleRef[0], compactRef[0], waitingRef[0], livePreviewWaitingStage, badgesRef[0]);
+        syncMockup.run();
+
+        RamblerUiKit.SegmentedControl stageSeg = RamblerUiKit.createSegmentedControl(
+                this,
+                new String[]{
+                        RamblerText.get(this, R.string.rambler_lp_preview_stage_speaking),
+                        RamblerText.get(this, R.string.rambler_lp_preview_stage_waiting)
+                },
+                livePreviewWaitingStage ? 1 : 0,
+                idx -> {
+                    livePreviewWaitingStage = (idx == 1);
+                    syncMockup.run();
+                });
+        stageSeg.view.setTag("live_preview_mockup_stage");
+        LinearLayout.LayoutParams segLp = matchWrap();
+        segLp.bottomMargin = dp(10);
+        mockupCard.addView(stageSeg.view, segLp);
+        mockupCard.addView(mockup, matchWrap());
+
+        LinearLayout.LayoutParams mockupCardLp = matchWrap();
+        mockupCardLp.bottomMargin = dp(10);
+        contentContainer.addView(mockupCard, mockupCardLp);
 
         LinearLayout masterGroup = RamblerUiKit.createCardGroup(this, false);
         addGroupToggleRow(
@@ -3402,13 +3880,34 @@ public final class RamblerEnhancementsActivity extends Activity {
         if (enabled) {
             addSectionHeader(contentContainer, RamblerText.get(this, R.string.rambler_lp_sec_appearance));
             LinearLayout appearanceGroup = RamblerUiKit.createCardGroup(this, false);
-            LinearLayout styleCard = buildLivePreviewStyleChipCard(pal);
+            LinearLayout styleCard = buildLivePreviewStyleChipCard(pal, chosen -> {
+                styleRef[0] = chosen;
+                syncMockup.run();
+            });
             rowViewsByKey.put("live_preview_style", styleCard);
             appearanceGroup.addView(styleCard, matchWrap());
 
-            LinearLayout linesCard = buildLivePreviewLinesChipCard(pal);
+            LinearLayout linesCard = buildLivePreviewLinesChipCard(pal, nextCompact -> {
+                compactRef[0] = nextCompact;
+                syncMockup.run();
+            });
             rowViewsByKey.put("live_preview_lines", linesCard);
             appearanceGroup.addView(linesCard, matchWrap());
+
+            LinearLayout badgesInlinePreview = buildLivePreviewBadgesMiniPreview(pal, badgesRef[0]);
+            addGroupToggleRowWithPreview(
+                    appearanceGroup,
+                    "live_preview_active_badges",
+                    RamblerText.get(this, R.string.rambler_lp_badges_title),
+                    RamblerText.get(this, R.string.rambler_lp_badges_summary),
+                    badgesRef[0],
+                    badgesInlinePreview,
+                    checked -> {
+                        badgesRef[0] = checked;
+                        RamblerEnhancementsSettings.writeLivePreviewActiveBadges(this, checked);
+                        badgesInlinePreview.setAlpha(checked ? 1.0f : 0.58f);
+                        syncMockup.run();
+                    });
             addGroupToParent(contentContainer, appearanceGroup);
 
             addSectionHeader(contentContainer, RamblerText.get(this, R.string.rambler_lp_sec_behavior));
@@ -3423,16 +3922,21 @@ public final class RamblerEnhancementsActivity extends Activity {
                     RamblerText.get(this, R.string.rambler_lp_waiting_title),
                     null,
                     RamblerText.get(this, R.string.rambler_lp_waiting_summary),
-                    RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(this),
-                    checked -> RamblerEnhancementsSettings.writeLivePreviewShowWhileWaiting(
-                            this, checked));
+                    waitingRef[0],
+                    checked -> {
+                        waitingRef[0] = checked;
+                        RamblerEnhancementsSettings.writeLivePreviewShowWhileWaiting(this, checked);
+                        syncMockup.run();
+                    });
             addGroupToParent(contentContainer, behaviorGroup);
         }
 
         addSectionNote(contentContainer, R.string.rambler_lp_note);
     }
 
-    private LinearLayout buildLivePreviewStyleChipCard(RamblerWaveformDialogs.Palette pal) {
+    private LinearLayout buildLivePreviewStyleChipCard(
+            RamblerWaveformDialogs.Palette pal,
+            RamblerUiKit.StringSelectionConsumer onStyleChanged) {
         String currentStyle = RamblerEnhancementsSettings.readLivePreviewStyle(this);
         String[] values = {
                 RamblerEnhancementsSettings.LIVE_PREVIEW_STYLE_PILL,
@@ -3472,13 +3976,17 @@ public final class RamblerEnhancementsActivity extends Activity {
                 chosen -> {
                     RamblerEnhancementsSettings.writeLivePreviewStyle(this, chosen);
                     descView.setText(describeLivePreviewStyle(chosen));
+                    if (onStyleChanged != null) {
+                        onStyleChanged.onSelected(chosen);
+                    }
                 });
         chips.view.setTag("live_preview_style_chips");
         card.addView(chips.view, matchWrap());
         return card;
     }
 
-    private LinearLayout buildLivePreviewLinesChipCard(RamblerWaveformDialogs.Palette pal) {
+    private LinearLayout buildLivePreviewLinesChipCard(
+            RamblerWaveformDialogs.Palette pal, BooleanConsumer onCompactChanged) {
         boolean compact = RamblerEnhancementsSettings.readLivePreviewCompact(this);
         String current = compact ? "1" : "2";
         String[] values = {"2", "1"};
@@ -3523,6 +4031,9 @@ public final class RamblerEnhancementsActivity extends Activity {
                             nextCompact
                                     ? R.string.rambler_lp_lines_one_desc
                                     : R.string.rambler_lp_lines_two_desc));
+                    if (onCompactChanged != null) {
+                        onCompactChanged.accept(nextCompact);
+                    }
                 });
         chips.view.setTag("live_preview_lines_chips");
         card.addView(chips.view, matchWrap());
@@ -4179,7 +4690,8 @@ public final class RamblerEnhancementsActivity extends Activity {
                                             showToast(RamblerText.get(
                                                     this, R.string.rambler_pd_toast_tr_deleted));
                                             refreshUiPreservingScroll();
-                                        })));
+                                        })))
+                        .attachAppIcons(this, rule.packages, labels);
             }
             addGroupRow(
                     trGroup,
@@ -4288,7 +4800,9 @@ public final class RamblerEnhancementsActivity extends Activity {
                                             showToast(RamblerText.get(
                                                     this, R.string.rambler_pd_toast_cp_deleted));
                                             refreshUiPreservingScroll();
-                                        }))).alsoFind(cp.prompt);
+                                        })))
+                        .attachAppIcons(this, cp.packages, labels)
+                        .alsoFind(cp.prompt);
             }
             if (customPrompts.isEmpty()) {
                 addGroupRow(
@@ -4379,6 +4893,20 @@ public final class RamblerEnhancementsActivity extends Activity {
             registerRowKey("post_action_chips_mode", chipsModeCard);
             chipsGroup.addView(chipsModeCard, matchWrap());
             chipsGroup.addView(chipsTimeoutCard, matchWrap());
+
+            boolean countdownOn = RamblerEnhancementsSettings.readPostActionBarCountdown(this);
+            LinearLayout countdownPreview = buildPostBarCountdownMiniPreview(pal, countdownOn);
+            addGroupToggleRowWithPreview(
+                    chipsGroup,
+                    "post_action_bar_countdown",
+                    RamblerText.get(this, R.string.rambler_pd_countdown_title),
+                    RamblerText.get(this, R.string.rambler_pd_countdown_summary),
+                    countdownOn,
+                    countdownPreview,
+                    checked -> {
+                        RamblerEnhancementsSettings.writePostActionBarCountdown(this, checked);
+                        countdownPreview.setAlpha(checked ? 1.0f : 0.58f);
+                    });
 
             List<RamblerPostDictationByok.ActionChip> pinned =
                     RamblerPostDictationByok.resolveEffectiveActionChips(this);
@@ -5006,8 +5534,22 @@ public final class RamblerEnhancementsActivity extends Activity {
         searchRow.addView(clearAllBtn);
 
         LinearLayout.LayoutParams searchParams = matchWrap();
-        searchParams.bottomMargin = dp(10);
+        searchParams.bottomMargin = dp(8);
         contentContainer.addView(searchRow, searchParams);
+
+        // App filter chip strip (shown when history spans multiple apps)
+        HorizontalScrollView appFiltersScroll = new HorizontalScrollView(this);
+        appFiltersScroll.setTag("history_app_filters");
+        appFiltersScroll.setHorizontalScrollBarEnabled(false);
+        appFiltersScroll.setVisibility(View.GONE);
+        LinearLayout appFiltersRow = new LinearLayout(this);
+        appFiltersRow.setOrientation(LinearLayout.HORIZONTAL);
+        appFiltersRow.setGravity(Gravity.CENTER_VERTICAL);
+        appFiltersScroll.addView(appFiltersRow, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams filterLp = matchWrap();
+        filterLp.bottomMargin = dp(10);
+        contentContainer.addView(appFiltersScroll, filterLp);
 
         // Inline Undo banner (shown smoothly right after deleting an entry)
         LinearLayout undoBanner = new LinearLayout(this);
@@ -5053,6 +5595,7 @@ public final class RamblerEnhancementsActivity extends Activity {
         contentContainer.setLayoutTransition(RamblerUiKit.createSmoothLayoutTransition());
 
         SimpleDateFormat fmt = new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault());
+        SimpleDateFormat timeOnlyFmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
 
         Runnable hideUndoBanner = () -> {
             if (pendingUndoDismissTask != null) {
@@ -5065,13 +5608,119 @@ public final class RamblerEnhancementsActivity extends Activity {
         };
 
         Runnable[] rebuildList = new Runnable[1];
+        Runnable rebuildAppFilters = () -> {
+            Map<String, String> labels = packageLabelCache;
+            Map<String, Integer> appCounts = new LinkedHashMap<String, Integer>();
+            for (RamblerTextPipeline.HistoryEntry e : entries) {
+                String pkg = e.packageName == null ? "" : e.packageName.trim();
+                if (!pkg.isEmpty()) {
+                    Integer c = appCounts.get(pkg);
+                    appCounts.put(pkg, c == null ? 1 : (c + 1));
+                }
+            }
+            if (!historyAppFilter.isEmpty() && !appCounts.containsKey(historyAppFilter)) {
+                historyAppFilter = "";
+            }
+            if (appCounts.size() < 2) {
+                appFiltersScroll.setVisibility(View.GONE);
+                appFiltersRow.removeAllViews();
+                return;
+            }
+            List<Map.Entry<String, Integer>> sorted =
+                    new ArrayList<Map.Entry<String, Integer>>(appCounts.entrySet());
+            Collections.sort(sorted, (a, b) -> Integer.compare(b.getValue(), a.getValue()));
+
+            appFiltersRow.removeAllViews();
+            appFiltersScroll.setVisibility(View.VISIBLE);
+
+            // "All" chip
+            boolean allSelected = historyAppFilter.isEmpty();
+            TextView allChip = RamblerUiKit.createPillButton(
+                    this,
+                    RamblerText.get(this, R.string.rambler_hist_filter_all)
+                            + " (" + entries.size() + ")",
+                    allSelected,
+                    pal,
+                    () -> {
+                        if (!historyAppFilter.isEmpty()) {
+                            historyAppFilter = "";
+                            rebuildList[0].run();
+                        }
+                    });
+            allChip.setTag("history_filter_all");
+            allChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            allChip.setPadding(dp(12), dp(6), dp(12), dp(6));
+            allChip.setMinimumHeight(dp(34));
+            LinearLayout.LayoutParams allLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            allLp.rightMargin = dp(6);
+            appFiltersRow.addView(allChip, allLp);
+
+            int maxChips = Math.min(sorted.size(), 8);
+            for (int i = 0; i < maxChips; i++) {
+                String pkg = sorted.get(i).getKey();
+                int count = sorted.get(i).getValue();
+                String appName = (labels != null && labels.containsKey(pkg)) ? labels.get(pkg) : pkg;
+                boolean active = pkg.equals(historyAppFilter);
+
+                LinearLayout chip = new LinearLayout(this);
+                chip.setTag("history_filter_app_" + pkg);
+                chip.setOrientation(LinearLayout.HORIZONTAL);
+                chip.setGravity(Gravity.CENTER_VERTICAL);
+                chip.setPadding(dp(9), dp(5), dp(11), dp(5));
+                chip.setMinimumHeight(dp(34));
+                chip.setClickable(true);
+                chip.setFocusable(true);
+                chip.setBackground(RamblerUiKit.pillBackground(
+                        this,
+                        active ? pal.selected : pal.surfaceAlt,
+                        active ? pal.accent : pal.stroke,
+                        1,
+                        pal.pressed));
+
+                ImageView icon = RamblerAppIconCache.createIconView(this, pkg, appName, 16);
+                LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(16), dp(16));
+                iLp.rightMargin = dp(6);
+                chip.addView(icon, iLp);
+
+                TextView tv = new TextView(this);
+                tv.setText(appName + " (" + count + ")");
+                tv.setSingleLine(true);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                tv.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                tv.setTextColor(active ? pal.accent : pal.primary);
+                chip.addView(tv);
+
+                chip.setOnClickListener(v -> {
+                    historyAppFilter = pkg.equals(historyAppFilter) ? "" : pkg;
+                    rebuildList[0].run();
+                });
+
+                LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                cLp.rightMargin = dp(6);
+                appFiltersRow.addView(chip, cLp);
+            }
+        };
+
         rebuildList[0] = () -> {
+            rebuildAppFilters.run();
             Map<String, String> labels = packageLabelCache;
             listBox.removeAllViews();
             int shown = 0;
             String unknownApp = RamblerText.get(this, R.string.rambler_prod_history_unknown_app);
+
+            long nowMs = System.currentTimeMillis();
+            int todayDay = calendarDayOrdinal(nowMs);
+            int yesterdayDay = todayDay - 1;
+            String lastGroupBucket = null;
+
             for (int idx = 0; idx < entries.size(); idx++) {
                 final RamblerTextPipeline.HistoryEntry entry = entries.get(idx);
+                if (!historyAppFilter.isEmpty()
+                        && !historyAppFilter.equals(entry.packageName)) {
+                    continue;
+                }
                 String appName = (labels != null && !entry.packageName.isEmpty()
                         && labels.containsKey(entry.packageName))
                         ? labels.get(entry.packageName)
@@ -5081,6 +5730,36 @@ public final class RamblerEnhancementsActivity extends Activity {
                     continue;
                 }
                 shown++;
+
+                String bucket;
+                if (entry.timestampMs > 0L) {
+                    int entryDay = calendarDayOrdinal(entry.timestampMs);
+                    if (entryDay == todayDay) {
+                        bucket = RamblerText.get(this, R.string.rambler_hist_group_today);
+                    } else if (entryDay == yesterdayDay) {
+                        bucket = RamblerText.get(this, R.string.rambler_hist_group_yesterday);
+                    } else {
+                        bucket = RamblerText.get(this, R.string.rambler_hist_group_earlier);
+                    }
+                } else {
+                    bucket = RamblerText.get(this, R.string.rambler_hist_group_earlier);
+                }
+
+                if (!bucket.equals(lastGroupBucket)) {
+                    lastGroupBucket = bucket;
+                    TextView groupHeader = new TextView(this);
+                    groupHeader.setTag("history_date_header");
+                    groupHeader.setText(bucket);
+                    groupHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+                    groupHeader.setTypeface(Typeface.DEFAULT_BOLD);
+                    groupHeader.setTextColor(pal.accent);
+                    LinearLayout.LayoutParams ghLp = matchWrap();
+                    ghLp.topMargin = shown == 1 ? dp(2) : dp(8);
+                    ghLp.bottomMargin = dp(6);
+                    ghLp.leftMargin = dp(4);
+                    listBox.addView(groupHeader, ghLp);
+                }
+
                 LinearLayout card = new LinearLayout(this);
                 card.setOrientation(LinearLayout.VERTICAL);
                 card.setPadding(dp(15), dp(12), dp(15), dp(12));
@@ -5102,13 +5781,32 @@ public final class RamblerEnhancementsActivity extends Activity {
                     return true;
                 });
 
+                LinearLayout metaRow = new LinearLayout(this);
+                metaRow.setOrientation(LinearLayout.HORIZONTAL);
+                metaRow.setGravity(Gravity.CENTER_VERTICAL);
+                if (!entry.packageName.isEmpty()) {
+                    ImageView appIcon = RamblerAppIconCache.createIconView(
+                            this, entry.packageName, appName, 18);
+                    LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+                    iconLp.rightMargin = dp(7);
+                    metaRow.addView(appIcon, iconLp);
+                }
+
                 TextView meta = new TextView(this);
-                String ts = entry.timestampMs > 0 ? fmt.format(new Date(entry.timestampMs)) : "";
+                boolean isTodayOrYest = entry.timestampMs > 0L
+                        && calendarDayOrdinal(entry.timestampMs) >= yesterdayDay;
+                String ts = entry.timestampMs > 0
+                        ? (isTodayOrYest
+                                ? timeOnlyFmt.format(new Date(entry.timestampMs))
+                                : fmt.format(new Date(entry.timestampMs)))
+                        : "";
                 meta.setText(ts.isEmpty() ? appName : (appName + " · " + ts));
                 meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 meta.setTypeface(Typeface.DEFAULT_BOLD);
                 meta.setTextColor(pal.accent);
-                card.addView(meta, matchWrap());
+                metaRow.addView(meta, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+                card.addView(metaRow, matchWrap());
 
                 TextView body = new TextView(this);
                 body.setText(entry.text);
@@ -5334,7 +6032,7 @@ public final class RamblerEnhancementsActivity extends Activity {
     }
 
     private void confirmRestoreDefaults() {
-        new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(RamblerText.get(this, R.string.rambler_defaults_dialog_title))
                 .setMessage(RamblerText.get(this, R.string.rambler_defaults_dialog_message))
                 .setPositiveButton(
@@ -5347,7 +6045,383 @@ public final class RamblerEnhancementsActivity extends Activity {
                             refreshUiPreservingScroll();
                         })
                 .setNegativeButton(RamblerText.get(this, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(dialog);
+    }
+
+    private static boolean supportsQuickSandbox(String section) {
+        return SECTION_WAVEFORM.equals(section)
+                || SECTION_LIVE_PREVIEW.equals(section)
+                || SECTION_BEHAVIOR.equals(section);
+    }
+
+    /**
+     * Adds a top-bar "Try" pill button and a pinned slide-down dictation sandbox drawer right
+     * below the top bar so users can test waveform, live preview, or dictation tweaks on the spot.
+     */
+    private void attachSubpageSandbox(RamblerUiKit.TopBarScaffold scaffold) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
+        LinearLayout drawer = new LinearLayout(this);
+        drawer.setTag("subpage_sandbox_drawer");
+        drawer.setOrientation(LinearLayout.VERTICAL);
+        drawer.setBackgroundColor(pal.background);
+        drawer.setPadding(dp(16), dp(8), dp(16), dp(10));
+        drawer.setVisibility(View.GONE);
+
+        LinearLayout inner = new LinearLayout(this);
+        inner.setOrientation(LinearLayout.HORIZONTAL);
+        inner.setGravity(Gravity.CENTER_VERTICAL);
+        inner.setPadding(dp(12), dp(6), dp(8), dp(6));
+        inner.setBackground(RamblerUiKit.roundedBackground(this, 16, pal.surface, pal.accent, 1));
+
+        EditText input = new EditText(this);
+        input.setTag("subpage_sandbox_input");
+        input.setHint(RamblerText.get(this, R.string.rambler_hub_sandbox_hint_normal));
+        input.setText(sandboxDraftText);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        input.setTextColor(pal.primary);
+        input.setHintTextColor(pal.secondary);
+        input.setBackground(null);
+        input.setSingleLine(false);
+        input.setMinLines(1);
+        input.setMaxLines(3);
+        input.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        input.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                sandboxDraftText = s == null ? "" : s.toString();
+            }
+        });
+        inner.addView(input, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView clearBtn = RamblerUiKit.createPillButton(
+                this,
+                RamblerText.get(this, R.string.rambler_common_clear),
+                false,
+                pal,
+                () -> input.setText(""));
+        clearBtn.setTag("subpage_sandbox_clear");
+        clearBtn.setPadding(dp(10), dp(5), dp(10), dp(5));
+        clearBtn.setMinimumHeight(dp(32));
+        LinearLayout.LayoutParams clLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        clLp.leftMargin = dp(8);
+        inner.addView(clearBtn, clLp);
+
+        drawer.addView(inner, matchWrap());
+
+        View bottomLine = new View(this);
+        bottomLine.setBackgroundColor(pal.stroke);
+        LinearLayout.LayoutParams lineLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1)));
+        lineLp.topMargin = dp(8);
+        drawer.addView(bottomLine, lineLp);
+
+        // Insert right below the top bar (index 1), above ScrollView so keyboard never hides it.
+        scaffold.root.addView(drawer, 1, matchWrap());
+        subpageSandboxDrawer = drawer;
+        subpageSandboxInput = input;
+
+        LinearLayout actionPill = scaffold.addActionPill(
+                this,
+                RamblerText.get(this, R.string.rambler_topbar_try_btn),
+                RamblerUiKit.IconType.SANDBOX,
+                "topbar_try_sandbox_btn",
+                () -> {
+                    subpageSandboxVisible = !subpageSandboxVisible;
+                    drawer.setVisibility(subpageSandboxVisible ? View.VISIBLE : View.GONE);
+                    if (subpageSandboxBtnLabel != null) {
+                        subpageSandboxBtnLabel.setText(RamblerText.get(
+                                this,
+                                subpageSandboxVisible
+                                        ? R.string.rambler_topbar_try_hide
+                                        : R.string.rambler_topbar_try_btn));
+                    }
+                    if (subpageSandboxVisible) {
+                        input.requestFocus();
+                        input.setSelection(input.getText().length());
+                        InputMethodManager imm = (InputMethodManager) getSystemService(
+                                Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT);
+                        }
+                    } else {
+                        InputMethodManager imm = (InputMethodManager) getSystemService(
+                                Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) {
+                            imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
+                        }
+                    }
+                });
+        for (int i = 0; i < actionPill.getChildCount(); i++) {
+            View child = actionPill.getChildAt(i);
+            if (child instanceof TextView) {
+                subpageSandboxBtnLabel = (TextView) child;
+                break;
+            }
+        }
+    }
+
+    private static int calendarDayOrdinal(long wallMs) {
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(wallMs);
+        return cal.get(Calendar.YEAR) * 1000 + cal.get(Calendar.DAY_OF_YEAR);
+    }
+
+    /**
+     * Toggle row with an embedded visual mini-preview right below the summary so users can see
+     * how an opt-in keyboard UI feature will look before turning it on.
+     */
+    private LinearLayout addGroupToggleRowWithPreview(
+            LinearLayout group,
+            String rowKey,
+            String title,
+            String summary,
+            boolean initialChecked,
+            View previewView,
+            BooleanConsumer onToggle) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.palette(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(12), dp(14), dp(13));
+        card.setClickable(true);
+        card.setFocusable(true);
+
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleView = new TextView(this);
+        titleView.setText(title);
+        titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        titleView.setTypeface(Typeface.DEFAULT_BOLD);
+        titleView.setTextColor(pal.primary);
+        textCol.addView(titleView, matchWrap());
+
+        TextView summaryView = new TextView(this);
+        summaryView.setText(summary);
+        summaryView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        summaryView.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams sumLp = matchWrap();
+        sumLp.topMargin = dp(3);
+        textCol.addView(summaryView, sumLp);
+
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f);
+        textLp.rightMargin = dp(12);
+        headerRow.addView(textCol, textLp);
+
+        RamblerUiKit.PillSwitchView pillSwitch = new RamblerUiKit.PillSwitchView(this);
+        pillSwitch.setCheckedSilent(initialChecked);
+        pillSwitch.setClickable(false);
+        pillSwitch.setFocusable(false);
+        headerRow.addView(pillSwitch);
+
+        card.addView(headerRow, matchWrap());
+
+        if (previewView != null) {
+            LinearLayout.LayoutParams prevLp = matchWrap();
+            prevLp.topMargin = dp(10);
+            card.addView(previewView, prevLp);
+        }
+
+        card.setOnClickListener(v -> {
+            boolean next = !pillSwitch.isChecked();
+            pillSwitch.setChecked(next, true);
+            onToggle.accept(next);
+        });
+
+        registerRowKey(rowKey, card);
+        group.addView(card, matchWrap());
+        return card;
+    }
+
+    private LinearLayout buildLivePreviewBadgesMiniPreview(
+            RamblerWaveformDialogs.Palette pal, boolean enabled) {
+        LinearLayout strip = new LinearLayout(this);
+        strip.setTag("live_preview_badges_inline_preview");
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setPadding(dp(10), dp(7), dp(10), dp(7));
+        strip.setBackground(RamblerUiKit.roundedBackground(this, 12, pal.surfaceAlt, pal.stroke, 1));
+        strip.setAlpha(enabled ? 1.0f : 0.58f);
+
+        TextView trPill = new TextView(this);
+        trPill.setText(RamblerText.get(this, R.string.rambler_lp_badge_sample_translate));
+        trPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        trPill.setTypeface(Typeface.DEFAULT_BOLD);
+        trPill.setTextColor(pal.accent);
+        trPill.setPadding(dp(8), dp(2), dp(8), dp(2));
+        trPill.setBackground(RamblerUiKit.roundedBackground(this, 999, pal.selected, 0, 0));
+        strip.addView(trPill);
+
+        TextView stylePill = new TextView(this);
+        stylePill.setText(RamblerText.get(this, R.string.rambler_lp_badge_sample_style));
+        stylePill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        stylePill.setTypeface(Typeface.DEFAULT_BOLD);
+        stylePill.setTextColor(pal.primary);
+        stylePill.setPadding(dp(8), dp(2), dp(8), dp(2));
+        stylePill.setBackground(RamblerUiKit.roundedBackground(this, 999, pal.surface, pal.stroke, 1));
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sLp.leftMargin = dp(6);
+        strip.addView(stylePill, sLp);
+        return strip;
+    }
+
+    private LinearLayout buildPostBarCountdownMiniPreview(
+            RamblerWaveformDialogs.Palette pal, boolean enabled) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setTag("post_bar_countdown_preview");
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        wrap.setAlpha(enabled ? 1.0f : 0.58f);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setPadding(dp(10), dp(7), dp(10), dp(4));
+        bar.setBackground(RamblerUiKit.roundedBackground(this, 16, pal.surfaceAlt, pal.stroke, 1));
+
+        LinearLayout chipsRow = new LinearLayout(this);
+        chipsRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipsRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView closeX = new TextView(this);
+        closeX.setText("\u2715");
+        closeX.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        closeX.setTextColor(pal.secondary);
+        closeX.setGravity(Gravity.CENTER);
+        closeX.setBackground(RamblerUiKit.roundedBackground(this, 999, pal.surface, pal.stroke, 1));
+        LinearLayout.LayoutParams xLp = new LinearLayout.LayoutParams(dp(22), dp(22));
+        xLp.rightMargin = dp(6);
+        chipsRow.addView(closeX, xLp);
+
+        String[] sampleChips = {
+                RamblerText.get(this, R.string.rambler_pd_undo_chip_original),
+                RamblerText.get(this, R.string.rambler_pd_chips_builtin_shorten),
+                RamblerText.get(this, R.string.rambler_pd_chips_builtin_polish)
+        };
+        for (int i = 0; i < sampleChips.length; i++) {
+            TextView chip = new TextView(this);
+            chip.setText(sampleChips[i]);
+            chip.setSingleLine(true);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            chip.setTypeface(i == 0 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            chip.setTextColor(i == 0 ? pal.accent : pal.primary);
+            chip.setPadding(dp(8), dp(3), dp(8), dp(3));
+            chip.setBackground(RamblerUiKit.roundedBackground(
+                    this, 999, i == 0 ? pal.selected : pal.surface,
+                    i == 0 ? pal.accent : pal.stroke, 1));
+            LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i < sampleChips.length - 1) {
+                cLp.rightMargin = dp(5);
+            }
+            chipsRow.addView(chip, cLp);
+        }
+        bar.addView(chipsRow, matchWrap());
+
+        // 2dp countdown hairline preview along the bottom of the capsule
+        FrameLayout track = new FrameLayout(this);
+        track.setBackground(RamblerUiKit.roundedBackground(
+                this, 999, RamblerWaveformDialogs.withAlpha(pal.accent, 42), 0, 0));
+        View fill = new View(this);
+        fill.setBackground(RamblerUiKit.roundedBackground(this, 999, pal.accent, 0, 0));
+        track.addView(fill, new FrameLayout.LayoutParams(dp(140), ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(2, dp(2)));
+        trLp.topMargin = dp(6);
+        trLp.leftMargin = dp(4);
+        trLp.rightMargin = dp(4);
+        bar.addView(track, trLp);
+
+        wrap.addView(bar, matchWrap());
+
+        TextView caption = new TextView(this);
+        caption.setText(RamblerText.get(this, R.string.rambler_pd_countdown_preview_caption));
+        caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        caption.setTextColor(pal.secondary);
+        LinearLayout.LayoutParams capLp = matchWrap();
+        capLp.topMargin = dp(5);
+        wrap.addView(caption, capLp);
+        return wrap;
+    }
+
+    private LinearLayout buildPausePeekMiniPreview(
+            RamblerWaveformDialogs.Palette pal, boolean enabled) {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setTag("pause_peek_preview");
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(12), dp(7), dp(8), dp(7));
+        bar.setBackground(RamblerUiKit.roundedBackground(this, 999, pal.surfaceAlt, pal.stroke, 1));
+        bar.setAlpha(enabled ? 1.0f : 0.58f);
+
+        TextView cancel = new TextView(this);
+        cancel.setText("\u2715");
+        cancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        cancel.setTextColor(pal.primary);
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cLp.rightMargin = dp(10);
+        bar.addView(cancel, cLp);
+
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        TextView status = new TextView(this);
+        status.setText(RamblerText.get(this, R.string.rambler_pause_peek_sample_status));
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        status.setTypeface(Typeface.DEFAULT_BOLD);
+        status.setTextColor(pal.primary);
+        status.setSingleLine(true);
+        center.addView(status);
+
+        TextView tail = new TextView(this);
+        tail.setText(RamblerText.get(this, R.string.rambler_pause_peek_sample_tail));
+        tail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        tail.setTextColor(pal.secondary);
+        tail.setSingleLine(true);
+        tail.setEllipsize(TextUtils.TruncateAt.START);
+        center.addView(tail);
+
+        bar.addView(center, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView resume = new TextView(this);
+        resume.setText("\u25B6");
+        resume.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        resume.setTextColor(pal.primary);
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rLp.leftMargin = dp(8);
+        rLp.rightMargin = dp(8);
+        bar.addView(resume, rLp);
+
+        TextView done = new TextView(this);
+        done.setText("\u2713");
+        done.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        done.setTypeface(Typeface.DEFAULT_BOLD);
+        done.setTextColor(pal.onAccent);
+        done.setGravity(Gravity.CENTER);
+        done.setBackground(RamblerUiKit.roundedBackground(this, 999, pal.accent, 0, 0));
+        bar.addView(done, new LinearLayout.LayoutParams(dp(24), dp(24)));
+
+        return bar;
     }
 
     // =========================================================================
@@ -5847,15 +6921,18 @@ public final class RamblerEnhancementsActivity extends Activity {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setMinLines(3);
         input.setMaxLines(8);
+        input.setGravity(Gravity.TOP | Gravity.START);
+        RamblerUiKit.styleInput(this, input);
         container.addView(input, matchWrap());
 
-        new AlertDialog.Builder(this)
+        AlertDialog inputDialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(container)
                 .setPositiveButton(RamblerText.get(this, R.string.rambler_common_save), (ignored, which) ->
                         onSave.accept(input.getText() == null ? "" : input.getText().toString()))
                 .setNegativeButton(RamblerText.get(this, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(inputDialog);
     }
 
     private String describeSpacebarMode(String mode) {
@@ -6000,7 +7077,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             params.bottomMargin = dp(8);
             options.addView(option, params);
         }
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     /** A feature that needs the missing or paused service would look on but do nothing. */
@@ -6011,7 +7088,7 @@ public final class RamblerEnhancementsActivity extends Activity {
                     this, this::refreshUiPreservingScroll, true, turnOnFeature);
             return;
         }
-        new AlertDialog.Builder(this)
+        AlertDialog askDialog = new AlertDialog.Builder(this)
                 .setTitle(RamblerText.get(this, R.string.rambler_ai_ask_title))
                 .setMessage(RamblerText.format(
                         this, R.string.rambler_ai_ask_message, config.serviceName()))
@@ -6024,18 +7101,20 @@ public final class RamblerEnhancementsActivity extends Activity {
                             }
                         })
                 .setNegativeButton(RamblerText.get(this, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(askDialog);
     }
 
     private void showConfirmDialog(String title, String message, Runnable onConfirm) {
-        new AlertDialog.Builder(this)
+        AlertDialog confirmDialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(
                         RamblerText.get(this, R.string.rambler_common_confirm),
                         (ignored, which) -> onConfirm.run())
                 .setNegativeButton(RamblerText.get(this, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(confirmDialog);
     }
 
     private String formatDictionaryStatus(List<String> words) {

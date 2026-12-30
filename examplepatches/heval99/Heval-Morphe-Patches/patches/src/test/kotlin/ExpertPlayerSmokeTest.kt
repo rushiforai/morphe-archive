@@ -1,4 +1,5 @@
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -27,7 +29,7 @@ class ExpertPlayerSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable ads fails every plugin ad load and skips the PairIP license check`() {
+    fun `all patches of the app work together`() {
         val root = repoRoot()
         val apk = File(root, "apks/expertplayer/base.apk")
 
@@ -39,12 +41,24 @@ class ExpertPlayerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "11.9.0",
-            patchNames = setOf("Disable ads"),
+            version = "12.0.2",
+            patchNames = setOf(
+                "Disable ads",
+                "Enable Premium",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
-        // Step 1: PairIP's license check returns at once when the build has it. 11.9.0's official
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkAds(classes) },
+            { checkPremium(classes) },
+        )
+    }
+
+    /** Disable ads fails every plugin ad load and skips the PairIP license check. */
+    private fun checkAds(classes: List<ClassDef>) {
+        // Step 1: PairIP's license check returns at once when the build has it. The official
         // direct APK no longer ships com.pairip classes, so the patch skips the step and there is
         // nothing to assert here.
         val license = classes.firstOrNull { it.type == PAIRIP_LICENSE }
@@ -79,22 +93,8 @@ class ExpertPlayerSmokeTest {
         )
     }
 
-    @Test
-    fun `Enable Premium marks the RevenueCat entitlement active and injects one when none exists`() {
-        val root = repoRoot()
-        val apk = File(root, "apks/expertplayer/base.apk")
-
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = "11.9.0",
-            patchNames = setOf("Enable Premium"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-
+    /** Enable Premium marks the RevenueCat entitlement active and injects one when none exists. */
+    private fun checkPremium(classes: List<ClassDef>) {
         // The entitlement class is R8-renamed, so find it the way the patch does: by RevenueCat's
         // toString literal, then its only (String, Z isActive, ...) constructor.
         val entitlementInfo = classes.filter { cls ->

@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-27T02:27:18",
+  "description": "## [4.4.1](https://github.com/mjyoke1111/x-enhanced/compare/v4.4.0...v4.4.1) (2026-12-27)\n\n### 🐛 Bug Fixes\n\n* **updates:** source X Enhanced updates from x-enhanced and ignore inherited Piko feed state ([527e410](https://github.com/mjyoke1111/x-enhanced/commit/527e410f810a2ebef2e74f924027ce8f49a1b72b))",
+  "download_url": "https://github.com/mjyoke1111/x-enhanced/releases/download/v4.4.1/patches-4.4.1.mpp",
+  "signature_download_url": "",
+  "version": "4.4.1",
+  "public_key": "hjBs1+mDT2TaJ5wGc9FbtIUiCPDkRH7psHt7TpWZyzM="
+}

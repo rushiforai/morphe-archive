@@ -15,6 +15,8 @@ import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 
+import app.southstar21.extension.shared.liquidglass.Siblings;
+
 /**
  * Lightweight glass for a {@link LiquidGlassDrawable}: one blur and painted shading, and the tab
  * bar's glass drawing the song bar's too while both are at rest.
@@ -125,6 +127,86 @@ final class LightweightGlass {
         }
     }
 
+    private final Paint joinedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Matrix joinedMatrix = new android.graphics.Matrix();
+    private Shader joinedSheen;
+    private int joinedFill, joinedTop;
+    /** While the joined shape is drawn: the backdrop's area and outline are its, not the pill's. */
+    private JoinedGlass joined;
+
+    /**
+     * Jelly mode's shape in place of the pill (see {@link JoinedGlass}), in the same layers
+     * as {@link #drawLightweight}: shadow, blurred backdrop, fill and sheen.
+     */
+    boolean drawJoined(Canvas canvas, JoinedGlass jelly) {
+        if (!jelly.trace(drawable.density)) return false;
+        android.graphics.Path path = jelly.path.path;
+        guestDrawn = false;
+
+        int alpha = Math.round((drawable.dark ? 0.10f : 0.05f) * 255 * drawable.style.shadow / 0.5f);
+        if (alpha > 0) {
+            float step = drawable.density;
+            joinedPaint.setShader(null);
+            joinedPaint.setStyle(Paint.Style.FILL_AND_STROKE);
+            for (int i = 3; i >= 1; i--) {
+                joinedPaint.setStrokeWidth(i * step);
+                joinedPaint.setColor(Color.argb(Math.min(255, alpha / i), 0, 0, 0));
+                int save = canvas.save();
+                canvas.translate(0f, i * step);
+                canvas.drawPath(path, joinedPaint);
+                canvas.restoreToCount(save);
+            }
+            joinedPaint.setStyle(Paint.Style.FILL);
+        }
+
+        float blur = drawable.style.blurDp * drawable.density;
+        if (blur > 0f) {
+            boolean blurred = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && canvas.isHardwareAccelerated()) {
+                joined = jelly;
+                try {
+                    blurred = drawLightBackdrop(canvas, blur, 0f, null, 0f);
+                } finally {
+                    joined = null;
+                }
+            }
+            if (!blurred) {
+                joinedPaint.setShader(null);
+                joinedPaint.setColor(drawable.dark ? Color.BLACK : Color.WHITE);
+                canvas.drawPath(path, joinedPaint);
+            }
+        }
+
+        int fill = drawable.materialColor(Math.round(255 * drawable.currentTint()));
+        int top = over(Color.argb(drawable.dark ? 0x1A : 0x59, 0xFF, 0xFF, 0xFF), fill);
+        if (joinedSheen == null || fill != joinedFill || top != joinedTop) {
+            joinedFill = fill;
+            joinedTop = top;
+            joinedSheen = new LinearGradient(0, 0, 0, 1, top, fill, Shader.TileMode.CLAMP);
+        }
+        joinedPaint.setColor(Color.BLACK);
+        float left = jelly.bounds.left - 1f, right = jelly.bounds.right + 1f;
+        // A whole pixel, so the two parts meet without a line between them.
+        float seam = Math.round(jelly.seam);
+        sheen(canvas, path, left, jelly.bounds.top - 1f, right, seam, jelly.songTop, jelly.songBottom);
+        sheen(canvas, path, left, seam, right, jelly.bounds.bottom + 1f, jelly.barTop, jelly.barBottom);
+        return true;
+    }
+
+    /** One part of the joined shape's fill, its sheen running from {@code from} down to {@code to}. */
+    private void sheen(Canvas canvas, android.graphics.Path path, float left, float top, float right, float bottom,
+                       float from, float to) {
+        if (bottom <= top) return;
+        joinedMatrix.setScale(1f, Math.max(1f, to - from));
+        joinedMatrix.postTranslate(0f, from);
+        joinedSheen.setLocalMatrix(joinedMatrix);
+        joinedPaint.setShader(joinedSheen);
+        int save = canvas.save();
+        canvas.clipRect(left, top, right, bottom);
+        canvas.drawPath(path, joinedPaint);
+        canvas.restoreToCount(save);
+    }
+
     /** The fill and the sheen over it in one pass, in the pill. */
     private void drawFill(Canvas canvas, float radius) {
         // A gradient from the sheen laid over the fill at the top down to the plain fill at the bottom.
@@ -184,8 +266,9 @@ final class LightweightGlass {
         float hostX = drawable.host.getLeft() + drawable.host.getTranslationX();
         float hostY = drawable.host.getTop() + drawable.host.getTranslationY();
         float margin = (float) Math.ceil(blur);
-        lightArea.set((float) Math.floor(hostX + drawable.pill.left - margin), (float) Math.floor(hostY + drawable.pill.top - margin),
-                (float) Math.ceil(hostX + drawable.pill.right + margin), (float) Math.ceil(hostY + drawable.pill.bottom + margin));
+        RectF body = joined != null ? joined.bounds : drawable.pill;
+        lightArea.set((float) Math.floor(hostX + body.left - margin), (float) Math.floor(hostY + body.top - margin),
+                (float) Math.ceil(hostX + body.right + margin), (float) Math.ceil(hostY + body.bottom + margin));
         // With the song bar's glass: one recording for both, the area under the song bar
         // recorded the way it would record it itself (see shareBackdrop).
         int endIndex = hostIndex;
@@ -267,11 +350,15 @@ final class LightweightGlass {
         // The clip node covers the pill, and the song bar's pill when it draws that one too: one
         // outline shaped like both, so the blurred node is drawn from this one place only (drawn
         // from two places, the renderer blurred it once for each).
-        clipBounds.set(drawable.pill);
+        clipBounds.set(joined != null ? joined.bounds : drawable.pill);
         if (withGuest) clipBounds.union(guestPill);
         int pw = Math.round(clipBounds.width()), ph = Math.round(clipBounds.height());
         lightClip.setPosition(0, 0, pw, ph);
-        if (withGuest) {
+        if (joined != null) {
+            clipShape.reset();
+            clipShape.addPath(joined.path.path, -clipBounds.left, -clipBounds.top);
+            lightOutline.setPath(clipShape);
+        } else if (withGuest) {
             clipShape.reset();
             clipShape.addRoundRect(drawable.pill.left - clipBounds.left, drawable.pill.top - clipBounds.top,
                     drawable.pill.right - clipBounds.left, drawable.pill.bottom - clipBounds.top, radius, radius, android.graphics.Path.Direction.CW);
@@ -329,6 +416,8 @@ final class LightweightGlass {
     /** Whether this (the owner) can draw {@code guest}'s glass now. */
     private boolean canShare(LiquidGlassDrawable guest) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false;
+        // In Jelly mode's hands, it draws itself.
+        if (guest.joins()) return false;
         View b = drawable.host, g = guest.host;
         if (!(b.getParent() instanceof ViewGroup) || g.getParent() != b.getParent()) return false;
         if (!b.isShown() || b.getAlpha() != 1f || b.getTranslationY() != 0f) return false;

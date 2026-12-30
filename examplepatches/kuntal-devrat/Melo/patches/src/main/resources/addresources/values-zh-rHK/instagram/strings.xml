@@ -135,7 +135,7 @@
     <string name="piko_restart_app">需要重新啟動應用程式以套用變更</string>
     <string name="piko_ok">確定</string>
     <string name="piko_cancel">取消</string>
-    <string name="piko_debug">Melo 調試</string>
+    <string name="piko_debug">Meloneko 調試</string>
     <string name="piko_debug_desc">為部分組件添加調試選項以進行測試</string>
     <string name="piko_export_experiment_list">匯出實驗列表</string>
     <string name="piko_export_experiment_mappings">匯出實驗映射</string>
@@ -153,9 +153,9 @@
     <string name="piko_array_post_time">發佈時間 (小時/分鐘/秒)</string>
     <string name="piko_array_time_left">剩餘時間 (小時/分鐘/秒)</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">歡迎來到 Melo</string>
-    <string name="piko_welcome_message">為了提升您使用 Melo 的體驗，請前往 Melo 設定調整您的偏好設定</string>
-    <string name="piko_goto_piko_settings">前往 Melo 設定</string>
+    <string name="piko_welcome_title">歡迎來到 Meloneko</string>
+    <string name="piko_welcome_message">為了提升您使用 Meloneko 的體驗，請前往 Meloneko 設定調整您的偏好設定</string>
+    <string name="piko_goto_piko_settings">前往 Meloneko 設定</string>
     <string name="piko_no_internet">請連接到互聯網</string>
     <string name="piko_tap_here">點這裡！！</string>
     <!-- Action Bar Section -->

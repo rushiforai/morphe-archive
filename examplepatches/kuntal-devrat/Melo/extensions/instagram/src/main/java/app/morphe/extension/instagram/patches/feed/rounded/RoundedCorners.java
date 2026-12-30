@@ -45,24 +45,39 @@ public final class RoundedCorners {
         return Boolean.TRUE.equals(SharedPref.getBooleanPref(Settings.ROUNDED_POST_CORNERS));
     }
 
+    static float radiusDp() {
+        return RoundedFrames.radiusDp(Settings.ROUNDED_POST_CORNER_RADIUS);
+    }
+
+    public static void refreshRadius() {
+        try {
+            if (!wanted()) return;
+            kept.updateAll(radiusDp());
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void made(Object holder) {
         try {
             boolean storyActive = StoryCorners.wanted() || !StoryCorners.isEmpty();
+            boolean reelActive = ReelCorners.wanted() || !ReelCorners.isEmpty();
             boolean peekActive = CarouselPeek.wanted() || !CarouselPeek.isEmpty();
             boolean postWanted = wanted();
-            if (!postWanted && !storyActive && !peekActive && kept.isEmpty()) return;
+            if (!postWanted && !storyActive && !reelActive && !peekActive && kept.isEmpty()) return;
 
             Object frame = RoundedTargets.frame(holder);
             if (!(frame instanceof View)) return;
             View view = (View) frame;
 
-            if (storyActive || peekActive) {
+            if (storyActive || reelActive || peekActive) {
                 if (storyActive) StoryCorners.register();
+                if (reelActive) ReelCorners.register();
                 if (peekActive) CarouselPeek.register();
                 RoundedViewWatcher.ensureRegistered();
                 Activity owner = RoundedViewWatcher.ownerOf(view);
                 if (owner != null) {
                     if (storyActive) StoryCorners.watch(owner);
+                    if (reelActive) ReelCorners.watch(owner);
                     if (peekActive) CarouselPeek.watch(owner);
                 }
             }
@@ -73,7 +88,7 @@ public final class RoundedCorners {
                 return;
             }
             if (listened.put(view, Boolean.TRUE) == null) view.addOnLayoutChangeListener(LAID_OUT);
-            kept.round(view, RADIUS_DP * view.getResources().getDisplayMetrics().density);
+            kept.round(view, radiusDp() * view.getResources().getDisplayMetrics().density);
             laidOut(view);
         } catch (Throwable ignored) {
         }
@@ -88,7 +103,7 @@ public final class RoundedCorners {
             }
             View cover = cover(frame);
             if (cover != null) {
-                kept.round(cover, RADIUS_DP * cover.getResources().getDisplayMetrics().density);
+                kept.round(cover, radiusDp() * cover.getResources().getDisplayMetrics().density);
                 coveredChildren.put(frame, frame instanceof ViewGroup ? ((ViewGroup) frame).getChildCount() : 0);
             }
         } catch (Throwable ignored) {

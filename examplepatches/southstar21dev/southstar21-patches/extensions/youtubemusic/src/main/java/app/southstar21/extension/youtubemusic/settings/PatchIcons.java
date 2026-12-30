@@ -2,6 +2,7 @@ package app.southstar21.extension.youtubemusic.settings;
 
 import android.graphics.drawable.Drawable;
 
+import app.southstar21.extension.shared.community.CommunityIcons;
 import app.southstar21.extension.shared.settings.Dims;
 import java.util.HashMap;
 import java.util.Map;
@@ -67,6 +68,10 @@ public final class PatchIcons {
                 + "<rect x=\"13\" y=\"8.2\" width=\"5.6\" height=\"1.8\" rx=\".9\" fill=\"w\"/>"
                 + "<rect x=\"13\" y=\"14.6\" width=\"8.2\" height=\"2.4\" rx=\"1.2\" fill=\"w\"/>"
                 + "<rect x=\"13\" y=\"18.2\" width=\"5.6\" height=\"1.8\" rx=\".9\" fill=\"w\"/>");
+        TILES.put(Icons.Glyph.LOGO, "<circle cx=\"8.6\" cy=\"12\" r=\"6.2\" fill=\"W\"/>"
+                + "<path d=\"M7 9.2l4.6 2.8L7 14.8z\" fill=\"C\"/>"
+                + "<rect x=\"16.4\" y=\"8.6\" width=\"5.4\" height=\"2.6\" rx=\"1.3\" fill=\"w\"/>"
+                + "<rect x=\"16.4\" y=\"13\" width=\"3.8\" height=\"2.2\" rx=\"1.1\" fill=\"w\"/>");
         // The rest, in the same style.
         TILES.put(Icons.Glyph.PATCH, "<rect x=\"3.4\" y=\"3.4\" width=\"17.2\" height=\"17.2\" rx=\"5.6\" fill=\"w\"/>"
                 + "<path d=\"M12 7.6v8.8M7.6 12h8.8\" stroke=\"W\" stroke-width=\"3\"/>");
@@ -82,6 +87,10 @@ public final class PatchIcons {
         // Thin line icons, stroked.
         LINES.put("back", "<path d=\"M15 4l-8 8 8 8\"/>");
         LINES.put("chev", "<path d=\"M9 5l7 7-7 7\"/>");
+        // The menu's language: its row, and the tick on the chosen one.
+        LINES.put("globe", "<circle cx=\"12\" cy=\"12\" r=\"8.4\"/><path d=\"M3.8 12h16.4M12 3.6c2.3 2.4 3.4 5.2 3.4 8.4"
+                + "s-1.1 6-3.4 8.4M12 3.6C9.7 6 8.6 8.8 8.6 12s1.1 6 3.4 8.4\"/>");
+        LINES.put("tick", "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>");
         LINES.put("close", "<path d=\"M6 6l12 12M18 6L6 18\"/>");
         LINES.put("search", "<circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M16 16l4 4\"/>");
         LINES.put("help", "<circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4\"/>"
@@ -130,6 +139,11 @@ public final class PatchIcons {
         LINES.put("dot", "<circle cx=\"12\" cy=\"12\" r=\"4.6\"/>");
         // More for the setting rows (LineIcons picks one per setting).
         LINES.put("create", "<rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4.6\"/><path d=\"M12 8.4v7.2M8.4 12h7.2\"/>");
+        LINES.put("info", "<circle cx=\"12\" cy=\"12\" r=\"8.4\"/><path d=\"M12 11.2v5\"/>"
+                + "<circle cx=\"12\" cy=\"8\" r=\"1.1\" fill=\"1\"/>");
+        LINES.put("code", "<path d=\"M8.4 7.4L3.8 12l4.6 4.6M15.6 7.4l4.6 4.6-4.6 4.6\"/>");
+        LINES.put("copy", "<rect x=\"8.4\" y=\"8.4\" width=\"11.2\" height=\"11.2\" rx=\"3\"/>"
+                + "<path d=\"M15.6 5.6a2 2 0 0 0-2-1.2H7a2.6 2.6 0 0 0-2.6 2.6v6.6a2 2 0 0 0 1.2 2\"/>");
         LINES.put("send", "<path d=\"M20.4 3.8L3.8 10.4l7 2.8 2.8 7z\"/><path d=\"M20.4 3.8l-9.6 9.4\"/>");
         LINES.put("heart", "<path d=\"M12 19.6c-3.8-2.4-7.8-5.6-7.8-9.6a4 4 0 0 1 7.8-1.4 4 4 0 0 1 7.8 1.4c0 4-4 7.2-7.8 9.6z\"/>");
         LINES.put("rotate", "<path d=\"M4.8 12a7.2 7.2 0 0 1 12.4-5M19.2 12a7.2 7.2 0 0 1-12.4 5\"/><path d=\"M17.6 3.4v3.8h-3.8M6.4 20.6v-3.8h3.8\"/>");
@@ -199,7 +213,7 @@ public final class PatchIcons {
      * unit grid (1.7 for rows, 2 to 2.2 for buttons). Null for a kind it doesn't know.
      */
     public static Drawable line(String kind, int color, float density, float sizeDp, float stroke) {
-        if (!LINES.containsKey(kind)) return null;
+        if (!LINES.containsKey(kind)) return CommunityIcons.line(kind, color, density, sizeDp, stroke);
         // The icons that point turn around when the menu is laid out right to left.
         boolean mirrors = "back".equals(kind) || "chev".equals(kind);
         return IconArt.line("line:" + kind, LINES.get(kind), color, Dims.dp(density, sizeDp), stroke, mirrors);

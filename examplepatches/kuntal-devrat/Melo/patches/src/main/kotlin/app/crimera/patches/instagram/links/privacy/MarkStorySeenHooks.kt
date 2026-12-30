@@ -70,28 +70,54 @@ internal fun addStoryProgressBridgeHook(
 }
 
 internal fun addStoryHeaderCaptureHook(holderClass: String, reelClass: String) {
-    val binding = storyHeaderBindingFingerprint(holderClass, reelClass).match()
-    val toolbarField = binding.instructionMatches[1]
-    val bindToolbar = binding.instructionMatches.last()
-    val holder = toolbarField.instruction.registersUsed
-    val arguments = bindToolbar.instruction.registersUsed
-    if (holder.size != 2 || arguments.size != 9 || holder[0] != arguments[6]) {
-        throw PatchException("Expected the story holder to supply the toolbar")
-    }
     val capture = "$STORY_SEEN_BRIDGE_DESCRIPTOR->captureFromHeaderBind(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+    val legacyBinding = storyHeaderBindingFingerprint(holderClass, reelClass).matchOrNull()
+    if (legacyBinding != null) {
+        val toolbarField = legacyBinding.instructionMatches[1]
+        val bindToolbar = legacyBinding.instructionMatches.last()
+        val holder = toolbarField.instruction.registersUsed
+        val arguments = bindToolbar.instruction.registersUsed
+        if (holder.size != 2 || arguments.size != 9 || holder[0] != arguments[6]) {
+            throw PatchException("Expected the story holder to supply the toolbar")
+        }
 
-    // The binder reuses p1, p2 and p3 for the toolbar and two booleans before it returns.
-    binding.method.addInstructions(
-        bindToolbar.index + 1,
+        // The binder reuses p1, p2 and p3 for the toolbar and two booleans before it returns.
+        legacyBinding.method.addInstructions(
+            bindToolbar.index + 1,
+            """
+            move-object/from16 t0, v${arguments[0]}
+            move-object/from16 t1, v${arguments[1]}
+            move-object/from16 t2, v${arguments[2]}
+            move-object/from16 t3, v${holder[1]}
+            invoke-static {t0, t1, t2, t3}, $capture
+            """.trimIndent(),
+        )
+        legacyBinding.method.addInstructions(
+            0,
+            """
+            move-object/from16 t0, p$STORY_HEADER_SESSION_PARAMETER
+            move-object/from16 t1, p$STORY_HEADER_ITEM_PARAMETER
+            move-object/from16 t2, p$STORY_HEADER_REEL_PARAMETER
+            move-object/from16 t3, p$STORY_HEADER_HOLDER_PARAMETER
+            invoke-static {t0, t1, t2, t3}, $capture
+            """.trimIndent(),
+        )
+        return
+    }
+
+    val inlinedBinding = storyHeaderBinding459Fingerprint(holderClass, reelClass).match()
+    val reelSet = inlinedBinding.instructionMatches.last()
+    inlinedBinding.method.addInstructions(
+        reelSet.index + 1,
         """
-        move-object/from16 t0, v${arguments[0]}
-        move-object/from16 t1, v${arguments[1]}
-        move-object/from16 t2, v${arguments[2]}
-        move-object/from16 t3, v${holder[1]}
+        move-object/from16 t0, p$STORY_HEADER_SESSION_PARAMETER
+        move-object/from16 t1, p$STORY_HEADER_ITEM_PARAMETER
+        move-object/from16 t2, p$STORY_HEADER_REEL_PARAMETER
+        move-object/from16 t3, p$STORY_HEADER_HOLDER_PARAMETER
         invoke-static {t0, t1, t2, t3}, $capture
         """.trimIndent(),
     )
-    binding.method.addInstructions(
+    inlinedBinding.method.addInstructions(
         0,
         """
         move-object/from16 t0, p$STORY_HEADER_SESSION_PARAMETER

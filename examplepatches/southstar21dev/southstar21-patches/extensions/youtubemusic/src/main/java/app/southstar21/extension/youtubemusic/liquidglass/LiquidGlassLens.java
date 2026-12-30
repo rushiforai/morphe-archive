@@ -13,7 +13,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.RuntimeShader;
 import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -23,7 +22,6 @@ import android.view.ViewGroup;
 
 import app.southstar21.extension.shared.liquidglass.GlassTouchRouter;
 import app.southstar21.extension.shared.liquidglass.Spring;
-import app.southstar21.extension.shared.settings.ColorMath;
 import app.southstar21.extension.shared.settings.Dims;
 
 /**
@@ -47,14 +45,11 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
      * How much taller this view is than the bar, half above it and half below, so a swollen
      * drop poking out of the bar is drawn in full whatever the parent clips.
      */
-    final int extraTop;
+    int extraTop;
     private final int touchSlop;
 
     final Spring x = new Spring(420f, 0.68f, 0.3f);
-    private final Spring width = new Spring(520f, 0.75f, 0.002f);
     final Spring press = new Spring(560f, 0.62f, 0.002f);
-    /** 0 = full bar, 1 = shrunk while scrolling. */
-    final Spring minimize = new Spring(260f, 0.86f, 0.002f);
     /** iOS style: 1 while a finger is on the bar, for its zoom and liquid glass. */
     final Spring hold = new Spring(300f, 0.6f, 0.002f);
     /** iOS style: how far the bar follows a drag past its ends, in px; springs back with a wobble. */
@@ -123,7 +118,6 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    RuntimeShader shader;
     final LensPainter painter;
     final LensLayout layout;
 
@@ -143,6 +137,25 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         setWillNotDraw(false);
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(Math.max(1f, 0.8f * density));
+    }
+
+    /** Room for the drop, its swell and its shadow with {@code style}'s sizes. */
+    void fit(NavbarStyle style) {
+        extraTop = Dims.dp(density, extraTopDp(style.heightDp, style.selectionInsetDp, style.dropScale));
+    }
+
+    /**
+     * How much taller than the bar the lens has to be, in dp. 32 is the default look's; a taller
+     * bar or a larger drop pokes out further, and gets as much more.
+     */
+    static int extraTopDp(int heightDp, int insetDp, float dropScale) {
+        float more = overflowDp(heightDp, insetDp, dropScale) - overflowDp(64, 4, 1.30f);
+        return 32 + 2 * Math.max(0, (int) Math.ceil(more - 0.01f));
+    }
+
+    /** How far the pressed drop, squashed by a fast drag (a fifth taller), pokes past the bar. */
+    private static float overflowDp(int heightDp, int insetDp, float dropScale) {
+        return ((heightDp - 2 * insetDp) * dropScale * 1.2f - heightDp) / 2f;
     }
 
     // region Touch
@@ -283,23 +296,9 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         startAnimating();
     }
 
-    /**
-     * Content was scrolled by a finger moving {@code dy} px (negative = content scrolls down).
-     * Like iOS Instagram, scrolling down would shrink the bar and scrolling back up restore
-     * it. (Off here: see NavbarStyle.shrinkOnScroll.)
-     */
+    /** This bar stays its size while the content scrolls. */
     @Override
     public void onContentScroll(float dy) {
-        float target = dy < 0 && style().shrinkOnScroll ? 1f : 0f;
-        if (minimize.target == target) return;
-        minimize.target = target;
-        startAnimating();
-    }
-
-    void expand() {
-        if (minimize.target == 0f) return;
-        minimize.target = 0f;
-        startAnimating();
     }
 
     private View tabAt(float lensX) {
@@ -321,7 +320,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         return barCenterOf(tab) + bar.getLeft() - getLeft();
     }
 
-    /** Horizontal center of a tab in the bar's coordinates, including its shrink transform. */
+    /** Horizontal center of a tab in the bar's coordinates, including its swell. */
     static float barCenterOf(View tab) {
         return tab.getLeft() + tab.getPivotX() + (tab.getWidth() / 2f - tab.getPivotX()) * tab.getScaleX()
                 + tab.getTranslationX();
@@ -341,7 +340,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         // The clamp already includes the bar's current offset; add it back to get how far
         // past the bar's resting end the finger is.
         rubber.target = rubberBand(dragX - clamped + appliedLean);
-        // Glides there on its spring, even on a fast swipe; applyMinimize() carries it along
+        // Glides there on its spring, even on a fast swipe; applySwell() carries it along
         // as the bar itself moves.
         x.target = clamped;
     }
@@ -367,11 +366,14 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     // region Animation
 
     boolean isAnimating() {
-        return returnAt != 0 || !x.isAtRest() || !press.isAtRest() || !width.isAtRest() || !minimize.isAtRest() || !hold.isAtRest()
+        return returnAt != 0 || !x.isAtRest() || !press.isAtRest() || !hold.isAtRest()
                 || !rubber.isAtRest()
                 || southstar21 && (!dropScaleX.isAtRest() || !dropScaleY.isAtRest() || !squash.isAtRest()
                 || !lean.isAtRest() || !glow.isAtRest() || settleOnArrival || pendingClick != null || returnAt != 0);
     }
+
+    /** Asked to be drawn, and not drawn yet (see {@link LensLayout#sync}). */
+    boolean asked;
 
     void startAnimating() {
         lastFrame = 0;
@@ -384,7 +386,6 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         lastFrame = now;
         x.step(dt);
         press.step(dt);
-        minimize.step(dt);
         // iOS: the bar's zoom and liquid glass follow the finger, softly and a little springy.
         hold.target = tracking && !southstar21 ? 1f : 0f;
         hold.step(dt);
@@ -396,9 +397,6 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             if (!tracking && lastSelected != null) x.target = centerOf(lastSelected);
         }
         if (southstar21) stepSouthstar21(dt, now);
-        // Stretch along the direction of travel, like a droplet being dragged.
-        width.target = 1f + Math.min(Math.abs(x.velocity) / (pill.width() * 2.2f), 0.45f);
-        width.step(dt);
         if (isAnimating() || tracking) postInvalidateOnAnimation();
     }
 
@@ -458,6 +456,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        asked = false;
         if (bar.getVisibility() != VISIBLE || lastSelected == null && !tracking) return;
         layout.updatePill();
         if (pill.isEmpty()) return;
@@ -467,63 +466,23 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             return;
         }
 
-        float p = Math.max(0f, press.value);
-        // iOS Instagram's indicator stays capsule sized: it only swells a touch while moving.
-        float scale = glass.currentScale();
-        // iOS Instagram's capsule sits ~4.5dp inside the bar.
-        float inset = style().selectionInsetDp * density * scale;
-        float maxW = pill.width() - 2 * inset;
-        float maxH = pill.height() - 2 * inset;
-        float restW = layout.currentRestWidth();
-        float restH = pill.height() - 2 * inset;
-        float pressedW = restW * 1.05f;
-
-        // Stock iOS keeps the capsule's size and shape while it moves (it only scales with the
-        // bar, which zooms in a little while pressed). With "Glass while dragging" it swells a
-        // touch and stretches with speed, like a droplet.
-        boolean droplet = style().glassWhileDragging;
-        float stretch = droplet ? width.value : 1f;
-        float grow = droplet ? Math.min(p, 1f) : 0f;
-        float w = Math.min(ColorMath.lerp(restW, pressedW, grow) * stretch, maxW);
-        float h = Math.min(ColorMath.lerp(restH, maxH, grow) / (float) Math.sqrt(stretch), maxH);
+        // Stock iOS keeps the capsule's size, shape and grey while it's pressed and dragged: it only
+        // scales with the bar, which zooms in a little while pressed. It sits ~4.5dp inside the bar.
+        float inset = style().selectionInsetDp * density;
+        float w = Math.min(layout.currentRestWidth(), pill.width() - 2 * inset);
+        float h = pill.height() - 2 * inset;
         float cx = Math.max(pill.left + inset + w / 2f, Math.min(pill.right - inset - w / 2f, x.value));
         float cy = pill.centerY();
         lens.set(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
         float r = h / 2f * style().roundness;
 
+        // iOS Instagram: white 21% on dark, black 16% on light.
         boolean dark = glass.isDark();
-
-        // Grey resting capsule (16% black, 21% white on dark), fading into clear glass while moving.
-        // Stock iOS keeps the plain grey capsule while it's pressed and dragged. Only with
-        // "Glass while dragging" on does it fade into clear glass with a rim and fringes.
-        boolean glassy = style().glassWhileDragging;
-        float restAlpha = glassy ? 1f - Math.min(1f, p * 1.6f) : 1f;
-        if (restAlpha > 0f) {
-            if (style().glassyPill) {
-                painter.glassyCapsule.draw(canvas, lens, r, dark, restAlpha, density);
-            } else {
-                // iOS Instagram: white 21% on dark, black 16% on light.
-                int a = shadeAlpha(dark, restAlpha);
-                fill.setColor(dark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
-                canvas.drawRoundRect(lens, r, r, fill);
-            }
-        }
-
-        if (!glassy) return;
-        if (p > 0.02f && canvas.isHardwareAccelerated() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && !style().lightweight()) {
-            painter.drawLens(canvas, r, p, dark);
-        } else if (p > 0.02f) {
-            fill.setColor(dark ? Color.argb(Math.round(0x40 * p), 0xFF, 0xFF, 0xFF)
-                    : Color.argb(Math.round(0xB0 * p), 0xFF, 0xFF, 0xFF));
-            canvas.drawRoundRect(lens, r, r, fill);
-        }
-
-        if (p > 0.02f) {
-            painter.updateLensRim(p);
-            canvas.drawRoundRect(lens, r, r, rim);
-        }
+        int a = shadeAlpha(dark, 1f);
+        fill.setColor(dark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
+        canvas.drawRoundRect(lens, r, r, fill);
     }
+
     /**
      * The resting capsule's alpha: iOS Instagram's white 21% on dark or black 16% on light,
      * scaled by the Selection shade setting and by {@code fade}.

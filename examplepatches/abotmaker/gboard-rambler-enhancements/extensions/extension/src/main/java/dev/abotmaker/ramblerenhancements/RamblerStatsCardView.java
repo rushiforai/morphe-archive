@@ -3,7 +3,10 @@ package dev.abotmaker.ramblerenhancements;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -15,6 +18,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -182,6 +186,14 @@ final class RamblerStatsCardView {
         row2Params.topMargin = dp(context, 8);
         card.addView(row2, row2Params);
 
+        // 7-day activity sparkline bar chart (full Stats subpage only)
+        if (!compact) {
+            LinearLayout chartBox = buildSevenDayChartBox(context, pal, stats);
+            LinearLayout.LayoutParams chartLp = matchWrap();
+            chartLp.topMargin = dp(context, 10);
+            card.addView(chartBox, chartLp);
+        }
+
         // Footer detail line (Today / Peak / Last latency)
         StringBuilder footer = new StringBuilder();
         if (todaySessions > 0L) {
@@ -252,17 +264,20 @@ final class RamblerStatsCardView {
                             pal,
                             RamblerText.get(context, R.string.rambler_stats_reset_chip),
                             canReset,
-                            () -> new AlertDialog.Builder(context)
-                                    .setTitle(RamblerText.get(context, R.string.rambler_stats_reset_dialog_title))
-                                    .setMessage(RamblerText.get(context, R.string.rambler_stats_reset_dialog_message))
-                                    .setPositiveButton(RamblerText.get(context, R.string.rambler_common_reset), (ignored, which) -> {
-                                        RamblerDictationStats.resetStats(context);
-                                        if (onChanged != null) {
-                                            onChanged.run();
-                                        }
-                                    })
-                                    .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
-                                    .show()),
+                            () -> {
+                                AlertDialog resetDialog = new AlertDialog.Builder(context)
+                                        .setTitle(RamblerText.get(context, R.string.rambler_stats_reset_dialog_title))
+                                        .setMessage(RamblerText.get(context, R.string.rambler_stats_reset_dialog_message))
+                                        .setPositiveButton(RamblerText.get(context, R.string.rambler_common_reset), (ignored, which) -> {
+                                            RamblerDictationStats.resetStats(context);
+                                            if (onChanged != null) {
+                                                onChanged.run();
+                                            }
+                                        })
+                                        .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
+                                        .create();
+                                RamblerUiKit.showM3Dialog(resetDialog);
+                            }),
                     gridTileParams(context, dp(context, 6), 0));
 
             LinearLayout.LayoutParams actionsParams = matchWrap();
@@ -338,14 +353,160 @@ final class RamblerStatsCardView {
                 checked = i;
             }
         }
-        new AlertDialog.Builder(context)
+        AlertDialog baseDialog = new AlertDialog.Builder(context)
                 .setTitle(RamblerText.get(context, R.string.rambler_stats_baseline_dialog_title))
                 .setSingleChoiceItems(labels, checked, (dialog, which) -> {
                     dialog.dismiss();
                     onSelect.accept(TYPING_BASELINE_PRESETS[which]);
                 })
                 .setNegativeButton(RamblerText.get(context, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(baseDialog);
+    }
+
+    private static LinearLayout buildSevenDayChartBox(
+            Context context,
+            RamblerWaveformDialogs.Palette pal,
+            RamblerDictationStats.StatsSnapshot stats) {
+        long now = RamblerDictationStats.currentWallTimeMs();
+        List<RamblerDictationStats.DayBucket> buckets = stats.lastSevenDays(now);
+        int streak = stats.activeStreakDays(now);
+        long weekTotal = 0L;
+        for (RamblerDictationStats.DayBucket b : buckets) {
+            weekTotal += b.words;
+        }
+
+        LinearLayout box = new LinearLayout(context);
+        box.setTag("stats_7day_chart_box");
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(context, 12), dp(context, 10), dp(context, 12), dp(context, 10));
+        box.setBackground(subTileBackground(context, pal));
+
+        LinearLayout top = new LinearLayout(context);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView title = new TextView(context);
+        title.setText(RamblerText.get(context, R.string.rambler_stats_7day_title));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(pal.primary);
+        top.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        if (streak > 0) {
+            TextView streakBadge = new TextView(context);
+            streakBadge.setTag("stats_7day_streak");
+            streakBadge.setText(RamblerText.format(
+                    context, R.string.rambler_stats_streak_days, Integer.valueOf(streak)));
+            streakBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+            streakBadge.setTypeface(Typeface.DEFAULT_BOLD);
+            streakBadge.setTextColor(pal.accent);
+            streakBadge.setPadding(dp(context, 8), dp(context, 2), dp(context, 8), dp(context, 2));
+            streakBadge.setBackground(pillBackground(context, pal));
+            top.addView(streakBadge);
+        }
+        box.addView(top);
+
+        if (weekTotal == 0L) {
+            TextView empty = new TextView(context);
+            empty.setText(RamblerText.get(context, R.string.rambler_stats_7day_empty));
+            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            empty.setTextColor(pal.secondary);
+            LinearLayout.LayoutParams empLp = matchWrap();
+            empLp.topMargin = dp(context, 6);
+            box.addView(empty, empLp);
+        } else {
+            DailyActivityChartView chart = new DailyActivityChartView(context, pal, buckets);
+            chart.setTag("stats_7day_chart");
+            LinearLayout.LayoutParams chartLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(context, 78));
+            chartLp.topMargin = dp(context, 8);
+            box.addView(chart, chartLp);
+        }
+        return box;
+    }
+
+    private static final class DailyActivityChartView extends View {
+        private final RamblerWaveformDialogs.Palette pal;
+        private final List<RamblerDictationStats.DayBucket> buckets;
+        private final float density;
+        private final Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint countPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF barRect = new RectF();
+
+        DailyActivityChartView(
+                Context context,
+                RamblerWaveformDialogs.Palette pal,
+                List<RamblerDictationStats.DayBucket> buckets) {
+            super(context);
+            this.pal = pal;
+            this.buckets = buckets;
+            this.density = context.getResources().getDisplayMetrics().density;
+            barPaint.setStyle(Paint.Style.FILL);
+            labelPaint.setTextSize(10.5f * density);
+            labelPaint.setTextAlign(Paint.Align.CENTER);
+            countPaint.setTextSize(9.5f * density);
+            countPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            countPaint.setTextAlign(Paint.Align.CENTER);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0 || buckets.isEmpty()) {
+                return;
+            }
+            long maxWords = 1L;
+            for (RamblerDictationStats.DayBucket b : buckets) {
+                if (b.words > maxWords) {
+                    maxWords = b.words;
+                }
+            }
+
+            float topPad = 14f * density;
+            float labelAreaH = 16f * density;
+            float barAreaBottom = h - labelAreaH;
+            float maxBarH = Math.max(8f * density, barAreaBottom - topPad);
+            float colW = (float) w / buckets.size();
+            float barW = Math.min(24f * density, colW * 0.52f);
+            float radius = barW * 0.38f;
+
+            for (int i = 0; i < buckets.size(); i++) {
+                RamblerDictationStats.DayBucket b = buckets.get(i);
+                float cx = colW * (i + 0.5f);
+                float frac = b.words <= 0L ? 0f : Math.max(0.10f, (float) b.words / (float) maxWords);
+                float bh = b.words <= 0L ? (4f * density) : (maxBarH * frac);
+
+                barRect.set(cx - barW * 0.5f, barAreaBottom - bh, cx + barW * 0.5f, barAreaBottom);
+                if (b.words <= 0L) {
+                    barPaint.setColor(RamblerWaveformDialogs.withAlpha(pal.secondary, 55));
+                } else if (b.isToday) {
+                    barPaint.setColor(pal.accent);
+                } else {
+                    barPaint.setColor(RamblerWaveformDialogs.withAlpha(pal.accent, 145));
+                }
+                canvas.drawRoundRect(barRect, radius, radius, barPaint);
+
+                if (b.words > 0L && (b.isToday || b.words == maxWords)) {
+                    countPaint.setColor(b.isToday ? pal.accent : pal.secondary);
+                    canvas.drawText(formatShortCount(b.words), cx, barRect.top - 3f * density, countPaint);
+                }
+
+                labelPaint.setTypeface(b.isToday ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                labelPaint.setColor(b.isToday ? pal.accent : pal.secondary);
+                canvas.drawText(b.shortLabel, cx, h - 2f * density, labelPaint);
+            }
+        }
+
+        private static String formatShortCount(long words) {
+            if (words >= 1000L) {
+                return String.format(Locale.US, "%.1fk", words / 1000.0);
+            }
+            return Long.toString(words);
+        }
     }
 
     private static LinearLayout metricTile(

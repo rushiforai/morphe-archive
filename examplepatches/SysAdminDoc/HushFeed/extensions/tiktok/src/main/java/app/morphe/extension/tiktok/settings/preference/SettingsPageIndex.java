@@ -113,8 +113,14 @@ final class SettingsPageIndex {
          */
         static SearchResult member(Section section, String key, String member, String label,
                 String rowTitle, String category) {
+            return member(section, key, member, label, rowTitle, category, "");
+        }
+
+        /** A box or row inside another row, also found by {@code keywords} it never shows. */
+        static SearchResult member(Section section, String key, String member, String label,
+                String rowTitle, String category, String keywords) {
             return new SearchResult(section, key, member, label, rowTitle, category,
-                    label + " " + category, "");
+                    (label + " " + category + " " + keywords).trim(), "");
         }
 
         String displaySummary() {
@@ -340,6 +346,14 @@ final class SettingsPageIndex {
                 }
                 continue;
             }
+            if (preference instanceof BottomBarEditorPreference) {
+                for (Setting<?> setting : ((BottomBarEditorPreference) preference).settings()) {
+                    if (!rows.containsKey(setting.key)) {
+                        rows.put(setting.key, new SettingRow(preference.getTitle().toString(), page, null));
+                    }
+                }
+                continue;
+            }
             String key = preference.getKey();
             CharSequence title = preference.getTitle();
             if (key == null || title == null || title.length() == 0 || rows.containsKey(key)
@@ -384,6 +398,17 @@ final class SettingsPageIndex {
                 for (CharSequence choice : ((android.preference.ListPreference) preference).getEntries())
                     choices.append(choice).append(' ');
             }
+            // The buttons are only named inside the editor, and the row's summary has those on the bar.
+            // A row with a result of its own below isn't one of them, or it would be listed twice.
+            java.util.Map<String, BottomBarEditorPreference.Place> places = java.util.Collections.emptyMap();
+            if (preference instanceof BottomBarEditorPreference) {
+                places = ((BottomBarEditorPreference) preference).places();
+                java.util.Set<String> own = new java.util.HashSet<>();
+                for (BottomBarEditorPreference.Place place : places.values()) own.add(place.title);
+                for (String label : ((BottomBarEditorPreference) preference).labels()) {
+                    if (!own.contains(label)) choices.append(label).append(' ');
+                }
+            }
             SearchResult result = new SearchResult(
                     section,
                     preference.getKey(),
@@ -413,6 +438,13 @@ final class SettingsPageIndex {
                             ProfileTabChecklistPreference.memberKey(tab.key),
                             L10n.t(preference.getContext(), tab.label), title.toString(), categoryTitle));
                 }
+            }
+            // The bar's look, its tab menus and new-tab blocking moved into Modify bottom bar.
+            // Each is still found by its own name, and opening one opens the editor at its row.
+            for (java.util.Map.Entry<String, BottomBarEditorPreference.Place> place : places.entrySet()) {
+                results.add(SearchResult.member(section, preference.getKey(), place.getKey(),
+                        place.getValue().title, title.toString(), categoryTitle,
+                        place.getValue().says + " " + searchKeywords(preference.getContext(), place.getKey())));
             }
         }
     }
@@ -466,6 +498,8 @@ final class SettingsPageIndex {
         aliases.put(Settings.HIDE_SEARCH_SUGGESTIONS.key, "search suggestions");
         aliases.put(Settings.HIDE_INBOX_TAKO.key, "AI chat");
         // Asked for as a new option by someone who had both (#776).
+        // These three moved into Modify bottom bar, which is found by the same words.
+        aliases.put(BottomBarEditorPreference.KEY, TRANSPARENT_BAR_KEYWORDS);
         aliases.put(Settings.SEE_THROUGH_BOTTOM_BAR.key, TRANSPARENT_BAR_KEYWORDS);
         aliases.put(Settings.PAGES_UNDER_BOTTOM_BAR.key, TRANSPARENT_BAR_KEYWORDS);
         // Asked for as transparent bottom tabs that leave the videos where they are (#793).

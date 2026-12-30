@@ -65,13 +65,16 @@ public final class SettingsSearchInputPreference extends Preference {
         row.setPaddingRelative(SettingsUi.dp(context, 12), SettingsUi.dp(context, 8),
                 SettingsUi.dp(context, 8), SettingsUi.dp(context, 8));
         row.setAddStatesFromChildren(true);
-        GradientDrawable focused = SettingsUi.borderedSurface(
-                context, SettingsUi.RADIUS_SETTINGS_FIELD, false);
-        focused.setStroke(SettingsUi.dp(context, 1), SettingsUi.accent());
+        // Filled like the cards, with no edge at rest, and the accent's 2 dp edge while it has
+        // focus (HushGram's search field).
         StateListDrawable background = new StateListDrawable();
-        background.addState(new int[]{android.R.attr.state_focused}, focused);
-        background.addState(new int[]{}, SettingsUi.borderedSurface(
-                context, SettingsUi.RADIUS_SETTINGS_FIELD, false));
+        for (boolean focused : new boolean[]{true, false}) {
+            GradientDrawable field = new GradientDrawable();
+            field.setColor(ScreenColors.current().card);
+            field.setCornerRadius(SettingsUi.dp(context, SettingsUi.RADIUS_SETTINGS_FIELD));
+            if (focused) field.setStroke(SettingsUi.dp(context, 2), SettingsUi.accent());
+            background.addState(focused ? new int[]{android.R.attr.state_focused} : new int[]{}, field);
+        }
         row.setBackground(background);
 
         ImageView search = new ImageView(context);
@@ -148,19 +151,19 @@ public final class SettingsSearchInputPreference extends Preference {
         clearButton = clear;
         row.addView(clear, new LinearLayout.LayoutParams(clearSize, clearSize));
         updateClearButton();
-        // The field's frame sits on the cards' 18 dp side line, as the entry it replaces did.
+        // The field's frame sits on the cards' side line.
         LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(-1, -2);
-        frame.setMarginStart(SettingsUi.dp(context, 18));
-        frame.setMarginEnd(SettingsUi.dp(context, 18));
+        frame.setMarginStart(SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP));
+        frame.setMarginEnd(SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP));
         root.addView(row, frame);
 
         resultCount = SettingsUi.resultCount(context, "settings_search_result_count");
         resultCount.setAllCaps(true);
         resultCount.setLetterSpacing(0.08f);
-        // The home page's group labels: 12sp, and inset 18dp to line up with the text inside the
-        // cards. This one sat on the card's edge, the only label on any page that did.
+        // Inset like the main page's group labels, just in from the cards' edge. This one sat on
+        // the card's edge, the only label on any page that did.
         resultCount.setTextSize(SettingsUi.TEXT_CAPTION);
-        int inset = SettingsUi.dp(context, 18);
+        int inset = SettingsUi.dp(context, ScreenColors.LABEL_SIDE_DP);
         resultCount.setPaddingRelative(inset, SettingsUi.dp(context, 16),
                 inset, SettingsUi.dp(context, 6));
         root.addView(resultCount, new LinearLayout.LayoutParams(-1, -2));

@@ -34,6 +34,25 @@ final class Settings {
     static final String COMMIT_CONVERTED = "bridge.commit_converted";
     /** A segment deleted in stays in kana until something is typed (mozcjni.cc, HoldOnDeleteOn). */
     static final String HOLD_ON_DELETE = "bridge.hold_on_delete";
+    /** mozcjni.cc TapFixOn reads it. */
+    static final String TAP_FIX = "bridge.tap_fix";
+    /** How readily it does; mozcjni.cc TapStrength reads it. */
+    static final String TAP_STRENGTH = "bridge.tap_strength";
+    static final String STRENGTH_WEAK = "weak", STRENGTH_NORMAL = "normal", STRENGTH_STRONG = "strong";
+    /** The typo correction by where the fingers were as well; mozcjni.cc TypoTapsOn reads it. */
+    static final String TYPO_TAPS = "bridge.typo_taps";
+    /** Typos corrected while the sentence is typed, after each beat; mozcjni.cc TypoBeatsOn reads it. */
+    static final String TYPO_BEATS = "bridge.typo_beats";
+    /** Zenz judges those corrections as well, and they are made at once; mozcjni.cc TypoZenzOn reads it. */
+    static final String TYPO_ZENZ = "bridge.typo_zenz";
+    /** How readily the three above, and Gboard's own correction, put something right (not TAP_FIX). */
+    static final String TYPO_STRENGTH = "bridge.typo_strength";
+    /** With more segments than this open, the first ones are fixed by themselves (0: never). */
+    static final String AUTO_COMMIT = "bridge.auto_commit";
+    /** The kana just put right are green in the strip for a moment. */
+    static final String TYPO_MARK = "strip.typo_mark";
+    /** When the user's own slips were last forgotten (mozcjni.cc, TypoHabitCleared). */
+    static final String TYPO_HABIT_CLEARED = "bridge.typo_habit_cleared";
     /** Live conversion, or Gboard's own conversion (InputMode). */
     static final String INPUT_MODE = "strip.input_mode";
     static final String MODE_LIVE = "live", MODE_SIMPLE = "simple";
@@ -160,6 +179,10 @@ final class Settings {
             a("1", "2", "3", "4"), a("1行", "2行まで", "3行まで", "4行まで"));
         choice(strip, STRIP_DRAG_LINES, "区切りをドラッグ中の最大行数", "3",
             a("1", "2", "3", "4", "5", "6"), a("1行", "2行まで", "3行まで", "4行まで", "5行まで", "6行まで"));
+        choice(strip, AUTO_COMMIT, "文節がたまったら前から自動で確定",
+            "確定していない文節がこの数を超えたら、次のキーを打ったときに、先頭の文節から順に確定します。長い文を続けて打っても重くなりません。"
+                + "確定した部分は、文節の欄では選び直せません。✓やEnterでの確定は、これまでどおり使えます", "0",
+            a("0", "6", "8", "10", "12"), a("オフ", "6文節", "8文節（おすすめ）", "10文節", "12文節"));
 
         Section word = section("単語の登録");
         choice(word, WORD_REGISTER, "変換にない語を組み立てたとき", WORD_ASK,
@@ -190,6 +213,37 @@ final class Settings {
         bool(meltype, MELTYPE_USE_LEARNING, "日英の修正を学習する",
             "文節バーで英字・かなを切り替えた語を次回から優先します", true)
             .dependsOn = MELTYPE_AUTO_DETECT;
+
+        Section tap = section("打ち間違い（実験的）");
+        bool(tap, TAP_FIX, "隣のキーの押し間違いを直す",
+            "QWERTYのローマ字入力で使います。指が触れた位置と、直前までの文字に続く自然さから、押すつもりだったキーを選んで入れます。"
+                + "「ks」のようにローマ字にならないとき（ks → か）と、ローマ字になっていても押し間違いがほぼ確かなときに働きます。"
+                + "英単語らしいときは直しません。直した直後に消すと、続く4文字は直しません。Gboardの設定の「自動修正」がオンのときに働きます", false);
+        choice(tap, TAP_STRENGTH, "隣のキーを直す強さ",
+            "強いほど、隣のキーの可能性が低くても、押し間違いという確かさが少し足りなくても直します。正しく押した文字を変えてしまうことも増えます", STRENGTH_NORMAL,
+            a(STRENGTH_WEAK, STRENGTH_NORMAL, STRENGTH_STRONG), a("弱い", "普通", "強い"))
+            .dependsOn = TAP_FIX;
+        bool(tap, TYPO_TAPS, "指の位置も見て自動で直す",
+            "「打ち間違いを自動で直す」を強化します。打つ手が止まったとき、隣のキーへの直し（けすち → けすと）、隣り合う文字の順番違い（ありがつお → ありがとう）、"
+                + "ローマ字にならない所の文字の抜け・余分（hahsi → ははし）を調べ、Gboardの修正候補と比べて一番自然なものに直します。"
+                + "直すほど確かでないものは、文の最後に「もしかして」と出し、タップすると直します。"
+                + "Gboardの設定の「打ち間違いを自動で直す」と「自動修正」がオンのときに働きます", false);
+        bool(tap, TYPO_BEATS, "打っている途中でも自動で直す",
+            "1拍打つごとに、2拍以上前の打ち間違いを調べます。続けて2拍とも同じ直しが一番自然なら、手を止めなくても直します。文の最後の数文字は、「、。？！」を打ったときに直します。"
+                + "「もしかして」は出ません。\n"
+                + "Gboardの設定の「打ち間違いを直すまでの時間」が「即時」なら、手を止めても直しません。それ以外なら、手が止まったときにも直します。\n"
+                + "よくある隣のキーの打ち間違いは、回数だけを覚えて使います（くわしくは下の「覚えた打ち間違いの癖を消す」）", false)
+            .dependsOn = TYPO_TAPS;
+        bool(tap, TYPO_ZENZ, "Zenzにも確かめさせて、すぐ直す",
+            "「打っている途中でも自動で直す」を強化します。Mozcが迷う打ち間違いもZenzが前後の言葉から判定し、はっきり自然になるときは次の拍を待たずに直します。"
+                + "続きを打って違うと分かったら、元に戻します。\n"
+                + "Zenzのモデルが入っていて、Zenzでの補正が動いているときに働きます。それ以外のときは、これまでどおりMozcだけで判定します", false)
+            .dependsOn = TYPO_BEATS;
+        choice(tap, TYPO_STRENGTH, "文の流れから直す強さ",
+            "「打ち間違いを自動で直す」と「指の位置も見て自動で直す」の強さです。強いほど打ち間違いがよく直りますが、正しく打った言葉を直してしまうことも増えます", STRENGTH_NORMAL,
+            a(STRENGTH_WEAK, STRENGTH_NORMAL, STRENGTH_STRONG), a("弱い", "普通", "強い"));
+        bool(tap, TYPO_MARK, "直した文字に色をつける",
+            "自動で直した文字を、文節の欄で少しの間、緑にします", true);
 
         Section conv = section("変換");
         choice(conv, "live_conversion_min_key_length", "ライブ変換を始める文字数", "2",

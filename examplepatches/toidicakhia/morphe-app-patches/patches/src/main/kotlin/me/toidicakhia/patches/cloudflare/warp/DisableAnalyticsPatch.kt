@@ -50,7 +50,11 @@ val disableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
         }
 
         // Do not start the GMS measurement SDK from zzdq.<init>; it writes
-        // measurement/appid preferences and schedules background events.
+        // measurement/appid preferences, schedules background events and registers
+        // lifecycle callbacks. The rest of the SDK still expects the final fields
+        // (tag, clock, listener list and the AppMeasurementSdk facade) to be set:
+        // Firebase initializes AnalyticsConnectorImpl with zzdq.d and throws an NPE
+        // if it is null. Stub-assign those fields and return before the bootstrap.
         val measurementCtor = measurementClass.methods.firstOrNull {
             it.name == "<init>" && it.parameterTypes.size == 2 && it.returnType == "V"
         } ?: throw PatchException("Disable analytics / telemetry: zzdq.<init> not found")
@@ -62,7 +66,33 @@ val disableAnalyticsPatch = patch(name = "Disable analytics / telemetry",
         if (superCallIndex < 0) {
             throw PatchException("Disable analytics / telemetry: zzdq.<init> super call not found")
         }
-        measurementCtor.addInstructions(superCallIndex + 1, "return-void")
+        measurementCtor.addInstructions(
+            superCallIndex + 1,
+            """
+                const-string v0, "FA"
+                iput-object v0, p0, Lcom/google/android/gms/internal/measurement/zzdq;->a:Ljava/lang/String;
+                sget-object v0, Lcom/google/android/gms/common/util/DefaultClock;->a:Lcom/google/android/gms/common/util/DefaultClock;
+                iput-object v0, p0, Lcom/google/android/gms/internal/measurement/zzdq;->b:Lcom/google/android/gms/common/util/DefaultClock;
+                new-instance v0, Ljava/util/ArrayList;
+                invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
+                iput-object v0, p0, Lcom/google/android/gms/internal/measurement/zzdq;->e:Ljava/util/ArrayList;
+                new-instance v0, Lcom/google/android/gms/measurement/api/AppMeasurementSdk;
+                invoke-direct {v0, p0}, Lcom/google/android/gms/measurement/api/AppMeasurementSdk;-><init>(Lcom/google/android/gms/internal/measurement/zzdq;)V
+                iput-object v0, p0, Lcom/google/android/gms/internal/measurement/zzdq;->d:Lcom/google/android/gms/measurement/api/AppMeasurementSdk;
+                return-void
+            """.trimIndent(),
+        )
+
+        // zzdq.i(zzdq$zza) dispatches work onto the (never created) executor service.
+        // The queued tasks dereference fields the stub constructor leaves unset, so
+        // make the dispatcher a no-op as well.
+        val measurementDispatch = measurementClass.methods.firstOrNull {
+            it.name == "i" &&
+                it.parameterTypes.size == 1 &&
+                it.parameterTypes[0] == "Lcom/google/android/gms/internal/measurement/zzdq\$zza;" &&
+                it.returnType == "V"
+        } ?: throw PatchException("Disable analytics / telemetry: zzdq.i(zzdq\$zza) not found")
+        measurementDispatch.addInstructions(0, "return-void")
 
         // Firebase data transport is used by Messaging/analytics reporting. Return
         // an OK response without touching the network so nothing is uploaded.

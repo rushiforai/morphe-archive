@@ -1,0 +1,207 @@
+package: com.app.vianet
+appName: Vianet
+version: "3.2.3"
+pinnedVersions:
+  - "3.2.3"
+extracted: workspace/vianet/smali
+
+fingerprints:
+  - name: FirebaseAnalyticsSetCurrentScreenFingerprint
+    definingClass: "Lcom/google/firebase/analytics/FirebaseAnalytics;"
+    method: setCurrentScreen
+    returnType: V
+    parameters:
+      - "Landroid/app/Activity;"
+      - "Ljava/lang/String;"
+      - "Ljava/lang/String;"
+    requireBody: true
+    note: Firebase Analytics screen reporting entry point.
+
+  - name: AppMeasurementLogEventInternalFingerprint
+    definingClass: "Lcom/google/android/gms/measurement/AppMeasurement;"
+    method: logEventInternal
+    returnType: V
+    parameters:
+      - "Ljava/lang/String;"
+      - "Ljava/lang/String;"
+      - "Landroid/os/Bundle;"
+    requireBody: true
+    note: GA4 event sink used by the app.
+
+  - name: CrashlyticsRegistrarGetComponentsFingerprint
+    definingClass: "Lcom/google/firebase/crashlytics/CrashlyticsRegistrar;"
+    method: getComponents
+    returnType: "Ljava/util/List;"
+    parameters: []
+    requireBody: true
+    note: Crashlytics Firebase component registrar.
+
+  - name: FcmPushNotificationFingerprint
+    definingClass: "Lcom/app/vianet/service/VianetCustomerFirebaseMessagingService;"
+    returnType: V
+    strings:
+      - redirectToNotification
+      - pushnotification
+    requireBody: true
+    note: Obfuscated FCM message notification handler anchored on routing literals.
+
+  - name: FcmTokenRegistrationFingerprint
+    definingClass: "Lcom/app/vianet/service/VianetCustomerFirebaseMessagingService;"
+    returnType: V
+    parameters:
+      - "Ljava/lang/String;"
+    strings:
+      - "Firebase message new token: "
+      - "Firebase message send to server("
+    requireBody: true
+    note: Obfuscated FCM token callback anchored on token log literals.
+
+  - name: PackageIptvStatusFingerprint
+    definingClass: "Lcom/app/vianet/data/response/PackageIPTVResponse;"
+    method: getStatus
+    returnType: "Ljava/lang/String;"
+    parameters: []
+    requireBody: true
+    note: IPTV package order status getter read by the client UI.
+
+  - name: PackageRenewStatusFingerprint
+    definingClass: "Lcom/app/vianet/data/response/PackageRenewResponse;"
+    method: getStatus
+    returnType: "Ljava/lang/String;"
+    parameters: []
+    requireBody: true
+    note: Package renewal order status getter read by the client UI.
+
+  - name: LoginUserUpdateKycFingerprint
+    definingClass: "Lcom/app/vianet/data/response/LoginDataResponse$User;"
+    method: getUpdateKyc
+    returnType: Z
+    parameters: []
+    requireBody: true
+    note: Login response flag that drives the client KYC prompt.
+
+  - name: DashboardMessageBindingFingerprint
+    returnType: V
+    strings:
+      - disabledMessage
+      - securityMessage
+      - expiredMessage
+      - kycMessage
+      - pendingBills
+      - rewardMessage
+      - " Gbps"
+    requireBody: true
+    note: Obfuscated dashboard adapter binder; anchored on response getters and message keys.
+
+  - name: DashboardAttentionDialogFingerprint
+    method: onClick
+    returnType: V
+    parameters:
+      - "Landroid/view/View;"
+    strings:
+      - Attention
+      - Your router will restart automatically
+    requireBody: true
+    note: Dashboard click listener default path that shows the router-restart dialog.
+
+  - name: CertificatePinningCheckFingerprint
+    returnType: V
+    strings:
+      - sha256
+      - sha1
+      - "unsupported hashAlgorithm: "
+    requireBody: true
+    note: Obfuscated OkHttp certificate pinner anchored on hash algorithm literals.
+
+  - name: AuthorizationHeaderFingerprint
+    strings:
+      - "Bearer "
+      - Authorization
+      - "Token : "
+    requireBody: true
+    note: Obfuscated auth interceptor adding the Authorization header.
+
+  - name: ApiBaseUrlFingerprint
+    returnType: "Ljava/lang/Object;"
+    strings:
+      - "https://cp.vianet.com.np/"
+      - "create(...)"
+    requireBody: true
+    note: Retrofit base URL provider anchored on the exact API URL literal.
+
+  - name: PlatformHeaderFingerprint
+    strings:
+      - content-type
+      - application/json
+      - platform
+    requireBody: true
+    note: Obfuscated header interceptor adding the platform and content-type headers.
+
+  - name: WebViewSecuritySettingsFingerprint
+    definingClass: "Lcom/app/vianet/ui/WebViewActivity;"
+    method: onCreate
+    returnType: V
+    parameters:
+      - "Landroid/os/Bundle;"
+    requireBody: true
+    note: WebViewActivity setup that enables file and scripted-window access.
+
+  - name: InAppUpdateBypassFingerprint
+    returnType: V
+    parameters:
+      - "Ljava/lang/Object;"
+    strings:
+      - "InAppUpdateManager "
+      - "InAppUpdateManager Update available"
+      - onUpdateNotAvailable
+    requireBody: true
+    note: Obfuscated Play Core update listener anchored on in-app update log literals.
+
+  - name: SplashUpdateCancelResultFingerprint
+    definingClass: "Lcom/app/vianet/ui/SplashScreenActivity;"
+    method: onActivityResult
+    returnType: V
+    parameters:
+      - I
+      - I
+      - "Landroid/content/Intent;"
+    strings:
+      - "InAppUpdateManager Update flow cancelled!"
+    requireBody: true
+    note: Cancelled update result branch in SplashScreenActivity.
+
+  - name: SplashUpdateFailedResultFingerprint
+    definingClass: "Lcom/app/vianet/ui/SplashScreenActivity;"
+    method: onActivityResult
+    returnType: V
+    parameters:
+      - I
+      - I
+      - "Landroid/content/Intent;"
+    strings:
+      - "InAppUpdateManager Update flow failed!"
+    requireBody: true
+    note: Failed update result branch in SplashScreenActivity.
+
+  - name: MainScreenTokenExpiredRedirectFingerprint
+    definingClass: "Lcom/app/vianet/ui/MainScreenActivity;"
+    method: onCreate
+    returnType: V
+    parameters:
+      - "Landroid/os/Bundle;"
+    strings:
+      - messageAfterTokenExpired
+    requireBody: true
+    note: Token-expired redirect branch launching LoginActivity.
+
+  - name: SplashTargetRoutingFingerprint
+    definingClass: "Lcom/app/vianet/ui/SplashScreenActivity;"
+    method: k
+    returnType: V
+    parameters:
+      - "Landroid/content/Intent;"
+    strings:
+      - target_page
+      - Notification
+    requireBody: true
+    note: Splash target_page extra routing to NotificationActivity.

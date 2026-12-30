@@ -1,5 +1,6 @@
 package app.template.extension.sofascore;
 
+import app.template.extension.hevalcontrols.Continents;
 import app.template.extension.hevalcontrols.HevalSettings;
 import app.template.extension.hevalcontrols.OptionIcons;
 
@@ -33,9 +34,17 @@ final class CountryIcons implements HevalSettings.OptionImageProvider {
         return imageUrl(key);
     }
 
+    /** The country of a key of "Hide countries in one sport" ("football:US"), any other key as it is. */
+    private static String country(String key) {
+        int end = key.indexOf(Continents.SPORT_END);
+        return end < 0 || key.startsWith(SLUG_PREFIX) ? key : key.substring(end + 1);
+    }
+
     /** Sofascore's flag image of an alpha2 key (exactly two letters A-Z, any case), else null. */
     static String imageUrl(String key) {
-        if (key == null || key.length() != 2) return null;
+        if (key == null) return null;
+        key = country(key);
+        if (key.length() != 2) return null;
         String code = key.toUpperCase(java.util.Locale.ROOT);
         for (int i = 0; i < 2; i++) {
             char c = code.charAt(i);
@@ -46,6 +55,7 @@ final class CountryIcons implements HevalSettings.OptionImageProvider {
 
     static String icon(String key) {
         if (key == null) return null;
+        key = country(key);
         if (key.startsWith(SLUG_PREFIX)) return slugIcon(key.substring(SLUG_PREFIX.length()));
         switch (key) {
             case "EN":

@@ -1,13 +1,46 @@
 "use strict";
 // Stories: the navigation bar (glass bar).
 import "./shorts.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { expose } from "../env.js";
 import { $ } from "../dom.js";
-import { ART, def, C } from "../core.js";
-import { navBar, glassNavOn, setNavBar, liquid, SEARCH_GAP, searchOrb, contentW, glassShape, glassButton,
-  spacingNote } from "../scenes/nav.js";
-import { SCN_HOLD, scen, pairPill, device, devScale, scStretch, situation, at, fingerTo, tapF } from "./kit.js";
-import { pageRows, holdAt } from "../demos/more.js";
-import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js";
+import { ART, C, def } from "../core.js";
+import {
+  SEARCH_GAP,
+  contentW,
+  glassButton,
+  glassNavOn,
+  glassShape,
+  liquid,
+  navBar,
+  searchOrb,
+  setNavBar,
+  spacingNote,
+} from "../scenes/nav.js";
+import { SCN_HOLD, at, devScale, device, fingerTo, pairPill, scStretch, scen, situation, tapF } from "./kit.js";
+import { stageSection } from "./misc.js";
+import { holdAt, pageRows } from "../demos/more.js";
+import { ico7, morpheMenu7, nav7, row7, top7, ytSettings7 } from "./kit-more.js";
+
+// (a button folding away, shown off or a pressed-in one leaving, already counts as gone, so the others grow as it folds)
+const folding = e => { const a = e._sizeA, k = a && a.effect && a.effect.getKeyframes(); return !!(k && k.length && k[k.length - 1].width === "0px"); };
+// A row of round buttons that all stay on screen (the top bar: with every Toolbar button shown, Settings went past the
+// screen's edge): when they don't fit beside the logo, the buttons are drawn smaller together, as the navigation bar's
+// are (Dec 11: "check if other similar overflow issues exist"). Laid out live, so a button pressed into view or folding
+// away makes the others glide to their new size with it. A row drawn anew starts at the size it had (it started at full
+// size at every redraw and shrank again).
+const rowFit = {};
+const fitRows = (st, same) => st.querySelectorAll(".fitrow").forEach((row, i) => {
+  const kids = [...row.children], btns = kids.filter(e => e.querySelector(":scope > .pbtn") && !folding(e) && (!e.classList.contains("off") || e.classList.contains("ghost") && !e.classList.contains("leaving")));
+  if (!btns.length || !row.clientWidth) return;
+  const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0, inner = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const rest = kids.filter(e => !btns.includes(e) && !e.querySelector(":scope > .pbtn") && e.getClientRects().length);
+  const fixed = rest.reduce((a, e) => { const s = getComputedStyle(e); return a + (s.flexGrow > 0 ? 0 : e.getBoundingClientRect().width + parseFloat(s.marginRight)); }, 0);
+  const room = inner - fixed - gap * (btns.length + rest.length - 1), wide = btns.reduce((a, e) => a + (parseFloat(e.querySelector(":scope > .pbtn").style.width) || 40), 0);
+  const v = Math.max(.2, Math.min(1, room / wide)).toFixed(3);
+  const key = stageSection() + i, was = same && rowFit[key] || v; rowFit[key] = v;
+  if (!row.style.getPropertyValue("--nfit")) { row.style.transition = "none"; row.style.setProperty("--nfit", was); void cs.opacity; row.style.transition = ""; }
+  if (row.style.getPropertyValue("--nfit") !== v) row.style.setProperty("--nfit", v);
+});
 
 // ------------------------------------------------------------------ navigation: glass bar
 // Drawn from YouTubeGlassNavigationBar, GlassNavigationBarLayout and GlassCapsuleDrawable (dark style):
@@ -22,8 +55,6 @@ import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js"
   const base = navBar;
   // the buttons drawn (a hidden one is drawn collapsed, "off"; one pressed into view is drawn as a ghost and takes its
   // place too, unless it is leaving) and their labels
-  // (a button folding away, shown off or a pressed-in one leaving, already counts as gone, so the others grow as it folds)
-  const folding = e => { const a = e._sizeA, k = a && a.effect && a.effect.getKeyframes(); return !!(k && k.length && k[k.length - 1].width === "0px"); };
   const tabsOf = bar => [...bar.children].filter(e => e.classList.contains("ntab") && !folding(e) && (!e.classList.contains("off") || e.classList.contains("ghost") && !e.classList.contains("leaving")));
   const labelOf = e => { const l = e.querySelector('[data-k="morphe_hide_navigation_button_labels"]'); return l && !l.classList.contains("off") ? l.textContent.trim() : ""; };
   // Every button shown stays on the bar: when they don't all fit, each button's icon and label are drawn smaller together
@@ -70,18 +101,6 @@ import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js"
   });
   // a button pressed into view (ghost) or leaving again: the bar is laid out again, its buttons gliding to their new size
   let navMo = null;
-  // A row of round buttons that all stay on screen (the top bar: with every Toolbar button shown, Settings went past the
-  // screen's edge): when they don't fit beside the logo, the buttons are drawn smaller together, as the navigation bar's
-  // are (Dec 11: "check if other similar overflow issues exist"). Laid out live, so a button pressed into view or folding
-  // away makes the others glide to their new size with it.
-  const fitRows = st => st.querySelectorAll(".fitrow").forEach(row => {
-    const kids = [...row.children], btns = kids.filter(e => e.querySelector(":scope > .pbtn") && !folding(e) && (!e.classList.contains("off") || e.classList.contains("ghost") && !e.classList.contains("leaving")));
-    if (!btns.length) return;
-    const cs = getComputedStyle(row), gap = parseFloat(cs.columnGap) || 0, inner = row.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const fixed = kids.filter(e => !btns.includes(e) && !e.querySelector(":scope > .pbtn") && e.getClientRects().length).reduce((a, e) => a + (getComputedStyle(e).flexGrow > 0 ? 0 : e.getBoundingClientRect().width), 0);
-    const room = inner - fixed - gap * (btns.length + 1), v = Math.max(.5, Math.min(1, room / (btns.length * 40))).toFixed(3);
-    if (row.style.getPropertyValue("--nfit") !== v) row.style.setProperty("--nfit", v);
-  });
   const watchNav = () => { const st = $("stage"); if (!st || navMo) return; navMo = new MutationObserver(ms => { const bars = new Set(); let rows = false; for (const m of ms) { if (m.type === "childList") { rows = true; continue; } const b = m.target.closest && m.target.closest(".navbar"); if (b && m.target.parentElement === b) bars.add(b); if (m.target.parentElement && m.target.parentElement.className === "lgrow" && !b) bars.add(m.target.previousElementSibling); if (m.target.parentElement && m.target.parentElement.classList.contains("fitrow")) rows = true; } bars.forEach(fitBar); if (rows) fitRows(st); }); navMo.observe(st, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true }); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchNav); else watchNav();
 }
@@ -178,3 +197,7 @@ SCN_HOLD.morphe_navigation_bar_animations = 5800;
   scen("nav", "toolbar_settings_button", story(true));
   SCN_HOLD.morphe_show_settings_button_type = SCN_HOLD.morphe_show_toolbar_settings_button_type = SCN_HOLD.morphe_settings_button = SCN_HOLD.morphe_toolbar_settings_button = 3100;
 }
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+export { fitRows };
+expose({ fitRows: () => fitRows, folding: () => folding, rowFit: () => rowFit });

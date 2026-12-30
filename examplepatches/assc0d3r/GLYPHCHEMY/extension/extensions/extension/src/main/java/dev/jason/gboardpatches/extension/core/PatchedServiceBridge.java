@@ -13,6 +13,11 @@ public final class PatchedServiceBridge {
 
     public static void initialize(Context context) {
         // The patched app keeps settings in-process, so no extra bridge setup is required.
+        try {
+            dev.jason.gboardpatches.extension.hermetic.GboardHermeticFlags.cacheContextAndFlush(context);
+        } catch (Throwable ignored) {
+            // Hermetic flag runtime is optional.
+        }
     }
 
     public static void registerOnServiceBoundListener(OnServiceBoundListener listener) {

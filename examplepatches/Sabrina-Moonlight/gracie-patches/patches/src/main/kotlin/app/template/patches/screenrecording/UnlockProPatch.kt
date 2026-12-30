@@ -130,7 +130,7 @@ private fun findInsertAfterIapGetBoolean(
 @Suppress("unused")
 val unlockProPatch = bytecodePatch(
     name = "Unlock pro",
-    description = "Unlocks pro features.",
+    description = "Unlocks pro features and stops PairIP from closing the app.",
     default = true,
 ) {
     compatibleWith(SCREEN_RECORDING_APP)

@@ -156,6 +156,14 @@ internal val syncUpSettingsPatch = resourcePatch(
                         if (GatheredSettings.isNeverGathered(key)) {
                             return@filter false
                         }
+                        // **Once only.** A row can be copied onto a second screen of Sync's --
+                        // the setup's Settings page offers three of ours -- and a page holding
+                        // two rows with one key is a page Android warns about and draws the
+                        // row twice on (issue #97). Screens are read in order of their names,
+                        // so the copy kept is the row's own home, not the setup's.
+                        if (key in found) {
+                            return@filter false
+                        }
                         // A row the page is the home of is drawn just above the row that
                         // leads to it, rather than in a group of its own at the other end of
                         // the screen — see below.
@@ -172,6 +180,7 @@ internal val syncUpSettingsPatch = resourcePatch(
                         // written that way — so skipping a hidden row skipped exactly those.
                         key.startsWith(OURS) || key in wanted
                     }
+                    .distinctBy { it.getAttribute(KEY) }
                     .forEach { row ->
                         val key = row.getAttribute(KEY)
                         found += key
@@ -317,6 +326,21 @@ internal val syncUpSettingsPatch = resourcePatch(
             body.append(categoryOf("Other", loose.joinToString("\n") { asWritten(it) }))
         }
 
+        // **What every row here does, explained**, last, after everything it explains: one row
+        // opening the documentation site, which `Credits` makes open it.
+        val book = listOf("outline_menu_book_24", "outline_info_24")
+            .firstNotNullOfOrNull { drawableNamed(it) }
+        body.append(
+            categoryOf(
+                "Documentation",
+                "<com.laurencedawson.reddit_sync.ui.preferences.defaults.SyncPreference\n" +
+                    "    android:key=\"$DOCUMENTATION_ROW\"\n" +
+                    "    android:title=\"What these patches do\"\n" +
+                    "    android:summary=\"Each patch and every setting it adds, with pictures, " +
+                    "on the documentation site\"" +
+                    (if (book == null) "" else "\n    android:icon=\"$book\"") + " />",
+            ),
+        )
         screenOf(THE_XML, "Sync Up", body.toString().trimEnd())
 
         // An id for each sub-screen, and their names where the extension can read them back.
@@ -379,6 +403,9 @@ internal val syncUpSettingsPatch = resourcePatch(
 }
 
 /** @return The rows wrapped in a category of the gathered screen. */
+/** The row at the top of the Sync Up screen that opens the documentation site. */
+internal const val DOCUMENTATION_ROW = "sync_up_documentation_page"
+
 private fun categoryOf(title: String, rows: String): String =
     "<PreferenceCategory>\n" +
         "    <$CATEGORY app:categoryTitle=\"${escaped(title)}\" />\n" +

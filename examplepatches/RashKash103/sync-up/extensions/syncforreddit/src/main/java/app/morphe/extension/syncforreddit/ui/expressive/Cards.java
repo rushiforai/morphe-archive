@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 
 /**
@@ -191,7 +192,7 @@ final class Cards {
         int mode = defaultMode();
         for (View card : ExpressiveLook.all(root, COMMENT_CARD)) {
             if (!inPostsList(card)) continue;
-            String kind = card.getClass().getSimpleName();
+            String kind = Ids.className(card);
             boolean isCard = kind.endsWith("CardView");
             boolean isRow = kind.equals("ContentBackgroundLinearLayout");
             if (!isCard && !isRow) continue;
@@ -288,7 +289,7 @@ final class Cards {
      */
     static void swipeBar(android.app.Activity activity, View root, boolean on, boolean dark,
             float density) {
-        if (!activity.getClass().getSimpleName().equals("SwipeActivity")) return;
+        if (!Ids.className(activity).equals("SwipeActivity")) return;
         for (View bar : ExpressiveLook.all(root, SWIPE_BAR)) {
             Object[] had = swipeBars.get(bar);
             if (!on) {
@@ -735,7 +736,7 @@ final class Cards {
         if (!isCardsRow(card)) return -1;
         tb.a holder = app.morphe.extension.syncforreddit.ui.navigation.PillTarget.holderOf(rowOf(card));
         if (holder == null) return -1;
-        String name = holder.getClass().getSimpleName();
+        String name = Ids.className(holder);
         return name.startsWith("SmallCard") ? SMALL_CARDS_VIEW : CARDS_VIEW;
     }
 
@@ -752,7 +753,7 @@ final class Cards {
         if (row.findViewById(ExpressiveLook.id(SLIDE)) != null) return false;
         tb.a holder = app.morphe.extension.syncforreddit.ui.navigation.PillTarget.holderOf(row);
         if (holder == null) return false;
-        String name = holder.getClass().getSimpleName();
+        String name = Ids.className(holder);
         return name.startsWith("Card") || name.startsWith("SmallCard");
     }
 

@@ -1,6 +1,8 @@
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -18,39 +20,43 @@ class WaterminderSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Unlock Premium forces subscription active and clears feature gates`() {
+    fun `WaterMinder 5_10_10 patches apply`() = verifyWaterminderPatches(is512 = false)
+
+    @Test
+    fun `WaterMinder 5_12 patches apply`() = verifyWaterminderPatches(is512 = true)
+
+    private fun verifyWaterminderPatches(is512: Boolean) {
         val root = repoRoot()
         val bundle = newestPatchBundle(root)
         assumeTrue(bundle != null, "skipping: no .mpp bundle yet, run ./gradlew :patches:buildAndroid first")
         // The APK lives in the gitignored apks/ directory (base.apk extracted from the XAPK).
         // Skip rather than fail when absent, so the test suite stays green without copyrighted inputs.
-        val apk = File(root, "apks/waterminder/base.apk")
+        val apkPath = if (is512) "apks/waterminder/5.12/base.apk" else "apks/waterminder/base.apk"
+        val apk = File(root, apkPath)
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val patchNames = setOf("Unlock Premium", "Update check off by default")
 
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            patchNames = setOf("Unlock Premium", "Remove license check", "Update check off by default"),
+            patchNames = if (is512) patchNames else patchNames + "Remove license check",
             allPatches = loadAllPatches(bundle!!),
         )
         val byType = classes.associateBy { it.type }
 
-        // 0. PairIP license check -> skipped.
-        val licenseClient = byType["Lcom/pairip/licensecheck/LicenseClient;"]
-            ?: error("LicenseClient not found")
-        assertStartsWithReturnVoid(
-            licenseClient.method("checkLicense", listOf("Landroid/content/Context;")),
-            "LicenseClient.checkLicense"
-        )
-
-        // 1. RevenueCat entitlement -> active.
-        val entitlementInfo = byType["Lcom/revenuecat/purchases/EntitlementInfo;"]
-            ?: error("EntitlementInfo not found")
-        assertStartsWithConstTrue(
-            entitlementInfo.method("isActive", emptyList()),
-            "EntitlementInfo.isActive"
-        )
+        if (!is512) {
+            val licenseClient = byType.getValue("Lcom/pairip/licensecheck/LicenseClient;")
+            assertStartsWithReturnVoid(
+                licenseClient.method("checkLicense", listOf("Landroid/content/Context;")),
+                "LicenseClient.checkLicense"
+            )
+            val entitlementInfo = byType.getValue("Lcom/revenuecat/purchases/EntitlementInfo;")
+            assertStartsWithConstTrue(
+                entitlementInfo.method("isActive", emptyList()),
+                "EntitlementInfo.isActive"
+            )
+        }
 
         // 2. Superwall subscription -> active.
         val subscriptionStatus = byType["Lcom/superwall/sdk/models/entitlements/SubscriptionStatus;"]
@@ -61,27 +67,24 @@ class WaterminderSmokeTest {
         )
 
         // 3. App feature gates -> not premium.
-        for ((type, label) in listOf(
-            "Lbk8;" to "reminder types",
-            "Lle2;" to "cup types",
-            "Lq56;" to "settings menu"
-        )) {
+        val featureTypes = if (is512) listOf("Ltw9;", "Llo2;", "Lw57;") else listOf("Lbk8;", "Lle2;", "Lq56;")
+        for (type in featureTypes) {
             val cls = byType[type] ?: error("$type not found")
             assertStartsWithConstFalse(
                 cls.method("isPremiumFeature", emptyList()),
-                "$type.isPremiumFeature ($label)"
+                "$type.isPremiumFeature"
             )
         }
 
         // 4. Purchase state -> purchased.
-        val purchaseState = byType["Lnu7;"] ?: error("Lnu7 not found")
+        val purchaseState = byType.getValue(if (is512) "Lu1j;" else "Lnu7;")
         assertStartsWithConstTrue(
-            purchaseState.method("a", listOf("Lyv7;")),
-            "Lnu7.a (purchase state)"
+            if (is512) purchaseState.method("t", listOf("Lr59;")) else purchaseState.method("a", listOf("Lyv7;")),
+            "purchase state"
         )
 
         // 5. Update check default -> off, toggle still functional.
-        assertUpdateCheckDefaultOff(byType)
+        assertUpdateCheckDefaultOff(byType, is512)
     }
 }
 
@@ -109,43 +112,47 @@ private fun const4LiteralAt(cls: ClassDef, methodName: String, params: List<Stri
 }
 
 /** Verifies the update-check default flip in the 3 patched methods. */
-private fun assertUpdateCheckDefaultOff(byType: Map<String, ClassDef>) {
+private fun assertUpdateCheckDefaultOff(byType: Map<String, ClassDef>, is512: Boolean) {
     // 1. Toggle init: default right after the key is now 0.
-    val toggle = byType["Lrk;"] ?: error("Lrk not found")
+    val toggle = byType.getValue(if (is512) "Lyl;" else "Lrk;")
     val toggleKey = toggle.keyIndex("<init>", emptyList(), UPDATE_CHECK_KEY)
-        ?: error("update-check key not found in Lrk.<init>")
+        ?: error("update-check key not found in ${toggle.type}.<init>")
     assertTrue(
         const4LiteralAt(toggle, "<init>", emptyList(), toggleKey + 1) == 0,
-        "Lrk.<init> toggle default must be const/4 0x0"
+        "${toggle.type}.<init> toggle default must be const/4 0x0"
     )
 
-    // 2-3. MainActivity readers: zeroed default before Lfy1.C, restore only in onCreate.
+    // 2-3. MainActivity readers: zero the right register and preserve its original value when needed.
     val main = byType["Lcom/funnmedia/waterminder/screen/activity/MainActivity;"]
         ?: error("MainActivity not found")
     for ((name, params, restore) in listOf(
         Triple("onCreate", listOf("Landroid/os/Bundle;"), true),
-        Triple("onResume", emptyList(), false)
+        Triple("onResume", emptyList(), is512)
     )) {
         val insns = main.method(name, params).instructions()
-        val callIdx = insns.indices.singleOrNull { i ->
-            val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@singleOrNull false
-            if (ref.definingClass != "Lfy1;" || ref.name != "C") return@singleOrNull false
-            ((i - 2)..(i - 1)).any { j ->
-                j >= 0 && (((insns[j] as? ReferenceInstruction)?.reference as? StringReference)?.string == UPDATE_CHECK_KEY)
-            }
-        } ?: error("Lfy1.C update-check call not found in MainActivity.$name")
+        val keyIdx = main.keyIndex(name, params, UPDATE_CHECK_KEY)
+            ?: error("MainActivity.$name update-check key not found")
+        val callIdx = (keyIdx + 2..keyIdx + 3).single { i ->
+            val ref = (insns.getOrNull(i) as? ReferenceInstruction)?.reference as? MethodReference
+            if (is512) ref?.definingClass == "Lnk1;" && ref.name == "D"
+            else ref?.definingClass == "Lfy1;" && ref.name == "C"
+        }
+        val call = insns[callIdx] as FiveRegisterInstruction
+        val defaultReg = if (is512) call.registerD else call.registerE
         assertTrue(
-            const4LiteralAt(main, name, params, callIdx - 1) == 0,
-            "MainActivity.$name must zero the update-check default before Lfy1.C"
+            const4LiteralAt(main, name, params, callIdx - 1) == 0 &&
+                (insns[callIdx - 1] as OneRegisterInstruction).registerA == defaultReg,
+            "MainActivity.$name must zero the register passed as the update-check default"
         )
         if (restore) {
             // [const0, INVOKE, MOVE_RESULT, const1, ...].
             assertTrue(
                 insns.getOrNull(callIdx + 1)?.opcode == Opcode.MOVE_RESULT,
-                "MainActivity.$name MOVE_RESULT must directly follow Lfy1.C"
+                "MainActivity.$name MOVE_RESULT must directly follow the preference read"
             )
             assertTrue(
-                const4LiteralAt(main, name, params, callIdx + 2) == 1,
+                const4LiteralAt(main, name, params, callIdx + 2) == 1 &&
+                    (insns[callIdx + 2] as OneRegisterInstruction).registerA == defaultReg,
                 "MainActivity.$name must restore the shared register after MOVE_RESULT"
             )
         }

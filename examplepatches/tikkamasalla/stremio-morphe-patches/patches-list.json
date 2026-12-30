@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "patches": [
     {
       "name": "Addon subtitles in subtitle menu (Vimu)",
@@ -108,6 +108,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -184,6 +191,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -274,6 +288,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -350,6 +371,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -440,6 +468,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -516,6 +551,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -639,6 +681,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -717,6 +766,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -918,6 +974,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -931,7 +994,7 @@
     },
     {
       "name": "Mod settings",
-      "description": "Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, from the launcher shortcut or App info on phone 2.x.",
+      "description": "Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, and from the top of Stremio Settings, the launcher shortcut, or App info on phone 2.x.",
       "default": true,
       "dependencies": [
         "ResourcePatch"
@@ -996,6 +1059,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1084,6 +1154,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -1160,6 +1237,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1314,6 +1398,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -1390,6 +1481,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1478,6 +1576,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -1560,6 +1665,13 @@
               "description": null
             },
             {
+              "version": "2.7.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
@@ -1636,6 +1748,13 @@
             },
             {
               "version": "2.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.7.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
  */
 public final class ManagerSettings {
     private static final String TAG = "PamogugSettings";
-    static final Uri URI = Uri.parse("content://tw.pamogug.manager.settings/v1");
-    private static final String MANAGER = "tw.pamogug.manager";
+    static final Uri URI = Uri.parse("content://tw.pamogug.app.settings/v1");
+    private static final String MANAGER = "tw.pamogug.app";
     static final String PREFS = "pamogug_manager_settings";
     public static final String VEHICLE_CLASS = "vehicle_class";
     public static final String SPEED_CAMERAS = "speed_cameras";

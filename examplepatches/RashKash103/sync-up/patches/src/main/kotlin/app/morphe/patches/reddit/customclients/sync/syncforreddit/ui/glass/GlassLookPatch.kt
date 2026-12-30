@@ -213,7 +213,7 @@ private val PAGE = listOf(
         Switch("${KEY}_settings", "Settings", "Each category of a settings page as a card", true),
         Switch("${KEY}_media", "Viewer and album",
             "Glass controls over pictures and videos, and rounded tiles in an album", true),
-        Choice("${KEY}_media_panes", "Viewer panes", listOf(
+        Choice("${KEY}_media_panes", "Panes behind the viewer's buttons", listOf(
             "solid" to "Solid", "glass" to "Glass", "clear" to "Nearly clear",
             "none" to "Buttons only"), "none"),
         Switch("${KEY}_sheets", "Menus and sheets", "Sync's sheets as panes of glass", true),
@@ -227,10 +227,10 @@ private val PAGE = listOf(
                 "buttons floating beneath it", true),
     ),
     "Glass" to listOf(
-        Choice("${KEY}_corners", "Corners", listOf(
+        Choice("${KEY}_corners", "Glass corners", listOf(
             "square" to "Nearly square", "small" to "Slightly rounded", "medium" to "Rounded",
             "large" to "Very rounded", "extra_large" to "Round"), "medium"),
-        Choice("${KEY}_spacing", "Spacing", listOf(
+        Choice("${KEY}_spacing", "Glass spacing", listOf(
             "tight" to "Tight", "normal" to "Normal", "roomy" to "Roomy"), "normal"),
         Switch("${KEY}_edge", "Light edge", "A fine bright line around each pane", true),
         Switch("${KEY}_frosted", "Frosted posts",
@@ -243,7 +243,7 @@ private val PAGE = listOf(
         Choice("${KEY}_arrival", "How posts arrive", listOf(
             "rise_scale" to "Rise and grow", "rise" to "Rise", "scale" to "Grow",
             "fade" to "Fade"), "rise_scale"),
-        Choice("${KEY}_speed", "Speed", listOf(
+        Choice("${KEY}_speed", "Motion speed", listOf(
             "slow" to "Slow", "normal" to "Normal", "fast" to "Fast"), "normal"),
         Switch("${KEY}_press", "Press", "Cards, chips, and buttons sink as they are pressed", true),
         Switch("${KEY}_morphs", "Morphing icons",
@@ -392,7 +392,7 @@ internal val glassLookSettingsPatch = resourcePatch(
             }
             document.createElement(LIST).apply {
                 setAttribute("android:key", BAR_KEY)
-                setAttribute("android:title", "Bar background")
+                setAttribute("android:title", "Floating bar background")
                 setAttribute("android:summary", "%s")
                 setAttribute("android:entries", "@array/${KEY}_bar_glass_entries")
                 setAttribute("android:entryValues", "@array/${KEY}_bar_glass_values")
@@ -422,7 +422,7 @@ internal val glassLookSettingsPatch = resourcePatch(
             }
             document.createElement(ROW).let { row ->
                 row.setAttribute("android:key", "${KEY}_wash_amount")
-                row.setAttribute("android:title", "Strength")
+                row.setAttribute("android:title", "Wash strength")
                 row.setAttribute("android:summary", " ")
                 wash.appendChild(row)
             }

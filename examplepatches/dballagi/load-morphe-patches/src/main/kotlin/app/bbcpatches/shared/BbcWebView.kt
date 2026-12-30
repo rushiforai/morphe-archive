@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.BytecodePatchBuilder
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
+import com.android.tools.smali.dexlib2.Opcode
 
 internal const val LIVE_EXTENSION = "Lapp/bbcpatches/extension/BbcLiveWebView;"
 
@@ -28,6 +29,21 @@ private val liveWebViewHooks = bytecodePatch {
         }
     })
     execute {
+        val constructors = mutableClassDefBy("Lcom/reactnativecommunity/webview/RNCWebView;").methods
+            .filter { it.name == "<init>" }
+        if (constructors.isEmpty()) throw PatchException("BBC React Native WebView constructors missing.")
+        for (constructor in constructors) {
+            val returns = constructor.implementation?.instructions?.withIndex()
+                ?.filter { it.value.opcode == Opcode.RETURN_VOID }
+                ?: throw PatchException("BBC React Native WebView constructor has no implementation.")
+            if (returns.isEmpty()) throw PatchException("BBC React Native WebView constructor has no return.")
+            for (instruction in returns.asReversed()) {
+                constructor.addInstructions(
+                    instruction.index,
+                    "invoke-static {p0}, $LIVE_EXTENSION->onViewCreated(Landroid/webkit/WebView;)V",
+                )
+            }
+        }
         mutableClassDefBy("Lcom/reactnativecommunity/webview/RNCWebViewClient;").methods.single {
             it.name == "onPageStarted" &&
                 it.parameterTypes == listOf("Landroid/webkit/WebView;", "Ljava/lang/String;", "Landroid/graphics/Bitmap;") &&

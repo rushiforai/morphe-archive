@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 4 patches. Supported Indeed versions: 307.0.0.
+Version 1.19.1, 4 patches. Supported Indeed versions: 307.0.0.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

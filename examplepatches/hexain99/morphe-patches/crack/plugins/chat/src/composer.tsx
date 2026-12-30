@@ -4,7 +4,8 @@
 // background. A chip opens to the exact text it adds, what its plugin says of it, where the text
 // goes in the message, how long it is, when it is taken out again, and why it is there. ✕ and 빼기
 // take it out of the draft. A chip in red goes out with no message as things are: there is no room
-// for it, or its plugin says why. With nothing to show, the row takes no space.
+// for it, or its plugin says why. With nothing to show, the row takes no space, and
+// with many chips it scrolls.
 //
 // Crack empties its input as it sends, so the send button is held here: a press waits for what the
 // contributors still work out for the draft, and a draft whose picks cannot go out as shown stays
@@ -22,7 +23,15 @@ import {
 import { crack, findDesignSystem, showToast } from '../../lib/crack.ts';
 import { BusyPill, DetailsDialogContent } from '../../lib/kit.tsx';
 import type { Detail } from '../../lib/kit.tsx';
-import { ErrorBoundary, h, wrapFunction, useEffect, useRef, useState } from '../../lib/react.ts';
+import {
+  ErrorBoundary,
+  h,
+  native,
+  wrapFunction,
+  useEffect,
+  useRef,
+  useState,
+} from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
 
 export interface ComposerUiDeps {
@@ -35,7 +44,7 @@ interface ChatInputProps {
   inputValue?: string;
 }
 
-/** The props of Crack's send button the hold reads (InputActionButton, module 8280). */
+/** The props of Crack's send button the hold reads (InputActionButton, module 8247). */
 interface SendButtonProps {
   streamingStatus?: unknown;
   isAutoPlay?: boolean;
@@ -47,6 +56,8 @@ const REPLYING = new Set(['streaming', 'loading']);
 const HELD = ' — 메시지를 보내지 않았습니다.';
 const SENTENCE_LABEL = '메시지에 붙는 문장';
 const OVER = { label: '한도 초과', note: '한도를 넘어 이번 메시지에는 붙지 않습니다.' };
+/** The most the chips grow before they scroll, in dp: about four rows. */
+const CHIPS_HEIGHT = 120;
 const POSITIONS = { before: '메시지 앞', after: '메시지 뒤', reply: '직전 답변 뒤' };
 
 const keyOf = (room: Room) => `${room.kind}:${room.chatId}`;
@@ -153,6 +164,7 @@ export function installComposerUi(deps: ComposerUiDeps): () => void {
 
   function ChipRow(props: { room: Room; plan: Plan | null; busy: ReadonlyArray<string> }) {
     const { Pressable, ThemedIcon, Typo, View } = crack();
+    const { ScrollView } = native();
     const { room, plan, busy } = props;
     const chips = plan?.chips ?? [];
     if (!plan || (!chips.length && !busy.length)) {
@@ -160,74 +172,76 @@ export function installComposerUi(deps: ComposerUiDeps): () => void {
     }
     return (
       <View ph={12} pt={8} pb={4}>
-        <View row gap={6} style={{ flexWrap: 'wrap' }}>
-          {chips.map((planned) => {
-            const { chip } = planned;
-            const out = outOf(planned, plan.problems);
-            return (
-              <View
-                key={`${planned.pluginId}:${chip.id}`}
-                row
-                items="center"
-                border
-                rounded={12}
-                bg="card"
-                borderColor={out ? 'destructive' : 'border'}
-              >
-                <Pressable
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: CHIPS_HEIGHT }}>
+          <View row gap={6} style={{ flexWrap: 'wrap' }}>
+            {chips.map((planned) => {
+              const { chip } = planned;
+              const out = outOf(planned, plan.problems);
+              return (
+                <View
+                  key={`${planned.pluginId}:${chip.id}`}
                   row
                   items="center"
-                  gap={4}
-                  accessibilityRole="button"
-                  accessibilityLabel={`붙일 내용 ${chip.title}`}
-                  pressedEffect
-                  style={{
-                    paddingLeft: 10,
-                    paddingRight: contributorOf(room, planned.pluginId)?.remove ? 0 : 10,
-                    paddingVertical: 4,
-                  }}
-                  onPress={() =>
-                    void inspect(room, plan, planned).catch((error: unknown) =>
-                      showToast(errorMessage(error), 'error'),
-                    )
-                  }
+                  border
+                  rounded={12}
+                  bg="card"
+                  borderColor={out ? 'destructive' : 'border'}
                 >
-                  {chip.Icon ? (
-                    <ThemedIcon
-                      icon={chip.Icon}
-                      size={12}
-                      color={out ? 'mutedForeground' : 'primary'}
-                    />
-                  ) : null}
-                  <Typo
-                    size="xs"
-                    leading="none"
-                    fontColor={out ? 'mutedForeground' : 'primary'}
-                    numberOfLines={1}
-                  >
-                    {`${chip.label}${out ? ` · ${out.label}` : ''}`}
-                  </Typo>
-                </Pressable>
-                {contributorOf(room, planned.pluginId)?.remove ? (
                   <Pressable
+                    row
+                    items="center"
+                    gap={4}
                     accessibilityRole="button"
-                    accessibilityLabel={`${chip.title} 빼기`}
+                    accessibilityLabel={`붙일 내용 ${chip.title}`}
                     pressedEffect
-                    style={{ paddingHorizontal: 8, paddingVertical: 4 }}
-                    onPress={() => remove(room, planned)}
+                    style={{
+                      paddingLeft: 10,
+                      paddingRight: contributorOf(room, planned.pluginId)?.remove ? 0 : 10,
+                      paddingVertical: 4,
+                    }}
+                    onPress={() =>
+                      void inspect(room, plan, planned).catch((error: unknown) =>
+                        showToast(errorMessage(error), 'error'),
+                      )
+                    }
                   >
-                    <Typo size="xs" leading="none" fontColor="mutedForeground">
-                      ✕
+                    {chip.Icon ? (
+                      <ThemedIcon
+                        icon={chip.Icon}
+                        size={12}
+                        color={out ? 'mutedForeground' : 'primary'}
+                      />
+                    ) : null}
+                    <Typo
+                      size="xs"
+                      leading="none"
+                      fontColor={out ? 'mutedForeground' : 'primary'}
+                      numberOfLines={1}
+                    >
+                      {`${chip.label}${out ? ` · ${out.label}` : ''}`}
                     </Typo>
                   </Pressable>
-                ) : null}
-              </View>
-            );
-          })}
-          {busy.map((label, at) => (
-            <BusyPill key={label} label={label} first={at === 0} />
-          ))}
-        </View>
+                  {contributorOf(room, planned.pluginId)?.remove ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${chip.title} 빼기`}
+                      pressedEffect
+                      style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+                      onPress={() => remove(room, planned)}
+                    >
+                      <Typo size="xs" leading="none" fontColor="mutedForeground">
+                        ✕
+                      </Typo>
+                    </Pressable>
+                  ) : null}
+                </View>
+              );
+            })}
+            {busy.map((label, at) => (
+              <BusyPill key={label} label={label} first={at === 0} />
+            ))}
+          </View>
+        </ScrollView>
       </View>
     );
   }

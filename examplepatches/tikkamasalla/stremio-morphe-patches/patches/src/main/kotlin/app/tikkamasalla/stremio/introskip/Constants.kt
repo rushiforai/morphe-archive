@@ -19,6 +19,7 @@ object Constants {
             AppTarget(version = "1.14.1", description = "Android TV"),
             AppTarget(version = "2.4.0", description = "Android phone"),
             AppTarget(version = "2.5.0", description = "Android phone"),
+            AppTarget(version = "2.7.1", description = "Android phone"),
             AppTarget(
                 version = null,
                 isExperimental = true,

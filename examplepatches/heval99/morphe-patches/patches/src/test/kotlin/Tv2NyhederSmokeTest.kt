@@ -7,7 +7,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -84,8 +83,8 @@ class Tv2NyhederSmokeTest {
         //    gains exactly one instruction, a null written into the register that holds the factory's
         //    ads-loader provider right after it is read in the ads tail. Everything else is stock.
         val creates = classes.flatMap { c -> c.methods.toList() }.filter { m ->
-            m.parameterTypes.size == 1 && m.instructions().any { it.string() == NO_ADS_LOADER } &&
-                m.instructions().any { it.string() == NO_ADS_PROVIDER }
+            m.parameterTypes.size == 1 && m.instructions().any { it.stringRef() == NO_ADS_LOADER } &&
+                m.instructions().any { it.stringRef() == NO_ADS_PROVIDER }
         }
         check(creates.size == 1) { "expected one media3 createMediaSource, found ${creates.size}" }
         val create = creates.single()
@@ -109,7 +108,7 @@ class Tv2NyhederSmokeTest {
             (read as TwoRegisterInstruction).registerA == register) {
             "the null does not overwrite a factory field read (${read.opcode} $field)"
         }
-        val noLoader = insns.indexOfFirst { it.string() == NO_ADS_LOADER }
+        val noLoader = insns.indexOfFirst { it.stringRef() == NO_ADS_LOADER }
         val contentReturn = (noLoader - 1 downTo 0).first { insns[it].opcode == Opcode.RETURN_OBJECT }
         check(at - 1 in contentReturn + 1 until noLoader) { "the nulled read is not in the ads tail" }
         // Stock: that field is the provider, the one the tail dereferences before the "no AdsLoader" log.
@@ -121,13 +120,13 @@ class Tv2NyhederSmokeTest {
         //    and-int/2addr in its primary constructor, isAutoPlay &= isFullScreen right before
         //    isAutoPlay is stored; everything else is stock.
         val configs = classes.filter { c ->
-            c.methods.any { m -> m.name == "toString" && m.instructions().any { it.string() == PLAYER_CONFIGURATION } }
+            c.methods.any { m -> m.name == "toString" && m.instructions().any { it.stringRef() == PLAYER_CONFIGURATION } }
         }
         check(configs.size == 1) { "expected one PlayerConfiguration, found ${configs.size}" }
         val config = configs.single()
         val toString = config.method("toString", emptyList())
         val toStringInsns = toString.instructions()
-        val labels = toStringInsns.mapNotNull { it.string() }.filter { it.startsWith(", is") }
+        val labels = toStringInsns.mapNotNull { it.stringRef() }.filter { it.startsWith(", is") }
         check(labels.take(3) == listOf(", isMuted=", ", isAutoPlay=", ", isFullScreen=")) { "toString labels $labels" }
         val flags = toStringInsns.filter { it.opcode == Opcode.IGET_BOOLEAN }
             .map { ((it as ReferenceInstruction).reference as FieldReference).name }
@@ -231,7 +230,7 @@ class Tv2NyhederSmokeTest {
         // 4. Adobe: setPrivacyStatus (found by its null-argument log) first loads OPT_OUT of its own
         //    parameter enum into p0, then runs the stock body unchanged in the stock frame.
         val setters = classes.flatMap { c -> c.methods.toList() }.filter { m ->
-            m.parameterTypes.size == 1 && m.instructions().any { it.string() == ADOBE_NULL_STATUS_LOG }
+            m.parameterTypes.size == 1 && m.instructions().any { it.stringRef() == ADOBE_NULL_STATUS_LOG }
         }
         check(setters.size == 1) { "expected one Adobe setPrivacyStatus, found ${setters.size}" }
         val setter = setters.single()
@@ -257,11 +256,9 @@ class Tv2NyhederSmokeTest {
         }
         check(optOutPut > 0) { "$statusType has no OPT_OUT initialiser" }
         val previousPut = (optOutPut - 1 downTo 0).firstOrNull { statusInit[it].opcode == Opcode.SPUT_OBJECT } ?: -1
-        val optOutStrings = statusInit.subList(previousPut + 1, optOutPut).mapNotNull { it.string() }
+        val optOutStrings = statusInit.subList(previousPut + 1, optOutPut).mapNotNull { it.stringRef() }
         check("optedout" in optOutStrings && "OPT_OUT" in optOutStrings) {
             "$statusType.OPT_OUT is not the \"optedout\" status (strings $optOutStrings)"
         }
     }
 }
-
-private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string

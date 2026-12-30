@@ -25,7 +25,7 @@ public enum Patch {
     BYPASS_CONVERSATION_PROTECTION("bypass-conversation-protection", "chat.ChatOptions#isConversationProtectionBypassed"),
     CALL_RECORDING("call-recording", "call."),
     CHAT_HEADS_INSTEAD_OF_ANDROID_BUBBLES("chat-heads-instead-of-android-bubbles", "chat.ChatHeadAction", "chat.MiniChatTheme", "chat.MiniChatKeyboard"),
-    CHAT_REACTION_PICKER("chat-reaction-picker", "chat.ChatOptions#isReactionEnabled"),
+    CHAT_REACTION_PICKER("chat-reaction-picker", "chat.ChatOptions#isReactionEnabled", "chat.DefaultReaction"),
     CLONE_PACKAGE("clone-package"),
     CUSTOM_ACCENT_COLOR("custom-accent-color", "appearance.AccentColor", "appearance.AccentPalette",
         "appearance.AccentArsc", "appearance.AccentColorPage"),
@@ -82,7 +82,9 @@ public enum Patch {
     COLLAPSE_CHAT_HEADER_BUTTONS("collapse-chat-header-buttons", "chat.ChatHeaderCollapse"),
     CONVERSATION_NOTES("conversation-notes", "notes."),
     CUSTOM_AUTO_REPLIES("custom-auto-replies", "autoreply."),
-    TRANSLATE_MESSAGES_WITH_GOOGLE("translate-messages-with-google", "translate.");
+    TRANSLATE_MESSAGES_WITH_GOOGLE("translate-messages-with-google", "translate."),
+    SCHEDULE_MESSAGES("schedule-messages", "schedule."),
+    INSTALL_APK_FILES_FROM_CHATS("install-apk-files-from-chats");
 
     static final String EXTENSION_PACKAGE = "app.template.extension.zalo.";
 

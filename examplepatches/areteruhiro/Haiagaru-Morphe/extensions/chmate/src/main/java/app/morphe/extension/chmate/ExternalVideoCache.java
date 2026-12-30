@@ -24,12 +24,17 @@ final class ExternalVideoCache {
         if(!directory.isDirectory()&&!directory.mkdirs())throw new IOException("storage");return directory;
     }
     static void cleanup(File directory,long now){
-        File[] files=directory.listFiles((dir,name)->name.matches("[a-f0-9-]{36}\\.(mp4|part)"));if(files==null)return;
+        File[] files=directory.listFiles((dir,name)->name.matches("[a-f0-9-]{36}\\.(mp4|m4v|webm|mov|3gp|3gpp|part)"));if(files==null)return;
         Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed());long total=0;
         for(File file:files){total+=file.length();if(now-file.lastModified()>MAX_AGE||total>MAX_BYTES*2)file.delete();}
     }
     static File download(Context context,String address,Cancel cancel)throws IOException{
         if(!eligible(address))throw new IOException("unsupported URL");
+        return downloadDirect(context,address,cancel);
+    }
+    static File downloadDirect(Context context,String address,Cancel cancel)throws IOException{
+        if(!DirectVideoUrls.supported(address))throw new IOException("unsupported URL");
+        String path=Uri.parse(address).getPath();String extension=path.substring(path.lastIndexOf('.')).toLowerCase(Locale.ROOT);
         File dir=directory(context);cleanup(dir,System.currentTimeMillis());
         File part=new File(dir,UUID.randomUUID()+".part");boolean completed=false;HttpURLConnection connection=null;
         long deadline=SystemClock.elapsedRealtime()+60000;URL url=new URL(address);
@@ -61,11 +66,11 @@ final class ExternalVideoCache {
                 }
             }
             if(total==0||cancel.cancelled())throw new IOException("empty or cancelled");
-            File file=new File(dir,part.getName().replace(".part",".mp4"));if(!part.renameTo(file))throw new IOException("storage");
+            File file=new File(dir,part.getName().replace(".part",extension));if(!part.renameTo(file))throw new IOException("storage");
             completed=true;return file;
         }finally{if(connection!=null)connection.disconnect();if(!completed)part.delete();}
     }
     static Uri uri(Context context,File file){return new Uri.Builder().scheme("content").authority(context.getPackageName()+".haiagaru.video-cache").appendPath(file.getName()).build();}
-    static Intent playback(Context context,File file){Uri uri=uri(context,file);Intent intent=new Intent(Intent.ACTION_VIEW).setDataAndType(uri,"video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);intent.setClipData(ClipData.newRawUri("動画",uri));return intent;}
+    static Intent playback(Context context,File file){Uri uri=uri(context,file);Intent intent=VideoPlaybackDestination.typed(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);intent.setClipData(ClipData.newRawUri("動画",uri));return intent;}
     private ExternalVideoCache(){}
 }

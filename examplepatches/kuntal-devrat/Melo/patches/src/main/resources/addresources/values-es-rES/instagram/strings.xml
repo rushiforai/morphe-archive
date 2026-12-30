@@ -310,16 +310,16 @@
     <string name="piko_navigation_tab_profile">Perfil</string>
     <string name="piko_navigation_tab_notifications">Notificaciones</string>
     <string name="piko_navigation_tab_create">Crear</string>
-    <string name="piko_navigation_settings_lockout_title">No hay botón de configuración de Melo</string>
-    <string name="piko_navigation_settings_lockout_message">Esta configuración elimina todas las entradas de configuración de Melo de las pestañas visibles. Aún puedes abrir la configuración de Melo presionando prolongadamente el ícono de la aplicación y seleccionando la configuración de Melo.</string>
+    <string name="piko_navigation_settings_lockout_title">No hay botón de configuración de Meloneko</string>
+    <string name="piko_navigation_settings_lockout_message">Esta configuración elimina todas las entradas de configuración de Meloneko de las pestañas visibles. Aún puedes abrir la configuración de Meloneko presionando prolongadamente el ícono de la aplicación y seleccionando la configuración de Meloneko.</string>
     <!-- Information Section -->
     <string name="piko_category_about">Acerca de</string>
-    <string name="piko_export_pref">Exportar configuración de Melo</string>
-    <string name="piko_import_pref">Importar configuración de Melo</string>
-    <string name="piko_reset_pref">Restablecer la configuración de Melo</string>
-    <string name="piko_reset_pref_confirm">¿Restablecer la configuración de Melo?</string>
-    <string name="piko_reset_pref_success">Restablecimiento de la configuración de Melo</string>
-    <string name="piko_reset_pref_failed">No se pudo restablecer la configuración de Melo</string>
+    <string name="piko_export_pref">Exportar configuración de Meloneko</string>
+    <string name="piko_import_pref">Importar configuración de Meloneko</string>
+    <string name="piko_reset_pref">Restablecer la configuración de Meloneko</string>
+    <string name="piko_reset_pref_confirm">¿Restablecer la configuración de Meloneko?</string>
+    <string name="piko_reset_pref_success">Restablecimiento de la configuración de Meloneko</string>
+    <string name="piko_reset_pref_failed">No se pudo restablecer la configuración de Meloneko</string>
     <string name="piko_app_version">Versión de la aplicación: %s</string>
     <string name="piko_patch_version">Versión del parche: %s</string>
     <string name="piko_patch_info_title">Información del parche</string>
@@ -338,7 +338,7 @@
     <string name="piko_ok">Aceptar</string>
     <string name="piko_reset">Restablecer</string>
     <string name="piko_cancel">Cancelar</string>
-    <string name="piko_debug">Depuración de Melo</string>
+    <string name="piko_debug">Depuración de Meloneko</string>
     <string name="piko_debug_desc">Agrega opciones de depuración en algunos componentes para pruebas</string>
     <string name="piko_export_experiment_list">Exportar lista de experimentos</string>
     <string name="piko_export_experiment_mappings">Exportar mapeos de experimentos</string>
@@ -361,9 +361,9 @@
     <string name="piko_array_recmd_flag_state_enable">Activar</string>
     <string name="piko_array_recmd_flag_state_disable">Desactivar</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Bienvenido a Melo</string>
-    <string name="piko_welcome_message">Para mejorar tu experiencia con Melo, visita los ajustes de Melo y ajusta tus configuracio</string>
-    <string name="piko_goto_piko_settings">Ir a ajustes de Melo</string>
+    <string name="piko_welcome_title">Bienvenido a Meloneko</string>
+    <string name="piko_welcome_message">Para mejorar tu experiencia con Meloneko, visita los ajustes de Meloneko y ajusta tus configuracio</string>
+    <string name="piko_goto_piko_settings">Ir a ajustes de Meloneko</string>
     <string name="piko_no_internet">Conéctate a Internet</string>
     <string name="piko_tap_here">¡¡Toca aquí!!</string>
     <!-- Action Bar Section -->

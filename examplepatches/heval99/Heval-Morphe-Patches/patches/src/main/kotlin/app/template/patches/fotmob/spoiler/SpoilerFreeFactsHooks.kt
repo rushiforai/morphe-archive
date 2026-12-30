@@ -4,7 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.BytecodePatchContext
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.addInstructionsWithLabelsChecked
 import app.morphe.patcher.patch.PatchException
@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -98,16 +99,42 @@ private fun MutableMethod.passThroughAfter(read: Int, value: Int, match: Int, he
 }
 
 /**
+ * Match's "not played yet" check (246: j()Z), which the Facts builder branches on: `!started && status !=
+ * Cancelled`. Up to 245 the builder made the two tests itself. The whole body is checked, because its answer
+ * is the opposite of the started check's: true is the pre-match path.
+ */
+private fun BytecodePatchContext.preMatchCheck(models: SpoilerModels, started: Method): Method {
+    val cancelled = models.statusFields["Cancelled"]
+        ?: throw PatchException("$MATCH_STATUS: the constant Cancelled has no static field to compare with")
+    val shape = listOf(
+        Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IGET_OBJECT, Opcode.SGET_OBJECT, Opcode.IF_EQ,
+        Opcode.CONST_4, Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN,
+    )
+    val candidates = mutableClassDefBy(MATCH_TYPE).methods.filter { m ->
+        if (m.returnType != "Z" || m.parameterTypes.isNotEmpty() || AccessFlags.STATIC.isSet(m.accessFlags)) return@filter false
+        val code = m.implementation?.instructions?.toList() ?: return@filter false
+        code.map { it.opcode } == shape &&
+            code[0].methodRef()?.let { it.definingClass == MATCH_TYPE && it.name == started.name && it.returnType == "Z" && it.parameterTypes.isEmpty() } == true &&
+            code[3].fieldRef()?.type == MATCH_STATUS &&
+            code[4].fieldRef()?.let { it.definingClass == MATCH_STATUS && it.name == cancelled } == true &&
+            code[2].jumpTargets() == listOf(8) && code[5].jumpTargets() == listOf(8) &&
+            (code[6] as NarrowLiteralInstruction).narrowLiteral == 1 && (code[8] as NarrowLiteralInstruction).narrowLiteral == 0
+    }
+    return candidates.singleOrNull() ?: throw PatchException("$MATCH_TYPE: ${candidates.size} \"not played yet\" checks, expected one")
+}
+
+/**
  * The match page's Facts tab (243: aa8.invokeSuspend, [MatchFactsBuilderFingerprint]) for a match that
  * has started while its score is hidden. The builder gets the cards as a [MatchCards] holder (p88), the
  * odds items (r98), the one-time cards (s98) and a list (the betting insight cards). Two things are
  * changed, both behind SpoilerFree's check on the Match register the builder itself loads from the holder:
- *  - Match's started check answers false, so the builder takes its pre-match path: that path leaves out
+ *  - Match's "not played yet" check answers true, so the builder takes its pre-match path: that path leaves out
  *    the events and penalties cards (the goal lines with the running score), the top stats, the top
  *    rated players and the player of the match, none of which exist before kickoff;
  *  - the cards that exist before the branch and tell how the match went are skipped: the official
- *    highlight clips, the stories, the review article and the odds item (null, the builder null-checks
- *    them), and the related news and the betting insight list (empty lists).
+ *    highlight clips, the stories, the review article, the odds item and the FotMob rank card (new in 246:
+ *    places each team moved, loaded per match, so it may give the result away) (null, the builder
+ *    null-checks them), and the related news and the betting insight list (empty lists).
  * The fields come from the data classes' toString labels, not from letters.
  */
 internal fun BytecodePatchContext.factsHooks(models: SpoilerModels): () -> Unit {
@@ -119,7 +146,7 @@ internal fun BytecodePatchContext.factsHooks(models: SpoilerModels): () -> Unit 
     val oneTime = dataClass("OneTimeDownloadCards(matchTvCard=")
     val matchField = toStringField(cards, "MatchCards(match=", source)
     if (matchField.type != MATCH_TYPE) throw PatchException("$where: ${cards.type}'s match field is ${matchField.type}")
-    val started = startedCheck(models)
+    val preMatch = preMatchCheck(models, startedCheck(models))
 
     val insns = builder.instructions.toList()
     val log = insns.indexOfFirst { it.stringRef()?.startsWith(FACTS_LOG) == true }
@@ -155,6 +182,7 @@ internal fun BytecodePatchContext.factsHooks(models: SpoilerModels): () -> Unit 
     card(toStringField(cards, ", reviewArticleCard=", source), "factsCard")
     card(toStringField(odds, ", oddsItem=", source), "factsCard")
     card(toStringField(oneTime, ", relatedNewsCard=", source), "factsList")
+    card(toStringField(oneTime, ", fotMobRankCard=", source), "factsCard")
 
     // The betting insight list: loaded from the continuation before the holder is, so it goes through
     // after the holder's null check, where the Match register is set.
@@ -184,18 +212,35 @@ internal fun BytecodePatchContext.factsHooks(models: SpoilerModels): () -> Unit 
         )
     }
 
-    // The started check: exactly one in the builder, after the Match read.
-    val startedCalls = insns.indices.filter { i ->
+    // The "not played yet" check: exactly one in the builder, after the Match read.
+    val preMatchCalls = insns.indices.filter { i ->
         insns[i].opcode == Opcode.INVOKE_VIRTUAL && insns[i].methodRef()?.let {
-            it.definingClass == MATCH_TYPE && it.name == started.name && it.returnType == "Z" && it.parameterTypes.isEmpty()
+            it.definingClass == MATCH_TYPE && it.name == preMatch.name && it.returnType == "Z" && it.parameterTypes.isEmpty()
         } == true
     }
-    val startedCall = startedCalls.singleOrNull() ?: throw PatchException("$where: ${startedCalls.size} started checks, expected one")
-    if (startedCall <= matchRead || (insns[startedCall] as FiveRegisterInstruction).registerC != match) {
-        throw PatchException("$where: the started check is not on the Match register v$match")
+    val preMatchCall = preMatchCalls.singleOrNull() ?: throw PatchException("$where: ${preMatchCalls.size} \"not played yet\" checks, expected one")
+    if (preMatchCall <= matchRead || (insns[preMatchCall] as FiveRegisterInstruction).registerC != match) {
+        throw PatchException("$where: the \"not played yet\" check is not on the Match register v$match")
     }
-    last = maxOf(last, startedCall + 2)
-    sites += Site(startedCall + 2) { hideFlagAt(startedCall, insns, "hidesFacts") }
+    val flag = insns[preMatchCall + 1].takeIf { it.opcode == Opcode.MOVE_RESULT }?.let { (it as OneRegisterInstruction).registerA }
+        ?: throw PatchException("$where: the \"not played yet\" check has no result move")
+    val branch = insns[preMatchCall + 2]
+    if (flag == match || branch.opcode != Opcode.IF_EQZ || (branch as OneRegisterInstruction).registerA != flag) {
+        throw PatchException("$where: the \"not played yet\" result v$flag is not followed by its branch")
+    }
+    last = maxOf(last, preMatchCall + 2)
+    sites += Site(preMatchCall + 2) {
+        // Already true: keep. False (played or cancelled): true while the match is hidden; never for a cancelled one.
+        addInstructionsWithLabelsChecked(
+            preMatchCall + 2,
+            """
+                if-nez v$flag, :spoiler_keep
+                invoke-static/range { v$match .. v$match }, $SPOILER_FREE->hidesFacts(Ljava/lang/Object;)Z
+                move-result v$flag
+            """,
+            ExternalLabel("spoiler_keep", getInstruction(preMatchCall + 2)),
+        )
+    }
 
     val code = builder.implementation!!.instructions
     // From the first cast of the list input, so the list register's region is covered too.
@@ -312,8 +357,8 @@ internal fun BytecodePatchContext.composeBracketHook(): () -> Unit {
     if (builder.instructions.none { it.buildsData() }) throw PatchException("$where: does not build ${data.type}")
     val locals = builder.implementation!!.registerCount - 4
     val tie = locals
-    val result = builder.findFreeRegisterChecked(0, tie)
-    val zero = builder.findFreeRegisterChecked(0, tie, result)
+    val result = builder.findFreeRegister(0, tie)
+    val zero = builder.findFreeRegister(0, tie, result)
     if (result !in 0 until locals || zero !in 0 until locals || result > 15 || zero > 15) {
         throw PatchException("$where: no two free low locals at entry (got v$result, v$zero)")
     }
@@ -337,8 +382,8 @@ internal fun BytecodePatchContext.composeBracketHook(): () -> Unit {
 /**
  * The league page's knockout bracket node ([BracketNodeBindFingerprint]): its two score boxes are set
  * from `String.format("%d", score)` results straight into `TextView.setText`. Each result goes through
- * `SpoilerFree.maskBracketScore(text, tie)` first, where the tie is the PlayOffMatchups register the
- * method itself reads one of its flags from after the boxes (so it holds the parameter there). The node
+ * `SpoilerFree.maskBracketScore(text, tie)` first, where the tie is the method's PlayOffMatchups parameter
+ * (never overwritten; 246 keeps it in a high register, so each box copies it into a free low one). The node
  * shows a sum or a rebuilt Match for two legs, so the extension asks the tie's own legs.
  */
 internal fun BytecodePatchContext.bracketHooks(): () -> Unit {
@@ -350,7 +395,11 @@ internal fun BytecodePatchContext.bracketHooks(): () -> Unit {
     if (legFields.size != 1) throw PatchException("$PLAYOFF has ${legFields.size} list fields, expected one (the legs)")
 
     val insns = node.instructions.toList()
-    class Box(val set: Int, val text: Int, val tie: Int, val end: Int)
+    // this, then the tie: the parameters of the matched bind method (one word up to it).
+    val tie = node.implementation!!.registerCount - node.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+    if (node.parameterTypes.first().toString() != PLAYOFF || AccessFlags.STATIC.isSet(node.accessFlags)) throw PatchException("$where: the tie is not the first parameter")
+    if (insns.any { it.writesRegister(tie) }) throw PatchException("$where: the tie parameter v$tie is overwritten")
+    class Box(val set: Int, val text: Int, val scratch: Int)
     val boxes = insns.indices.filter { i ->
         insns[i].opcode == Opcode.INVOKE_STATIC && insns[i].methodRef()?.let {
             it.definingClass == "Ljava/lang/String;" && it.name == "format" &&
@@ -366,15 +415,12 @@ internal fun BytecodePatchContext.bracketHooks(): () -> Unit {
         val fmt = (insns[format] as FiveRegisterInstruction).registerD
         val fmtWrite = (format - 1 downTo 0).firstOrNull { insns[it].writesRegister(fmt) }
         if (fmtWrite == null || insns[fmtWrite].stringRef() != "%d") return@mapNotNull null
-        val flagRead = (format + 3 until insns.size).firstOrNull { insns[it].fieldRef()?.definingClass == PLAYOFF }
-            ?: throw PatchException("$where: no PlayOffMatchups field read after the score at $format")
-        val tie = (insns[flagRead] as TwoRegisterInstruction).registerB
-        if ((format + 3 until flagRead).any { insns[it].writesRegister(tie) }) throw PatchException("$where: v$tie is overwritten after the score at $format")
-        Box(format + 2, move.registerA, tie, flagRead)
+        val text = move.registerA
+        val scratch = node.findFreeRegister(format + 2, text, tie)
+        if (scratch > 15 || text > 15) throw PatchException("$where: no free low register for the tie at the score at $format (got v$scratch)")
+        Box(format + 2, text, scratch)
     }
     if (boxes.size != 2) throw PatchException("$where: ${boxes.size} formatted score boxes, expected two (home and away)")
-    if (boxes.any { it.text == it.tie }) throw PatchException("$where: a score register is the tie register")
-    for (box in boxes) requireEnteredOnlyAtStart(node.implementation!!.instructions, box.set, box.end, where)
 
     return {
         for (box in boxes.sortedByDescending { it.set }) {
@@ -382,7 +428,8 @@ internal fun BytecodePatchContext.bracketHooks(): () -> Unit {
             node.addInstructionsChecked(
                 box.set,
                 """
-                    invoke-static { v${box.text}, v${box.tie} }, $SPOILER_FREE->maskBracketScore(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
+                    move-object/from16 v${box.scratch}, v$tie
+                    invoke-static { v${box.text}, v${box.scratch} }, $SPOILER_FREE->maskBracketScore(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/String;
                     move-result-object v${box.text}
                 """,
             )

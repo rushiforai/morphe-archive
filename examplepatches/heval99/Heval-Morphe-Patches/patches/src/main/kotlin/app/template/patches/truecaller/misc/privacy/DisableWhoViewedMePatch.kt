@@ -25,7 +25,7 @@ val disableWhoViewedMePatch = truecallerControls.featurePatch(
     HevalFeature(
         id = FEATURE,
         name = "Disable Who viewed me",
-        description = "Stops Truecaller telling others you viewed their profile.",
+        description = "Stops Truecaller telling others you viewed their profile. You no longer see who viewed yours.",
         category = TruecallerControlsCategory.PRIVACY,
         default = false,
     ),

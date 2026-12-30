@@ -268,6 +268,10 @@ public class HevalSettingsTest {
         HevalSettings.reportFailure(null, new RuntimeException());
         HevalSettings.reportFailure("off.default", null);
         assertNull(HevalSettings.failureOf("off.default"));
+        // A hook shared by several settings reports its own id; the diagnostics list it apart.
+        assertTrue(HevalSettings.sharedFailures().isEmpty());
+        HevalSettings.reportFailure("shared.hook", new RuntimeException());
+        assertEquals(java.util.Collections.singleton("shared.hook"), HevalSettings.sharedFailures().keySet());
     }
 
     @Test

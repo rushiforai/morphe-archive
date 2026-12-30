@@ -23,7 +23,8 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
  * The buttons are hidden after each layout pass, as YouTube Music shows them again when it builds
  * a screen. The player's and the search bar's buttons have ids of their own. The top bar's are
  * generic buttons YouTube Music fills from its server's data, so Ask Music is told apart by its
- * label, which is YouTube Music's own translated "Ask Music" string.
+ * label: YouTube Music's own translated "Ask Music" string, or the English one, which the server
+ * sends for languages it has no translation in.
  */
 @SuppressWarnings("unused")
 public final class HideAskMusicPatch {
@@ -33,7 +34,13 @@ public final class HideAskMusicPatch {
             "fullscreen_ask_music_global_entry_button",
             "ask_music",
             "ask_music_banner",
+            // YouTube Music 9.35.54 has no buttons of its own there, but places its server's data fills.
+            "ask_music_global_entry_button_container",
+            "mini_player_ask_music_global_entry_button_container",
+            "fullscreen_ask_music_global_entry_button_container",
     };
+
+    private static final String ENGLISH = "Ask Music";
 
     private static WeakReference<Activity> installedOn = new WeakReference<>(null);
     /** The views this hid and the visibility each had, to give back when the setting is switched off. */
@@ -117,7 +124,7 @@ public final class HideAskMusicPatch {
         extraSpaceId = Res.id(activity, "top_bar_extra_space", "id");
         topBarImageId = Res.id(activity, "top_bar_menu_item_image_view", "id");
         int labelId = Res.id(activity, "accessibility_ask_music", "string");
-        label = labelId == 0 ? "Ask Music" : res.getString(labelId);
+        label = labelId == 0 ? ENGLISH : res.getString(labelId);
     }
 
 
@@ -152,8 +159,7 @@ public final class HideAskMusicPatch {
         if (viewId != View.NO_ID) {
             if (viewId == topBarImageId) {
                 // The whole menu item (the image's parent), so the bar closes the gap.
-                if (!TextUtils.isEmpty(label) && label.contentEquals(String.valueOf(view.getContentDescription()))
-                        && view.getParent() instanceof ViewGroup) {
+                if (isAskMusic(view.getContentDescription()) && view.getParent() instanceof ViewGroup) {
                     hide((View) view.getParent());
                 }
                 return;
@@ -170,6 +176,11 @@ public final class HideAskMusicPatch {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) hideAll(group.getChildAt(i));
         }
+    }
+
+    private static boolean isAskMusic(CharSequence description) {
+        return !TextUtils.isEmpty(description)
+                && (TextUtils.equals(description, label) || TextUtils.equals(description, ENGLISH));
     }
 
     private static void hide(View view) {

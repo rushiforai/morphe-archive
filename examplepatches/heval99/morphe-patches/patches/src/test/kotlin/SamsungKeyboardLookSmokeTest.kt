@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -48,16 +47,12 @@ class SamsungKeyboardLookSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.str() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Instruction.call() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun Instruction.reg() = (this as OneRegisterInstruction).registerA
     private fun MethodReference.desc() = "(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) =
-        flatMap { c -> c.methods.filter { it.implementation != null && predicate(it) } }
+    private fun List<ClassDef>.methodsWhere(predicate: (Method) -> Boolean) = methodsWithCodeWhere(predicate)
 
     private fun assertLookCall(code: List<Instruction>, at: Int, name: String, desc: String, label: String, objectResult: Boolean = false): Int {
-        val call = code[at].call()
+        val call = code[at].methodRef()
         assertEquals(Opcode.INVOKE_STATIC_RANGE, code[at].opcode, "$label: not invoke-static/range")
         assertTrue(call != null && call.definingClass == "${LOOK_EXT}Look;" && call.name == name && call.desc() == desc, "$label: wrong call $call")
         val register = (code[at] as RegisterRangeInstruction).startRegister
@@ -118,8 +113,9 @@ class SamsungKeyboardLookSmokeTest {
 
         // Every switch is in the Patch settings registry.
         val registry = byType["Lapp/template/extension/hevalcontrols/Registry;"] ?: error("Patch settings registry missing")
-        val registryText = registry.methods.flatMap { it.instructions() }.mapNotNull { it.str() }.joinToString("\n")
+        val registryText = registry.methods.flatMap { it.instructions() }.mapNotNull { it.stringRef() }.joinToString("\n")
         for (id in LOOK_SWITCHES) assertTrue(id in registryText, "switch $id is not in the Patch settings registry")
+        assertTrue("No blur while power saving or Reduce transparency and blur is on." in registryText, "Frosted glass does not say when Android turns the blur off")
 
         val aapt2 = aapt2()
         val stockDump = run(aapt2.path, "dump", "resources", apk.path)
@@ -140,20 +136,20 @@ class SamsungKeyboardLookSmokeTest {
             Triple(onCreate, "theme", onCreate.implementation!!.registerCount - 1),
             Triple(onInsets, "shown", onInsets.implementation!!.registerCount - 2),
         )) {
-            val first = method.instructions().first { it.call()?.definingClass == "${LOOK_EXT}Glass;" }
+            val first = method.instructions().first { it.methodRef()?.definingClass == "${LOOK_EXT}Glass;" }
             val index = method.instructions().indexOf(first)
             assertEquals(Opcode.INVOKE_STATIC_RANGE, first.opcode, "Glass.$hook is not called with a range invoke")
-            assertTrue(first.call()!!.name == hook && first.call()!!.desc() == "($LOOK_IME)V", "${method.name} calls Glass.${first.call()!!.name}")
+            assertTrue(first.methodRef()!!.name == hook && first.methodRef()!!.desc() == "($LOOK_IME)V", "${method.name} calls Glass.${first.methodRef()!!.name}")
             assertEquals(thisRegister, (first as RegisterRangeInstruction).startRegister, "Glass.$hook is not given the service (p0)")
             // Only other patches' entry hooks may come before it, never the stock code (whose first instruction is not ours).
             val stockFirst = stockByType.getValue(LOOK_SERVICE).methods.single { it.name == method.name && it.params() == method.params() }.instructions().first()
-            val stockStart = method.instructions().indexOfFirst { it.opcode == stockFirst.opcode && it.call() == stockFirst.call() && it.call()?.definingClass?.startsWith("Lapp/template/") != true }
+            val stockStart = method.instructions().indexOfFirst { it.opcode == stockFirst.opcode && it.methodRef() == stockFirst.methodRef() && it.methodRef()?.definingClass?.startsWith("Lapp/template/") != true }
             assertTrue(stockStart < 0 || index < stockStart, "Glass.$hook does not run before the stock code of ${method.name} ($index vs $stockStart)")
         }
 
         // ── Faster backspace ─────────────────────────────────────────────
         fun backspace(cs: List<ClassDef>) = cs.methodsWhere { m ->
-            m.returnType == "I" && m.parameterTypes.isEmpty() && m.instructions().any { it.str() == "getRepeatIntervalTime : " }
+            m.returnType == "I" && m.parameterTypes.isEmpty() && m.instructions().any { it.stringRef() == "getRepeatIntervalTime : " }
         }.single()
         val stockBackspace = backspace(stockClasses).instructions()
         val backspaceCode = backspace(classes).instructions()
@@ -166,7 +162,7 @@ class SamsungKeyboardLookSmokeTest {
 
         // ── Bigger size range ────────────────────────────────────────────
         fun sizeGetter(cs: List<ClassDef>): Method {
-            val owner = cs.methodsWhere { m -> m.name == "<init>" && m.instructions().any { it.str() == "NORMAL_HEIGHT" } }.single().definingClass
+            val owner = cs.methodsWhere { m -> m.name == "<init>" && m.instructions().any { it.stringRef() == "NORMAL_HEIGHT" } }.single().definingClass
             return cs.first { it.type == owner }.methods.single { m ->
                 m.implementation != null && m.returnType == "[F" && m.params() == listOf("I") && (m.accessFlags and 0x8) == 0
             }
@@ -181,13 +177,13 @@ class SamsungKeyboardLookSmokeTest {
         val tableReturns = allReturns.filter { r -> getterCode[r - 1].opcode == Opcode.MOVE_RESULT_OBJECT }
         val stockNamed = stockGetter.indices.count { i ->
             stockGetter[i].opcode == Opcode.RETURN_OBJECT && stockGetter[i - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-                stockGetter[i - 2].call()?.let { it.returnType == "[F" && it.parameterTypes.isEmpty() } == true
+                stockGetter[i - 2].methodRef()?.let { it.returnType == "[F" && it.parameterTypes.isEmpty() } == true
         }
         assertEquals(stockNamed, tableReturns.size, "size tables: not every named table is filtered")
         assertTrue(tableReturns.size >= 15, "size tables: only ${tableReturns.size} tables")
         for (r in tableReturns) {
             val call = getterCode[r - 2]
-            val ref = call.call()
+            val ref = call.methodRef()
             assertTrue(call.opcode == Opcode.INVOKE_STATIC && ref?.definingClass == "${LOOK_EXT}Look;" && ref.name == "sizeRange" && ref.desc() == "(I[F)[F",
                 "size tables: no Look.sizeRange before return $r: $ref")
             val args = call as FiveRegisterInstruction
@@ -208,8 +204,8 @@ class SamsungKeyboardLookSmokeTest {
 
         // ── Faster suggestion animations ─────────────────────────────────
         fun durationRead(cs: List<ClassDef>): Pair<List<Instruction>, Int> {
-            val clinit = cs.methodsWhere { m -> m.name == "<clinit>" && m.instructions().any { it.str() == LOOK_DURATION_KEY } }.single().instructions()
-            val key = clinit.indexOfFirst { it.str() == LOOK_DURATION_KEY }
+            val clinit = cs.methodsWhere { m -> m.name == "<clinit>" && m.instructions().any { it.stringRef() == LOOK_DURATION_KEY } }.single().instructions()
+            val key = clinit.indexOfFirst { it.stringRef() == LOOK_DURATION_KEY }
             val result = (key + 1 until key + 6).first { clinit[it].opcode == Opcode.MOVE_RESULT_OBJECT }
             return clinit to result
         }
@@ -225,18 +221,18 @@ class SamsungKeyboardLookSmokeTest {
         assertEquals(speedRegister, store.reg(), "suggestion speed: the store does not read the filtered register")
 
         // ── Voice input without navigation bar button ────────────────────
-        val voiceSites = classes.methodsWhere { m -> m.instructions().any { it.call()?.let { c -> c.definingClass == "${LOOK_EXT}Look;" && c.name == "navigationButtonOn" } == true } }
+        val voiceSites = classes.methodsWhere { m -> m.instructions().any { it.methodRef()?.let { c -> c.definingClass == "${LOOK_EXT}Look;" && c.name == "navigationButtonOn" } == true } }
         assertTrue(voiceSites.isNotEmpty(), "voice input: no navigation bar button check goes through Look")
         var voiceChecks = 0
         for (m in voiceSites) {
             val code = m.instructions()
-            for (i in code.indices.filter { code[it].call()?.name == "navigationButtonOn" && code[it].call()?.definingClass == "${LOOK_EXT}Look;" }) {
+            for (i in code.indices.filter { code[it].methodRef()?.name == "navigationButtonOn" && code[it].methodRef()?.definingClass == "${LOOK_EXT}Look;" }) {
                 val register = assertLookCall(code, i, "navigationButtonOn", "(Z)Z", "voice input check")
                 assertEquals(Opcode.MOVE_RESULT, code[i - 1].opcode, "voice input: the filter does not follow a boolean result")
                 assertEquals(register, code[i - 1].reg(), "voice input: filters another register than the check's result")
-                val check = code[i - 2].call()
+                val check = code[i - 2].methodRef()
                 assertTrue(check != null && check.parameterTypes.isEmpty() && check.returnType == "Z", "voice input: the filtered result is not a ()Z check: $check")
-                assertTrue((i - 8 until i - 2).any { j -> j >= 0 && code[j].call()?.let { c -> c.definingClass == "Lkotlin/Lazy;" && c.name == "getValue" } == true },
+                assertTrue((i - 8 until i - 2).any { j -> j >= 0 && code[j].methodRef()?.let { c -> c.definingClass == "Lkotlin/Lazy;" && c.name == "getValue" } == true },
                     "voice input: the check's receiver does not come from the guide's Lazy")
                 voiceChecks++
             }

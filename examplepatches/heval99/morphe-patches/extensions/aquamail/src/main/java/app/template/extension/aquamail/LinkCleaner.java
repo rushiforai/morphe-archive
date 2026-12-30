@@ -1,3 +1,8 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// extensions/brave/src/main/java/dev/brave/extension/privacy/UrlStripper.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: the parameter list and query handling, reworked for links
+// in emails, unit tests.
+
 package app.template.extension.aquamail;
 
 import android.net.Uri;
@@ -11,7 +16,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Cleans links opened from a message before Aqua Mail hands them to the browser: Outlook Safe Links
+ * Cleans links opened from a message before the mail app (Aqua Mail, BlueMail) hands them to the browser: Outlook Safe Links
  * and Google redirect wrappers are unwrapped to the link they point to, and marketing / click-id
  * query parameters are removed. Only http and https links are touched; the path, every other
  * parameter (in order) and the fragment stay. Never throws: on any problem the input is returned.
@@ -19,7 +24,7 @@ import java.util.regex.Pattern;
 public final class LinkCleaner {
     private static final Set<String> TRACKING_EXACT = new HashSet<>(Arrays.asList(
             "fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid", "twclid", "yclid",
-            "mc_eid", "mc_cid", "_hsenc", "_hsmi", "mkt_tok", "igshid", "oly_anon_id",
+            "mc_eid", "mc_cid", "_hsenc", "_hsmi", "igshid", "oly_anon_id",
             "oly_enc_id", "vero_id", "rb_clickid", "s_cid", "_openstat"
     ));
 
@@ -42,6 +47,26 @@ public final class LinkCleaner {
         } catch (Throwable t) {
             return uri;
         }
+    }
+
+    /** The same for a link held as text (BlueMail): the cleaned link, or the same instance. */
+    public static String clean(String url) {
+        if (url == null) return null;
+        String cleaned = cleanUrl(url);
+        return cleaned == null ? url : cleaned;
+    }
+
+    /**
+     * The same for text that may be anything (Aqua Mail's copy and share menu items): only text that is one web link
+     * and nothing else is cleaned. An address, a number or a sentence comes back as the same instance.
+     */
+    public static String cleanText(String text) {
+        if (text == null) return null;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c <= ' ' || Character.isWhitespace(c) || Character.isSpaceChar(c)) return text;
+        }
+        return clean(text);
     }
 
     /** String core of {@link #clean} (unit tested on the JVM). Returns the same instance when unchanged. */

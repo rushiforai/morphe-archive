@@ -164,7 +164,7 @@ private object GlassifyAppMeasurementLogEventFingerprint : Fingerprint(
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock premium",
-    description = "Desbloquea premium y desactiva analytics. Incluye bypass PairIP.",
+    description = "Unlocks premium, turns off analytics, and bypasses PairIP so the app stays open.",
     default = true,
 ) {
     compatibleWith(GLASSIFY_WIDGETS)

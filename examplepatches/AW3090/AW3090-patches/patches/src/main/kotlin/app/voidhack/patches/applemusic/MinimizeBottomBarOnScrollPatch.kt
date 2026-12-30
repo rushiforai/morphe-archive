@@ -42,6 +42,7 @@ val minimizeBottomBarOnScrollPatch = bytecodePatch(
     description = "Combines the mini-player and bottom tabs into one row when scrolling down on phones. The left button can follow the current tab or open a tab you choose.",
     default = false,
 ) {
+    dependsOn(recordApplied("Minimize bottom bar on scroll"))
     category("Navigation")
 
     dependsOn(appleMusicSettingsPatch, playerTouchDispatch)

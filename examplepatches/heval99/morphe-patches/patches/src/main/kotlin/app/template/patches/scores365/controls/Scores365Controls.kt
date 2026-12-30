@@ -10,6 +10,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_365SCORES
 import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import app.template.patches.shared.addInstructionsWithLabelsChecked
+import app.template.patches.shared.hevalcontrols.HevalGroup
 import app.template.patches.shared.hevalcontrols.hevalControlsPatch
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
@@ -33,10 +34,15 @@ internal const val SCORES365_SHORTCUT = "Lapp/template/extension/scores365/Patch
 /** Categories of the 365Scores features. */
 internal object Scores365ControlsCategory {
     const val SPOILER_FREE = "Spoiler-free"
-    const val LEAGUES = "Leagues"
+    const val LEAGUES = HevalGroup.MATCH_FILTERS
     const val DISPLAY = "Display"
     const val MAIN_TABS = "Bottom tabs"
+    const val MATCH_PAGE = "Match page"
+    const val COMPETITION_PAGES = "Competition pages"
 }
+
+/** The "Keep screen on during matches" hooks in extensions/scores365. */
+internal const val SCORES365_SCREEN_ON = "Lapp/template/extension/scores365/ScreenOn;"
 
 /** A stable string of the Settings page's list builder, so the "Change Server" match is that page's. */
 private const val DEV_ROW_TITLE = "Change Server"

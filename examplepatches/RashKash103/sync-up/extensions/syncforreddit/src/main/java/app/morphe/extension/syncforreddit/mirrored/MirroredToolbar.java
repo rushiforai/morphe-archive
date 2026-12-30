@@ -39,6 +39,7 @@ import app.morphe.extension.syncforreddit.mirror.MirrorAddress;
 import app.morphe.extension.syncforreddit.mirror.MirrorServer;
 import app.morphe.extension.syncforreddit.mirror.MirrorSite;
 import app.morphe.extension.syncforreddit.mirror.MirrorSites;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * The bar above a mirrored thread.
@@ -521,8 +522,7 @@ public final class MirroredToolbar {
     private static Drawable marked(Context context, Mirrored.Source source, int colour,
             int side) {
         try {
-            int which = context.getResources().getIdentifier(
-                    source.mark, "drawable", context.getPackageName());
+            int which = Ids.drawable(source.mark);
             if (which == 0) {
                 return null;
             }
@@ -694,8 +694,7 @@ public final class MirroredToolbar {
     // endregion
 
     static View within(View root, String named) {
-        int which = root.getResources().getIdentifier(
-                named, "id", root.getContext().getPackageName());
+        int which = Ids.id(named);
         return which == 0 ? null : root.findViewById(which);
     }
 }

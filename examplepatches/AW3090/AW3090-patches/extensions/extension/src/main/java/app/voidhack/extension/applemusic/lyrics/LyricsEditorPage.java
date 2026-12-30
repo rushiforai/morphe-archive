@@ -217,7 +217,7 @@ final class LyricsEditorPage {
         this.labelPrimary = resolveColor("label_color", lightTheme ? 0xFF000000 : 0xFFFFFFFF);
         this.labelSecondary = resolveColor("secondary_label_color", lightTheme ? 0x993C3C43 : 0x99EBEBF5);
         this.labelTertiary = resolveColor("tertiary_label_color", lightTheme ? 0x4D3C3C43 : 0x4DEBEBF5);
-        this.accent = resolveColor("key_color", 0xFFFA2D48);
+        this.accent = app.voidhack.extension.applemusic.appearance.MaterialYouAccent.custom(activity, resolveColor("key_color", 0xFFFA2D48));
         this.accentTint = (accent & 0x00FFFFFF) | (lightTheme ? 0x1A000000 : 0x26000000);
         this.destructive = resolveColor("system_red", 0xFFFF3B30);
         this.separator = resolveColor("separator_color", lightTheme ? 0xFFC6C6C8 : 0xFF38383A);

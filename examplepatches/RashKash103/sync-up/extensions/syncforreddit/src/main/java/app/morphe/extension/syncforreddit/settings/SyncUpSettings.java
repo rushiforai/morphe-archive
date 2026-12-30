@@ -222,11 +222,39 @@ public final class SyncUpSettings {
         }
     }
 
+    /** The signed-in account's own settings, once it has any, since they are read every frame. */
+    private static final class Held {
+        final String signedIn;
+        final SharedPreferences settings;
+
+        Held(String signedIn, SharedPreferences settings) {
+            this.signedIn = signedIn;
+            this.settings = settings;
+        }
+    }
+
+    private static volatile Held held;
+
+    /** @return Who is signed in, as Sync holds the name, or null. */
+    private static String signedIn() {
+        try {
+            return com.laurencedawson.reddit_sync.singleton.a.d().h();
+        } catch (Throwable ex) {
+            return null;
+        }
+    }
+
     /** @return Where Sync keeps the settings in use, which is a file per account. */
     public static SharedPreferences store() {
         Context context = Utils.getContext();
         if (context == null) {
             return null;
+        }
+        String signedIn = signedIn();
+        Held known = held;
+        // The same account as last time, and its own file already set up, which is never undone.
+        if (known != null && signedIn != null && known.signedIn.equals(signedIn)) {
+            return known.settings;
         }
         try {
             String named = null;
@@ -238,9 +266,15 @@ public final class SyncUpSettings {
                 // An older or newer Sync that keeps one set of settings for everyone.
                 Logger.printInfo(() -> "settings: could not tell which are in use: " + ex);
             }
-            return named == null || named.isEmpty()
-                    ? PreferenceManager.getDefaultSharedPreferences(context)
-                    : context.getSharedPreferences(named, Context.MODE_PRIVATE);
+            if (named == null || named.isEmpty()) {
+                return PreferenceManager.getDefaultSharedPreferences(context);
+            }
+            SharedPreferences settings =
+                    context.getSharedPreferences(named, Context.MODE_PRIVATE);
+            if (signedIn != null && named.equalsIgnoreCase(signedIn)) {
+                held = new Held(signedIn, settings);
+            }
+            return settings;
         } catch (Exception ex) {
             Logger.printInfo(() -> "settings: could not be reached: " + ex);
             return null;

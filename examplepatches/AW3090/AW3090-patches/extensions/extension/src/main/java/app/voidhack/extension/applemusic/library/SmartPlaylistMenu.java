@@ -1,10 +1,10 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.app.Dialog;
 import android.os.Build;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -60,7 +60,7 @@ final class SmartPlaylistMenu {
         try {
             new SmartPlaylistMenu(activity, rule, () -> play.accept(false), null, actions);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            Log.w("SmartPlaylists", "Apple Music action sheet unavailable", failure);
+            PatchLog.w("SmartPlaylists", "Apple Music action sheet unavailable", failure);
             Action[] fallback = new Action[actions.length + 1];
             fallback[0] = new Action(Symbol.PLAY, "playback_play", () -> play.accept(false));
             System.arraycopy(actions, 0, fallback, 1, actions.length);
@@ -109,7 +109,7 @@ final class SmartPlaylistMenu {
         try {
             new SmartPlaylistMenu(activity, null, null, title, actions);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
-            Log.w("SmartPlaylists", "Apple Music options sheet unavailable", failure);
+            PatchLog.w("SmartPlaylists", "Apple Music options sheet unavailable", failure);
             if (title == null) SmartPlaylistSheet.showActions(activity, null, actions);
             else SmartPlaylistSheet.showSort(activity, actions);
         }

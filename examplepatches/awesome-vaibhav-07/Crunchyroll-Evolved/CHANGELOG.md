@@ -1,3 +1,30 @@
+## [3.0.0](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v2.0.0...v3.0.0) (2026-12-30)
+
+### ⚠ BREAKING CHANGES
+
+* Major v3.0.0 release porting to Crunchyroll 3.132.2 with the 12-style customizable Bottom Navigation Bar engine, true zero-blur optical Liquid Glass lensing (AGSL), tilt-reactive specular lights, adaptive luminance/busyness shadow and light-dark flip, under-finger internal illumination, 420ms optical formation reveal, Clear <-> Tinted slider, dual-edge liquid-mercury spring horizontal stadium capsule animation with cycle-free PixelCopy pre-capture, HWUI RenderThread crash fix, and separate Show Page & Search Border Glow customizer patches (41 total patches).
+
+### ✨ New Features
+
+* port to Crunchyroll 3.132.2 and add 12-style customizable glass navbar ([cee5539](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/cee5539938eb0bb04242d55d3e5e64574088b5a0))
+* v3.0.0 optical Liquid Glass redesign, horizontal stadium spring lens, and border glow customizers ([b5cf956](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/b5cf9563908a79950c3952fde6261877d50a1d9e))
+
+### 🐛 Bug Fixes
+
+* **downloads-tab:** bump lt0/s.$values() .registers 7 -> 8 to fix VerifyError ([41c3e89](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/41c3e8921a0ba9048b1d1a4c888d4c30f1add7ac))
+* **navbar:** fix Compose node imbalance and v12 clobber in lt0/d0.smali ([e08b017](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/e08b0177efc1f93b9c415c88efc88266ca64c301))
+* **navbar:** restore v4 (onTabSelected) after box_open in lt0/d0.b() ([e8508a7](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/e8508a7b100190952a1b7c667c708348cab4414b))
+
+## [2.0.0](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.8.0...v2.0.0) (2026-12-29)
+
+### ⚠ BREAKING CHANGES
+
+* Major v2.0.0 milestone introducing the elastic swipe-to-change Liquid Glass navbar animation (FloatingLensOverlayView + NavBarSwipeWindowCallback), crisper outer glass rim, and the live Poster Border Glow customization menu (70% default intensity, sample poster preview, intensity slider, hex color picker, and preset chips) in both Compose Account and Fragment Settings.
+
+### ✨ New Features
+
+* v2.0 elastic swipe navbar and poster border glow customization menu ([be9084d](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/commit/be9084da50307a91f81e0931d83c0a4ae4e2e501))
+
 ## [1.8.0](https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved/compare/v1.7.0...v1.8.0) (2026-12-28)
 
 ### ✨ New Features

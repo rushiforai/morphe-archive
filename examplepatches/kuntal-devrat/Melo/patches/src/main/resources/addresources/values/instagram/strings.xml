@@ -38,8 +38,10 @@
     <string name="piko_disable_typing_status">Disable typing status</string>
     <string name="piko_disable_screenshot_detection">Disable screenshot detection</string>
     <string name="piko_view_dm_anonymously">View direct messages anonymously</string>
+    <string name="piko_keep_chats_read_locally">Keep chats read locally</string>
+    <string name="piko_keep_chats_read_locally_desc">Clear unread indicators on this device without sending read receipts while viewing direct messages anonymously</string>
     <string name="piko_mark_as_read_after_reply">Mark as read after reply</string>
-    <string name="piko_mark_as_read_after_reply_desc">Mark a chat as read after you send a reply, even when viewing direct messages anonymously or using all ghost modes</string>
+    <string name="piko_mark_as_read_after_reply_desc">Mark a chat as read after you reply or react, even when viewing DMs anonymously</string>
     <string name="piko_view_dm_anonymously_desc">When enabled, others can\'t see when you\'ve read their messages. When both this setting and Turn on all ghost modes are disabled, Instagram\'s Show read receipts setting is used</string>
     <string name="piko_turn_on_all_ghost_modes">Turn on all ghost modes</string>
     <string name="piko_ghost_modes_on">Ghost mode: ON</string>
@@ -223,6 +225,14 @@
     <string name="piko_glass_navigation_bar_desc">Turns the bottom bar into a floating iOS 26 Liquid Glass pill with live blur, refraction, and drag-to-switch gestures</string>
     <string name="piko_glass_navigation_bar_customize">Customize Liquid Glass</string>
     <string name="piko_glass_navigation_bar_customize_desc">Behavior, Reels, headers, sheets, blur, refraction, tint, and pill dimensions</string>
+    <string name="piko_glass_cat_ss21">Liquid Glass</string>
+    <string name="piko_glass_open_garage">Open Glass Garage</string>
+    <string name="piko_glass_open_garage_desc">Full live Liquid Glass bar editor and presets</string>
+    <string name="piko_glass_open_studio">Open Glass Studio</string>
+    <string name="piko_glass_open_studio_desc">Editor for headers, Reels, bottom blur, and screen edges</string>
+    <string name="piko_glass_extras_panel">Meloneko extra glass</string>
+    <string name="piko_glass_extras_panel_desc">Share sheet, comments, DM threads, Stories, search bars, and extra headers</string>
+    <string name="piko_glass_cat_melo_extras">Extra glass menus &amp; screens</string>
     <string name="piko_glass_cat_behavior">Behavior</string>
     <string name="piko_glass_cat_effects">Header, Reels &amp; sheets</string>
     <string name="piko_glass_cat_look">Glass look &amp; shape</string>
@@ -243,8 +253,8 @@
     <string name="piko_glass_blur_videos_desc">Selects Instagram\'s TextureView player so feed and Reels videos blur under the glass</string>
     <string name="piko_glass_bottom_blur">Bottom edge blur</string>
     <string name="piko_glass_bottom_blur_desc">Soft progressive blur behind and around the floating pill bar</string>
-    <string name="piko_glass_effects">Liquid Glass elsewhere</string>
-    <string name="piko_glass_effects_desc">Applies iOS 26 glass to Home and Explore headers, Reels, share menu, and comments</string>
+    <string name="piko_glass_effects">Melo extra glass</string>
+    <string name="piko_glass_effects_desc">Applies Melo\'s extra glass to dialogs, Settings screens, DM threads, Stories, and secondary headers</string>
     <string name="piko_glass_header_blur">Header blur</string>
     <string name="piko_glass_header_blur_desc">Soft progressive blur behind Home and Explore top headers</string>
     <string name="piko_glass_header_buttons">Glass header buttons</string>
@@ -473,18 +483,18 @@
     <string name="piko_navigation_tab_notifications">Notifications</string>
     <string name="piko_navigation_tab_create">Create</string>
     <string name="piko_navigation_saved_shortcut_label">Saved</string>
-    <string name="piko_navigation_settings_lockout_title">No Melo settings button</string>
-    <string name="piko_navigation_settings_lockout_message">This setup removes every Melo settings entry from the visible tabs. You can still open Melo settings by long-pressing the app icon and selecting Melo settings.</string>
+    <string name="piko_navigation_settings_lockout_title">No Meloneko settings button</string>
+    <string name="piko_navigation_settings_lockout_message">This setup removes every Meloneko settings entry from the visible tabs. You can still open Meloneko settings by long-pressing the app icon and selecting Meloneko settings.</string>
 
     <!-- Information Section -->
     <string name="piko_category_about">About</string>
-    <string name="piko_export_pref">Export Melo settings</string>
-    <string name="piko_import_pref">Import Melo settings</string>
+    <string name="piko_export_pref">Export Meloneko settings</string>
+    <string name="piko_import_pref">Import Meloneko settings</string>
     <string name="piko_apply_restart">Apply and restart</string>
-    <string name="piko_reset_pref">Reset Melo settings</string>
-    <string name="piko_reset_pref_confirm">Reset Melo settings?</string>
-    <string name="piko_reset_pref_success">Melo settings reset</string>
-    <string name="piko_reset_pref_failed">Failed to reset Melo settings</string>
+    <string name="piko_reset_pref">Reset Meloneko settings</string>
+    <string name="piko_reset_pref_confirm">Reset Meloneko settings?</string>
+    <string name="piko_reset_pref_success">Meloneko settings reset</string>
+    <string name="piko_reset_pref_failed">Failed to reset Meloneko settings</string>
     <string name="piko_app_version">App version: %s</string>
     <string name="piko_patch_version">Patch version: %s</string>
     <string name="piko_patch_info_title">Patch information</string>
@@ -507,7 +517,7 @@
     <string name="piko_apply">Apply</string>
     <string name="piko_reset">Reset</string>
     <string name="piko_cancel">Cancel</string>
-    <string name="piko_debug">Melo debug</string>
+    <string name="piko_debug">Meloneko debug</string>
     <string name="piko_debug_desc">Adds debug option on some of the components for testing</string>
     <string name="piko_export_experiment_list">Export experiment list</string>
     <string name="piko_export_experiment_mappings">Export experiment mappings</string>
@@ -535,9 +545,9 @@
     <string name="piko_array_recmd_flag_state_disable">Disable</string>
 
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Welcome to Melo</string>
-    <string name="piko_welcome_message">To improve your experience with Melo, please vist Melo settings and adjust your preference</string>
-    <string name="piko_goto_piko_settings">Goto Melo settings</string>
+    <string name="piko_welcome_title">Welcome to Meloneko</string>
+    <string name="piko_welcome_message">To improve your experience with Meloneko, please vist Meloneko settings and adjust your preference</string>
+    <string name="piko_goto_piko_settings">Goto Meloneko settings</string>
     <string name="piko_no_internet">Please connect to internet</string>
     <string name="piko_tap_here">Tap here !!</string>
 
@@ -986,4 +996,34 @@
     <string name="piko_app_lock_unlock">Unlock</string>
     <string name="piko_app_lock_use_screen_lock">Use screen lock</string>
     <string name="piko_app_lock_no_screen_lock">Set a screen lock on your device to use App lock</string>
+    <string name="piko_category_upload_quality">Upload quality</string>
+    <string name="piko_upload_stories_full_quality">Upload stories at full quality</string>
+    <string name="piko_upload_stories_full_quality_desc">Uses Instagram\'s high-quality upload path (1080p, 9 Mbps) for video stories. Starts off.</string>
+    <string name="piko_upload_quality_applies_to">Upload quality applies to</string>
+    <string name="piko_upload_quality_applies_to_desc">Choose whether the video quality boost covers stories only or all uploads (posts, reels, stories, Instants, and messages). Photo settings apply to photo uploads whenever either switch is on.</string>
+    <string name="piko_upload_scope_stories">Stories only</string>
+    <string name="piko_upload_scope_all">Stories, Instants, posts, reels &amp; DMs</string>
+    <string name="piko_upload_video_bitrate">Video bitrate</string>
+    <string name="piko_upload_video_bitrate_desc">Minimum video upload bitrate when higher than Instagram\'s choice. Servers may still re-encode.</string>
+    <string name="piko_upload_video_resolution">Video resolution</string>
+    <string name="piko_upload_video_resolution_desc">Minimum upload width (up to 2160p where supported by your device\'s H.264 encoder).</string>
+    <string name="piko_upload_frame_rate">Video frame rate</string>
+    <string name="piko_upload_frame_rate_desc">Minimum upload frame rate (120 fps requires H.264 encoder support; falls back to 60 fps).</string>
+    <string name="piko_upload_photo_quality">Photo JPEG quality</string>
+    <string name="piko_upload_photo_quality_desc">Minimum JPEG compression quality for photo uploads whenever Stories or Instants full quality is on.</string>
+    <string name="piko_upload_photo_size">Photo max size</string>
+    <string name="piko_upload_photo_size_desc">Allow Instagram\'s higher photo resolution tiers (up to 8192 px longest side) whenever Stories or Instants full quality is on.</string>
+    <string name="piko_upload_instagram_default">Instagram\'s default</string>
+    <string name="piko_instants_full_quality">Upload Instants at full quality</string>
+    <string name="piko_instants_full_quality_desc">Uses Instagram\'s high-quality upload path for Instants and enables the quality settings below. Starts off.</string>
+    <string name="piko_instants_transcode_bitrate">Gallery video bitrate</string>
+    <string name="piko_instants_transcode_bitrate_desc">Bitrate used when converting non-H.264 gallery videos for Instants.</string>
+    <string name="piko_instants_transcode_frame_rate">Gallery video frame rate</string>
+    <string name="piko_instants_transcode_frame_rate_desc">Frame rate used when converting non-H.264 gallery videos for Instants (60 fps falls back to 30 fps if unsupported).</string>
+    <string name="piko_rounded_reel_corners">Rounded reel corners</string>
+    <string name="piko_rounded_reel_corners_desc">Rounds the corners of video and photo Reels, following the video bounds on letterboxed clips.</string>
+    <string name="piko_rounded_post_corner_radius">Post corner radius</string>
+    <string name="piko_rounded_story_corner_radius">Story corner radius</string>
+    <string name="piko_rounded_reel_corner_radius">Reel corner radius</string>
+    <string name="piko_rounded_corner_radius_desc">Choose how rounded the corners should look</string>
 </resources>

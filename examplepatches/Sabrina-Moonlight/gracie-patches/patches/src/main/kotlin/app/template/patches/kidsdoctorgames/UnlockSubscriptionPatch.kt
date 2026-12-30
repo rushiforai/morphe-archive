@@ -143,7 +143,7 @@ private val unlockIl2CppNativeInternalPatch = rawResourcePatch {
 @Suppress("unused")
 val unlockSubscriptionPatch = bytecodePatch(
     name = "Unlock subscription",
-    description = "Unlocks the full subscription.",
+    description = "Unlocks the full subscription and related cross-app trust checks.",
     default = true,
 ) {
     compatibleWith(KIDS_DOCTOR_GAMES)

@@ -29,16 +29,19 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Runtime settings store, Activity lifecycle window-flag hooks, MicroG-RE helper,
- * and modern in-app Mod Settings UI for Yoosee Morphe Patches.
+ * VI/EN Debug menu translator, and modern in-app Mod Settings UI for Yoosee Morphe Patches.
  */
 public final class YooseeModSettings {
     private static final String PREFS_NAME = "morphe_yoosee_mod";
     private static final String ROW_TAG = "morphe_yoosee_mod_row";
-    private static final String MOD_VERSION = "1.3.0";
+    private static final String MOD_VERSION = "1.4.0";
     private static final String MICROG_PACKAGE = "app.morphe.android.gms";
     private static final String MICROG_SETTINGS_ACTIVITY = "org.microg.gms.ui.SettingsActivity";
     private static final String MICROG_DOWNLOAD_URL = "https://github.com/MorpheApp/MicroG-RE/releases/latest";
@@ -67,6 +70,7 @@ public final class YooseeModSettings {
     public static final String KEY_BLOCK_BG_TRACKING = "block_bg_tracking";
     public static final String KEY_DISABLE_APP_UPDATE = "disable_app_update";
     public static final String KEY_ALLOW_SCREENSHOTS = "allow_screenshots";
+    public static final String KEY_SUPPRESS_ERROR_10901050 = "suppress_error_10901050";
 
     // GwellAdType.INTEGRAL_INCENTIVE_AD_TYPE.value == 6
     private static final int AD_TYPE_REWARDED = 6;
@@ -88,6 +92,108 @@ public final class YooseeModSettings {
 
     private static volatile Context appContext;
     private static volatile boolean lifecycleRegistered;
+    private static volatile boolean inDebugActivity;
+
+    private static final Map<String, String[]> DEBUG_TRANSLATIONS = new HashMap<>();
+
+    static {
+        // [0] = Vietnamese, [1] = English
+        // Top-level & common UI (ComposeDebugActivity / DebugToolsFeatureImpl)
+        putDebug("开发者", "Cài đặt nhà phát triển (Debug)", "Developer Settings (Debug)");
+        putDebug("保存", "Lưu", "Save");
+        putDebug("保存并退出", "Lưu & Thoát", "Save & Exit");
+        putDebug("放弃修改", "Hủy thay đổi", "Discard changes");
+        putDebug("取消", "Hủy", "Cancel");
+        putDebug("确定", "Đồng ý", "OK");
+        putDebug("确认", "Xác nhận", "Confirm");
+        putDebug("确认删除", "Xác nhận xóa", "Confirm Delete");
+        putDebug("完成", "Xong", "Done");
+        putDebug("编辑", "Sửa", "Edit");
+        putDebug("删除", "Xóa", "Delete");
+        putDebug("全选", "Chọn tất cả", "Select All");
+        putDebug("取消全选", "Bỏ chọn tất cả", "Deselect All");
+        putDebug("分享", "Chia sẻ", "Share");
+        putDebug("提示", "Thông báo", "Notice");
+        putDebug("知道了", "Đã hiểu", "Got it");
+        putDebug("请选择", "Vui lòng chọn", "Please select");
+        putDebug("选择目录", "Chọn thư mục", "Select Directory");
+        putDebug("目录", "Thư mục", "Directory");
+        putDebug("空目录", "Thư mục trống", "Empty directory");
+        putDebug("文件管理", "Quản lý tệp tin", "File Manager");
+        putDebug("环境变量", "Biến môi trường", "Environment Variables");
+        putDebug("新增环境变量", "Thêm biến môi trường", "Add Env Variable");
+        putDebug("新增配置", "Thêm cấu hình", "Add Config");
+        putDebug("新建配置", "Tạo cấu hình mới", "New Config");
+        putDebug("未保存的修改", "Thay đổi chưa lưu", "Unsaved Changes");
+        putDebug("当前页面有未保存的修改，是否保存后退出？", "Trang hiện tại có thay đổi chưa lưu. Lưu trước khi thoát?", "Current page has unsaved changes. Save before exiting?");
+        putDebug("退出并关闭快捷入口", "Thoát & đóng lối tắt Debug", "Exit & Close Debug Shortcut");
+        putDebug("所有配置项已保存", "Đã lưu tất cả cấu hình", "All settings saved");
+        putDebug("正在加载配置...", "Đang tải cấu hình...", "Loading settings...");
+        putDebug("正在初始化 ViewModel...", "Đang khởi tạo...", "Initializing...");
+        putDebug("没有找到配置项", "Không tìm thấy mục cấu hình", "No config items found");
+        putDebug("未知配置", "Cấu hình không xác định", "Unknown config");
+        putDebug("请输入配置名称", "Nhập tên cấu hình", "Enter config name");
+        putDebug("请输入配置键", "Nhập khóa cấu hình (Key)", "Enter config key");
+        putDebug("请输入配置值", "Nhập giá trị cấu hình", "Enter config value");
+        putDebug("请输入值", "Nhập giá trị", "Enter value");
+        putDebug("Key 不能为空", "Key không được để trống", "Key cannot be empty");
+        putDebug("Key 已存在，请勿重复添加", "Key đã tồn tại, không thể thêm trùng", "Key already exists");
+        putDebug("名称不能为空", "Tên không được để trống", "Name cannot be empty");
+        putDebug("总开关已关闭，无法完成跳转", "Công tắc tổng đang tắt, không thể chuyển trang", "Master switch is off, cannot navigate");
+        putDebug("选中的项中没有可分享的文件", "Không có tệp nào có thể chia sẻ trong mục đã chọn", "No shareable files in selected items");
+
+        // Debug sections & items (lu/a.smali)
+        putDebug("播放器配置", "Cấu hình trình phát (Player)", "Player Settings");
+        putDebug("音视频硬件编/解码优先级", "Ưu tiên mã hóa/giải mã phần cứng (HW)", "Hardware Audio/Video Codec Priority");
+        putDebug("视频硬解码优先", "Ưu tiên giải mã video phần cứng", "Prefer Video HW Decode");
+        putDebug("视频硬编码优先", "Ưu tiên mã hóa video phần cứng", "Prefer Video HW Encode");
+        putDebug("音频硬解码优先", "Ưu tiên giải mã âm thanh phần cứng", "Prefer Audio HW Decode");
+        putDebug("音频硬编码优先", "Ưu tiên mã hóa âm thanh phần cứng", "Prefer Audio HW Encode");
+        putDebug("监控时延", "Độ trễ xem trực tiếp (ms)", "Live Monitor Latency (ms)");
+        putDebug("格式：200-500-10000 单位：毫秒", "Định dạng: 200-500-10000 (đơn vị: ms)", "Format: 200-500-10000 (unit: ms)");
+        putDebug("调试音视频数据", "Ghi dữ liệu âm thanh/video debug", "Dump Audio/Video Debug Data");
+        putDebug("跳转到音视频保存路径", "Mở thư mục lưu âm thanh/video", "Open Saved Audio/Video Folder");
+        putDebug("日志配置", "Cấu hình nhật ký (Log)", "Log Settings");
+        putDebug("日志级别", "Mức độ ghi log", "Log Level");
+        putDebug("运行日志", "Nhật ký chạy (Runtime Log)", "Runtime Log");
+        putDebug("崩溃日志", "Nhật ký lỗi (Crash Log)", "Crash Log");
+        putDebug("广告日志", "Nhật ký quảng cáo (Ad Log)", "Ad Log");
+        putDebug("当个日志文件最大大小(MB)", "Dung lượng tối đa mỗi file log (MB)", "Max Single Log File Size (MB)");
+        putDebug("请输入单个日志文件最大大小0-20（MB）", "Nhập dung lượng tối đa 0-20 (MB)", "Enter max single log file size 0-20 (MB)");
+        putDebug("最大保留日志文件个数", "Số lượng file log giữ lại tối đa", "Max Retained Log Files");
+        putDebug("请输入最大保留日志个数（0-100）", "Nhập số file log giữ tối đa (0-100)", "Enter max retained log files (0-100)");
+        putDebug("网络环境", "Môi trường mạng (Server)", "Network Environment");
+        putDebug("P2P服务器", "Máy chủ P2P", "P2P Server");
+        putDebug("替换P2P服务器,格式:|https://192.168.1.2|https://192.168.1.3", "Thay máy chủ P2P, định dạng: |https://ip1|https://ip2", "Override P2P server, format: |https://ip1|https://ip2");
+        putDebug("saas服务器", "Máy chủ SaaS", "SaaS Server");
+        putDebug("替换saas服务器，格式:https://xxx", "Thay máy chủ SaaS, định dạng: https://xxx", "Override SaaS server, format: https://xxx");
+        putDebug("增值业务服务器", "Máy chủ dịch vụ giá trị gia tăng (VAS)", "VAS Server");
+        putDebug("替换增值业务服务器,格式:https://xxx", "Thay máy chủ VAS, định dạng: https://xxx", "Override VAS server, format: https://xxx");
+        putDebug("配置数据接入开关", "Công tắc nạp dữ liệu cấu hình", "Config Data Ingestion Switch");
+
+        // Restart / Relogin dialogs & Legacy DebugActivity
+        putDebug("重启App提醒", "Nhắc khởi động lại ứng dụng", "Restart App Notice");
+        putDebug("重新登录提醒", "Nhắc đăng nhập lại", "Re-login Notice");
+        putDebug("配置已经改动，需要重新启动App", "Cấu hình đã thay đổi, cần khởi động lại ứng dụng", "Settings changed, app restart required");
+        putDebug("配置已经改动，需要退出重新登录", "Cấu hình đã thay đổi, cần đăng xuất và đăng nhập lại", "Settings changed, please sign out and sign in again");
+        putDebug("重启", "Khởi động lại", "Restart");
+        putDebug("Debug设置", "Cài đặt Debug", "Debug Settings");
+        putDebug("摇一摇显示/隐藏日志------->", "Lắc máy để hiện/ẩn log", "Shake to show/hide logs");
+        putDebug("请选择日志等级", "Chọn mức độ log", "Select log level");
+        putDebug("神策日志开关------->", "Bật/tắt log SensorsData", "SensorsData log switch");
+        putDebug("启用QPlayer", "Bật trình phát QPlayer", "Enable QPlayer");
+        putDebug("启用硬解(V监控、卡回放\n32位机型默认不开启)", "Bật giải mã phần cứng (Live/Thẻ nhớ\nMáy 32-bit mặc định tắt)", "Enable Hardware Decode (Live/SD Playback\nOff by default on 32-bit devices)");
+        putDebug("跳转至h5页面", "Mở trang H5", "Open H5 Page");
+        putDebug("请输入链接", "Nhập đường dẫn URL", "Enter URL");
+        putDebug("请输入云台摇头间隔时间", "Nhập khoảng nghỉ xoay PTZ", "Enter PTZ pan interval");
+        putDebug("选择开发者页面的版本", "Chọn phiên bản trang Debug", "Select Developer Page Version");
+        putDebug("进入新版", "Vào bản mới", "New Version");
+        putDebug("进入旧版", "Vào bản cũ", "Legacy Version");
+    }
+
+    private static void putDebug(String zh, String vi, String en) {
+        DEBUG_TRANSLATIONS.put(zh, new String[]{vi, en});
+    }
 
     private YooseeModSettings() {
     }
@@ -106,6 +212,7 @@ public final class YooseeModSettings {
                 @Override
                 public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
                     applyWindowFlags(activity);
+                    updateDebugState(activity, true);
                 }
 
                 @Override
@@ -115,10 +222,17 @@ public final class YooseeModSettings {
                 @Override
                 public void onActivityResumed(Activity activity) {
                     applyWindowFlags(activity);
+                    updateDebugState(activity, true);
+                    if (isDebugActivity(activity)) {
+                        translateDebugActivityViews(activity);
+                    }
                 }
 
                 @Override
                 public void onActivityPaused(Activity activity) {
+                    if (isDebugActivity(activity)) {
+                        inDebugActivity = false;
+                    }
                 }
 
                 @Override
@@ -133,6 +247,208 @@ public final class YooseeModSettings {
                 public void onActivityDestroyed(Activity activity) {
                 }
             });
+        }
+    }
+
+    private static boolean isDebugActivity(Activity activity) {
+        if (activity == null) {
+            return false;
+        }
+        String name = activity.getClass().getName();
+        return name.contains("DebugActivity") || name.contains("DeveloperActivity");
+    }
+
+    private static void updateDebugState(Activity activity, boolean active) {
+        if (isDebugActivity(activity)) {
+            inDebugActivity = active;
+        }
+    }
+
+    private static void translateDebugActivityViews(final Activity activity) {
+        if (activity == null || activity.getWindow() == null) {
+            return;
+        }
+        final View decor = activity.getWindow().getDecorView();
+        if (decor == null) {
+            return;
+        }
+        decor.post(new Runnable() {
+            @Override
+            public void run() {
+                if (!activity.isFinishing() && !activity.isDestroyed()) {
+                    translateTextViewsInTree(decor, 0);
+                }
+            }
+        });
+    }
+
+    private static void translateTextViewsInTree(View view, int depth) {
+        if (view == null || depth > 20) {
+            return;
+        }
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            CharSequence text = tv.getText();
+            if (text != null && text.length() > 0) {
+                String orig = text.toString();
+                String translated = translateDebugTextInternal(orig);
+                if (!orig.equals(translated)) {
+                    tv.setText(translated);
+                }
+            }
+            CharSequence hint = tv.getHint();
+            if (hint != null && hint.length() > 0) {
+                String origHint = hint.toString();
+                String translatedHint = translateDebugTextInternal(origHint);
+                if (!origHint.equals(translatedHint)) {
+                    tv.setHint(translatedHint);
+                }
+            }
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            int count = vg.getChildCount();
+            for (int i = 0; i < count; i++) {
+                translateTextViewsInTree(vg.getChildAt(i), depth + 1);
+            }
+        }
+    }
+
+    /**
+     * Hooked into Compose Material Text (TextKt.Text--4IGK_g).
+     * Fast-paths immediately outside Debug activities for zero overhead.
+     */
+    public static String translateDebugText(String text) {
+        if (!inDebugActivity || text == null || text.isEmpty()) {
+            return text;
+        }
+        return translateDebugTextInternal(text);
+    }
+
+    private static String translateDebugTextInternal(String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        boolean vi = isVietnamese(appContext);
+        String[] exact = DEBUG_TRANSLATIONS.get(text);
+        if (exact != null) {
+            return vi ? exact[0] : exact[1];
+        }
+
+        // Handle dynamic template strings used in Compose Debug UI
+        if (text.startsWith("共 ") && text.endsWith(" 项")) {
+            String count = text.substring(2, text.length() - 2);
+            return vi ? ("Tổng " + count + " mục") : ("Total " + count + " items");
+        }
+        if (text.startsWith("确定要删除选中的 ") && text.endsWith(" 项吗？")) {
+            String count = text.substring(9, text.length() - 3);
+            return vi ? ("Xóa " + count + " mục đã chọn?") : ("Delete " + count + " selected items?");
+        }
+        if (text.startsWith("确定要删除「") && text.endsWith("」吗？")) {
+            String item = text.substring(6, text.length() - 3);
+            return vi ? ("Xóa \"" + item + "\"?") : ("Delete \"" + item + "\"?");
+        }
+        if (text.startsWith("确定要删除“")) {
+            boolean recursive = text.contains("（将递归删除目录内容）");
+            int endIdx = text.indexOf("”吗？");
+            if (endIdx > 6) {
+                String item = text.substring(6, endIdx);
+                if (recursive) {
+                    return vi
+                            ? ("Xóa \"" + item + "\"? (Sẽ xóa toàn bộ thư mục con)")
+                            : ("Delete \"" + item + "\"? (Will recursively delete folder contents)");
+                }
+                return vi ? ("Xóa \"" + item + "\"?") : ("Delete \"" + item + "\"?");
+            }
+        }
+        if (text.startsWith("预设 ") && text.endsWith(" 已应用（等待用户点击保存）")) {
+            String preset = text.substring(3, text.length() - 13);
+            return vi
+                    ? ("Đã áp dụng cấu hình mẫu " + preset + " (bấm Lưu để xác nhận)")
+                    : ("Preset " + preset + " applied (tap Save to confirm)");
+        }
+        if (text.startsWith("已删除: ")) {
+            return (vi ? "Đã xóa: " : "Deleted: ") + text.substring(5);
+        }
+        if (text.startsWith("删除失败: ")) {
+            return (vi ? "Xóa thất bại: " : "Delete failed: ") + text.substring(6);
+        }
+        if (text.startsWith("目录不存在: ")) {
+            return (vi ? "Thư mục không tồn tại: " : "Directory not found: ") + text.substring(7);
+        }
+        if (text.startsWith("已删除 ") && text.contains(" 项，失败 ")) {
+            String rest = text.substring(4).replace(" 项，失败 ", " / ").replace(" 项", "");
+            return (vi ? "Đã xóa / Lỗi: " : "Deleted / Failed: ") + rest;
+        }
+        if (text.startsWith("「") && text.endsWith("」是预置配置项，不允许删除")) {
+            String item = text.substring(1, text.length() - 13);
+            return vi
+                    ? ("\"" + item + "\" là cấu hình mặc định, không thể xóa")
+                    : ("\"" + item + "\" is a built-in config and cannot be deleted");
+        }
+        return text;
+    }
+
+    // Hardware Decode & QPlayer controls backed by Yoosee's DebugKeyValueKit (ci.a)
+    private static Object getDebugKvInstance() {
+        try {
+            Class<?> cls = Class.forName("ci.a");
+            Field f = cls.getField("a");
+            return f.get(null);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static boolean isHwDecodeEnabled() {
+        try {
+            Object inst = getDebugKvInstance();
+            if (inst != null) {
+                Method m = inst.getClass().getMethod("c");
+                Object res = m.invoke(inst);
+                if (res instanceof Boolean) {
+                    return (Boolean) res;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
+    public static void setHwDecodeEnabled(boolean enabled) {
+        try {
+            Object inst = getDebugKvInstance();
+            if (inst != null) {
+                Method m = inst.getClass().getMethod("a", boolean.class);
+                m.invoke(inst, enabled);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean isQPlayerEnabled() {
+        try {
+            Object inst = getDebugKvInstance();
+            if (inst != null) {
+                Method m = inst.getClass().getMethod("d");
+                Object res = m.invoke(inst);
+                if (res instanceof Boolean) {
+                    return (Boolean) res;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    public static void setQPlayerEnabled(boolean enabled) {
+        try {
+            Object inst = getDebugKvInstance();
+            if (inst != null) {
+                Method m = inst.getClass().getMethod("b", boolean.class);
+                m.invoke(inst, enabled);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -414,6 +730,17 @@ public final class YooseeModSettings {
 
     public static boolean isAllowScreenshots() {
         return getBool(KEY_ALLOW_SCREENSHOTS, true);
+    }
+
+    public static boolean isSuppressError10901050() {
+        return getBool(KEY_SUPPRESS_ERROR_10901050, true);
+    }
+
+    public static boolean shouldSuppressToast(CharSequence message) {
+        if (!isSuppressError10901050() || message == null) {
+            return false;
+        }
+        return message.toString().contains("10901050");
     }
 
     public static boolean shouldSkipAdSdkInit() {
@@ -778,7 +1105,27 @@ public final class YooseeModSettings {
                 tr(context, "Ảnh chụp & video lưu từ camera không bị đóng dấu logo", "Keep camera snapshots and recordings watermark-free"), true);
         addSwitchRow(context, camCard, prefs, KEY_KEEP_SCREEN_ON, true,
                 tr(context, "Giữ màn hình luôn sáng khi xem camera", "Keep screen awake while viewing"),
-                tr(context, "Ngăn tự tắt màn hình trong lúc theo dõi trực tiếp / xem lại", "Prevent screen timeout during live view and playback"), false);
+                tr(context, "Ngăn tự tắt màn hình trong lúc theo dõi trực tiếp / xem lại", "Prevent screen timeout during live view and playback"), true);
+        addCustomSwitchRow(context, camCard, isHwDecodeEnabled(),
+                tr(context, "Giải mã phần cứng (Hardware Decode)", "Hardware video decoding"),
+                tr(context, "Giảm nóng máy và mượt hơn khi xem live / xem lại thẻ nhớ", "Smoother live view & SD playback with lower CPU/heat"),
+                true,
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        setHwDecodeEnabled(isChecked);
+                    }
+                });
+        addCustomSwitchRow(context, camCard, isQPlayerEnabled(),
+                tr(context, "Dùng trình phát QPlayer", "Use QPlayer engine"),
+                tr(context, "Tùy chọn bộ giải mã thay thế (cần khởi động lại app)", "Alternative playback engine (app restart recommended)"),
+                false,
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        setQPlayerEnabled(isChecked);
+                    }
+                });
         content.addView(camCard);
 
         // Section 4: Privacy & System
@@ -786,7 +1133,7 @@ public final class YooseeModSettings {
         LinearLayout sysCard = buildGroupCard(context);
         addSwitchRow(context, sysCard, prefs, KEY_FAST_START, true,
                 tr(context, "Khởi động nhanh", "Fast start"),
-                tr(context, "Bỏ qua nạp SDK quảng cáo lúc mở app, giảm RAM/pin", "Skip ad SDK init on launch to save RAM and battery"), true);
+                tr(context, "Bỏ độ trễ 500ms Logo, bỏ nạp sớm WebView & SDK quảng cáo", "Skip 500ms splash hold, eager WebView pre-init & ad SDKs"), true);
         addSwitchRow(context, sysCard, prefs, KEY_DISABLE_APP_UPDATE, true,
                 tr(context, "Tắt kiểm tra & nhắc cập nhật app", "Disable in-app updates"),
                 tr(context, "Tránh cập nhật đè làm mất bản patch Yoosee Mod", "Prevent updates from overwriting the patched app"), true);
@@ -801,7 +1148,10 @@ public final class YooseeModSettings {
                 tr(context, "Chặn thu thập hành vi bấm nút & màn hình", "Disable screen and click analytics collection"), true);
         addSwitchRow(context, sysCard, prefs, KEY_BLOCK_BG_TRACKING, true,
                 tr(context, "Chặn tracking nền (Firebase & Bugly)", "Block background tracking (Firebase & Bugly)"),
-                tr(context, "Tắt Firebase Analytics và báo cáo lỗi ngầm Bugly", "Disable Firebase Analytics and Bugly crash reports"), false);
+                tr(context, "Tắt Firebase Analytics và báo cáo lỗi ngầm Bugly", "Disable Firebase Analytics and Bugly crash reports"), true);
+        addSwitchRow(context, sysCard, prefs, KEY_SUPPRESS_ERROR_10901050, true,
+                tr(context, "Ẩn lỗi 10901050 & tắt quét clipboard", "Hide error 10901050 & clipboard scan"),
+                tr(context, "Chặn thông báo 'Thao tác thất bại(10901050)' và tắt tự đọc bộ nhớ tạm khi mở app", "Suppress 'Operation failed(10901050)' toast and stop auto-reading clipboard on launch"), false);
         content.addView(sysCard);
 
         // Section 5: Tools
@@ -948,6 +1298,31 @@ public final class YooseeModSettings {
             String subtitle,
             boolean addDivider
     ) {
+        addCustomSwitchRow(
+                context,
+                card,
+                prefs.getBoolean(key, defaultValue),
+                title,
+                subtitle,
+                addDivider,
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override
+                    public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                        prefs.edit().putBoolean(key, isChecked).apply();
+                    }
+                }
+        );
+    }
+
+    private static void addCustomSwitchRow(
+            Context context,
+            LinearLayout card,
+            boolean initialValue,
+            String title,
+            String subtitle,
+            boolean addDivider,
+            CompoundButton.OnCheckedChangeListener listener
+    ) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -976,13 +1351,10 @@ public final class YooseeModSettings {
         textCol.addView(subView);
 
         final Switch sw = new Switch(context);
-        sw.setChecked(prefs.getBoolean(key, defaultValue));
-        sw.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                prefs.edit().putBoolean(key, isChecked).apply();
-            }
-        });
+        sw.setChecked(initialValue);
+        if (listener != null) {
+            sw.setOnCheckedChangeListener(listener);
+        }
 
         row.setOnClickListener(new View.OnClickListener() {
             @Override

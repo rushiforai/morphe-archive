@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.quality;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -8,7 +9,6 @@ import android.graphics.drawable.StateListDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
@@ -78,7 +78,7 @@ public final class AudioQualityController {
             bg.addState(new int[]{}, new GradientDrawable());
             badgeView.setBackground(bg);
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to bind secondary audio badge", t);
+            PatchLog.w(TAG, "Failed to bind secondary audio badge", t);
         }
     }
 
@@ -235,7 +235,7 @@ public final class AudioQualityController {
             );
             return true;
         } catch (Throwable t) {
-            Log.e(TAG, "Failed to present Audio Quality Signal Path sheet", t);
+            PatchLog.e(TAG, "Failed to present Audio Quality Signal Path sheet", t);
             return false;
         }
     }
@@ -248,7 +248,7 @@ public final class AudioQualityController {
                 nativeOpenSettings(context, destId);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "Failed to navigate to Audio Quality Settings", t);
+            PatchLog.w(TAG, "Failed to navigate to Audio Quality Settings", t);
         }
     }
 

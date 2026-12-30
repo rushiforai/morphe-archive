@@ -54,6 +54,19 @@ public class SpoilerMarksTest {
     }
 
     @Test
+    public void theMenuPromisesOnlyWhatIsHidden() {
+        assertEquals("Hide score and alerts", SpoilerMarks.menuTitle(false, true));
+        assertEquals("Show score", SpoilerMarks.menuTitle(true, true));
+        assertEquals("Score and alerts hidden for this match", SpoilerMarks.menuResult(true, true));
+        assertEquals("Score shown again", SpoilerMarks.menuResult(false, true));
+        for (boolean marked : new boolean[] {true, false}) {
+            for (String text : new String[] {SpoilerMarks.menuTitle(marked, false), SpoilerMarks.menuResult(marked, false)}) {
+                assertFalse(text, text.toLowerCase().contains("alert") || text.toLowerCase().contains("score "));
+            }
+        }
+    }
+
+    @Test
     public void markedMatchesHideUntilSeenFinishedUnlessFinalScoresStayHidden() {
         assertFalse(SpoilerMarks.hides(false, SpoilerMarks.LIVE, true));
         assertTrue(SpoilerMarks.hides(true, SpoilerMarks.UNKNOWN, false));

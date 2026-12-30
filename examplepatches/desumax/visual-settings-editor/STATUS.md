@@ -2,6 +2,34 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Bug hunt: all 55 bugs and the ranked refactors (branch `claude/bug-hunt-fixes`, Dec 29, checks/45.js to 56.js)
+- **Request (Max, Dec 29):** every bug and refactor of the bug hunt report (https://claude.ai/artifact/YY1kLeZAoBK3qG3k4kWJi2), the "later" ones too. No release, no pull request asked for.
+- **Values and import** (45): Import / Export speaks Morphe's own format; every value from outside goes through `fitValue` (core.js); in the app Morphe's own steps after an import run
+  (`imported()`, WebEditorDialog). A held question waits for its own answer (`askFirst`). Boxes that are multi-line in Morphe keep their line breaks (`multiLine` in the catalogue).
+- **App side** (46): prefs file only as fallback; app icon and name rows hidden on mounted installs; "All settings" from the Niconico and Ghost mode menus; captions save on leaving; Reset covers values without a row.
+- **Card controls and search** (47): ranges as Morphe accepts them, words beside the ends of a slider, chips for word lists, Korean, Chinese and Japanese words, replaced switches found by their old name.
+- **Catalogue and release** (48): `wait_for_editor_checks.sh` holds a release until the editor checks passed (a stopped release: rerun the failed checks, then the release); the watcher reports only new losses.
+- **List drawing** (49): boxes keep whole names; folds are not cut by the next tap, also when the list is drawn again half way (`midGone`); reduced motion everywhere.
+- **Glass, touch, pop-ups** (50): one tap, one flip; a second finger is ignored; pop-ups fit small phones with the keyboard up. **Live previews** (51): player buttons in the saved order, never over the time.
+  **Stories** (52): launcher actions, speed 0, volume steps, long texts.
+- **Refactors:** one name per line in the generated blocks; `renderList` = `readList` + a `settle...` per kind of change; `keyboard.js` out of press.js; `stageSection()`; one converter for colours and one
+  table of theme presets; dead code and one-off tools gone; comments are left out of the installed patch (`editor/app/strip_comments.js`, about 420 KB less; a build now needs Node and `npm install`).
+- **Checks:** every group and the merged clean-ups were reviewed independently; the whole suite was run on the merged code (one failure, a check that scrolled while a card was opening; the check is repaired)
+  and animcheck (app 360x740, web 412x896: 0 failures), fuzz (60 seeds at 360x632), the Java compile offline, follow and storyplan. New checks: 45-52, 54, 55.
+- **Not tried on a phone:** "All settings" from the two menus, import with Morphe's Yandex question, the captions' save on leaving, Series Tracker's question, the keyboard's exact height in pop-ups, TalkBack.
+- **Leftovers (Max, Dec 29: "Fix these too", "remove the glide styles"; checks/56.js, each check failed on the code before):** the glide styles and their dropdown are gone, only "Smooth pour" is left (`GLIDE_POUR`).
+  An order list scrolls while a row is held at its edge (`dragSort`). The colour pop-up fits 320 px. The Theme colors dialog draws the toolbar and navigation buttons as they are set, in their order (`thBtns`).
+  `fitLinesSoon` waits while cards that locked fold away (`foldRuns`). Before any keyboard was seen, a pop-up's buttons count on 55 % of the page (`dlgRow`), so with an ordinary keyboard they may stand
+  side by side the first time only; a later switch to a taller keyboard can still move them once.
+- **`plan-framing.js` holds only what is drawn** (Max, Dec 29: "yes"): `PLAN_UNDER` whole, the rest for the two stories in `ENGINE_ON` (18 KB to 2 KB). The engine keeps the full reviewed table and writes
+- **Bug check pass before the test release** (Max, Dec 29): four read-throughs of the diff against 0.1.5x, animation check (2,037 runs, 0 failures), random taps (seeds 301 to 380: one `menu-over` in seed 318, not seen again in 24 replays here or on main).
+  - Fixed, only ever on this branch: in the installed app an ordinary switch showed off again after its first tap (`LiveSettings.java`: since Morphe 2.8 every switch is non-persistent, so all were taken for ones that ask a question; now `ordinarySwitch`). `saved.js` compares the editor's switch with the saved value: the old build fails, the fixed one passes on YouTube 21.49.128 with Morphe 2.9.0-dev.4. A switch that asks (Series Tracker) was not tried on the emulator.
+  - Also fixed (checks/50.js, 52.js): the Launcher actions count, a volume number that stood still, Hold gesture drawn as off without a Tap and hold speed, an icon replaced under the glass, a held row that stopped short in Launcher actions on a phone on its side, an order saved when its pop-up closed under a held row.
+  - `release.yml` fails, instead of ending green without a release, when the branch moved on while the checks were waited for.
+  - Left: Search bar type marks nothing in the preview while the search button is hidden (true to the app); a sub-setting of Proxy that stayed folded once in about 200 random runs, on main too, steps unknown.
+  this file from it; the checks that switch the engine on bring their entries (`tools/regress/engine-plan.js`). All 452 stories have the same layout before and after.
+- **Left:** see ROADMAP.md. Nothing released or merged.
+
 ## Settings leave New, and previews that showed too little (branch `claude/project-thread-msf402`, Dec 28, checks/44.js)
 - 59 reviewed settings left New (`newSince.reviewed`). Sub-settings of one parent follow RELATED too (`buildKids`): the Yandex settings stand together, the voice first.
 - **New greyed the wrong parts:** what a New setting changes counts as its own tab's (`markFixed`, list-menu.js), so glass, tint and theme icons show at full strength. The glass

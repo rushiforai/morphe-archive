@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.INLINE_REACTIONS
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -15,6 +16,7 @@ import app.morphe.patches.facebook.reels.watchhistory.callRegisters
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
@@ -26,7 +28,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.util.MethodUtil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -338,6 +342,178 @@ class ReactionPreviewFixtureTest {
         }
         assertEquals("a declared build has no fixture", versions, checked)
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `each declared build's comment sheet header faces answer to the post switch`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = FixtureDex.classesHolding(bundle, HEADER_FACES)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val renders = holders.flatMap { methodsHolding(it, HEADER_FACES) }
+                assertEquals("$name: methods naming $HEADER_FACES", 1, renders.size)
+                val render = renders.single()
+                val code = render.implementation!!.instructions.toList()
+
+                // Probed on 591 and 589 (2026-12-29): the render builds the token pile (591 LX/0D1v) once and
+                // a Litho image around it, which isn't a Drawable.
+                val built = code.filter { it.opcode == Opcode.NEW_INSTANCE }
+                    .map { ((it as ReferenceInstruction).reference as TypeReference).type }.toSet()
+                val loaded = FixtureDex.classes(bundle, built)
+                val faces = headerFaces(render) { type ->
+                    loaded[type]?.let { it.superclass == DRAWABLE && it.methods.any { m -> isDrawMethod(m, "draw") } } == true
+                }
+                assertNotNull("$name: ${render.definingClass} builds no one Drawable", faces)
+                assertTrue("$name: nothing else was built, so the Drawable check proves nothing", built.size > 1)
+                val pile = loaded.getValue(faces!!.pile)
+                val bar = FixtureDex.classes(bundle, setOf(PILLS_BLING_BAR)).getValue(PILLS_BLING_BAR)
+                assertTrue("$name: ${pile.type} isn't the token pile $PILLS_BLING_BAR builds too",
+                    bar.methods.any { componentConstructions(it, pile.type).isNotEmpty() })
+
+                val owner = FixtureDex.classes(bundle, setOf(render.definingClass)).getValue(render.definingClass)
+                val context = PatchContexts.of(listOf(owner, pile))
+                hideHeaderFaces()
+
+                // Each pile the header builds is marked right after its constructor, from the register holding it.
+                val patched = context.mutableClassDefBy(owner.type).methods.single {
+                    it.name == render.name && it.parameterTypes == render.parameterTypes
+                }.implementation!!.instructions.toList()
+                assertEquals("$name: one mark per pile built", code.size + faces.constructions.size, patched.size)
+                faces.constructions.forEachIndexed { n, (after, register) ->
+                    val mark = patched[after + n]
+                    assertEquals("$name: the mark after the constructor at ${after - 1}",
+                        "${pile.type}->$HEADER_FACES_MARK(${pile.type})V",
+                        ((mark as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$name: handed the new pile", listOf(register), mark.callRegisters())
+                }
+                val marks = faces.constructions.mapIndexed { n, (after, _) -> after + n }.toSet()
+                assertEquals("$name: the rest of the render is Facebook's", code.map { it.opcode },
+                    patched.filterIndexed { index, _ -> index !in marks }.map { it.opcode })
+
+                val patchedPile = context.mutableClassDefBy(pile.type)
+                assertTrue("$name: ${pile.type} has no $HEADER_FACES_FLAG",
+                    patchedPile.instanceFields.any { it.name == HEADER_FACES_FLAG && it.type == "Z" })
+                val markCode = patchedPile.methods.single { it.name == HEADER_FACES_MARK }.implementation!!.instructions.toList()
+                assertEquals("$name: the mark sets the flag", listOf(Opcode.CONST_4, Opcode.IPUT_BOOLEAN, Opcode.RETURN_VOID),
+                    markCode.map { it.opcode })
+                assertEquals("$name: on the pile", "${pile.type}->$HEADER_FACES_FLAG:Z",
+                    ((markCode[1] as ReferenceInstruction).reference as FieldReference).toString())
+
+                // The pile's draw asks the post switch while the flag is set, and goes on to Facebook's draw otherwise.
+                val drawBefore = pile.method("draw").implementation!!.instructions.toList()
+                val draw = patchedPile.methods.single { isDrawMethod(it, "draw") }.implementation!!.instructions.toList()
+                assertEquals("$name: draw: six instructions added", drawBefore.size + 6, draw.size)
+                assertEquals("$name: draw: reads the flag, asks the extension, returns early",
+                    listOf(Opcode.IGET_BOOLEAN, Opcode.IF_EQZ, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
+                    draw.take(6).map { it.opcode })
+                assertEquals("$name: draw: the flag read", "${pile.type}->$HEADER_FACES_FLAG:Z",
+                    ((draw[0] as ReferenceInstruction).reference as FieldReference).toString())
+                assertEquals("$name: draw: of the pile itself", pile.method("draw").implementation!!.registerCount - 2,
+                    (draw[0] as TwoRegisterInstruction).registerB)
+                assertEquals("$name: draw: the post switch is asked", HIDE_REACTION_PREVIEW,
+                    ((draw[2] as ReferenceInstruction).reference as MethodReference).toString())
+                for (gate in listOf(1, 4)) {
+                    assertEquals("$name: draw: a no at $gate goes to Facebook's first instruction", 6,
+                        (draw[gate] as BuilderOffsetInstruction).target.location.index)
+                }
+                assertEquals("$name: draw: the rest is Facebook's", drawBefore.map { it.opcode }, draw.drop(6).map { it.opcode })
+                checked += version
+                abis += name.substringAfter("-$version-").substringBefore(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `each declared build's side column reaction count goes through the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val holders = FixtureDex.classesHolding(bundle, SIDE_COLUMN_LIKE)
+                    .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+                val builders = holders.flatMap { methodsHolding(it, SIDE_COLUMN_LIKE) }
+                val reads = builders.flatMap(::sideColumnCountReads)
+                val loaded = FixtureDex.classes(bundle, reads.map { it.definingClass }.toSet())
+                fun resolve(read: MethodReference) =
+                    loaded[read.definingClass]?.methods?.firstOrNull { MethodUtil.methodSignaturesMatch(it, read) }
+                val readers = reads.distinctBy { it.toString() }.filter { resolve(it)?.let(::isSideColumnCountReader) == true }
+                assertEquals("$name: reaction count readers before $SIDE_COLUMN_LIKE (of ${reads.size} reads)", 1, readers.size)
+                val reader = resolve(readers.single())!!
+                val readerKey = readers.single().toString()
+
+                // Probed on 591 and 589 (2026-12-29): the side column's builder (591 LX/0A8S;->A07) names its
+                // component for Reels, and reads the Like count from the reader right before the literal.
+                assertTrue("$name: the reader doesn't feed the side column's builder", builders.any { builder ->
+                    holdsString(builder, "FbShortsSideBarComponent") && sideColumnCountReads(builder).any { it.toString() == readerKey }
+                })
+                // Negative control: the comment count the builders read from the reader's class reads another field.
+                val others = builders.flatMap { builder ->
+                    builder.implementation!!.instructions.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                }.filter { it.definingClass == reader.definingClass && it.returnType == "I" && !MethodUtil.methodSignaturesMatch(it, reader) }
+                    .mapNotNull(::resolve)
+                assertTrue("$name: no other count read from ${reader.definingClass} was refused, so the reader check proves nothing",
+                    others.isNotEmpty() && others.none(::isSideColumnCountReader))
+
+                val code = reader.implementation!!.instructions.toList()
+                val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
+                assertTrue("$name: ${reader.definingClass}->${reader.name} never returns an int", returns.isNotEmpty())
+                // Read before the patch: the patched method's branch targets are live.
+                val flow = ControlFlow.of(reader)
+                val jumps = returns.associateWith { ret -> code.indices.filter { it != ret - 1 && ret in flow.normal[it] } }
+                assertTrue("$name: nothing branches onto a return, so the landing check proves nothing", jumps.values.any { it.isNotEmpty() })
+
+                val owner = loaded.getValue(reader.definingClass)
+                val context = PatchContexts.of((holders + owner).distinctBy { it.type })
+                hideSideColumnReactionCount()
+                val patched = context.mutableClassDefBy(owner.type).methods.single {
+                    MethodUtil.methodSignaturesMatch(it, reader)
+                }.implementation!!.instructions.toList()
+                assertEquals("$name: two instructions added for each return", code.size + 2 * returns.size, patched.size)
+                fun moved(index: Int) = index + 2 * returns.count { it < index }
+                val added = mutableSetOf<Int>()
+                for (ret in returns) {
+                    val at = moved(ret)
+                    val count = (code[ret] as OneRegisterInstruction).registerA
+                    assertEquals("$name: the extension is asked before the return at $ret", SIDE_COLUMN_REACTION_COUNT,
+                        ((patched[at] as ReferenceInstruction).reference as MethodReference).toString())
+                    assertEquals("$name: with the count and nothing else", listOf(count), patched[at].callRegisters())
+                    assertEquals("$name: its answer is kept", Opcode.MOVE_RESULT, patched[at + 1].opcode)
+                    assertEquals("$name: in the count's register", count, (patched[at + 1] as OneRegisterInstruction).registerA)
+                    assertEquals("$name: and returned", count, (patched[at + 2] as OneRegisterInstruction).registerA)
+                    for (jump in jumps.getValue(ret)) {
+                        assertEquals("$name: the branch at $jump lands on the extension's question", at,
+                            (patched[moved(jump)] as BuilderOffsetInstruction).target.location.index)
+                    }
+                    added += listOf(at, at + 1)
+                }
+                assertEquals("$name: the rest is Facebook's", code.map { it.opcode },
+                    patched.filterIndexed { index, _ -> index !in added }.map { it.opcode })
+                checked += version
+                abis += name.substringAfter("-$version-").substringBefore(".apkm")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
+    @Test
+    fun `the extension has the side column count hook`() {
+        val type = SIDE_COLUMN_REACTION_COUNT.substringBefore("->")
+        val hook = ExtensionDex.classDef(type).methods.singleOrNull {
+            "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == SIDE_COLUMN_REACTION_COUNT
+        }
+        assertNotNull("the extension has no $SIDE_COLUMN_REACTION_COUNT", hook)
+        assertTrue("$SIDE_COLUMN_REACTION_COUNT isn't static", AccessFlags.STATIC.isSet(hook!!.accessFlags))
     }
 
     @Test

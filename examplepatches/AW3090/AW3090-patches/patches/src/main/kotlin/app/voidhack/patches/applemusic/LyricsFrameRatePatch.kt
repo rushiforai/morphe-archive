@@ -17,6 +17,7 @@ val lyricsFrameRatePatch = bytecodePatch(
     description = "Caps syllable-synced lyrics at 60 or 90 fps and line-synced lyrics at 60 fps. Off by default in Lyrics settings.",
     default = false,
 ) {
+    dependsOn(recordApplied("Lyrics frame rate limit"))
     category("Lyrics")
 
     compatibleWith(appleMusicCompatibility)

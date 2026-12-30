@@ -21,6 +21,7 @@ import android.view.ViewParent;
 import java.lang.reflect.Field;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.haptics.Motion;
 import com.laurencedawson.reddit_sync.ui.views.video.CustomExoPlayerView;
 
@@ -640,8 +641,7 @@ public final class VideoGesturePatch {
         private View syncsOwnButton() {
             try {
                 Context context = player.getContext();
-                int id = context.getResources().getIdentifier(
-                        PLAY_BUTTON, "id", context.getPackageName());
+                int id = Ids.id(PLAY_BUTTON);
                 if (id == 0) {
                     return null;
                 }

@@ -91,7 +91,7 @@ public final class RestartSplash {
             logo = new ImageView(activity);
             logo.setImageDrawable(host.logo(dark));
             logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            logo.setContentDescription("southstar21.dev");
+            logo.setContentDescription(Tr.t("southstar21.dev"));
             float unit = 40 * density / LOGO_HEIGHT;
             LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     Math.round((LOGO_HEIGHT + LOGO_PAD_TOP + LOGO_PAD_BOTTOM) * unit));
@@ -99,7 +99,7 @@ public final class RestartSplash {
             column.addView(logo, logoLp);
 
             label = new TextView(activity);
-            label.setText(applying ? "Applying changes" : "Restarting");
+            label.setText(Tr.t(applying ? "Applying changes" : "Restarting"));
             label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
             label.setTypeface(Fluid.MEDIUM);
             label.setTextColor(p.sub);
@@ -136,7 +136,7 @@ public final class RestartSplash {
         ImageView logo = screen.logo;
         TextView label = screen.label;
         Line line = screen.line;
-        dialog.setContentView(root);
+        dialog.setContentView(Dims.inMenuDirection(root));
         Window window = dialog.getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -204,7 +204,7 @@ public final class RestartSplash {
             int green = host.dark(activity) ? SystemColors.GREEN : SystemColors.GREEN_LIGHT;
             screen.root.postDelayed(() -> {
                 screen.label.animate().alpha(0f).setDuration(140).withEndAction(() -> {
-                    screen.label.setText(plain ? "Restarted" : "Changes applied");
+                    screen.label.setText(Tr.t(plain ? "Restarted" : "Changes applied"));
                     screen.label.setTextColor(green);
                     screen.label.animate().alpha(1f).setDuration(Motion.SHORT).start();
                 }).start();

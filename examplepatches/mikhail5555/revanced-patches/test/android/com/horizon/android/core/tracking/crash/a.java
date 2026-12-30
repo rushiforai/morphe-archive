@@ -1,0 +1,1 @@
+package com.horizon.android.core.tracking.crash; public final class a { public a(){} public final void b(){} public final void c(String s){ if(Boolean.getBoolean("v")) System.out.println("   app log: "+s);} public final void d(String s,Throwable t){} public final void e(Throwable t){ System.out.println("   app caught: "+t);} }

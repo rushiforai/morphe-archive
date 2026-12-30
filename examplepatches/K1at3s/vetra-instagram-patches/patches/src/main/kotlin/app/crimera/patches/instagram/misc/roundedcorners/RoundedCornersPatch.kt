@@ -49,7 +49,7 @@ val roundedCornersPatch =
     bytecodePatch(
         name = "Rounded media corners in feed and story",
         description = "Rounds the corners of feed post media and stories, and optionally shows the next carousel " +
-            "page peeking in from the right edge. Turn the switches on in Melo settings > Story and > Posts.",
+            "page peeking in from the right edge. Turn the switches on in Vetra settings > Story and > Posts.",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_INSTAGRAM)

@@ -51,8 +51,9 @@ internal object StoryRingFixtures {
     private const val LIST = "Ljava/util/List;"
 
     /**
-     * The ring view with a builder shaped like Instagram's: fifteen registers, the last seven
-     * its parameters, so the stops arrive in v9 and the colors in v12.
+     * The ring view with a builder shaped like Instagram's: an instance method taking
+     * [SETTER_PARAMETERS], fifteen registers, the last seven `this` (v8) and its parameters, so the
+     * stops arrive in v9 and the colors in v12.
      *
      *     a0  move-object/from16 v7, v9      the stops
      *     a2  move-object/from16 v6, v12     the colors
@@ -66,7 +67,7 @@ internal object StoryRingFixtures {
      *     a16 return-object v1
      *     a17 goto a0                        only with [loops]
      *
-     * With [setters] it also gets that many private setters, `keep` then `keepAgain`, taking
+     * It also gets [setters] private setters, one as on every 460 build, `keep` then `keepAgain`, taking
      * [SETTER_PARAMETERS] with the ring as `this` in v8, so their stops and colors arrive in v9
      * and v12 too. Each has the builder's code with return-void for each return. With
      * [setterMakesItsOwn] false a setter makes its gradient from two ints instead, the way one
@@ -88,7 +89,7 @@ internal object StoryRingFixtures {
         fromArrays: Boolean = true,
         loops: Boolean = false,
         registers: Int = 15,
-        setters: Int = 0,
+        setters: Int = 1,
         setterMakesItsOwn: Boolean = true,
         setterLoops: Boolean = false,
         elsewhere: Boolean = false,
@@ -124,8 +125,8 @@ internal object StoryRingFixtures {
         val builder = code(fromArrays, returnsGradient = true, loop = loops)
         val methods = listOf("build", "buildAgain").take(builders).map { name ->
             ImmutableMethod(
-                GRADIENT_SPINNER, name, GRADIENT_PARAMETERS.map { ImmutableMethodParameter(it, null, null) }, LINEAR_GRADIENT,
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                GRADIENT_SPINNER, name, SETTER_PARAMETERS.map { ImmutableMethodParameter(it, null, null) }, LINEAR_GRADIENT,
+                AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                 ImmutableMethodImplementation(registers, builder, null, null),
             )
         } + listOf("keep", "keepAgain").take(setters).map { name ->
@@ -180,87 +181,39 @@ internal object StoryRingFixtures {
         )
     }
 
-    /**
-     * A class shaped like 454's `LX/0IDN;`: a static `A00()` that loads [DEFAULT_RING], reads the
-     * ring's colors as a list and turns them into an array with a static taking a list.
-     *
-     *     a0  const-string v0, "default_brand_update"
-     *     a2  sget-object v1, colors                 [calls] times, with the next two
-     *     a4  invoke-static {v1}, A01(List)[I         as a range with [range]
-     *     a7  move-result-object v6                   v20 with [range], left out without [moved]
-     *     a8  array-length v5, v6                     left out with [range]
-     *     a9  return-object v0
-     *     a10 goto a8                                 only with [jumpsAfter]
-     *
-     * With [unnamedCaller] the class gets an `A01()` making the same call without loading the name.
-     */
-    fun composeRing(
-        type: String = COMPOSE_RING,
-        calls: Int = 1,
-        range: Boolean = false,
-        answers: String = "[I",
-        moved: Boolean = true,
-        jumpsAfter: Boolean = false,
-        unnamedCaller: Boolean = false,
-    ): ClassDef {
-        val result = if (range) HIGH_RESULT else 6
-        val toArray = ImmutableMethodReference("Lfixture/Colors;", "A01", listOf(LIST), answers)
-        fun code(named: Boolean): List<Instruction> {
-            val code = mutableListOf<Instruction>(
-                ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(if (named) DEFAULT_RING else "rainbow")),
-            )
-            repeat(calls) {
-                code += ImmutableInstruction21c(Opcode.SGET_OBJECT, 1, ImmutableFieldReference("Lfixture/RingSpec;", "colors", LIST))
-                code += if (range) {
-                    ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 1, 1, toArray)
-                } else {
-                    ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 1, 0, 0, 0, 0, toArray)
-                }
-                if (moved) code += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, result)
-            }
-            if (!range) code += ImmutableInstruction12x(Opcode.ARRAY_LENGTH, 5, 6)
-            code += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)
-            if (jumpsAfter) {
-                val target = code.take(4).sumOf { it.codeUnits }
-                code += ImmutableInstruction10t(Opcode.GOTO, target - code.sumOf { it.codeUnits })
-            }
-            return code
-        }
-        fun method(name: String, named: Boolean) = ImmutableMethod(
-            type, name, emptyList(), "Ljava/lang/Object;",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
-            ImmutableMethodImplementation(if (range) 24 else 8, code(named), null, null),
-        )
-        val methods = listOf(method("A00", named = true)) + listOfNotNull(method("A01", named = false).takeIf { unnamedCaller })
-        return ImmutableClassDef(
-            type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
-            null, null, null, null, methods,
-        )
-    }
-
-    /** The default ring's own class on 455, which [ringMaker] makes and [composeRingTaker] takes. */
+    /** The default ring's own class, which [ringMaker] makes and [composeRing] takes. */
     const val RING_HOLDER = "Lfixture/RingHolder;"
-    const val COMPOSE_RING_TAKER = "Lfixture/ComposeRingTaker;"
+
+    /** What [composeRing] and [ringMaker] turn a list of colors into an array with. */
+    private fun toArray(answers: String = "[I") = ImmutableMethodReference("Lfixture/Colors;", "A01", listOf(LIST), answers)
 
     /**
-     * A class shaped like 455's lambda putting the default ring together: its `invoke()` loads
-     * [DEFAULT_RING] and makes [RING_HOLDER] from the name, two lists and four doubles, or from
-     * [lists] lists.
+     * A class putting the default ring together: its `invoke()` loads [DEFAULT_RING] and makes
+     * [RING_HOLDER] from the name, two lists and four doubles, or from [lists] lists. With
+     * [makesArray] it also turns a list of colors into an array itself, which no 460 build's does.
      *
      *     a0 const-string v0, "default_brand_update"
-     *     a2 new-instance v1, RingHolder
-     *     a4 invoke-direct/range {v1 ..}, RingHolder.<init>(String, List, List, D, D, D, D)V
-     *     a7 return-object v1
+     *     a2 sget-object v2, colors                only with [makesArray], with the next two
+     *     a4 invoke-static {v2}, A01(List)[I
+     *     a7 move-result-object v3
+     *     a8 new-instance v1, RingHolder
+     *     a10 invoke-direct/range {v1 ..}, RingHolder.<init>(String, List, List, D, D, D, D)V
+     *     a13 return-object v1
      */
-    fun ringMaker(lists: Int = 2): ClassDef {
+    fun ringMaker(lists: Int = 2, makesArray: Boolean = false): ClassDef {
         val parameters = listOf("Ljava/lang/String;") + List(lists) { LIST } + List(4) { "D" }
         val made = ImmutableMethodReference(RING_HOLDER, "<init>", parameters, "V")
-        val code = listOf<Instruction>(
+        val code = mutableListOf<Instruction>(
             ImmutableInstruction21c(Opcode.CONST_STRING, 0, ImmutableStringReference(DEFAULT_RING)),
-            ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(RING_HOLDER)),
-            ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 1, 1 + lists + 1 + 8, made),
-            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1),
         )
+        if (makesArray) {
+            code += ImmutableInstruction21c(Opcode.SGET_OBJECT, 2, ImmutableFieldReference("Lfixture/RingSpec;", "colors", LIST))
+            code += ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 2, 0, 0, 0, 0, toArray())
+            code += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 3)
+        }
+        code += ImmutableInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(RING_HOLDER))
+        code += ImmutableInstruction3rc(Opcode.INVOKE_DIRECT_RANGE, 1, 1 + lists + 1 + 8, made)
+        code += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 1)
         val method = ImmutableMethod(
             "Lfixture/RingMaker;", "invoke", emptyList(), "Ljava/lang/Object;",
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
@@ -273,33 +226,60 @@ internal object StoryRingFixtures {
     }
 
     /**
-     * A class shaped like 455's `LX/0129;`: a static `A00` taking only [takes] that reads the ring's
-     * colors from it as a list, turns them into an array with a static taking a list, and reads the
-     * array. Its one parameter is v8.
+     * A class shaped like 460's `LX/0153;` (386614099): a static `A00` taking only [takes], the
+     * default ring's own class, that reads the ring's colors from it as a list, turns them into an
+     * array with a static taking a list, and reads the array. Its one parameter is v8, or with
+     * [range] v23, which a `move-object/from16 v8, v23` ahead of the rest copies to v8.
      *
-     *     a0 iget-object v0, v8, colors
-     *     a2 invoke-static {v0}, A01(List)[I
-     *     a5 move-result-object v6
-     *     a6 array-length v5, v6
-     *     a7 return-object v6
+     *     a0  iget-object v0, v8, colors
+     *     a2  invoke-static {v0}, A01(List)[I         [calls] times, with the next; as a range with [range]
+     *     a5  move-result-object v6                   v20 with [range], left out without [moved]
+     *     a6  array-length v5, v6                     left out with [range]
+     *     a7  return-object v8
+     *     a8  goto a6                                 only with [jumpsAfter]
+     *
+     * With [otherCaller] the class gets an `A01` taking another class that makes the same call.
      */
-    fun composeRingTaker(takes: String = RING_HOLDER): ClassDef {
-        val toArray = ImmutableMethodReference("Lfixture/Colors;", "A01", listOf(LIST), "[I")
-        val code = listOf<Instruction>(
-            ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 8, ImmutableFieldReference(takes, "colors", LIST)),
-            ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, toArray),
-            ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 6),
-            ImmutableInstruction12x(Opcode.ARRAY_LENGTH, 5, 6),
-            ImmutableInstruction11x(Opcode.RETURN_OBJECT, 6),
-        )
-        val method = ImmutableMethod(
-            COMPOSE_RING_TAKER, "A00", listOf(ImmutableMethodParameter(takes, null, null)), "Ljava/lang/Object;",
+    fun composeRing(
+        type: String = COMPOSE_RING,
+        takes: String = RING_HOLDER,
+        calls: Int = 1,
+        range: Boolean = false,
+        answers: String = "[I",
+        moved: Boolean = true,
+        jumpsAfter: Boolean = false,
+        otherCaller: Boolean = false,
+    ): ClassDef {
+        val registers = if (range) 24 else 9
+        val result = if (range) HIGH_RESULT else 6
+        fun code(holder: String): List<Instruction> {
+            val code = mutableListOf<Instruction>()
+            if (range) code += ImmutableInstruction22x(Opcode.MOVE_OBJECT_FROM16, 8, registers - 1)
+            code += ImmutableInstruction22c(Opcode.IGET_OBJECT, 0, 8, ImmutableFieldReference(holder, "colors", LIST))
+            var landed = -1
+            repeat(calls) {
+                code += if (range) {
+                    ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 0, 1, toArray(answers))
+                } else {
+                    ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, toArray(answers))
+                }
+                if (moved) code += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, result)
+                if (landed < 0) landed = code.sumOf { it.codeUnits }
+            }
+            if (!range) code += ImmutableInstruction12x(Opcode.ARRAY_LENGTH, 5, 6)
+            code += ImmutableInstruction11x(Opcode.RETURN_OBJECT, 8)
+            if (jumpsAfter) code += ImmutableInstruction10t(Opcode.GOTO, landed - code.sumOf { it.codeUnits })
+            return code
+        }
+        fun method(name: String, holder: String) = ImmutableMethod(
+            type, name, listOf(ImmutableMethodParameter(holder, null, null)), "Ljava/lang/Object;",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
-            ImmutableMethodImplementation(9, code, null, null),
+            ImmutableMethodImplementation(registers, code(holder), null, null),
         )
+        val methods = listOf(method("A00", takes)) + listOfNotNull(method("A01", "Lfixture/Other;").takeIf { otherCaller })
         return ImmutableClassDef(
-            COMPOSE_RING_TAKER, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
-            null, null, null, null, listOf(method),
+            type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
+            null, null, null, null, methods,
         )
     }
 
@@ -353,53 +333,38 @@ internal object StoryRingFixtures {
 
     const val GROUP_RING = "Lfixture/GroupRing;"
 
-    /** What [groupRing] pairs a stop and a color with, shaped like 457's `LX/0ArC;->A0f(FJ)`. */
+    /** What [groupRing] pairs a stop and a color with: a static taking a float and a long, shaped like 457's `LX/0ArC;->A0f(FJ)`. */
     private val PAIR = ImmutableMethodReference("Lfixture/Stops;", "A0f", listOf("F", "J"), "Lfixture/Stop;")
-
-    /** What [groupRing] pairs a boxed stop and a color with, shaped like 386314341's `LX/089w;->A0t(Ljava/lang/Object;J)`. */
-    private val PAIR_BOXED = ImmutableMethodReference("Lfixture/Stops;", "A0t", listOf("Ljava/lang/Object;", "J"), "Lfixture/Stop;")
-    private val BOX = ImmutableMethodReference("Ljava/lang/Float;", "valueOf", listOf("F"), "Ljava/lang/Float;")
 
     /**
      * A class shaped like 457's `LX/0N9F;`, whose `A01` draws the spinning ring around a group of
      * profile pictures (#187): [rings] statics (`A01`, then `A03`), each pairing a color copied from
      * v4 with each of [stops] in turn, the first through a range call, the rest through v0. Eight
-     * registers, the last its parameter. With [jumps] each ends jumping onto its second pairing. With
-     * [boxed], as on 386314341, each stop is boxed as a Float before an object and long pairing takes it.
+     * registers, the last its parameter. With [jumps] each ends jumping onto its second pairing.
      *
-     *     const v1, stop                      the first stop (boxed: const v0, then
-     *                                         invoke-static { v0 }, valueOf and move-result-object v1)
+     *     const v1, stop                      the first stop
      *     move-wide v2, v4                    its color
      *     invoke-static/range { v1 .. v3 }, pair
      *     move-result-object v6
-     *     const v0, stop                      then each other stop (boxed: invoke-static { v0 }, valueOf
-     *                                         and move-result-object v0 after it)
+     *     const v0, stop                      then each other stop
      *     move-wide v2, v4
      *     invoke-static { v0, v2, v3 }, pair
      *     move-result-object v6
      *     return-void
      *     goto <the second pairing>           only with [jumps]
      */
-    fun groupRing(stops: List<Int> = COMPOSE_RING_STOPS, rings: Int = 1, jumps: Boolean = false, boxed: Boolean = false): ClassDef {
-        val pair = if (boxed) PAIR_BOXED else PAIR
+    fun groupRing(stops: List<Int> = COMPOSE_RING_STOPS, rings: Int = 1, jumps: Boolean = false): ClassDef {
         val methods = listOf("A01", "A03").take(rings).map { name ->
             val code = mutableListOf<Instruction>()
             var second = 0
             stops.forEachIndexed { at, stop ->
-                val holder = if (at == 0) 1 else 0
-                if (boxed) {
-                    code += ImmutableInstruction31i(Opcode.CONST, 0, stop)
-                    code += ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, BOX)
-                    code += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, holder)
-                } else {
-                    code += ImmutableInstruction31i(Opcode.CONST, holder, stop)
-                }
+                code += ImmutableInstruction31i(Opcode.CONST, if (at == 0) 1 else 0, stop)
                 code += ImmutableInstruction12x(Opcode.MOVE_WIDE, 2, 4)
                 if (at == 1) second = code.sumOf { it.codeUnits }
                 code += if (at == 0) {
-                    ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 1, 3, pair)
+                    ImmutableInstruction3rc(Opcode.INVOKE_STATIC_RANGE, 1, 3, PAIR)
                 } else {
-                    ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 2, 3, 0, 0, pair)
+                    ImmutableInstruction35c(Opcode.INVOKE_STATIC, 3, 0, 2, 3, 0, 0, PAIR)
                 }
                 code += ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 6)
             }
@@ -458,7 +423,7 @@ internal object StoryRingFixtures {
     /**
      * The classes of [bundle] the Compose ring is looked for in: those loading [DEFAULT_RING] and
      * those with a method taking only a class one of them makes from two lists and four doubles,
-     * which is where 455 turns the ring's colors into an array.
+     * which is where each 460 build turns the ring's colors into an array.
      */
     fun composeRingClasses(bundle: File): List<ClassDef> {
         val named = FixtureDex.classesLoading(bundle, DEFAULT_RING)

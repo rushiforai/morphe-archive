@@ -67,6 +67,8 @@ public final class GroupCallRecorder {
     private static final String GROUP_PEER_HOLDER = "h5c";   // static a() -> h5c, b() -> in call
     private static final String GROUP_INFO_HOLDER = "fat";   // static final hat a
     private static final String GROUP_INFO_NAME = "h";       // hat.h String group name
+    private static final String GROUP_INFO_ID = "t";         // hat.t int group id, 0 for a call outside a group
+    private static final String GROUP_INFO_CALL_ID = "y";    // hat.y int call id, the "callId" of the call's chat message
     private static final int STATE_CONNECTED = 5;
 
     /** Default when no initPlayout was seen yet; what Zalo used in every observed group call. */
@@ -404,8 +406,11 @@ public final class GroupCallRecorder {
         job.wav = stopped.file;
         job.peerName = stopped.name;
         job.group = true;
+        job.chatUid = stopped.chatUid;
+        job.callId = stopped.callId;
         job.outgoing = stopped.outgoing;
         job.when = System.currentTimeMillis();
+        job.startedAt = job.when - duration;
         job.minDurationMs = MIN_DURATION_MS;
         job.videoFailed = stopped.videoFailed;
         if (capture != null) {
@@ -532,6 +537,23 @@ public final class GroupCallRecorder {
         }
     }
 
+    /** {@code group_<id>}, or null for a call outside a group. */
+    private static String groupChatUid() {
+        int id = groupInfo(GROUP_INFO_ID);
+        return id > 0 ? "group_" + id : null;
+    }
+
+    /** An int field of the current group call, 0 when it cannot be read. */
+    private static int groupInfo(String field) {
+        try {
+            Object info = Class.forName(GROUP_INFO_HOLDER).getField("a").get(null);
+            return info == null ? 0 : info.getClass().getField(field).getInt(info);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "group call ids unavailable, recording not listed", failure);
+            return 0;
+        }
+    }
+
     // ---- recording session ----
 
     /** One 10 ms buffer (or marker) handed from an audio thread to the writer thread. */
@@ -564,6 +586,9 @@ public final class GroupCallRecorder {
         final File file;
         final String name;
         final boolean outgoing;
+        /** Read now, while the call is up. */
+        final String chatUid = groupChatUid();
+        final int callId = groupInfo(GROUP_INFO_CALL_ID);
         final long startedAt = System.currentTimeMillis();
         /** WAV time zero ({@link System#nanoTime()}); the video timeline uses the same origin. */
         final long startNs = System.nanoTime();

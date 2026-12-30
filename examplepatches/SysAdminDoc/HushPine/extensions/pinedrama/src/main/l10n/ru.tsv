@@ -268,6 +268,8 @@ Buttons, profile grids and gestures	Кнопки, сетки профиля и �
 Capture crash reports locally	Сохранять отчёты о сбоях локально
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.	Выберите значение от %1$d до %2$d видео. Значения вне этого диапазона округляются до ближайшей допустимой границы. Перезапустите PineDrama, чтобы это применить.
 Choose a backup file. Your current settings are kept for Undo.	Выберите файл резервной копии. Текущие настройки сохраняются для отмены.
+# context: Main settings page, the text behind the ? on Import settings. Undo is the backup page's Undo action
+Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.	Выберите файл настроек. Его настройки действуют для всех аккаунтов в этом приложении PineDrama, а текущие сохраняются для отмены.
 Pick a folder on internal storage, not an SD card	Выберите папку во внутренней памяти, не на SD-карте
 Choose a preset to fill the SIM details.	Выберите пресет, чтобы заполнить данные SIM.
 Choose a subfolder under %1$s.	Выберите подпапку в %1$s.
@@ -882,6 +884,8 @@ Save field values	Сохранить значения полей
 Save full report	Сохранить полный отчёт
 Save media	Сохранение медиафайлов
 Saves your HushPine settings and Feature Gate Lab rules to a file.	Сохраняет настройки HushPine и правила Feature Gate Lab в файл.
+# context: Main settings page, the text behind the ? on Export settings
+Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.	Сохраните переключатели и выбор в списках HushPine в файл вместе с правилами Feature Gate Lab. Они действуют для всех аккаунтов в этом приложении PineDrama.
 Saves PineDrama's latest crash report on this phone so it can go in the diagnostic report.	Сохраняет на этом телефоне последний отчёт о сбое PineDrama, чтобы его можно было включить в диагностический отчёт.
 Save the sound as well	Сохранять звук тоже
 Save videos without sound	Сохранять видео без звука

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T04:36:13",
-  "description": "# Haiagaru v1.86.3 (2026-12-28)\n\n### 修正\n\n- 投稿画面のスレタイ・本文・行数・最長行の上限カウンターを1行にまとめました。画面幅が狭いときは横スクロールで確認できます。\n- 投稿上限の表示と、上限を超えた入力の赤色表示を個別にオン・オフできるようにしました。両方とも初期値はオンです。\n- 赤ID自動NGで、自分の書き込みとしてマークされたレスを除外するようにしました。5ch形式・したらばのスレURLを指定してスレ単位で除外する設定も追加しました。\n- 242の「非表示NGを表示」で赤ID自動NGによる表示制限も解除するようにしました。\n- 242のChMate標準設定画面で、画面切替アニメーション省略がスクロールにも適用される問題を修正し、不要な設定描画処理を削減しました。HOMEの画面切替省略は維持しています。\n\n191・226・242のビルド、パッチ適用、実機での投稿上限表示と赤IDの除外判定を確認しました。242の設定画面のスクロールは実機で計測し、描画遅延の数値にはばらつきが残っています。\n\n## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)",
-  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.86.3/patches-1.86.3.mpp",
+  "created_at": "2026-12-29T23:26:31",
+  "description": "# Haiagaru v1.88.2 (2026-12-29)\n\n### 修正\n\n- 5ch・BBSPINKの板やスレのサーバー表記が保存時と異なる場合も、既存の非表示設定を適用するよう修正しました。\n- 未読・閲覧履歴・スレ板順・書き込み履歴の非表示判定に対応し、再表示の操作では同じスレの旧形式の設定も解除します。\n- したらばなどの外部板は従来の識別方法を維持します。\n\n191／242でビルドとパッチ適用に成功しました。両版で旧サーバー名・エンコード済みの板ID・ホストがnullの書き込み履歴などを含む18項目の検証に合格しました。報告者の端末にある実際の非表示設定は未確認です。\n\n## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)\n- [Ko-fi（開発支援）](https://ko-fi.com/areteruhiro)",
+  "download_url": "https://github.com/areteruhiro/Haiagaru-Morphe/releases/download/1.88.2/patches-1.88.2.mpp",
   "signature_download_url": "",
-  "version": "1.86.3"
+  "version": "1.88.2"
 }

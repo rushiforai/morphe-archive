@@ -3,9 +3,7 @@ import app.template.patches.digisport.layout.caseOf
 import app.template.patches.digisport.layout.lastIndexOfString
 import app.template.patches.digisport.layout.returnedSingletonAfter
 import app.template.patches.digisport.layout.singletonBefore
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -16,15 +14,12 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -53,13 +48,8 @@ class DigiSportSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.stringRef() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
     private fun Instruction.registerA() = (this as OneRegisterInstruction).registerA
     private fun Instruction.literal() = (this as? NarrowLiteralInstruction)?.narrowLiteral
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
     private fun Method.label() = "$definingClass->$name(${params().joinToString("")})$returnType"
 
     /** The register of parameter [index] (0 = this) of an instance method. */
@@ -179,8 +169,8 @@ class DigiSportSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.1.16",
-            versionCode = 76,
+            version = "1.1.17",
+            versionCode = 77,
             patchNames = setOf(
                 "Disable ads",
                 "Disable live stream ads",
@@ -436,8 +426,6 @@ class DigiSportSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_crashlytics_collection_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

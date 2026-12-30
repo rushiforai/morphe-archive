@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T05:23:16",
-  "description": "Unlock Gboard's Rambler AI voice typing on more Android phones, with more control and extra features. Works on its own, without GboardWu (Gboard 18.8.3), or together with GboardWu v5.0.0+. New: see your words as you talk (experimental), more than one key for your AI service, several backup services, a different AI service for each prompt, and a way to restore the default settings. Fixes patching with the newest Morphe version and words getting lost after a pause.",
-  "download_url": "https://github.com/abotmaker/gboard-rambler-enhancements/releases/download/v4.1.0/patches-4.1.0.mpp",
+  "created_at": "2026-12-29T15:11:39",
+  "description": "Unlock Gboard's Rambler AI voice typing on more Android phones, with more control and extra features. Works on its own, without GboardWu (Gboard 18.8.3), or together with GboardWu v5.0.0+. New: describe the setting you want and find it, optional live preview badges, a quick actions timer and your last words on the paused bar, longer saved prompts, and cleaner settings with better history and stats. Fixes the newest words getting hidden in the live preview.",
+  "download_url": "https://github.com/abotmaker/gboard-rambler-enhancements/releases/download/v4.2.0/patches-4.2.0.mpp",
   "signature_download_url": "",
-  "version": "4.1.0"
+  "version": "4.2.0"
 }

@@ -41,7 +41,7 @@ private object InstantsGate : Fingerprint(
 val hideInstantsPatch = patch(
     name = "Hide Instants",
     description = "Takes the stack of Instants out of your messages and the camera's Instants mode. " +
-        "Starts off. Turn it on in Melo settings > Instants.",
+        "Starts off. Turn it on in Vetra settings > Instants.",
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     dependsOn(settingsPatch)

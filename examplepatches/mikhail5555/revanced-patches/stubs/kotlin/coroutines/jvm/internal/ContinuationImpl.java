@@ -1,0 +1,1 @@
+package kotlin.coroutines.jvm.internal; import kotlin.coroutines.*; public abstract class ContinuationImpl implements Continuation<Object> { public final Continuation<Object> intercepted(){return null;} }

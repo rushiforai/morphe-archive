@@ -543,6 +543,8 @@ public final class SoftCommit extends InputConnectionWrapper {
     public boolean commitText(CharSequence text, int newCursorPosition) {
         synchronized (LOCK) {
             d("commitText '" + text + "' start=" + start + " native=" + native_);
+            // Asked every time: the engine waits for this commit.
+            if (MozkeyBridge.takeHead(text)) return commitHead(text.toString());
             if (passThroughInline()) {
                 if (start >= 0) {
                     start = -1;
@@ -667,6 +669,38 @@ public final class SoftCommit extends InputConnectionWrapper {
             refreshMeltypeContext();
             return ok;
         }
+    }
+
+    /**
+     * The engine fixed the first segments by itself (Settings.AUTO_COMMIT) and the sentence goes on:
+     * they are in the editor already, so the open sentence only begins after them. No mark of a
+     * commit (Enter, Space, an arrow key) is for this one. Runs under LOCK.
+     */
+    private boolean commitHead(String head) {
+        if (WordOffer.capturing() && !passThroughInline()) {
+            WordOffer.captureCommit(head, false, false);
+            return true;
+        }
+        if (passThroughInline() || native_ || start < 0) return super.commitText(head, 1);
+        if (!written.startsWith(head)) {
+            // Not what is shown: written as Gboard has it, and what follows is a sentence of its own.
+            d("head not as written '" + written + "'");
+            replace(head, 1, false);
+            start = -1;
+            written = "";
+            SegmentStrip.onSentenceClosed();
+            return true;
+        }
+        start += head.length();
+        written = written.substring(head.length());
+        // A late report of an earlier edit: to Gboard the sentence begins where it does now.
+        for (int[] e : expected) {
+            if (e[1] < 0) continue;
+            e[1] = Math.max(e[1], start);
+            e[2] = Math.max(e[2], start);
+        }
+        if (beforeSentence != null) beforeSentence += head;
+        return true;
     }
 
     // ------------------------------------------------------------------ slow editors
@@ -1083,7 +1117,10 @@ public final class SoftCommit extends InputConnectionWrapper {
 
     private static boolean passwordField() {
         android.inputmethodservice.InputMethodService ims = SegmentStrip.service();
-        android.view.inputmethod.EditorInfo ei = ims != null ? ims.getCurrentInputEditorInfo() : null;
+        return passwordField(ims != null ? ims.getCurrentInputEditorInfo() : null);
+    }
+
+    private static boolean passwordField(android.view.inputmethod.EditorInfo ei) {
         if (ei == null) return false;
         int cls = ei.inputType & android.text.InputType.TYPE_MASK_CLASS;
         int v = ei.inputType & android.text.InputType.TYPE_MASK_VARIATION;
@@ -1104,8 +1141,16 @@ public final class SoftCommit extends InputConnectionWrapper {
             & android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) != 0;
     }
 
+    /** Whether the user's slips may be counted here: in a field that is known, and not a secret one. */
+    static boolean mayCountSlips(android.view.inputmethod.EditorInfo ei) {
+        return ei != null && !passwordField(ei) && (ei.imeOptions
+            & android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+    }
+
     private void refreshMeltypeContext() {
         try {
+            android.inputmethodservice.InputMethodService ims = SegmentStrip.service();
+            MozkeyBridge.setNoHabit(!mayCountSlips(ims != null ? ims.getCurrentInputEditorInfo() : null));
             MeltypeBridge.setPrivateField(privateField());
             boolean pw = passwordField();
             if (pw) {

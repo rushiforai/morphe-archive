@@ -5,7 +5,7 @@
    #0f0f0f surfaces, Roboto, blue accent). Morphe Manager's Material 3 look is an experimental
    toggle at the end of the screen menu (.phone.theme-m3 keeps the variables above). */
 .phone.theme-yt {
-  --m-bg: #0f0f0f; --m-surface: #0f0f0f; --m-c-lowest: #000; --m-c: #0f0f0f; --m-c-high: #272727; --m-c-highest: #3f3f3f;
+  --m-bg: #0f0f0f; --m-c-lowest: #000; --m-c: #0f0f0f; --m-c-high: #272727; --m-c-highest: #3f3f3f;
   --m-on: #f1f1f1; --m-on-var: #aaaaaa; --m-outline: #717171; --m-outline-var: #303030;
   --m-primary: #3ea6ff; --m-on-primary: #0f0f0f; --m-primary-c: #263850; --m-on-primary-c: #d6eaff; --m-secondary-c: #272727;
   --m-warning: #f0b44c; --m-success: #8fd18a; --m-error: #ff8a80;
@@ -63,7 +63,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .content.stacked .group { display: block; column-count: 2; column-gap: 12px; column-fill: balance; }
   .content.stacked .group > * { break-inside: avoid; }
   /* captions and the wide preview-linked blocks span both columns */
-  .content.stacked .group > .subhead, .content.stacked .group > .zgrid { column-span: all; }
+  .content.stacked .group > .subhead { column-span: all; }
   .content.stacked .shared + .row, .content.stacked .row + .shared, .content.stacked .unit + .shared, .content.stacked .shared + .shared, .content.stacked .row + .row, .content.stacked .unit + .row, .content.stacked .unit + .unit > .row:first-child, .content.stacked .row + .unit > .row:first-child { border-top: 0; }
 }
 
@@ -77,7 +77,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 @keyframes cflash { from { opacity: 1; } to { opacity: 0; } }
 .row { touch-action: manipulation; }
 .dlgwhere { font-size: calc(13px * var(--tx, 1)); color: var(--m-on-var); margin: 6px 0 10px; line-height: 1.45; }
-.dlglist { background: var(--m-c-high); border-radius: 12px; overflow: hidden; text-align: left; }
+.dlglist { background: var(--m-c-high); border-radius: 12px; overflow: hidden auto; text-align: left; }
 .dlglist .row { cursor: default; }
 /* YouTube look: dialogs follow the YouTube app (dark grey sheet, left-aligned text, blue text buttons on the right) */
 .theme-yt .dlg { background: #212121; border-radius: 12px; padding: 22px 22px 10px; max-width: 340px; box-shadow: 0 8px 28px rgba(0,0,0,.6); }

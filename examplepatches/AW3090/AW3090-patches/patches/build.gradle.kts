@@ -6,10 +6,10 @@ patches {
     about {
         name = "AW3090 Patches"
         description = "Custom patches by Nich87 and AW3090 for use with Morphe."
-        source = "https://github.com/AW3090/nich87-and-AW3090-patches"
+        source = "https://github.com/AW3090/AW3090-patches"
         author = "Nich87, AW3090"
-        contact = "https://github.com/AW3090/Nich87-and-AW3090-patches/issues"
-        website = "https://github.com/AW3090/nich87-and-AW3090-patches"
+        contact = "https://github.com/AW3090/AW3090-patches/issues"
+        website = "https://github.com/AW3090/AW3090-patches"
         license = "GPLv3"
     }
 }
@@ -184,10 +184,6 @@ sourceSets["main"].resources.srcDir(
 sourceSets["test"].java.srcDir(project(":extensions:extension").file("src/test/java"))
 tasks.named<JavaCompile>("compileTestJava") {
     options.release.set(11)
-    source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic") {
-        include("discord/DiscordActivity.java", "discord/DiscordArtwork.java", "discord/DiscordArtworkCache.java",
-            "library/DiscordStorefront.java", "recommendations/DiscordLookup.java")
-    })
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/recommendations") {
         include("RecommendationEngine.java", "RecommendationHttp.java", "AppleMusicSearch.java",
             "ListeningProfile.java", "SongFeed.java", "SongCache.java", "RecommendationFeedback.java")
@@ -212,7 +208,6 @@ tasks.named<JavaCompile>("compileTestJava") {
             "LyricsFeatures.java", "ExternalLyricsPolicy.java", "LyricsBlurPolicy.java", "TimedPronunciation.java", "LyricsScrollHost.java",
             "LyricsScrollSyncPolicy.java", "LyricsPillVisibilityPolicy.java", "LyricsFrameRatePolicy.java")
     })
-    source(project(":extensions:extension").file("src/main/java/app/voidhack/extension/applemusic/immersive/ImmersivePolicy.java"))
     source(project(":extensions:extension").fileTree("src/main/java/app/voidhack/extension/applemusic/tablet") {
         include("SplitControlsPolicy.java")
     })
@@ -249,3 +244,25 @@ tasks {
         dependsOn("generatePatchesList")
     }
 }
+
+val diagnosticsResources = tasks.register("diagnosticsResources") {
+    val output = layout.buildDirectory.dir("generated/resources/diagnostics")
+    val patchVersion = project.version.toString()
+    val commit = runCatching {
+        providers.exec {
+            commandLine("git", "rev-parse", "--short", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim()
+    }.getOrNull().orEmpty().ifBlank {
+        providers.environmentVariable("GITHUB_SHA").orNull.orEmpty().take(7).ifBlank { "unknown" }
+    }
+    inputs.property("patchVersion", patchVersion)
+    inputs.property("gitCommit", commit)
+    outputs.dir(output)
+    doLast {
+        val file = output.get().file("applemusic/settings/build-info.properties").asFile
+        file.parentFile.mkdirs()
+        file.writeText("patchVersion=$patchVersion\ngitCommit=$commit\n")
+    }
+}
+sourceSets["main"].resources.srcDir(diagnosticsResources)

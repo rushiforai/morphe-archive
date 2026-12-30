@@ -121,11 +121,12 @@ public final class BraveMonkey {
         try {
             Context context = activity != null ? activity : appContext;
             if (context == null) return;
-            Intent intent = new Intent(context, UserscriptManagerActivity.class);
+            Intent intent = ScreenHost.intent(context, UserscriptManagerActivity.class);
             if (activity == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
         } catch (Throwable error) {
             Logger.e("openManager failed", error);
+            if (activity != null) MonkeyUi.toast(activity, "Userscripts could not be opened");
         }
     }
 
@@ -145,7 +146,7 @@ public final class BraveMonkey {
             }
             Context context = appContext;
             if (context == null) return;
-            context.startActivity(new Intent(context, UserscriptInstallActivity.class)
+            context.startActivity(ScreenHost.intent(context, UserscriptInstallActivity.class)
                     .putExtra(ForkSiteSupport.EXTRA_URL, target)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Throwable error) {

@@ -1,0 +1,1 @@
+package com.horizon.android.feature.search.search; public final class LrpActivity extends android.app.Activity { public boolean cleanplaatsLoadMore(){return true;} public final boolean k0(){return false;} }

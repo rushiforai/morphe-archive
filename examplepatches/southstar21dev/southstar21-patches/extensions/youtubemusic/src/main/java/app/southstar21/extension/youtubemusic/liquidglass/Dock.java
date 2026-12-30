@@ -32,8 +32,46 @@ final class Dock {
     /** The capsule's glass on screen, while {@link #capsuleShown}. */
     static final android.graphics.RectF capsule = new android.graphics.RectF();
     static boolean capsuleShown;
+    /** Where the cover and its ring are on screen: the capsule at rest, and with the cover as the player opens. */
+    static final android.graphics.RectF cover = new android.graphics.RectF();
     /** The glass bar's top on screen while it shows, else {@link Integer#MAX_VALUE}. */
     static int songBarTop = Integer.MAX_VALUE;
+
+    /**
+     * The docked player is on its way out (its page slides down from its rest): in Jelly mode it
+     * melts back into the bar then, instead of once it's gone.
+     */
+    static boolean leaving;
+    /** How much of the mini player shows: 1 at rest, 0 once the player's own page is over the app's. */
+    static float shown = 1f;
+
+    /** What's left of anything of ours that lies over the app's page: nothing where the player covers it. */
+    static float underPlayer() {
+        return playerShown ? Math.max(0f, Math.min(1f, shown)) : 1f;
+    }
+
+    /** Jelly mode's motion of the docked player, while a glass tab bar is up. */
+    static DockJelly jelly;
+
+    /**
+     * Whether the bar is hidden or on its way down as the player opens. Off its place with the
+     * player's page down isn't: YouTube Music leaves it there for a moment after closing the player.
+     */
+    static boolean away(android.view.View bar) {
+        return bar.getVisibility() != android.view.View.VISIBLE
+                || bar.getTranslationY() != 0f && !pageDown;
+    }
+
+    /** The player's page is where it rests or below: no part of the open player shows. */
+    static boolean pageDown;
+
+    /** Where the player's page is: 1 at rest, 0 with the player open. */
+    static float slide = 1f;
+
+    /** The jelly's motion while it runs, else null. */
+    static DockJelly melting() {
+        return jelly != null && jelly.active() ? jelly : null;
+    }
 
     private Dock() {
     }

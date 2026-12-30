@@ -62,6 +62,13 @@ What's New presentation were adapted from **GboardSamsung**:
 - Repository: https://github.com/vortexnode/GboardSamsung
 - License: GNU General Public License v3.0
 
+## wasi-master/wmkeyboard
+
+Roadmap ideas W01–W18 (spacebar autocorrect preview, number memory, typing-rhythm guard, tremor debounce, volume cursor, Back-hides-first, selection tools, clipboard entity extraction, Indic script converter, read-back TTS, QR tool, broadcast macro keys, clip hygiene, encrypted backups and biometric lock) are inspired by **wmkeyboard**:
+
+- Repository: https://github.com/wasi-master/wmkeyboard
+- License: MIT
+
 ## Shizuku
 
 The Auto unblock microphone patch uses **Shizuku** (`dev.rikka.shizuku:api` and

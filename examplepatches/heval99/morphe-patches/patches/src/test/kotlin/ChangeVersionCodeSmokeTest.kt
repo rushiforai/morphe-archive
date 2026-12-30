@@ -1,3 +1,8 @@
+import app.morphe.patcher.patch.ApkArchitecture
+import app.morphe.patcher.patch.InstallerType
+import app.morphe.patcher.patch.PatchAvailability
+import app.template.patches.all.versioncode.changeVersionCodePatch
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -11,6 +16,17 @@ class ChangeVersionCodeSmokeTest {
 
     @TempDir
     lateinit var workDir: File
+
+    @Test
+    fun `Change version code is not offered for a mounted install and stays opt-in elsewhere`() {
+        val availability = changeVersionCodePatch.availability ?: error("no availability rule")
+        InstallerType.entries.forEach { installer ->
+            ApkArchitecture.entries.forEach { architecture ->
+                val expected = if (installer == InstallerType.MOUNT) PatchAvailability.UNAVAILABLE else PatchAvailability.DISABLED
+                assertEquals(expected, availability.resolve(installer, architecture), "$installer / $architecture")
+            }
+        }
+    }
 
     @Test
     fun `Change version code raises the manifest version code`() {

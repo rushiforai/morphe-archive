@@ -36,6 +36,7 @@ public final class Analysis {
         "com.chess.features.explorer.GameExplorerActivity"
     ));
     private static final String REVIEW_SCREEN = "com.chess.gamereview.v2.GameReviewActivity";
+    private static final String BOT_GAME_SCREEN = "com.chess.features.versusbots.game.BotGameActivityV2";
     /**
      * The analysis boards and Game Review draw chess.com's own eval bar, so they only get the arrows;
      * in a review by Lichess's servers, only on the moves Lichess did not mark.
@@ -52,6 +53,7 @@ public final class Analysis {
     private static final String LINES = "stockfish_lines";
     private static final String ARROWS = "stockfish_arrows";
     private static final String BAR = "stockfish_bar";
+    private static final String BOTS = "stockfish_bots";
     /** The engine holds its network in memory, so it stops when nothing has asked for a while. */
     private static final long IDLE_MS = 120_000;
 
@@ -101,7 +103,8 @@ public final class Analysis {
         if (activity == null) return;
         String name = activity.getClass().getName();
         boolean withBar = SCREENS.contains(name);
-        if (!withBar && !ARROW_SCREENS.contains(name)) return;
+        boolean botArrows = BOT_GAME_SCREEN.equals(name) && bots();
+        if (!withBar && !ARROW_SCREENS.contains(name) && !botArrows) return;
         String fen = fen(position);
         if (fen == null) return;
         View decor = activity.getWindow().getDecorView();
@@ -256,6 +259,18 @@ public final class Analysis {
     public static void setBar(boolean on) {
         SharedPreferences preferences = Features.preferences();
         if (preferences != null) preferences.edit().putBoolean(BAR, on).apply();
+        wanted = null;
+    }
+
+    /** Whether Stockfish shows best-move arrows when playing against bots (off by default). */
+    public static boolean bots() {
+        SharedPreferences preferences = Features.preferences();
+        return preferences != null && preferences.getBoolean(BOTS, false);
+    }
+
+    public static void setBots(boolean on) {
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) preferences.edit().putBoolean(BOTS, on).apply();
         wanted = null;
     }
 }

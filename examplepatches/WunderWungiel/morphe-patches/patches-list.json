@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.15.1",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "Add pull-to-refresh",
@@ -51,12 +51,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.42",
+              "version": "1.16.43",
               "versionCodes": {
-                "ARM64_V8A": 1649,
-                "ARMEABI_V7A": 1649,
-                "X86_64": 1649,
-                "X86": 1649
+                "ARM64_V8A": 1650,
+                "ARMEABI_V7A": 1650,
+                "X86_64": 1650,
+                "X86": 1650
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -85,12 +85,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.42",
+              "version": "1.16.43",
               "versionCodes": {
-                "ARM64_V8A": 1649,
-                "ARMEABI_V7A": 1649,
-                "X86_64": 1649,
-                "X86": 1649
+                "ARM64_V8A": 1650,
+                "ARMEABI_V7A": 1650,
+                "X86_64": 1650,
+                "X86": 1650
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -134,6 +134,40 @@
       "options": []
     },
     {
+      "name": "Fix search keyboard",
+      "description": "Shows the keyboard when search is opened right after swiping home, where Niagara sometimes leaves it hidden.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "bitpit.launcher",
+          "name": "Niagara Launcher",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#02193A",
+          "signatures": [
+            "ccb918002c40334b416899258de4f730a36c5d38821b3cb6fcb8c15a4b8198ed"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.16.43",
+              "versionCodes": {
+                "ARM64_V8A": 1650,
+                "ARMEABI_V7A": 1650,
+                "X86_64": 1650,
+                "X86": 1650
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Load messages from the web portal",
       "description": "Loads messages through the web portal so they work without a subscription. Requires saving the portal login in the app.",
       "default": true,
@@ -165,6 +199,38 @@
       "options": []
     },
     {
+      "name": "MicroG support",
+      "description": "Uses Morphe MicroG 8 for Google sign-in, maps and notifications. Google Fit is not supported.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.stepsappgmbh.stepsapp",
+          "name": "StepsApp",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#00CFFF",
+          "signatures": [
+            "63e7caf7c3f7ba0c038b9956d1d05481afc84620bb69475410c52af28c4dcb69"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "6.21.1",
+              "versionCodes": {
+                "ARM64_V8A": 448,
+                "ARMEABI_V7A": 448
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Open Breezy Weather",
       "description": "Opens Breezy Weather, if installed, instead of OpenWeather when the hourly weather forecast is long-pressed.",
       "default": true,
@@ -182,12 +248,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.42",
+              "version": "1.16.43",
               "versionCodes": {
-                "ARM64_V8A": 1649,
-                "ARMEABI_V7A": 1649,
-                "X86_64": 1649,
-                "X86": 1649
+                "ARM64_V8A": 1650,
+                "ARMEABI_V7A": 1650,
+                "X86_64": 1650,
+                "X86": 1650
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -271,7 +337,7 @@
           "packageName": "com.aura.streaktracker",
           "name": "Habit Tracker - Flame",
           "description": null,
-          "apkFileType": "XAPK",
+          "apkFileType": "APKS",
           "appIconColor": "#FF5504",
           "signatures": [
             "96e238c12937a4eda1bf44e605b4c66aa3e8844765bf171e30c574b6824b31d2"
@@ -279,13 +345,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.3",
+              "version": "1.16.4",
               "versionCodes": {
-                "ARM64_V8A": 103,
-                "ARMEABI_V7A": 103
+                "ARM64_V8A": 105,
+                "ARMEABI_V7A": 105
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -345,12 +411,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.42",
+              "version": "1.16.43",
               "versionCodes": {
-                "ARM64_V8A": 1649,
-                "ARMEABI_V7A": 1649,
-                "X86_64": 1649,
-                "X86": 1649
+                "ARM64_V8A": 1650,
+                "ARMEABI_V7A": 1650,
+                "X86_64": 1650,
+                "X86": 1650
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -411,12 +477,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.16.42",
+              "version": "1.16.43",
               "versionCodes": {
-                "ARM64_V8A": 1649,
-                "ARMEABI_V7A": 1649,
-                "X86_64": 1649,
-                "X86": 1649
+                "ARM64_V8A": 1650,
+                "ARMEABI_V7A": 1650,
+                "X86_64": 1650,
+                "X86": 1650
               },
               "isExperimental": false,
               "minSdk": 26,

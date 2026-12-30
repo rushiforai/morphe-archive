@@ -18,17 +18,17 @@ A minimal, zero-bloat [Morphe](https://github.com/MorpheApp/morphe-manager) patc
 
 ---
 
-## What's Included (Zero Bloat — v1.4.0)
+## What's Included (Zero Bloat — v1.4.2)
 
 No custom themes, no font swaps, no clipboard mod packs, no cluttered custom settings screens — just 7 surgical patches using resilient bytecode fingerprints with zero hardcoded R8 names:
 
 1. **Rambler in Standard Voice Toolbar**
    - Routes Rambler into Gboard's rich Standard Voice Toolbar (`[≡] [⌨] [contextual chips] [↵] [⌫] [🎤✨]`) instead of Google's stripped-down empty 2-icon Rambler pill.
-   - Suppresses the idle `"Paused"` banner and lowers Rambler's widget banner priority from `PREEMPTIVE_NON_INTERRUPTIBLE` to `PREEMPTIVE_WITH_SUPPRESSION` so proactive chips (**Undo**, **Full transcript**, **Clipboard**, **Autofill**, **Spell-check**) show up immediately.
+   - Suppresses the idle `"Paused"` banner, hides Rambler's blank listening status view instead of posting an empty `""` banner, and lowers Rambler's status priority from `PREEMPTIVE_NON_INTERRUPTIBLE` to `PREEMPTIVE_WITH_SUPPRESSION` so proactive chips (**Clipboard**, **Autofill**, **Undo**, **Full transcript**, **Spell-check**) stay visible and tappable in the strip even with Hot Mic on.
    - Enables Google's native **Action / Enter / Search / Send** button (`[↵]` / `[🔍]`) on the horizontal phone toolbar.
    - Tightens portrait button widths (`36dp` inner / `40dp` outer) and margins to give the center suggestions strip ~80dp more room (leaving the landscape floating vertical pill untouched).
    - Restores the **minimize button (`⏬`)** next to close (`✕`) on the full-keyboard Rambler header.
-   - **`[≡]` Overflow Menu Quick Toggles:** adds two native rows at the bottom of the collapsed Voice Toolbar's `[≡]` menu for one-tap **Faithful mode: On/Off** and **Voice: Cloud / On-device** switching (persisted to Device-Protected SharedPreferences with short Toast feedback).
+   - **`[≡]` Overflow Menu Quick Toggles:** adds three native rows at the bottom of the collapsed Voice Toolbar's `[≡]` menu for one-tap **Faithful mode: On/Off**, **Hot mic: On/Off**, and **Voice: Cloud / On-device** switching (persisted to Device-Protected SharedPreferences with short Toast feedback).
 2. **Full Transcript Suggestion Chip**
    - Whenever Rambler AI alters what you spoke on a normal dictation turn, surfaces Gboard's native momentary **`Full transcript`** chip alongside **Undo** — backed by universal `ThreadLocal` raw-ASR segment restoration (preserving leading whitespace) so it reliably appears as an escape hatch in both Faithful Mode and stock mode.
 3. **Faithful Mode (ON by default)**
@@ -37,6 +37,7 @@ No custom themes, no font swaps, no clipboard mod packs, no cluttered custom set
    - Toggle it from the **`[≡]` overflow menu** or **Settings → Voice typing → Rambler** (default **ON**).
 4. **Auto-Collapse to Voice-First Pill (Hot Mic)**
    - Automatically opens normal text fields directly into the collapsed voice-first pill with Rambler dictation already **listening (hot mic)** — fast ~75ms launch after the input view and Rambler activate, reusing the exact `LAUNCH_JETSON_IME` (`-10217`) event a real mic tap produces so onboarding/quota/permission gates still apply.
+   - Toggle Hot Mic on/off from the **`[≡]` overflow menu** or **Settings → Voice typing → Rambler** (default **ON**; when off, the pill still opens collapsed and waits for a mic tap).
    - Cancels pending launches immediately on keyboard deactivation (`onDeactivate`) and wraps hot-mic dispatch in an in-flight guard so it can **never** accidentally toggle off an already-listening session (user taps on the mic still stop dictation normally).
    - Skips passwords, PINs, numbers, phone numbers, emails, URIs, and Gboard's internal emoji/GIF search bar — those fields open normally and never start the mic.
    - Tapping **`[⌨]`** keeps full QWERTY open for the rest of that input session (dictation continues in the Rambler header while expanded, as with a manual mic tap).

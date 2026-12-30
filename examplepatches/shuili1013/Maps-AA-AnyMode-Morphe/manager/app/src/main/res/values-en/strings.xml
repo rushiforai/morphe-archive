@@ -279,9 +279,19 @@
     <string name="microg_done_later">Later</string>
     <string name="microg_why">Needed to sign in to Google</string>
 
+    <string name="update_check">%1$s · Check for updates</string>
+    <string name="update_checking">Asking GitHub</string>
+    <string name="update_newest">This is the newest version</string>
+    <string name="update_offline">Cannot reach GitHub, check the network</string>
+    <string name="update_limited">GitHub accepts no more requests from this network for now, try again in about an hour</string>
+    <string name="update_newer">Version %1$s is available</string>
+    <string name="update_how">Download it from GitHub and install it over this one. Settings and the patched Maps stay.</string>
+    <string name="update_unclear">GitHub gave an answer that makes no sense, try later</string>
+    <string name="update_page">Open the download on GitHub</string>
+
     <string name="about_title">About</string>
     <string name="about_entry_note">Version, licence and credits</string>
-    <string name="about_text">Goes online only when you download MicroG, and then only to GitHub. Collects nothing and provides no files of Google\'s.</string>
+    <string name="about_text">Goes online only when you download MicroG or check for updates, and then only to GitHub. Collects nothing and provides no files of Google\'s.</string>
     <string name="about_not_google">Not affiliated with or endorsed by Google. Google Maps and Android Auto are trademarks of Google LLC.</string>
     <string name="about_licence_title">Licence</string>
     <string name="about_licence">GPLv3, without any warranty</string>

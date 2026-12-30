@@ -90,24 +90,42 @@ jobs:
             echo "look=Needs a look: " >> "$GITHUB_OUTPUT"
             echo "::warning::The new catalogue lost settings in a way that looks like a misread by extract_catalogue.py: see the pull request."
           }
-          # what the editor's previews name that this release renamed or removed (a report, never a failure)
-          python3 tools/check_drift.py web/catalogue.json > "$RUNNER_TEMP/drift.txt" 2>&1 || true
+          # what the editor's previews name that this release, and not one before it, renamed or removed (a report, never a failure)
+          if python3 tools/check_drift.py web/catalogue.json "$RUNNER_TEMP/before.json" > "$RUNNER_TEMP/drift.txt" 2>&1; then rm "$RUNNER_TEMP/drift.txt"; fi
           # Morphe's Liquid glass is drawn again by hand in the live preview (web/js/stage-glass.js, scenes/nav.js): say when its
           # code changed since the catalogue's commit, so the preview can be compared again
           old=$(python3 -c "import json; print(json.load(open('$RUNNER_TEMP/before.json'))['source'])" | sed -n 's/.*@\([0-9a-f]\{7,40\}\).*/\1/p')
           y=extensions/youtube/src/main/java/app/morphe/extension/youtube/patches
           git -C "$RUNNER_TEMP/morphe" diff --stat "$old" HEAD -- "$y/liquidglass" "$y/YouTubeGlassNavigationBar.java" > "$RUNNER_TEMP/glass.txt" 2>/dev/null || true
 
+      # the player and Shorts icons are Morphe's own drawables: one it redraws comes in with the settings
+      - name: Set up Node
+        if: steps.need.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Convert the icons
+        if: steps.need.outputs.run == 'true'
+        working-directory: editor
+        run: |
+          {
+            npm install --prefix "$RUNNER_TEMP/esm" --no-package-lock espree@11.2.0 eslint-scope@9.1.2 &&
+            python3 tools/convert_icon_styles.py "$RUNNER_TEMP/morphe/patches/src/main/resources" web/js/iconstyles.js &&
+            NODE_PATH="$RUNNER_TEMP/esm/node_modules" node tools/esm/convert.js
+          } || { git checkout -- web/js; echo "::warning::The icons of this release could not be converted; the pull request keeps the old ones."; }
+
       - name: Open the pull request
         if: steps.need.outputs.run == 'true'
         run: |
           tag="${{ steps.rel.outputs.tag }}"; branch="${{ steps.rel.outputs.branch }}"
-          if git diff --quiet -- editor/web/catalogue.json; then echo "The release changes no setting."; exit 0; fi
+          if git diff --quiet -- editor/web; then echo "The release changes no setting and no icon."; exit 0; fi
           new=$(python3 -c "import json; n=json.load(open('editor/web/catalogue.json')).get('newSince') or {}; print(len(n.get('keys', [])), sum(len(v) for v in (n.get('values') or {}).values()))")
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          icons=$(git diff --quiet -- editor/web/js/iconstyles.js || echo yes)
           git checkout -b "$branch"
-          git add editor/web/catalogue.json
+          git add editor/web/catalogue.json editor/web/js/iconstyles.js
           git commit -q -m "chore: settings catalogue from Morphe $tag"
           git push -q --force origin "$branch" # a branch left by a run whose pull request was refused is made again
           {
@@ -124,12 +142,15 @@ jobs:
               echo '```'; head -c 5000 "$RUNNER_TEMP/glass.txt"; echo '```'
               echo
             fi
-            echo "<details><summary>Preview hints this release renamed or removed (check_drift.py)</summary>"
-            echo
-            echo '```'
-            head -c 60000 "$RUNNER_TEMP/drift.txt"
-            echo '```'
-            echo "</details>"
+            if [ -n "$icons" ]; then
+              echo "**Morphe redrew player or Shorts icons:** the new ones are in this pull request (\`editor/web/js/iconstyles.js\`)."
+              echo
+            fi
+            if [ -s "$RUNNER_TEMP/drift.txt" ]; then
+              echo "**The previews name something this release renamed or removed** (\`editor/tools/check_drift.py\`):"
+              echo
+              echo '```'; head -c 60000 "$RUNNER_TEMP/drift.txt"; echo '```'
+            fi
           } > "$RUNNER_TEMP/body.md"
           base=$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)
           gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="${{ steps.extract.outputs.look }}Settings catalogue from Morphe $tag" -f head="$branch" -f base="$base" -F body=@"$RUNNER_TEMP/body.md" --jq .html_url || {

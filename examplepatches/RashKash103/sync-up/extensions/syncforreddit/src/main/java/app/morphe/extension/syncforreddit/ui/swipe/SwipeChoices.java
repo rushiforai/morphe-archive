@@ -14,6 +14,7 @@ import java.util.List;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.ButtonsEditor;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Choosing the three actions a long swipe on a post or a comment steps through, in one sheet.
@@ -162,8 +163,7 @@ public final class SwipeChoices {
     @Nullable
     private static Drawable iconOf(Context context, String name) {
         try {
-            int id = context.getResources().getIdentifier(name, "drawable",
-                    context.getPackageName());
+            int id = Ids.drawable(name);
             return id == 0 ? null : context.getDrawable(id).mutate();
         } catch (Throwable ex) {
             return null;

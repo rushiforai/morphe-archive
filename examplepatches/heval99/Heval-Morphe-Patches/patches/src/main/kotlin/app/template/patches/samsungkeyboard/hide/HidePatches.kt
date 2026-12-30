@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/sboard/FeaturePatches.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: switches in Patch settings instead of one build, own
+// anchors and further patches added.
+
 package app.template.patches.samsungkeyboard.hide
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -266,7 +271,10 @@ val hideGalaxyAiPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
         id = HIDE_GALAXY_AI,
         name = "Hide Galaxy AI",
-        description = "Removes Galaxy AI from the toolbar, stickers and settings.",
+        description = "Removes Galaxy AI from the toolbar, stickers and settings. The Translate button is not part of it.",
+        checklist = "Hide buttons and links",
+        label = "Galaxy AI, also in settings; not the Translate button",
+        icon = "app:ic_intelligence_galaxyai_4point_star",
         category = SamsungKeyboardControlsCategory.TOOLBAR,
         // The phone's switch is read once when the keyboard's feature table is built.
         restartRequired = true,
@@ -304,6 +312,9 @@ val hideTranslatePatch = samsungKeyboardControls.featurePatch(
         id = HIDE_TRANSLATE,
         name = "Hide Translate",
         description = "Removes the Translate button from the toolbar.",
+        checklist = "Hide buttons and links",
+        label = "Translate",
+        icon = "app:ic_toolbar_translate",
         category = SamsungKeyboardControlsCategory.TOOLBAR,
         restartRequired = true,
     ),
@@ -319,6 +330,9 @@ val hideSamsungPassPatch = samsungKeyboardControls.featurePatch(
         id = HIDE_SAMSUNG_PASS,
         name = "Hide Samsung Pass",
         description = "Removes the Samsung Pass button from the toolbar.",
+        checklist = "Hide buttons and links",
+        label = "Samsung Pass",
+        icon = "lock",
         category = SamsungKeyboardControlsCategory.TOOLBAR,
         restartRequired = true,
     ),
@@ -334,6 +348,9 @@ val hideStoreLinksPatch = samsungKeyboardControls.featurePatch(
         id = HIDE_STORE_LINKS,
         name = "Hide store links",
         description = "Removes the Galaxy Store sticker button and Contact us.",
+        checklist = "Hide buttons and links",
+        label = "Galaxy Store sticker button and Contact us",
+        icon = "app:ic_galaxy_store",
         category = SamsungKeyboardControlsCategory.TOOLBAR,
     ),
     default = false,
@@ -372,6 +389,9 @@ val hideBitmojiPatch = samsungKeyboardControls.featurePatch(
         id = HIDE_BITMOJI,
         name = "Hide Bitmoji",
         description = "Removes the Bitmoji sticker service.",
+        checklist = "Hide buttons and links",
+        label = "Bitmoji",
+        icon = "person",
         category = SamsungKeyboardControlsCategory.TOOLBAR,
         // The features table reads the list once.
         restartRequired = true,
@@ -406,7 +426,7 @@ val hidePredictiveTextPromptPatch = samsungKeyboardControls.featurePatch(
         id = HIDE_PREDICTIVE_PROMPT,
         name = "Hide predictive text download prompt",
         description = "Stops asking to download predictive text on phones other than Galaxy.",
-        category = SamsungKeyboardControlsCategory.TYPING,
+        category = SamsungKeyboardControlsCategory.POPUPS,
     ),
     dependencies = setOf(hideExtensionPatch),
 ) {
@@ -445,7 +465,7 @@ val hideTipsPatch = samsungKeyboardControls.featurePatch(
         id = HIDE_TIPS,
         name = "Hide tips",
         description = "Stops the keyboard's pop-up tips.",
-        category = SamsungKeyboardControlsCategory.TYPING,
+        category = SamsungKeyboardControlsCategory.POPUPS,
     ),
     default = false,
 ) {
@@ -558,7 +578,7 @@ val hideSpaceBarLabelPatch = samsungKeyboardControls.featurePatch(
         id = HIDE_SPACE_LABEL,
         name = "Hide space bar label",
         description = "Removes the language name from the space bar.",
-        category = SamsungKeyboardControlsCategory.TYPING,
+        category = SamsungKeyboardControlsCategory.APPEARANCE,
     ),
     default = false,
 ) {

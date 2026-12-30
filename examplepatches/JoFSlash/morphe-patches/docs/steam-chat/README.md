@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 5 patches. Supported Steam Chat versions: 1.1.
+Version 1.19.1, 5 patches. Supported Steam Chat versions: 1.1.
 
 <details>
 <summary><b>Look</b> (1)</summary>

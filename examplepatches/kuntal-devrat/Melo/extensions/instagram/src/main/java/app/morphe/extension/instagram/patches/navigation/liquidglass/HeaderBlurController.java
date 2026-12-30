@@ -124,6 +124,7 @@ final class HeaderBlurController {
         int searchBlurRadius = -1;
         float lastSearchOffX = Float.NaN, lastSearchOffY = Float.NaN;
         long searchCheckedAt;
+        boolean drawingBackdrop;
 
         Header(View header, View wrapper, FrameLayout page, EdgeBlurView blur, int dividerId, float density) {
             this.header = header;
@@ -139,19 +140,28 @@ final class HeaderBlurController {
 
         /** What the glass circles refract: the page below the blur, in page coordinates. */
         void drawBackdrop(Canvas rc) {
-            int index = page.indexOfChild(blur);
-            for (int i = 0; i < index; i++) {
-                View child = page.getChildAt(i);
-                if (child.getVisibility() != View.VISIBLE || child.getAlpha() == 0f) continue;
-                if (child instanceof EdgeBlurView) continue;
-                int save = rc.save();
-                rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
-                child.draw(rc);
-                rc.restoreToCount(save);
+            if (drawingBackdrop || !page.isAttachedToWindow()) return;
+            if (!enterRecording(blur)) return;
+            drawingBackdrop = true;
+            try {
+                int index = page.indexOfChild(blur);
+                for (int i = 0; i < index; i++) {
+                    View child = page.getChildAt(i);
+                    if (child.getVisibility() != View.VISIBLE || child.getAlpha() == 0f) continue;
+                    if (child == wrapper || child == blur || child instanceof EdgeBlurView) continue;
+                    if (isRecording(child)) continue;
+                    int save = rc.save();
+                    rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
+                    child.draw(rc);
+                    rc.restoreToCount(save);
+                }
+                // Videos are holes in the recording: copies where those work, then the base color.
+                snapshots.draw(rc);
+                snapshots.drawBase(rc, base);
+            } finally {
+                drawingBackdrop = false;
+                exitRecording(blur);
             }
-            // Videos are holes in the recording: copies where those work, then the base color.
-            snapshots.draw(rc);
-            snapshots.drawBase(rc, base);
         }
     }
 
@@ -163,9 +173,19 @@ final class HeaderBlurController {
      * Instagram sets later become the new base.
      */
     private static final class TopShift {
+        private static final int MAX_CONSECUTIVE_REVERTS = 3;
+        private static final long REVERT_WINDOW_MS = 250L;
+
         final WeakReference<View> container, list;
         private int baseMargin, basePadding;
         private int appliedMargin = Integer.MIN_VALUE, appliedPadding = Integer.MIN_VALUE;
+        private int lastInset = Integer.MIN_VALUE;
+        private long lastAppliedAt;
+        private boolean hasApplied;
+        private int revertStreak;
+        private boolean backedOff;
+        private int backedOffInset = Integer.MIN_VALUE;
+        private WeakReference<View.OnLayoutChangeListener> pendingKeep;
 
         TopShift(View container, View list) {
             this.container = new WeakReference<>(container);
@@ -182,15 +202,67 @@ final class HeaderBlurController {
             View c = container.get();
             View l = list.get();
             if (c == null || l == null || !(c.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) return false;
+            if (backedOff) {
+                if (inset == backedOffInset) return false;
+                backedOff = false;
+                backedOffInset = Integer.MIN_VALUE;
+                hasApplied = false;
+                revertStreak = 0;
+                if (inset == 0) {
+                    appliedMargin = Integer.MIN_VALUE;
+                    appliedPadding = Integer.MIN_VALUE;
+                    return false;
+                }
+            }
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) c.getLayoutParams();
-            if (lp.topMargin != appliedMargin) baseMargin = lp.topMargin;
-            if (l.getPaddingTop() != appliedPadding) basePadding = l.getPaddingTop();
+            int curMargin = lp.topMargin;
             int oldPadding = l.getPaddingTop();
+            if (curMargin != appliedMargin) baseMargin = curMargin;
+            if (oldPadding != appliedPadding) basePadding = oldPadding;
             int margin = baseMargin - inset;
             int padding = basePadding + inset;
+            if (oldPadding == padding && curMargin == margin) {
+                appliedMargin = margin;
+                appliedPadding = padding;
+                if (inset == 0) {
+                    hasApplied = false;
+                    lastInset = 0;
+                }
+                revertStreak = 0;
+                return false;
+            }
+            long now = SystemClock.uptimeMillis();
+            if (inset != 0 && hasApplied && inset == lastInset && now - lastAppliedAt <= REVERT_WINDOW_MS) {
+                revertStreak++;
+                if (revertStreak >= MAX_CONSECUTIVE_REVERTS) {
+                    clearPendingKeep(l);
+                    boolean rolledBack = false;
+                    // Only roll back the side that still holds our value; leave Instagram's alone.
+                    if (curMargin == appliedMargin && curMargin != baseMargin) {
+                        lp.topMargin = baseMargin;
+                        c.setLayoutParams(lp);
+                        rolledBack = true;
+                    }
+                    if (oldPadding == appliedPadding && oldPadding != basePadding) {
+                        l.setPadding(l.getPaddingLeft(), basePadding, l.getPaddingRight(), l.getPaddingBottom());
+                        rolledBack = true;
+                    }
+                    appliedMargin = Integer.MIN_VALUE;
+                    appliedPadding = Integer.MIN_VALUE;
+                    hasApplied = false;
+                    revertStreak = 0;
+                    backedOff = true;
+                    backedOffInset = inset;
+                    return rolledBack;
+                }
+            } else {
+                revertStreak = 0;
+            }
             appliedMargin = margin;
             appliedPadding = padding;
-            if (oldPadding == padding && lp.topMargin == margin) return false;
+            lastInset = inset;
+            lastAppliedAt = now;
+            hasApplied = inset != 0;
             // Measure anchor offset in list-local coordinates so container topMargin (-delta) and
             // list paddingTop (+delta) cancel out cleanly without window-translation drift.
             int delta = padding - oldPadding;
@@ -207,24 +279,35 @@ final class HeaderBlurController {
             if (oldPadding != padding) {
                 l.setPadding(l.getPaddingLeft(), padding, l.getPaddingRight(), l.getPaddingBottom());
             }
-            if (lp.topMargin != margin) {
+            if (curMargin != margin) {
                 lp.topMargin = margin;
                 c.setLayoutParams(lp);
             }
             return true;
         }
 
-        private static void keepInPlace(View list, View anchor, int delta, int targetPadding, boolean wasScrolled) {
+        private void clearPendingKeep(View list) {
+            View.OnLayoutChangeListener listener = pendingKeep != null ? pendingKeep.get() : null;
+            if (listener != null) {
+                list.removeOnLayoutChangeListener(listener);
+            }
+            pendingKeep = null;
+        }
+
+        private void keepInPlace(View list, View anchor, int delta, int targetPadding, boolean wasScrolled) {
+            clearPendingKeep(list);
+            final WeakReference<View> anchorRef = new WeakReference<>(anchor);
             final int desiredLocalTop = anchor.getTop() + delta;
-            list.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            View.OnLayoutChangeListener listener = new View.OnLayoutChangeListener() {
                 @Override
                 public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                     v.removeOnLayoutChangeListener(this);
+                    if (pendingKeep != null && pendingKeep.get() == this) pendingKeep = null;
                     // Scroll after this layout pass has finished positioning the items.
                     v.post(() -> {
                         if (!v.isAttachedToWindow() || v.getPaddingTop() != targetPadding) return;
-                        View target = anchor;
-                        if (target.getParent() != v) {
+                        View target = anchorRef.get();
+                        if (target == null || target.getParent() != v) {
                             // Story return / adapter updates can replace item 0 while starting at top.
                             if (wasScrolled || !(v instanceof ViewGroup) || ((ViewGroup) v).getChildCount() == 0) {
                                 return;
@@ -235,7 +318,9 @@ final class HeaderBlurController {
                         if (drift != 0) v.scrollBy(0, drift);
                     });
                 }
-            });
+            };
+            pendingKeep = new WeakReference<>(listener);
+            list.addOnLayoutChangeListener(listener);
         }
 
         /**
@@ -243,12 +328,14 @@ final class HeaderBlurController {
          * MainFeedFragment after closing a Story), RecyclerView state restoration can still anchor
          * item 0 at local top=0. Correct that single-inset offset once children appear.
          */
-        private static void keepInitialTop(View list, int targetPadding) {
-            list.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+        private void keepInitialTop(View list, int targetPadding) {
+            clearPendingKeep(list);
+            View.OnLayoutChangeListener listener = new View.OnLayoutChangeListener() {
                 @Override
                 public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
                     if (!(v instanceof ViewGroup) || ((ViewGroup) v).getChildCount() == 0) return;
                     v.removeOnLayoutChangeListener(this);
+                    if (pendingKeep != null && pendingKeep.get() == this) pendingKeep = null;
                     v.post(() -> {
                         if (!v.isAttachedToWindow() || v.getPaddingTop() != targetPadding) return;
                         if (!(v instanceof ViewGroup) || ((ViewGroup) v).getChildCount() == 0) return;
@@ -259,7 +346,9 @@ final class HeaderBlurController {
                         }
                     });
                 }
-            });
+            };
+            pendingKeep = new WeakReference<>(listener);
+            list.addOnLayoutChangeListener(listener);
         }
 
         static boolean shouldCompensateInitialTop(int firstChildTop, int scrollOffset, int targetPadding) {
@@ -408,9 +497,20 @@ final class HeaderBlurController {
     private void enforce(Header h, boolean dark) {
         View wrapper = h.wrapper;
         // Instagram may move the header to another page or drop it: undo nothing, just hide.
-        if (wrapper.getParent() != h.page || h.blur.getParent() != h.page || !h.page.isAttachedToWindow()) {
+        if (wrapper.getParent() != h.page || h.blur.getParent() != h.page || !h.page.isAttachedToWindow()
+                || !wrapper.isShown()) {
             if (h.blur.getVisibility() != View.GONE) h.blur.setVisibility(View.GONE);
+            clearSearchBackdrop(h);
             return;
+        }
+        int rootW = root.getWidth();
+        if (rootW > 0) {
+            wrapper.getLocationInWindow(location);
+            if (location[0] + wrapper.getWidth() <= 0 || location[0] >= rootW) {
+                if (h.blur.getVisibility() != View.GONE) h.blur.setVisibility(View.GONE);
+                clearSearchBackdrop(h);
+                return;
+            }
         }
         // Keep the blur right under the header if Instagram reorders the page.
         if (h.page.indexOfChild(h.blur) > h.page.indexOfChild(wrapper)) {
@@ -554,42 +654,72 @@ final class HeaderBlurController {
         }
     }
 
+    private static void clearSearchBackdrop(Header h) {
+        if (h.searchPill != null) h.searchPill.setBackdropNode(null, false, 0f, 0f);
+    }
+
     private void updateSearchBackdrop(Header h) {
         View pill = h.searchPillView != null ? h.searchPillView.get() : null;
-        if (pill == null || h.searchPill == null || !pill.isShown()) return;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || LiquidGlassNavBar.solid() || h.reveal <= 0.01f) {
-            h.searchPill.setBackdropNode(null, false, 0f, 0f);
+        if (pill == null || h.searchPill == null) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || LiquidGlassNavBar.solid() || h.reveal <= 0.01f
+                || !h.page.isAttachedToWindow() || !h.page.isShown() || !onScreen(h.page)
+                || !h.wrapper.isShown() || !pill.isAttachedToWindow() || !pill.isShown()
+                || pill.getWidth() <= 0 || pill.getHeight() <= 0) {
+            clearSearchBackdrop(h);
+            return;
+        }
+        if (h.drawingBackdrop || isRecording(h.page)) {
+            clearSearchBackdrop(h);
             return;
         }
         float scale = 0.5f;
         int blurPx = Math.max(1, Math.round(12f * density * scale));
-        if (h.searchBackdrop == null) {
-            h.searchBackdrop = new android.graphics.RenderNode("ExploreSearchBackdrop");
-        }
-        if (h.searchBlur == null || h.searchBlurRadius != blurPx) {
-            h.searchBlurRadius = blurPx;
-            h.searchBlur = android.graphics.RenderEffect.createBlurEffect(
-                    blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP);
-            h.searchBackdrop.setRenderEffect(h.searchBlur);
-        }
         int pageW = h.page.getWidth();
         int bandH = Math.min(h.page.getHeight(), h.wrapper.getTop() + h.wrapper.getHeight() + Math.round(16f * density));
-        if (pageW <= 0 || bandH <= 0) return;
+        if (pageW <= 0 || bandH <= 0) {
+            clearSearchBackdrop(h);
+            return;
+        }
         int nw = Math.max(1, Math.round(pageW * scale));
         int nh = Math.max(1, Math.round(bandH * scale));
         boolean recorded = false;
-        if (live || h.searchBackdrop.getWidth() != nw || h.searchBackdrop.getHeight() != nh
-                || !h.searchBackdrop.hasDisplayList()) {
-            h.searchBackdrop.setPosition(0, 0, nw, nh);
-            android.graphics.RecordingCanvas rc = h.searchBackdrop.beginRecording(nw, nh);
-            try {
-                rc.scale(nw / (float) pageW, nh / (float) bandH);
-                rc.drawColor(h.base != 0 ? h.base : (h.snapshots != null ? Color.TRANSPARENT : Color.BLACK));
-                h.drawBackdrop(rc);
-            } finally {
-                h.searchBackdrop.endRecording();
+        try {
+            if (h.searchBackdrop == null) {
+                h.searchBackdrop = new android.graphics.RenderNode("ExploreSearchBackdrop");
             }
-            recorded = true;
+            if (h.searchBlur == null || h.searchBlurRadius != blurPx) {
+                h.searchBlurRadius = blurPx;
+                h.searchBlur = android.graphics.RenderEffect.createBlurEffect(
+                        blurPx, blurPx, android.graphics.Shader.TileMode.CLAMP);
+                h.searchBackdrop.setRenderEffect(h.searchBlur);
+            }
+            if (live || h.searchBackdrop.getWidth() != nw || h.searchBackdrop.getHeight() != nh
+                    || !h.searchBackdrop.hasDisplayList()) {
+                if (!enterRecording(pill)) {
+                    clearSearchBackdrop(h);
+                    return;
+                }
+                try {
+                    h.searchBackdrop.setPosition(0, 0, nw, nh);
+                    android.graphics.RecordingCanvas rc = h.searchBackdrop.beginRecording(nw, nh);
+                    try {
+                        rc.scale(nw / (float) pageW, nh / (float) bandH);
+                        rc.drawColor(h.base != 0 ? h.base : (h.snapshots != null ? Color.TRANSPARENT : Color.BLACK));
+                        h.drawBackdrop(rc);
+                    } finally {
+                        h.searchBackdrop.endRecording();
+                    }
+                    recorded = true;
+                } finally {
+                    exitRecording(pill);
+                }
+            }
+        } catch (Throwable t) {
+            h.searchBackdrop = null;
+            h.searchBlur = null;
+            h.searchBlurRadius = -1;
+            clearSearchBackdrop(h);
+            return;
         }
         float px = 0f, py = 0f;
         for (View v = pill; v != h.page; ) {
@@ -1107,10 +1237,47 @@ final class HeaderBlurController {
      * inside the page were moved up themselves, so only an ancestor of the page that starts at
      * the window's top ends the walk.
      */
+    private static final ThreadLocal<ArrayList<View>> RECORDING_VIEWS =
+            ThreadLocal.withInitial(ArrayList::new);
+
+    static boolean enterRecording(View owner) {
+        if (owner == null) return false;
+        ArrayList<View> active = RECORDING_VIEWS.get();
+        if (active.contains(owner)) return false;
+        active.add(owner);
+        return true;
+    }
+
+    static void exitRecording(View owner) {
+        if (owner == null) return;
+        ArrayList<View> active = RECORDING_VIEWS.get();
+        for (int i = active.size() - 1; i >= 0; i--) {
+            if (active.get(i) == owner) {
+                active.remove(i);
+                return;
+            }
+        }
+    }
+
+    /** True if {@code candidate} is currently being recorded or contains a view that is. */
+    static boolean isRecording(View candidate) {
+        if (candidate == null) return false;
+        ArrayList<View> active = RECORDING_VIEWS.get();
+        for (int i = 0; i < active.size(); i++) {
+            View target = active.get(i);
+            if (target == candidate) return true;
+            for (ViewParent p = target.getParent(); p instanceof View; p = p.getParent()) {
+                if (p == candidate) return true;
+            }
+        }
+        return false;
+    }
+
     private void unclipAbove(View view, ViewGroup page) {
         boolean pastPage = false;
         for (ViewParent p = view.getParent(); p instanceof ViewGroup; p = p.getParent()) {
             ViewGroup g = (ViewGroup) p;
+            if (pastPage && isTabPager(g)) break;
             if (g.getClipChildren()) g.setClipChildren(false);
             if (g.getClipToPadding()) g.setClipToPadding(false);
             if (g == page) pastPage = true;
@@ -1118,6 +1285,18 @@ final class HeaderBlurController {
             g.getLocationInWindow(location);
             if (location[1] - g.getTranslationY() <= 0) break;
         }
+    }
+
+    private static boolean isTabPager(ViewGroup g) {
+        for (Class<?> c = g.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            String n = c.getName();
+            if ("androidx.viewpager2.widget.ViewPager2".equals(n)
+                    || "androidx.viewpager.widget.ViewPager".equals(n)
+                    || "androidx.recyclerview.widget.RecyclerView".equals(n)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void clearBackground(View v) {

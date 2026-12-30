@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/Languages.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: only the list of languages waiting for a download taken,
+// other hide switches added.
+
 package app.template.extension.samsungkeyboard.hide;
 
 import android.content.SharedPreferences;

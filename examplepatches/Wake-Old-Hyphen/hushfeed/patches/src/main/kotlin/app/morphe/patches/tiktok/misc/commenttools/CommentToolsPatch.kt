@@ -22,6 +22,7 @@ import app.morphe.patches.tiktok.interaction.blockauthor.sessionPlaybackBridgePa
 import app.morphe.patches.tiktok.interaction.gesture.doubleTapPatch
 import app.morphe.patches.tiktok.misc.absettings.appAbTypedClasses
 import app.morphe.patches.tiktok.misc.absettings.hookAppAbIntBoundary
+import app.morphe.patches.tiktok.misc.commentpublish.commentPublishDiagnosticsPatch
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.optimizer.isBranchTarget
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
@@ -249,8 +250,12 @@ val commentToolsPatch = bytecodePatch(
     category("Comments")
     // The player bridge: "Pause the video while comments are open" pauses the video through
     // TikTok's own pause, which only that patch wires in. Without it the request for the audio
-    // focus was all the switch did, and 47.x's player plays on through that.
-    dependsOn(settingsPatch, sharedExtensionPatch, doubleTapPatch, sessionPlaybackBridgePatch)
+    // focus was all the switch did, and 47.x's player plays on through that. The publish entry's
+    // hook: Comment font styles the last word there, the one the keyboard still holds at send.
+    dependsOn(
+        settingsPatch, sharedExtensionPatch, doubleTapPatch, sessionPlaybackBridgePatch,
+        commentPublishDiagnosticsPatch,
+    )
 
     compatibleWith(*AppCompatibilities.tiktok())
 
@@ -406,6 +411,9 @@ val commentToolsPatch = bytecodePatch(
                 val write: CommentToolsWrite = { writes.forEach { it() } }
                 write
             },
+            // Plain names in comments (#777): an @name's span asks for its color as it paints, and
+            // the switch answers with the comment's own text color instead of TikTok's blue.
+            { resolvePlainMentions() },
             {
                 // The comment box's photo, @ and gift buttons go to Hide comment box buttons as the
                 // input's setup stores them. The bar's click listeners say which field is which.

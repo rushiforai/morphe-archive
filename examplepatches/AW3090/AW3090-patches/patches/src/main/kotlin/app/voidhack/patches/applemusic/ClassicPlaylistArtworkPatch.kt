@@ -129,6 +129,7 @@ val classicPlaylistArtworkPatch = bytecodePatch(
     description = "Creates new playlists with the classic 4-up track collage artwork instead of auto-generated title-gradient covers, while keeping custom photo uploads and manual cover style selection.",
     default = false,
 ) {
+    dependsOn(recordApplied("Classic playlist collage artwork"))
     category("Appearance")
 
     compatibleWith(appleMusicCompatibility)

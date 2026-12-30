@@ -1,4 +1,4 @@
-rootProject.name = "gboard-voice-patches"
+rootProject.name = "Gboard-ASR-Standalone"
 
 dependencyResolutionManagement {
     repositories {

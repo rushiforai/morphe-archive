@@ -5,7 +5,6 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 
 import app.southstar21.extension.shared.settings.SystemColors;
-import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -88,20 +87,23 @@ public final class HideNavigationButtonsPatch {
             button.setVisibility(View.GONE);
             // One keeper per button: the heart is set up again each time the bar changes.
             if (!KEPT_HIDDEN.add(button)) return;
-            WeakReference<View> ref = new WeakReference<>(button);
-            ViewTreeObserver observer = button.getViewTreeObserver();
-            observer.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            ViewTreeObserver.OnGlobalLayoutListener keeper = () -> {
+                if (button.getVisibility() != View.GONE) button.setVisibility(View.GONE);
+            };
+            // Only while it's in a window, on that window's own observer: the one a view has before
+            // that is dropped as it's attached, and couldn't be used to stop listening.
+            button.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
-                public void onGlobalLayout() {
-                    View view = ref.get();
-                    if (view == null) {
-                        // Gone with its page: stop listening.
-                        if (observer.isAlive()) observer.removeOnGlobalLayoutListener(this);
-                        return;
-                    }
-                    if (view.getVisibility() != View.GONE) view.setVisibility(View.GONE);
+                public void onViewAttachedToWindow(View v) {
+                    v.getViewTreeObserver().addOnGlobalLayoutListener(keeper);
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    v.getViewTreeObserver().removeOnGlobalLayoutListener(keeper);
                 }
             });
+            if (button.isAttachedToWindow()) button.getViewTreeObserver().addOnGlobalLayoutListener(keeper);
         } catch (Throwable t) {
             Log.e(InstagramHooks.TAG, "Failed to hide activity button", t);
             Health.report(ACTIVITY, t);

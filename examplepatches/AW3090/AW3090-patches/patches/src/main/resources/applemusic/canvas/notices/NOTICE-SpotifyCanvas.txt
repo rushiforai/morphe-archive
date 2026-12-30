@@ -1,0 +1,15 @@
+Spotify Canvas data sources
+
+This patch bundles no Canvas videos and no Spotify code or SDK. It requests them while you use the app.
+
+Sign-in and access token: Spotify web pages (accounts.spotify.com, open.spotify.com) in an in-app WebView.
+
+Track matching by title, artist and duration: api-partner.spotify.com/pathfinder
+
+Canvas video address: spclient.wg.spotify.com/canvaz-cache
+
+Synced lyric line under the artist name: Apple Music lyrics, or LRCLIB (lrclib.net).
+
+These Spotify endpoints are internal and undocumented. Using them is not authorized by Spotify, and they may change or stop working at any time.
+
+Canvas videos belong to their respective rights holders. AW3090 Patches is not affiliated with or endorsed by Spotify.

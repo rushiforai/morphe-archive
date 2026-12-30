@@ -1,7 +1,7 @@
 // Keeps a tap on the empty space around a story chat's input from pressing what lies behind it, such as
 // a suggested reply, which Crack sends at once.
 //
-// In Crack, the input (EpisodeChatInput, module 8275) floats over the list of messages. The views
+// In Crack, the input (EpisodeChatInput, module 8242) floats over the list of messages. The views
 // that make up the space below and beside its card, and between the chips plugins put above it, draw
 // nothing, so React Native leaves them out of Android's views and a tap there finds the list. The plugin
 // puts a view behind the input that takes those taps.

@@ -31,6 +31,8 @@ public class SettingsStatus {
     public static void enableCaptionsAvailable() { captionsAvailableEnabled = true; }
     public static boolean promoSkipEnabled;
     public static void enablePromoSkip() { promoSkipEnabled = true; }
+    public static boolean sponsorReadsEnabled;
+    public static void enableSponsorReads() { sponsorReadsEnabled = true; }
     public static boolean screenCaptureEnabled;
     public static void enableScreenCapture() { screenCaptureEnabled = true; }
     // Volatile because FeatureGateLearnMode reads it before taking its monitor, on TikTok's own
@@ -91,6 +93,8 @@ public class SettingsStatus {
     public static boolean bottomTabLabelsEnabled = false;
     /** Feed tab navigation found the App AB class's typed object getter, which the bar's layout comes through. */
     public static boolean discoverTabEnabled = false;
+    /** Whether TikTok's list of bottom tabs can take more than one tab from the second spot. */
+    public static boolean severalBottomTabsEnabled = false;
     /** Playback speed found the on-screen player's progress report, so a strip can drag the speed. */
     public static boolean liveSpeedEnabled = false;
     public static boolean longPressSpeedLockEnabled = false;
@@ -236,6 +240,9 @@ public class SettingsStatus {
     public static boolean lengthLimitsEnabled = false;
     public static boolean keepFavoritesTabEnabled = false;
     public static boolean followStatusEnabled = false;
+    /** Show follow status's Use default photo row in TikTok's Change photo sheet (#815), which a
+     *  build other than the declared ones can leave out while the rest of the patch applies. */
+    public static boolean defaultPhotoRowEnabled = false;
     public static boolean copyIdsEnabled = false;
     public static boolean hideFeedLiveButtonEnabled = false;
     /** The side menu half of Hide feed LIVE button, which a build other than the declared one
@@ -369,6 +376,13 @@ public class SettingsStatus {
 
     public static void enableTranslateInto() {
         translateIntoEnabled = true;
+    }
+
+    /** Translate comments hooked where TikTok keeps a comment's translation, so another service can write it (#852). */
+    public static boolean translationServiceEnabled = false;
+
+    public static void enableTranslationService() {
+        translationServiceEnabled = true;
     }
 
     /** Translate comments hooked the gates and toggle behind TikTok's translate button in the comment header. */
@@ -511,6 +525,10 @@ public class SettingsStatus {
 
     public static void enableBottomBarHeight() {
         bottomBarHeightEnabled = true;
+    }
+
+    public static void enableSeveralBottomTabs() {
+        severalBottomTabsEnabled = true;
     }
 
     public static void enableDiscoverTab() {
@@ -1048,6 +1066,10 @@ public class SettingsStatus {
         followStatusEnabled = true;
     }
 
+    public static void enableDefaultPhotoRow() {
+        defaultPhotoRowEnabled = true;
+    }
+
     public static void enableCopyIds() {
         copyIdsEnabled = true;
     }
@@ -1437,6 +1459,9 @@ public class SettingsStatus {
     public static void enableNoScreenCaptureDetection() { noScreenCaptureDetectionEnabled = true; }
     public static boolean noLoginRequirementEnabled = false;
     public static void enableNoLoginRequirement() { noLoginRequirementEnabled = true; }
+    /** Watch LIVEs signed out: a LIVE entry's signed-out branch asks the extension first (#823). */
+    public static boolean liveSignedOutEnabled = false;
+    public static void enableLiveSignedOut() { liveSignedOutEnabled = true; }
     public static boolean googleLoginFixEnabled = false;
     public static void enableGoogleLoginFix() { googleLoginFixEnabled = true; }
     public static boolean spotifyLoginFixEnabled = false;

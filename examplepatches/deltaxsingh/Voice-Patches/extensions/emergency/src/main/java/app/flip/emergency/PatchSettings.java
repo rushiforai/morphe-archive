@@ -47,15 +47,15 @@ public final class PatchSettings {
     public static final String KEY_EMERGENCY_LAST_STATUS = "emergency_last_status";
     public static final String KEY_EMERGENCY_LAST_TIME = "emergency_last_time";
 
-    // MicroG keep-alive settings
-    public static final String KEY_KEEPALIVE_ENABLED = "keepalive_enabled";
-    public static final String KEY_KEEPALIVE_HYPEROS = "keepalive_hyperos_whitelist";
-    public static final String KEY_KEEPALIVE_INTERVAL = "keepalive_interval_minutes";
-    public static final String KEY_KEEPALIVE_LAST_STATUS = "keepalive_last_status";
-    public static final String KEY_KEEPALIVE_LAST_TIME = "keepalive_last_time";
+    // Stock Voice relay settings
+    public static final String KEY_RELAY_USER_OVERRIDE = "relay_user_override";
+    public static final String KEY_RELAY_ENABLED = "relay_enabled";
+    public static final String KEY_RELAY_FALLBACK_DELAY_MS = "relay_fallback_delay_ms";
+    public static final String KEY_RELAY_STRICT_MUTE = "relay_strict_audio_mute";
+    public static final String KEY_RELAY_LAST_STATUS = "relay_last_status";
+    public static final String KEY_RELAY_LAST_TIME = "relay_last_time";
 
-    // Other extension live toggles (read directly by CallWake, CallRecorder, VoiceLog)
-    public static final String KEY_CALLWAKE_ENABLED = "callwake_enabled";
+    // Other extension live toggles (read directly by CallRecorder, VoiceLog)
     public static final String KEY_CALLRECORD_ENABLED = "callrecord_enabled";
     public static final String KEY_DEBUGLOG_ENABLED = "debuglog_enabled";
 
@@ -64,13 +64,11 @@ public final class PatchSettings {
     static final String META_EMERGENCY_ENABLED = "app.flip.emergency.ENABLED";
     static final String META_EMERGENCY_DEV_CONTROLS = "app.flip.emergency.DEV_TIER_CONTROLS";
     static final String META_EMERGENCY_TEST_NUMBER = "app.flip.emergency.TEST_NUMBER";
-    static final String META_KEEPALIVE_ENABLED = "app.flip.keepalive.ENABLED";
-    static final String META_KEEPALIVE_GMS_PACKAGE = "app.flip.keepalive.GMS_PACKAGE";
-    static final String META_KEEPALIVE_INTERVAL = "app.flip.keepalive.INTERVAL_MINUTES";
-    static final String META_KEEPALIVE_HYPEROS = "app.flip.keepalive.HYPEROS_WHITELIST";
+    static final String META_RELAY_ENABLED = "app.flip.relay.ENABLED";
+    static final String META_RELAY_GMS_PACKAGE = "app.flip.relay.GMS_PACKAGE";
 
-    static final String DEFAULT_GMS_PACKAGE = "app.revanced.android.gms";
-    static final int DEFAULT_KEEPALIVE_INTERVAL_MINUTES = 3;
+    static final String DEFAULT_GMS_PACKAGE = "app.morphe.android.gms";
+    public static final long DEFAULT_RELAY_FALLBACK_DELAY_MS = 2_000L;
 
     private static final String SHORTCUT_ID = "morphe_patch_settings";
     private static final String FAB_TAG = "morphe_patch_settings_fab";
@@ -97,12 +95,8 @@ public final class PatchSettings {
         return getMetaBoolean(context, META_EMERGENCY_DEV_CONTROLS, false);
     }
 
-    public static boolean isKeepAlivePatchInstalled(Context context) {
-        return getMetaBoolean(context, META_KEEPALIVE_ENABLED, false);
-    }
-
-    public static boolean isCallWakePatchInstalled(Context context) {
-        return hasProvider(context, context.getPackageName() + ".callwake");
+    public static boolean isRelayPatchInstalled(Context context) {
+        return getMetaBoolean(context, META_RELAY_ENABLED, false);
     }
 
     public static boolean isCallRecordPatchInstalled(Context context) {
@@ -211,80 +205,88 @@ public final class PatchSettings {
 
     // endregion
 
-    // region MicroG keep-alive settings.
+    // region Stock Voice relay settings.
 
-    public static boolean isKeepAliveEnabled(Context context) {
-        if (context == null) return true;
-        return prefs(context).getBoolean(KEY_KEEPALIVE_ENABLED, true);
-    }
-
-    public static void setKeepAliveEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean(KEY_KEEPALIVE_ENABLED, enabled).apply();
-    }
-
-    public static boolean isKeepAliveHyperOsEnabled(Context context) {
-        if (context == null) return true;
+    /**
+     * Auto-activates whenever Stock Voice relay patch is installed, stock Google Voice is installed,
+     * and Notification Access is granted — unless the user explicitly toggled Relay off.
+     */
+    public static boolean isRelayEffectivelyEnabled(Context context) {
+        if (context == null || !isRelayPatchInstalled(context)) return false;
         SharedPreferences p = prefs(context);
-        if (p.contains(KEY_KEEPALIVE_HYPEROS)) {
-            return p.getBoolean(KEY_KEEPALIVE_HYPEROS, true);
+        if (p.getBoolean(KEY_RELAY_USER_OVERRIDE, false) && !p.getBoolean(KEY_RELAY_ENABLED, true)) {
+            return false;
         }
-        return getMetaBoolean(context, META_KEEPALIVE_HYPEROS, true);
+        return StockVoiceRelay.isStockVoiceInstalled(context)
+                && StockVoiceRelay.isNotificationListenerGranted(context);
     }
 
-    public static void setKeepAliveHyperOsEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean(KEY_KEEPALIVE_HYPEROS, enabled).apply();
-    }
-
-    public static int getKeepAliveIntervalMinutes(Context context) {
-        if (context == null) return DEFAULT_KEEPALIVE_INTERVAL_MINUTES;
+    public static boolean isRelaySwitchChecked(Context context) {
+        if (context == null) return false;
         SharedPreferences p = prefs(context);
-        int val;
-        if (p.contains(KEY_KEEPALIVE_INTERVAL)) {
-            val = p.getInt(KEY_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_INTERVAL_MINUTES);
-        } else {
-            val = getMetaInt(context, META_KEEPALIVE_INTERVAL, DEFAULT_KEEPALIVE_INTERVAL_MINUTES);
+        if (p.getBoolean(KEY_RELAY_USER_OVERRIDE, false)) {
+            return p.getBoolean(KEY_RELAY_ENABLED, true);
         }
-        return Math.max(1, Math.min(60, val));
+        return StockVoiceRelay.isStockVoiceInstalled(context)
+                && StockVoiceRelay.isNotificationListenerGranted(context);
     }
 
-    public static void setKeepAliveIntervalMinutes(Context context, int minutes) {
-        int clamped = Math.max(1, Math.min(60, minutes));
-        prefs(context).edit().putInt(KEY_KEEPALIVE_INTERVAL, clamped).apply();
-    }
-
-    public static String getGmsPackage(Context context) {
-        String pkg = getMetaString(context, META_KEEPALIVE_GMS_PACKAGE, DEFAULT_GMS_PACKAGE);
-        return pkg.isEmpty() ? DEFAULT_GMS_PACKAGE : pkg;
-    }
-
-    public static void recordKeepAliveStatus(Context context, String status) {
-        if (context == null) return;
+    public static void setRelayEnabled(Context context, boolean enabled) {
         prefs(context).edit()
-                .putString(KEY_KEEPALIVE_LAST_STATUS, status == null ? "" : status)
-                .putLong(KEY_KEEPALIVE_LAST_TIME, System.currentTimeMillis())
+                .putBoolean(KEY_RELAY_USER_OVERRIDE, true)
+                .putBoolean(KEY_RELAY_ENABLED, enabled)
                 .apply();
     }
 
-    public static String getLastKeepAliveStatus(Context context) {
-        return prefs(context).getString(KEY_KEEPALIVE_LAST_STATUS, "");
+    public static long getRelayFallbackDelayMs(Context context) {
+        if (context == null) return DEFAULT_RELAY_FALLBACK_DELAY_MS;
+        long val = prefs(context).getLong(KEY_RELAY_FALLBACK_DELAY_MS, DEFAULT_RELAY_FALLBACK_DELAY_MS);
+        if (val == 0L || val == 1_000L || val == 2_000L || val == 3_000L) {
+            return val;
+        }
+        return DEFAULT_RELAY_FALLBACK_DELAY_MS;
     }
 
-    public static long getLastKeepAliveTime(Context context) {
-        return prefs(context).getLong(KEY_KEEPALIVE_LAST_TIME, 0L);
+    public static void setRelayFallbackDelayMs(Context context, long delayMs) {
+        long safe = (delayMs == 0L || delayMs == 1_000L || delayMs == 2_000L || delayMs == 3_000L)
+                ? delayMs
+                : DEFAULT_RELAY_FALLBACK_DELAY_MS;
+        prefs(context).edit().putLong(KEY_RELAY_FALLBACK_DELAY_MS, safe).apply();
+    }
+
+    public static boolean isRelayStrictAudioMuteEnabled(Context context) {
+        if (context == null) return false;
+        return prefs(context).getBoolean(KEY_RELAY_STRICT_MUTE, false);
+    }
+
+    public static void setRelayStrictAudioMuteEnabled(Context context, boolean enabled) {
+        prefs(context).edit().putBoolean(KEY_RELAY_STRICT_MUTE, enabled).apply();
+    }
+
+    public static String getGmsPackage(Context context) {
+        String pkg = getMetaString(context, META_RELAY_GMS_PACKAGE, DEFAULT_GMS_PACKAGE);
+        return pkg.isEmpty() ? DEFAULT_GMS_PACKAGE : pkg;
+    }
+
+    public static void recordRelayStatus(Context context, String status) {
+        if (context == null) return;
+        prefs(context).edit()
+                .putString(KEY_RELAY_LAST_STATUS, status == null ? "" : status)
+                .putLong(KEY_RELAY_LAST_TIME, System.currentTimeMillis())
+                .apply();
+    }
+
+    public static String getLastRelayStatus(Context context) {
+        return prefs(context).getString(KEY_RELAY_LAST_STATUS, "");
+    }
+
+    public static long getLastRelayTime(Context context) {
+        return prefs(context).getLong(KEY_RELAY_LAST_TIME, 0L);
     }
 
     // endregion
 
-    // region CallWake & CallRecorder toggles.
-
-    public static boolean isCallWakeEnabled(Context context) {
-        if (context == null) return true;
-        return prefs(context).getBoolean(KEY_CALLWAKE_ENABLED, true);
-    }
-
-    public static void setCallWakeEnabled(Context context, boolean enabled) {
-        prefs(context).edit().putBoolean(KEY_CALLWAKE_ENABLED, enabled).apply();
-    }
+    // region CallRecorder & reset.
 
     public static boolean isCallRecordEnabled(Context context) {
         if (context == null) return true;

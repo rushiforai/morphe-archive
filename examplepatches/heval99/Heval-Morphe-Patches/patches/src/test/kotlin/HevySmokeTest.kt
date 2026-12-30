@@ -3,11 +3,12 @@ import app.template.patches.hevy.pro.HermesBytecode
 import app.template.patches.hevy.pro.RETURN_TRUE
 import app.template.patches.hevy.pro.findIsProGetter
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -26,14 +27,13 @@ private const val PROMISE = "Lcom/facebook/react/bridge/Promise;"
 private val HEVY_PATCHES = setOf(
     "Unlock Pro",
     "Block telemetry & trackers",
+    "Start on the Workout tab",
 )
 
 class HevySmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
 
     @Test
     fun `all Hevy patches apply and mutate the expected bytecode`() {
@@ -68,7 +68,7 @@ class HevySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.6.0",
+            version = "3.6.2",
             patchNames = HEVY_PATCHES,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -186,6 +186,58 @@ class HevySmokeTest {
                 ?.instructions() ?: error("stock $type.onCreate not found")
             check(insns.drop(2).map { it.opcode } == stockInsns.map { it.opcode }) { "$type.onCreate stock body changed after the early return" }
         }
+
+        // 6. Start on the Workout tab (issue #303): the launch intent goes through the helper right
+        // after getIntent() and comes back in the same register; the rest of getInitialURL is stock.
+        val intentModule = "Lcom/facebook/react/modules/intent/IntentModule;"
+        val initialUrl = method(intentModule, "getInitialURL", listOf(PROMISE)).instructions()
+        val getIntent = initialUrl.indexOfFirst { it.methodRef()?.name == "getIntent" }
+        val intentRegister = (initialUrl[getIntent + 1] as OneRegisterInstruction).registerA
+        val hook = initialUrl[getIntent + 2]
+        assertTrue(
+            hook.opcode == Opcode.INVOKE_STATIC_RANGE && hook.methodRef()?.name == "hevalStartIntent" &&
+                (hook as RegisterRangeInstruction).startRegister == intentRegister && hook.registerCount == 1,
+            "getInitialURL does not pass the launch intent to the helper\n$diagnostics",
+        )
+        assertTrue(
+            initialUrl[getIntent + 3].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (initialUrl[getIntent + 3] as OneRegisterInstruction).registerA == intentRegister,
+            "the helper's intent does not replace the launch intent\n$diagnostics",
+        )
+        val stockUrl = stockClasses.getValue(intentModule).methods.single { it.name == "getInitialURL" }.instructions()
+        check(initialUrl.filterIndexed { i, _ -> i != getIntent + 2 && i != getIntent + 3 }.map { it.opcode } == stockUrl.map { it.opcode }) {
+            "getInitialURL changed beyond the hook"
+        }
+        // The helper: every guard jumps to `return-object p0` (stock intent); only a launcher start
+        // without a link and without an FCM message reaches the Workout link.
+        val helper = method(intentModule, "hevalStartIntent").instructions()
+        val strings = helper.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
+        assertTrue(
+            strings == listOf(
+                "android.intent.action.MAIN", "android.intent.category.LAUNCHER", "google.message_id",
+                "hevy://tab/workout", "android.intent.action.VIEW",
+            ),
+            "unexpected helper strings: $strings",
+        )
+        val guards = helper.mapIndexedNotNull { i, insn ->
+            (insn as? OffsetInstruction)?.let { insn.opcode to helper.targetOf(i) }
+        }
+        assertTrue(
+            guards.map { it.first } == listOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_EQZ, Opcode.IF_EQZ, Opcode.IF_NEZ) &&
+                guards.all { it.second == helper.lastIndex } && helper.last().opcode == Opcode.RETURN_OBJECT &&
+                (helper.last() as OneRegisterInstruction).registerA == 3,
+            "the helper's guards do not all return the stock intent: $guards",
+        )
+        // Hevy itself must still route this link (its script has no other sign that the tab exists).
+        val linkIds = stockHbc.stringIds("hevy://tab/workout")
+        check(linkIds.size == 1) { "the stock script no longer knows hevy://tab/workout" }
+    }
+
+    /** Index of the instruction the branch at [index] jumps to. */
+    private fun List<Instruction>.targetOf(index: Int): Int {
+        val target = take(index).sumOf { it.codeUnits } + (this[index] as OffsetInstruction).codeOffset
+        var at = 0
+        return indices.first { i -> (at == target).also { at += this[i].codeUnits } }
     }
 
     /** Asserts insns[[at]] is Promise.resolve(Object) and insns[[at] + 1] is return-void. */

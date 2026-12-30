@@ -73,7 +73,7 @@ public final class LookSettings {
     public static final BooleanSetting HEART = new BooleanSetting("look_heart", "Like heart and red dots",
             "Off keeps Instagram's red.", true, false);
     public static final BooleanSetting ICONS = new BooleanSetting("look_icons", "Icons",
-            "Tab bar and post buttons.", true, false);
+            "Tab bar, top bars and post buttons.", true, false);
 
     public static final int CORNERS_INSTAGRAM = 0;
     public static final int CORNERS_SOFT = 1;

@@ -10,6 +10,7 @@ import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.shared.settings.ColorMath;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Where an option acts, as chips in its "?" sheet: a tick and green where it does, a cross and grey
@@ -37,7 +38,7 @@ final class PlaceChips extends ViewGroup {
             chip.setCompoundDrawablePadding(dp(5));
             chip.setPadding(dp(11), 0, dp(12), 0);
             chip.setBackground(Fluid.pill(fill));
-            chip.setContentDescription(not ? "Not " + name : name);
+            chip.setContentDescription(not ? Tr.f("Not %s", Tr.t(name)) : Tr.t(name));
             addView(chip, new LayoutParams(LayoutParams.WRAP_CONTENT, dp(30)));
         }
     }

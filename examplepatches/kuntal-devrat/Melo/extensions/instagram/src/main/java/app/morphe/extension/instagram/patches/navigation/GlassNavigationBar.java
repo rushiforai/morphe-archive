@@ -1,6 +1,7 @@
 /*
  * Copyright (C) 2026 piko <https://github.com/crimera/piko>
- * Ported & upgraded for Melo using southstar21's Liquid Glass engine.
+ * Runs unmodified southstar21-patches Liquid Glass for the core bar/headers/Reels/chats/sheets,
+ * layered with Melo's extra Glass menus, screens, and dialogs.
  *
  * See the included NOTICE file for GPLv3 §7(b) terms that apply to this code.
  */
@@ -19,26 +20,33 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.instagram.patches.navigation.liquidglass.DialogGlassStyler;
 import app.morphe.extension.instagram.patches.navigation.liquidglass.LiquidGlassNavBar;
+import app.morphe.extension.instagram.settings.Settings;
+import app.morphe.extension.instagram.settings.SettingsStatus;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 
 /**
- * Melo entrypoint for the Liquid Glass navigation bar and effects.
- * Registers lifecycle callbacks during patch init so the pill installs before
- * Instagram draws its first frame, without needing MainActivity bytecode hooks.
+ * Melo entrypoint hosting unmodified southstar21 Liquid Glass alongside Melo's extra
+ * Glass menus, screens, and dialogs.
  */
 @SuppressWarnings("unused")
 public final class GlassNavigationBar {
     private static final String MAIN_ACTIVITY = "com.instagram.mainactivity.InstagramMainActivity";
+    private static final String SS21_GARAGE_CLASS = "app.southstar21.extension.instagram.liquidglass.GlassGarage";
+    private static final String SS21_STUDIO_CLASS = "app.southstar21.extension.instagram.liquidglass.GlassStudio";
 
     private static final Map<Activity, ViewTreeObserver.OnPreDrawListener> imeWatchers = new WeakHashMap<>();
     private static volatile WeakReference<Activity> activeActivity = new WeakReference<>(null);
     private static volatile boolean registered;
+    private static volatile boolean ss21Initialized;
 
     private GlassNavigationBar() {
     }
@@ -49,6 +57,7 @@ public final class GlassNavigationBar {
         try {
             Context ctx = Utils.getContext();
             if (ctx == null) return;
+            ensureSs21Initialized(ctx);
             Context appCtx = ctx.getApplicationContext();
             if (!(appCtx instanceof Application)) return;
             registered = true;
@@ -59,10 +68,13 @@ public final class GlassNavigationBar {
                     if (name.startsWith("com.instagram.")) {
                         activeActivity = new WeakReference<>(activity);
                     }
+                    ensureSs21Initialized(activity);
+                    syncSs21Switches();
                     if (MAIN_ACTIVITY.equals(name)) {
-                        if (!LiquidGlassNavBar.barActive()) return;
-                        LiquidGlassNavBar.installBeforeFirstDraw(activity);
-                        attachImeWatcher(activity);
+                        if (LiquidGlassNavBarPatch.barActive()) {
+                            LiquidGlassNavBarPatch.installBeforeFirstDraw(activity);
+                            attachImeWatcher(activity);
+                        }
                     } else if (name.startsWith("com.instagram.")) {
                         LiquidGlassNavBar.onSecondaryActivityReady(activity);
                     }
@@ -74,9 +86,14 @@ public final class GlassNavigationBar {
                     if (name.startsWith("com.instagram.")) {
                         activeActivity = new WeakReference<>(activity);
                     }
+                    ensureSs21Initialized(activity);
+                    syncSs21Switches();
                     if (MAIN_ACTIVITY.equals(name)) {
+                        // Unmodified southstar21 owns bar, lens, headers, Reels, chats & share/comments sheets.
+                        LiquidGlassNavBarPatch.onMainActivityReady(activity);
+                        // Melo extras only (DM thread, Story bar, secondary headers, feed overlay pills).
                         LiquidGlassNavBar.onMainActivityReady(activity);
-                        if (LiquidGlassNavBar.barActive()) {
+                        if (LiquidGlassNavBarPatch.barActive()) {
                             attachImeWatcher(activity);
                         }
                     } else if (name.startsWith("com.instagram.")) {
@@ -92,18 +109,91 @@ public final class GlassNavigationBar {
                 @Override public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {}
                 @Override public void onActivityPaused(@NonNull Activity activity) {}
                 @Override public void onActivityStopped(@NonNull Activity activity) {}
-                @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) {}
+                @Override public void onActivitySaveInstanceState(@NonNull Activity activity, @Nullable Bundle state) {}
             });
         } catch (Throwable t) {
             Logger.printException(() -> "Glass navigation bar: register failed", t);
         }
     }
 
-    /**
-     * Called by the video player bytecode hook ({@code IgGrootPlayer} SurfaceView check).
-     */
+    public static void ensureSs21Initialized(@Nullable Context context) {
+        if (context == null || ss21Initialized) return;
+        try {
+            app.southstar21.extension.instagram.settings.Settings.init(context);
+            ss21Initialized = true;
+        } catch (Throwable t) {
+            Logger.printException(() -> "Glass navigation bar: southstar21 settings init failed", t);
+        }
+    }
+
+    /** Mirrors Melo's master Liquid Glass switch into southstar21's PatchSettings. */
+    public static void syncSs21Switches() {
+        if (!ss21Initialized) return;
+        try {
+            boolean enabled = SettingsStatus.glassNavigationBar
+                    && SharedPref.getBooleanPref(Settings.GLASS_NAVIGATION_BAR);
+            boolean effects = enabled && SharedPref.getBooleanPref(Settings.GLASS_EFFECTS);
+            LiquidGlassNavBarPatch.SETTINGS.enabled.set(enabled);
+            LiquidGlassNavBarPatch.EFFECTS.enabled.set(effects);
+
+            // Melo owns Share menu, Comments (ambient light, deep blur, 3-line/generic & modal
+            // sheets), and DM chat threads exclusively; keep southstar21's overlapping toggles off
+            // so removing them from GlassStudio cannot leave hidden duplicates active.
+            setSs21BoolField("GLASS_SHARE_MENU", false);
+            setSs21BoolField("GLASS_COMMENTS", false);
+            setSs21BoolField("GLASS_CHATS", false);
+        } catch (Throwable t) {
+            Logger.printException(() -> "Glass navigation bar: southstar21 sync failed", t);
+        }
+    }
+
+    private static void setSs21BoolField(String fieldName, boolean value) {
+        try {
+            java.lang.reflect.Field f = LiquidGlassNavBarPatch.class.getDeclaredField(fieldName);
+            f.setAccessible(true);
+            Object setting = f.get(null);
+            if (setting instanceof app.southstar21.extension.instagram.settings.BooleanSetting) {
+                app.southstar21.extension.instagram.settings.BooleanSetting bs =
+                        (app.southstar21.extension.instagram.settings.BooleanSetting) setting;
+                if (bs.get() != value) bs.set(value);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Opens southstar21's unmodified Glass Garage overlay over {@code activity}. */
+    public static void openGlassGarage(@Nullable Activity activity, @Nullable View from) {
+        if (activity == null) return;
+        ensureSs21Initialized(activity);
+        syncSs21Switches();
+        try {
+            Class<?> cls = Class.forName(SS21_GARAGE_CLASS);
+            Method open = cls.getDeclaredMethod("open", Activity.class, View.class, Runnable.class);
+            open.setAccessible(true);
+            open.invoke(null, activity, from, null);
+        } catch (Throwable t) {
+            Logger.printException(() -> "Failed to open southstar21 Glass Garage", t);
+        }
+    }
+
+    /** Opens southstar21's unmodified Glass Studio overlay over {@code activity}. */
+    public static void openGlassStudio(@Nullable Activity activity, @Nullable View from) {
+        if (activity == null) return;
+        ensureSs21Initialized(activity);
+        syncSs21Switches();
+        try {
+            Class<?> cls = Class.forName(SS21_STUDIO_CLASS);
+            Class<?> settingCls = Class.forName("app.southstar21.extension.instagram.settings.Setting");
+            Method open = cls.getDeclaredMethod("open", Activity.class, settingCls, Runnable.class, View.class);
+            open.setAccessible(true);
+            open.invoke(null, activity, null, null, from);
+        } catch (Throwable t) {
+            Logger.printException(() -> "Failed to open southstar21 Glass Studio", t);
+        }
+    }
+
     public static boolean useSurfaceView(boolean original) {
-        return LiquidGlassNavBar.useSurfaceView(original);
+        return LiquidGlassNavBarPatch.useSurfaceView(original);
     }
 
     public static boolean isEffectsActive() {

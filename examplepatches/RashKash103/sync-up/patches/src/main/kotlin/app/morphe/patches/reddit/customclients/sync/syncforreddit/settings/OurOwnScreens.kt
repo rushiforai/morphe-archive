@@ -5,14 +5,22 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patches.util.requireExtensionMethods
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val WRAPPER_CLASS =
     "Lcom/laurencedawson/reddit_sync/ui/fragments/preferences/PreferenceWrapperFragment;"
 
 /** What every screen of the settings is looked up in, and what it says when it does not know. */
 private const val UNKNOWN_SCREEN = "Unsupported preference fragment."
+
+/** Hands a screen of ours the row it was opened for, as Sync's own factories do. */
+private const val LINKED_ROW =
+    "Lapp/morphe/extension/syncforreddit/settings/LinkedRow;->given(Lpa/d;Ljava/lang/String;)Lpa/d;"
 
 /**
  * Sync's own list of which fragment belongs to which screen of the settings. It answers with a
@@ -63,13 +71,27 @@ internal val screenIdFingerprint = Fingerprint(
  *                    {@code screenFor(int)} and {@code titleFor(int)} as statics.
  */
 internal fun BytecodePatchContext.answerTheScreenLookupWith(screenClass: String) {
+    requireExtensionMethods(LINKED_ROW)
     screenForFingerprint.method.apply {
+        // The row the screen was opened for: Sync hands it to each of its own screens' factories
+        // out of the one String field of the wrapper this method reads, so that is how it is
+        // found, rather than by its minified name. The method has one register of its own, so
+        // the key is read into the screen's number, which nothing needs once the screen is had.
+        val linkedRow = implementation!!.instructions.firstNotNullOfOrNull { instruction ->
+            if (instruction.opcode != Opcode.IGET_OBJECT) return@firstNotNullOfOrNull null
+            val field = (instruction as ReferenceInstruction).reference as FieldReference
+            field.takeIf { it.definingClass == WRAPPER_CLASS && it.type == "Ljava/lang/String;" }
+        } ?: throw PatchException("The settings screens are not handed the row they open at")
+
         addInstructionsWithLabels(
             0,
             """
             invoke-static       { p1 }, $screenClass->screenFor(I)Lpa/d;
             move-result-object  v0
             if-eqz              v0, :not_ours
+            iget-object         p1, p0, $WRAPPER_CLASS->${linkedRow.name}:Ljava/lang/String;
+            invoke-static       { v0, p1 }, $LINKED_ROW
+            move-result-object  v0
             return-object       v0
             """,
             ExternalLabel("not_ours", getInstruction<Instruction>(0)),

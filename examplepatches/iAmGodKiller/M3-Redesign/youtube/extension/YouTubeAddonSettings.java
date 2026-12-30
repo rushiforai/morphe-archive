@@ -35,8 +35,20 @@ public final class YouTubeAddonSettings {
     public static final String RESET_KEY_TABLET_WATCH = "morphe_yt_tablet_watch_reset";
     public static final String RESET_KEY_UNIFIED_MENUS = "morphe_yt_unified_menus_reset";
     public static final String RESET_KEY_NAV_ICON_SHADOW = "morphe_yt_nav_icon_shadow_reset";
+    public static final String RESET_KEY_NAV_LAYOUT = "morphe_yt_nav_layout_reset";
     public static final String RESET_KEY_ASPECT_RATIO = "morphe_yt_aspect_ratio_reset";
     public static final String RESET_KEY_FULLSCREEN_LAYOUT = "morphe_yt_fullscreen_layout_reset";
+
+    static final int NAV_LAYOUT_SPACING_MIN_DP = 1;
+    static final int NAV_LAYOUT_SPACING_MAX_DP = 96;
+    static final int NAV_LAYOUT_MARGIN_MIN_DP = 0;
+    static final int NAV_LAYOUT_MARGIN_MAX_DP = 720;
+    static final int NAV_LAYOUT_MARGIN_STEP_DP = 2;
+    static final int NAV_LAYOUT_MINIPLAYER_GAP_MIN_DP = 0;
+    static final int NAV_LAYOUT_MINIPLAYER_GAP_MAX_DP = 32;
+    static final int NAV_LAYOUT_MINIPLAYER_MIN_W_MIN_DP = 180;
+    static final int NAV_LAYOUT_MINIPLAYER_MIN_W_MAX_DP = 480;
+    static final int NAV_LAYOUT_MINIPLAYER_MIN_W_STEP_DP = 10;
 
     private static final int TSB_EXTRA_TOP_PADDING_MIN_DP = 0;
     private static final int TSB_EXTRA_TOP_PADDING_MAX_DP = 24;
@@ -195,6 +207,33 @@ public final class YouTubeAddonSettings {
                     Setting.parent(NAV_ICON_SHADOW_ENABLED));
 
     // -------------------------------------------------------------------------
+    // 12. Glass navigation bar spacing & margins (Navigation)
+    // -------------------------------------------------------------------------
+    public static final BooleanSetting NAV_LAYOUT_ENABLED =
+            new BooleanSetting("morphe_yt_nav_layout_enabled", false, false);
+    public static final BooleanSetting NAV_LAYOUT_OVERRIDE_SPACING =
+            new BooleanSetting("morphe_yt_nav_layout_override_spacing", true, false,
+                    Setting.parent(NAV_LAYOUT_ENABLED));
+    public static final IntegerSetting NAV_LAYOUT_BUTTON_SPACING_DP =
+            new IntegerSetting("morphe_yt_nav_layout_button_spacing_dp", 6, false,
+                    Setting.parent(NAV_LAYOUT_ENABLED));
+    public static final IntegerSetting NAV_LAYOUT_LEFT_MARGIN_DP =
+            new IntegerSetting("morphe_yt_nav_layout_left_margin_dp", 12, false,
+                    Setting.parent(NAV_LAYOUT_ENABLED));
+    public static final IntegerSetting NAV_LAYOUT_RIGHT_MARGIN_DP =
+            new IntegerSetting("morphe_yt_nav_layout_right_margin_dp", 12, false,
+                    Setting.parent(NAV_LAYOUT_ENABLED));
+    public static final BooleanSetting NAV_LAYOUT_MINIPLAYER_DOCK =
+            new BooleanSetting("morphe_yt_nav_layout_miniplayer_dock", true, false,
+                    Setting.parent(NAV_LAYOUT_ENABLED));
+    public static final IntegerSetting NAV_LAYOUT_MINIPLAYER_GAP_DP =
+            new IntegerSetting("morphe_yt_nav_layout_miniplayer_gap_dp", 8, false,
+                    Setting.parent(NAV_LAYOUT_ENABLED));
+    public static final IntegerSetting NAV_LAYOUT_MINIPLAYER_MIN_WIDTH_DP =
+            new IntegerSetting("morphe_yt_nav_layout_miniplayer_min_width_dp", 260, false,
+                    Setting.parent(NAV_LAYOUT_ENABLED));
+
+    // -------------------------------------------------------------------------
     // 10. Portrait player aspect ratio (Player)
     // -------------------------------------------------------------------------
     public static final BooleanSetting PLAYER_ASPECT_RATIO_ENABLED =
@@ -294,6 +333,41 @@ public final class YouTubeAddonSettings {
                         FULLSCREEN_LAYOUT_GAP_MIN_DP,
                         FULLSCREEN_LAYOUT_GAP_MAX_DP,
                         FULLSCREEN_LAYOUT_GAP_STEP,
+                        " dp"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        NAV_LAYOUT_BUTTON_SPACING_DP,
+                        NAV_LAYOUT_SPACING_MIN_DP,
+                        NAV_LAYOUT_SPACING_MAX_DP,
+                        SEEK_BAR_STEP,
+                        " dp"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        NAV_LAYOUT_LEFT_MARGIN_DP,
+                        NAV_LAYOUT_MARGIN_MIN_DP,
+                        NAV_LAYOUT_MARGIN_MAX_DP,
+                        NAV_LAYOUT_MARGIN_STEP_DP,
+                        " dp"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        NAV_LAYOUT_RIGHT_MARGIN_DP,
+                        NAV_LAYOUT_MARGIN_MIN_DP,
+                        NAV_LAYOUT_MARGIN_MAX_DP,
+                        NAV_LAYOUT_MARGIN_STEP_DP,
+                        " dp"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        NAV_LAYOUT_MINIPLAYER_GAP_DP,
+                        NAV_LAYOUT_MINIPLAYER_GAP_MIN_DP,
+                        NAV_LAYOUT_MINIPLAYER_GAP_MAX_DP,
+                        SEEK_BAR_STEP,
+                        " dp"
+                ));
+                SeekBarPreference.register(new SeekBarPreference.SeekBarConfig(
+                        NAV_LAYOUT_MINIPLAYER_MIN_WIDTH_DP,
+                        NAV_LAYOUT_MINIPLAYER_MIN_W_MIN_DP,
+                        NAV_LAYOUT_MINIPLAYER_MIN_W_MAX_DP,
+                        NAV_LAYOUT_MINIPLAYER_MIN_W_STEP_DP,
                         " dp"
                 ));
                 seekBarsRegistered = true;
@@ -444,6 +518,17 @@ public final class YouTubeAddonSettings {
                 restartNeeded |= resetSetting(NAV_ICON_SHADOW_LABELS);
                 YouTubeNavIconShadowHelper.refreshFromSettings();
                 break;
+            case RESET_KEY_NAV_LAYOUT:
+                restartNeeded |= resetSetting(NAV_LAYOUT_ENABLED);
+                restartNeeded |= resetSetting(NAV_LAYOUT_OVERRIDE_SPACING);
+                restartNeeded |= resetSetting(NAV_LAYOUT_BUTTON_SPACING_DP);
+                restartNeeded |= resetSetting(NAV_LAYOUT_LEFT_MARGIN_DP);
+                restartNeeded |= resetSetting(NAV_LAYOUT_RIGHT_MARGIN_DP);
+                restartNeeded |= resetSetting(NAV_LAYOUT_MINIPLAYER_DOCK);
+                restartNeeded |= resetSetting(NAV_LAYOUT_MINIPLAYER_GAP_DP);
+                restartNeeded |= resetSetting(NAV_LAYOUT_MINIPLAYER_MIN_WIDTH_DP);
+                YouTubeGlassNavLayoutHelper.refreshFromSettings();
+                break;
             case RESET_KEY_ASPECT_RATIO:
                 restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_ENABLED);
                 restartNeeded |= resetSetting(PLAYER_ASPECT_RATIO_MODE);
@@ -506,6 +591,8 @@ public final class YouTubeAddonSettings {
             YouTubeUnifiedMenusHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_nav_icon_shadow_")) {
             YouTubeNavIconShadowHelper.refreshFromSettings();
+        } else if (key.startsWith("morphe_yt_nav_layout_")) {
+            YouTubeGlassNavLayoutHelper.refreshFromSettings();
         } else if (key.startsWith("morphe_yt_aspect_ratio_")) {
             YouTubePlayerAspectRatioHelper.refreshFromSettings();
         }
@@ -515,7 +602,8 @@ public final class YouTubeAddonSettings {
     private static String[] getFallbackScreenKeys(String key) {
         if (key.startsWith("morphe_yt_glass_")
                 || key.startsWith("morphe_yt_scroll_toolbar_")
-                || key.startsWith("morphe_yt_nav_icon_shadow_")) {
+                || key.startsWith("morphe_yt_nav_icon_shadow_")
+                || key.startsWith("morphe_yt_nav_layout_")) {
             return new String[]{
                     "morphe_navigation_bar_screen",
                     "morphe_navigation_screen",

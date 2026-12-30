@@ -46,6 +46,10 @@ public final class PatchSettings {
         return isFeatureEnabled(AppliedPatches.isApplied("hidePromotions"), AppliedPatches.HIDE_PROMOTIONS);
     }
 
+    public static boolean isHomeFeedHidden() {
+        return isFeatureEnabled(AppliedPatches.isApplied("hideHomeFeed"), AppliedPatches.HIDE_HOME_FEED);
+    }
+
     public static boolean isHomeShortcutsHidden() {
         return isFeatureEnabled(AppliedPatches.isApplied("hideHomeShortcuts"), AppliedPatches.HIDE_HOME_SHORTCUTS);
     }
@@ -69,6 +73,15 @@ public final class PatchSettings {
 
     public static boolean isOriginalDateSorted() {
         return isFeatureEnabled(AppliedPatches.isApplied("sortByOriginalDate"), AppliedPatches.SORT_BY_ORIGINAL_DATE);
+    }
+
+    public static boolean isPendingBackupCardHidden() {
+        return isFeatureEnabled(AppliedPatches.isApplied("hidePendingBackupCard"),
+                AppliedPatches.HIDE_PENDING_BACKUP_CARD);
+    }
+
+    public static boolean isFileNamesMultiLine() {
+        return isFeatureEnabled(AppliedPatches.isApplied("multiLineFileNames"), AppliedPatches.MULTI_LINE_FILE_NAMES);
     }
 
     public static long promotionAutoShow(long configured) {

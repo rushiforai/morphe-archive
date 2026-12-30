@@ -17,7 +17,7 @@
 // that says what is lost. Long-term memories the player wrote are left alone. Character chats have a
 // screen of their own for their memory, without the switch: Crack's API cannot change it.
 //
-// The switch stands where that screen (module 8792) draws ChatSummaryTopRightElement (module 8805),
+// The switch stands where that screen (module 8759) draws ChatSummaryTopRightElement (module 8772),
 // which shows nothing but 전체 선택 while the player picks memories to delete.
 import type { QueryClient } from '@tanstack/react-query';
 import { getChat } from '../../chat/src/api.ts';

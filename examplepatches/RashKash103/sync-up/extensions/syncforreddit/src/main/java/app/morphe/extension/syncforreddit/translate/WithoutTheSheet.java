@@ -243,12 +243,17 @@ public final class WithoutTheSheet {
                 ? OnDeviceTranslator.languageOf(justWords(hasBody ? body : title))
                 : language;
 
-        if (from == null || from.isEmpty()
-                || OnDeviceTranslator.UNKNOWN.equals(from)) {
+        boolean unnamed = from == null || from.isEmpty()
+                || OnDeviceTranslator.UNKNOWN.equals(from);
+        if (unnamed && !Detected.serviceCanTell(service)) {
             return Came.NO_LANGUAGE;
         }
+        if (unnamed) {
+            from = OnDeviceTranslator.UNKNOWN;
+        }
+        Detected.take();
 
-        if (OnDeviceTranslator.isTheSameLanguage(from, into)) {
+        if (!unnamed && OnDeviceTranslator.isTheSameLanguage(from, into)) {
             // Asking for English to be put into English wastes a download and ends with
             // the same text and a note saying it was translated.
             if (announce) {
@@ -270,6 +275,11 @@ public final class WithoutTheSheet {
                 ? translated(context, service, body, from, into, true, about) : null;
         String saidTitle = hasTitle
                 ? translated(context, service, title, from, into, false, about) : null;
+        if (unnamed) {
+            // What the service found, for the line under the author.
+            String found = Detected.take();
+            from = found != null ? found : OnDeviceTranslator.UNKNOWN;
+        }
 
         boolean bodyChanged = saidBody != null && !saidBody.equals(body);
         boolean titleChanged = saidTitle != null && !saidTitle.equals(title);
@@ -315,12 +325,21 @@ public final class WithoutTheSheet {
                 TranslationCache.remembered(context, text, service, into);
         if (already != null) {
             Logger.printInfo(() -> "Translated this before, from " + already.from);
+            if (!OnDeviceTranslator.UNKNOWN.equals(already.from)) Detected.heard(already.from);
             return already.text;
         }
 
         String said = TranslateNow.by(service, text, from, into, asWritten, about);
+        String was = from;
+        if (OnDeviceTranslator.UNKNOWN.equals(from)) {
+            String found = Detected.take();
+            if (found != null) {
+                was = found;
+                Detected.heard(found);
+            }
+        }
         TranslationCache.remember(context, text, service, into,
-                new TranslationCache.Translated(said, from));
+                new TranslationCache.Translated(said, was));
         return said;
     }
 

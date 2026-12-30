@@ -52,7 +52,7 @@ class InstallerTest {
 
     @Test fun `the intent names Play and grants only reading`() {
         val component = ComponentName("com.google.android.packageinstaller", "Start")
-        val apk = Uri.parse("content://tw.pamogug.manager.files/files/patched.apk")
+        val apk = Uri.parse("content://tw.pamogug.app.files/files/patched.apk")
         val intent = installer.installIntent(apk, component)
         assertEquals(component, intent.component)
         assertEquals("com.android.vending", intent.getStringExtra(Intent.EXTRA_INSTALLER_PACKAGE_NAME))

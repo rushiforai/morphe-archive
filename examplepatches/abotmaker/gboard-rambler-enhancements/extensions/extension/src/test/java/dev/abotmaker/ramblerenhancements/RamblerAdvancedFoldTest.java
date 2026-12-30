@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.TextView;
 
 import org.junit.After;
@@ -193,6 +194,40 @@ public class RamblerAdvancedFoldTest {
         assertEquals("gem", RamblerWritingToolsByokClient.readProviderApiKey(context, "gemini"));
         assertEquals("The usual service stays", "key",
                 RamblerWritingToolsByokClient.readConfig(context).apiKey);
+    }
+
+    @Test
+    public void promptEditorNeverCutsAPromptThatIsTooLong() {
+        RamblerWritingToolsDialogs.showPromptEditorDialog(
+                Robolectric.buildActivity(RamblerEnhancementsActivity.class).setup().get(),
+                new RamblerWritingToolsPrompts.SavedPrompt("p1", "Slang", "Use slang"),
+                null, null);
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        View window = Shadows.shadowOf(dialog).getView();
+        TextView note = window.findViewWithTag("prompt_length_note");
+        ViewGroup form = (ViewGroup) note.getParent();
+        EditText prompt = (EditText) form.getChildAt(form.indexOfChild(note) - 1);
+        assertEquals("Use slang", prompt.getText().toString());
+        assertEquals(View.GONE, note.getVisibility());
+
+        prompt.setText("a".repeat(8001));
+        assertEquals(View.VISIBLE, note.getVisibility());
+        assertEquals("This prompt is too long: 8,001 characters. The most is 8,000.",
+                note.getText().toString());
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertTrue("Nothing is saved or lost", dialog.isShowing());
+        assertEquals(8001, prompt.getText().length());
+        assertTrue(RamblerWritingToolsPrompts.readPrompts(context).isEmpty());
+
+        prompt.setText("a".repeat(8000));
+        assertTrue(note.getText().toString().startsWith("8,000 of 8,000 characters."));
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertFalse(dialog.isShowing());
+        assertEquals("a".repeat(8000),
+                RamblerWritingToolsPrompts.readPrompts(context).get(0).instruction);
     }
 
     private RamblerEnhancementsActivity openSection(String section) {

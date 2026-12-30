@@ -2,7 +2,7 @@
 
 How a Rambler Bangla release is built, verified, signed, and published.
 
-## Release checklist (`v44.4.12` Morphe 2.6 Suite)
+## Release checklist (`v44.4.13` Morphe 2.6 Suite)
 
 **Store distribution rule:** every published, non-prerelease GitHub Release is the single source of truth and must be verified and propagated by `.github/workflows/store-release.yml`. Release assets and `patches-bundle.json` are published automatically to the GitHub release feed, Morphe Manager, Obtainium, Komi Store, and Orion Store (after Orion's one-time catalog approval). Do not close a release while that workflow is failing.
 

@@ -31,6 +31,7 @@ import java.util.WeakHashMap;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.navigation.Frost;
 
 /**
@@ -1063,7 +1064,7 @@ public final class FloatingBar {
         ViewGroup around = (ViewGroup) bar.getParent();
         for (int at = 0; at < around.getChildCount(); at++) {
             View child = around.getChildAt(at);
-            if (child != null && child.getClass().getSimpleName().equals(THE_BUTTON)) {
+            if (child != null && Ids.className(child).equals(THE_BUTTON)) {
                 its.buttonFound = true;
                 fills.put(child, its.fill);
                 // Its own record: a button glazed first by something else, such as alone(),
@@ -1288,6 +1289,8 @@ public final class FloatingBar {
         if (view.getClass().getName().endsWith("SyncBottomNavigationView")) {
             return view.isShown() ? view : null;
         }
+        // A bar is never in a list, whose rows are most of the window's views.
+        if (view.getClass().getName().endsWith("RecyclerView")) return null;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int at = 0; at < group.getChildCount(); at++) {
@@ -1408,7 +1411,7 @@ public final class FloatingBar {
         ViewGroup around = (ViewGroup) bar.getParent();
         for (int at = 0; at < around.getChildCount(); at++) {
             View child = around.getChildAt(at);
-            if (child != null && child.getClass().getSimpleName().equals(THE_BUTTON)) {
+            if (child != null && Ids.className(child).equals(THE_BUTTON)) {
                 return child;
             }
         }
@@ -1819,8 +1822,8 @@ public final class FloatingBar {
             }
         }
         View root = rail.getRootView();
-        int paneId = rail.getResources().getIdentifier("second_pane", "id", rail.getContext().getPackageName());
-        int chipsId = rail.getResources().getIdentifier("chips", "id", rail.getContext().getPackageName());
+        int paneId = Ids.id("second_pane");
+        int chipsId = Ids.id("chips");
         View pane = paneId == 0 ? null : root.findViewById(paneId);
         View tabs = pane == null || chipsId == 0 ? null : pane.findViewById(chipsId);
         if (tabs != null) {
@@ -2077,8 +2080,7 @@ public final class FloatingBar {
             if (item == null || last) item = child;
         }
         if (!(item instanceof ViewGroup)) return 0;
-        int id = item.getResources().getIdentifier("navigation_bar_item_icon_container", "id",
-                item.getContext().getPackageName());
+        int id = Ids.id("navigation_bar_item_icon_container");
         View box = id == 0 ? null : item.findViewById(id);
         if (box == null || box.getHeight() <= 0) return 0;
         return last ? item.getHeight() - box.getBottom() : box.getTop();
@@ -2121,6 +2123,8 @@ public final class FloatingBar {
     /** The floating side bar showing on a screen, if there is one. */
     @Nullable
     static View floatingRailIn(View view) {
+        // No side bar has been floated, as on a phone: nothing to go through the window for.
+        if (railHad.isEmpty()) return null;
         if (view.getClass().getName().endsWith("SyncNavigationRailView")) {
             return view.isShown() && railHad.containsKey(view) ? view : null;
         }

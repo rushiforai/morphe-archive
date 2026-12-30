@@ -8,6 +8,9 @@ import app.template.patches.brave.menu.addPageMenuAction
 import app.template.patches.brave.menu.addPageMenuRow
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.hevalcontrols.addMountHostFactory
+import app.template.patches.shared.hevalcontrols.prepareMountHost
+import app.template.patches.shared.hevalcontrols.returnString
 import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -17,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
+import java.util.logging.Logger
 
 private const val EXTENSION = "Lapp/template/extension/bravemonkey/BraveMonkey;"
 private const val EXTENSION_PACKAGE = "app.template.extension.bravemonkey"
@@ -26,6 +30,17 @@ private const val MENU_TITLE_NAME = "bravemonkey_userscripts"
 private const val MANIFEST = "AndroidManifest.xml"
 private const val STRINGS = "res/values/strings.xml"
 private const val NO_ACTION_BAR = "@android:style/Theme.Material.NoActionBar"
+
+private const val SCREEN_HOST = "Lapp/template/extension/bravemonkey/ScreenHost;"
+
+/** Stock screens that can stand in for ours on a Root Mount install; the first suitable one is used. */
+private val MOUNT_HOSTS = listOf(
+    "org.chromium.chrome.browser.vpn.activities.BraveVpnSupportActivity",
+    "org.chromium.chrome.browser.vpn.split_tunnel.SplitTunnelActivity",
+)
+
+/** The app's AppComponentFactory and the chosen host, or null when this build has neither host. */
+private var mountHost: Pair<String, String>? = null
 
 private fun Instruction.ref() = (this as? ReferenceInstruction)?.reference
 
@@ -39,6 +54,16 @@ private val userscriptsResourcePatch = resourcePatch {
 
     execute {
         document(MANIFEST).use { doc ->
+            // Root Mount keeps the stock manifest, so the screens declared below do not exist there
+            // (issue #289): they then run under the name of a stock activity (see ScreenHost).
+            mountHost = MOUNT_HOSTS.firstNotNullOfOrNull { host ->
+                try {
+                    doc.prepareMountHost(host, "Userscripts")
+                } catch (unsuitable: PatchException) {
+                    Logger.getLogger("Userscripts").warning("${unsuitable.message}")
+                    null
+                }
+            }
             val applications = doc.getElementsByTagName("application")
             if (applications.length == 0) throw PatchException("$MANIFEST has no <application>")
             val application = applications.item(0) as Element
@@ -134,5 +159,11 @@ val userscriptsPatch = bytecodePatch(
 
         // ── 4. Menu click: open the manager when the row's id is chosen ────────────────────
         addPageMenuAction(MENU_ID, "invoke-static {p0}, $EXTENSION->openManager(Landroid/app/Activity;)V")
+
+        // ── 5. Root Mount: the screens can also open under a stock activity's name ─────────
+        mountHost?.let { (factory, host) ->
+            addMountHostFactory(factory, SCREEN_HOST, "Userscripts")
+            mutableClassDefBy(SCREEN_HOST).methods.single { it.name == "hostActivity" }.returnString(host)
+        }
     }
 }

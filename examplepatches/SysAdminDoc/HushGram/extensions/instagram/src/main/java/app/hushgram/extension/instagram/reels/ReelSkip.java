@@ -20,13 +20,14 @@ import app.hushgram.extension.shared.diagnostics.HookStatus;
 /**
  * Helper for the "Double tap to skip on Reels" patch (#554).
  *
- * <p>Instagram 454 already skips through a reel on a double tap, behind a server flag it asks for
+ * <p>Instagram already skips through a reel on a double tap, behind a server flag it asks for
  * each reel: a double tap in the strip along the left edge goes back and one along the right edge
  * goes ahead. Two more server numbers say how far, in seconds, and how wide each strip is, as a
  * share of the reel's width. A double tap between the strips is Instagram's like. The patch answers
  * the yes or no through {@link #skip(int)}, the seconds through {@link #seconds(float)} and the
- * strips through {@link #edge(float)}, with a double version of each number for the builds that
- * read them as doubles. Instagram likes a reel no longer than the skip wherever it's double tapped,
+ * strips through {@link #edge(float)}, with a double version of each number for the reads that
+ * take them as doubles (460's newer builds read them as floats where a double tap is worked out,
+ * the others as doubles). Instagram likes a reel no longer than the skip wherever it's double tapped,
  * so the patch also answers whether a reel is longer through {@link #longer(int)}.
  *
  * <p>Instagram shows nothing when it skips. Right after a skip the gesture navigator hands the way it

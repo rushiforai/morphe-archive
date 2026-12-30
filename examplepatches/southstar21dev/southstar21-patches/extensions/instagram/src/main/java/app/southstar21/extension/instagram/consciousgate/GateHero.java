@@ -12,6 +12,7 @@ import app.southstar21.extension.instagram.preview.Hero;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.TimeSetting;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Conscious gate's header: a ring of today's time, the minutes left counting in its middle, and

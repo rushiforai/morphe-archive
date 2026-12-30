@@ -55,7 +55,9 @@ public class PatchSettingsActivity extends Activity {
     private static final int REQ_READ_CONTACTS = 9206;
     private static final int REQ_STORAGE = 9207;
 
-    private static final int[] INTERVAL_PRESETS = {1, 2, 3, 5, 10, 15, 30, 60};
+    private static final long[] RELAY_DELAY_PRESETS_MS = {0L, 1_000L, 2_000L, 3_000L};
+    private static final String LEGACY_GMS_PKG = "app.revanced.android.gms";
+    private static final String MICROG_DOWNLOAD_URL = "https://morphe.software/microg";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private boolean darkMode;
@@ -91,14 +93,20 @@ public class PatchSettingsActivity extends Activity {
     private EditText etTestNumber;
     private TextView tvEmergencyLast;
 
-    private Switch swKeepAliveMaster;
-    private Switch swKeepAliveHyperOs;
-    private TextView tvKeepAliveInterval;
-    private TextView tvKeepAliveLast;
-    private Button btnRunKeepAlive;
-    private Button btnRevertKeepAlive;
+    private TextView tvRelayMicroGBadge;
+    private TextView tvRelayStockVoiceBadge;
+    private TextView tvRelayListenerBadge;
+    private TextView tvRelayFsiBadge;
+    private TextView tvRelayShizukuBadge;
+    private TextView tvRelayLegacyWarning;
+    private Switch swRelayEnabled;
+    private Switch swRelayStrictMute;
+    private TextView tvRelayDelay;
+    private TextView tvRelayLast;
+    private Button btnRelaySetup;
+    private Button btnRelayRestore;
+    private Button btnRelayCleanupLegacy;
 
-    private Switch swCallWake;
     private Switch swCallRecord;
 
     private Switch swDebugLog;
@@ -108,8 +116,6 @@ public class PatchSettingsActivity extends Activity {
     private Button btnPermDialer;
     private TextView tvPermCallBadge;
     private Button btnPermCall;
-    private TextView tvPermOverlayBadge;
-    private Button btnPermOverlay;
     private TextView tvPermNotifBadge;
     private Button btnPermNotif;
     private TextView tvPermMicBadge;
@@ -306,8 +312,8 @@ public class PatchSettingsActivity extends Activity {
         final int contentPadBottom = dp(24);
         content.setPadding(contentPadH, contentPadTop, contentPadH, contentPadBottom);
 
+        content.addView(buildRelayCard());
         content.addView(buildEmergencyCard());
-        content.addView(buildKeepAliveCard());
         content.addView(buildCallsCard());
         content.addView(buildDebugCard());
         content.addView(buildPermissionsCard());
@@ -552,137 +558,211 @@ public class PatchSettingsActivity extends Activity {
         parent.addView(s);
     }
 
-    private View buildKeepAliveCard() {
-        LinearLayout card = createCard("MicroG RE Keep-Alive (Per-App)");
-        if (!PatchSettings.isKeepAlivePatchInstalled(this)) {
-            card.addView(createNote("MicroG RE keep-alive patch is not installed in this build."));
+    private View buildRelayCard() {
+        LinearLayout card = createCard("Stock Voice Relay & Morphe MicroG 8");
+        if (!PatchSettings.isRelayPatchInstalled(this)) {
+            card.addView(createNote("Stock Voice relay patch is not installed in this build."));
             return card;
         }
 
-        swKeepAliveMaster = addSwitchRow(card,
-                "Keep MicroG RE Cloud Messaging alive",
-                "Uses Shizuku to keep only MicroG RE and patched Voice exempt from background freezing and periodically nudges MCS.",
+        // Compact live health summary box
+        LinearLayout healthBox = new LinearLayout(this);
+        healthBox.setOrientation(LinearLayout.VERTICAL);
+        healthBox.setPadding(dp(12), dp(10), dp(12), dp(10));
+        GradientDrawable hBg = new GradientDrawable();
+        hBg.setColor(colorSubCard);
+        hBg.setCornerRadius(dp(12));
+        hBg.setStroke(dp(1), colorCardStroke);
+        healthBox.setBackground(hBg);
+        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hLp.bottomMargin = dp(8);
+        healthBox.setLayoutParams(hLp);
+
+        tvRelayMicroGBadge = addHealthRow(healthBox, "Morphe MicroG 8");
+        tvRelayStockVoiceBadge = addHealthRow(healthBox, "Stock Google Voice");
+        tvRelayListenerBadge = addHealthRow(healthBox, "Notification Access");
+        tvRelayFsiBadge = addHealthRow(healthBox, "Full-screen call alerts");
+        tvRelayShizukuBadge = addHealthRow(healthBox, "Shizuku");
+        card.addView(healthBox);
+
+        tvRelayLegacyWarning = new TextView(this);
+        tvRelayLegacyWarning.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tvRelayLegacyWarning.setTextColor(colorWarnText);
+        tvRelayLegacyWarning.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable warnBg = new GradientDrawable();
+        warnBg.setColor(colorWarnBg);
+        warnBg.setCornerRadius(dp(10));
+        tvRelayLegacyWarning.setBackground(warnBg);
+        LinearLayout.LayoutParams lwLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lwLp.bottomMargin = dp(8);
+        tvRelayLegacyWarning.setLayoutParams(lwLp);
+        tvRelayLegacyWarning.setVisibility(View.GONE);
+        card.addView(tvRelayLegacyWarning);
+
+        swRelayEnabled = addSwitchRow(card,
+                "Stock Voice relay enabled",
+                "Zero-polling piggyback on stock Google Voice. Auto-activates when stock Voice is installed and Notification Access is granted.",
                 (btn, checked) -> {
                     if (suppressListeners) return;
-                    PatchSettings.setKeepAliveEnabled(this, checked);
-                    MicroGKeepAlive.onSettingsChanged(this);
-                    updateKeepAliveSubStates();
-                    mainHandler.postDelayed(this::refreshKeepAliveStatus, 800);
-                    if (checked) {
-                        checkShizukuPrompt("MicroG RE keep-alive");
+                    PatchSettings.setRelayEnabled(this, checked);
+                    StockVoiceRelay.onSettingsChanged(this);
+                    if (checked && !StockVoiceRelay.isNotificationListenerGranted(this)) {
+                        openNotificationAccessSettings();
                     }
+                    refreshRelaySection();
                 });
 
         card.addView(buildDivider());
 
-        swKeepAliveHyperOs = addSwitchRow(card,
-                "HyperOS per-app freeze & network whitelist",
-                PatchSettings.isXiaomiDevice()
-                        ? "Appends only MicroG RE and patched Voice to Xiaomi HyperOS per-app whitelists."
-                        : "Applies on Xiaomi/Redmi/POCO HyperOS devices only (no-op on this device).",
+        // Fallback wait delay picker
+        LinearLayout delayRow = new LinearLayout(this);
+        delayRow.setOrientation(LinearLayout.HORIZONTAL);
+        delayRow.setGravity(Gravity.CENTER_VERTICAL);
+        delayRow.setPadding(0, dp(8), 0, dp(8));
+
+        LinearLayout delayTextCol = new LinearLayout(this);
+        delayTextCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams dtLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        dtLp.rightMargin = dp(10);
+        delayTextCol.setLayoutParams(dtLp);
+
+        TextView delayLabel = new TextView(this);
+        delayLabel.setText("Fallback wait before Stock Voice ring");
+        delayLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        delayLabel.setTextColor(colorTextPrimary);
+        delayTextCol.addView(delayLabel);
+
+        tvRelayDelay = new TextView(this);
+        tvRelayDelay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        tvRelayDelay.setTextColor(colorTextSecondary);
+        delayTextCol.addView(tvRelayDelay);
+
+        Button delayBtn = createActionButton("Change", false);
+        delayBtn.setOnClickListener(v -> showRelayDelayPickerDialog());
+        delayRow.addView(delayTextCol);
+        delayRow.addView(delayBtn);
+        card.addView(delayRow);
+
+        card.addView(buildDivider());
+
+        swRelayStrictMute = addSwitchRow(card,
+                "Strict Shizuku audio/vibration mute (opt-in)",
+                "Sets PLAY_AUDIO & VIBRATE ignore on stock Voice and restores audio automatically during fallback calls. Safe default uses silent channel + FSI ignore so reboots before Shizuku starts stay audible.",
                 (btn, checked) -> {
                     if (suppressListeners) return;
-                    PatchSettings.setKeepAliveHyperOsEnabled(this, checked);
-                    if (PatchSettings.isKeepAliveEnabled(this)) {
-                        MicroGKeepAlive.onSettingsChanged(this);
+                    if (checked && (!ShizukuBridge.isRunning(this) || !ShizukuBridge.isAuthorized(this))) {
+                        suppressListeners = true;
+                        swRelayStrictMute.setChecked(false);
+                        suppressListeners = false;
+                        checkShizukuPrompt("Strict Stock Voice audio mute");
+                        return;
                     }
-                    if (checked) {
-                        checkShizukuPrompt("HyperOS per-app whitelist");
-                    }
+                    PatchSettings.setRelayStrictAudioMuteEnabled(this, checked);
+                    runRelayBackgroundOp(
+                            checked ? "Applying strict Stock Voice mute..." : "Restoring Stock Voice audio...",
+                            () -> StockVoiceRelay.setStrictAudioMuteViaShizuku(getApplicationContext(), checked),
+                            null);
                 });
 
-        // Heartbeat interval row
-        LinearLayout intervalRow = new LinearLayout(this);
-        intervalRow.setOrientation(LinearLayout.HORIZONTAL);
-        intervalRow.setGravity(Gravity.CENTER_VERTICAL);
-        intervalRow.setPadding(0, dp(10), 0, dp(10));
+        tvRelayLast = createStatusLine();
+        card.addView(tvRelayLast);
 
-        LinearLayout intervalTextCol = new LinearLayout(this);
-        intervalTextCol.setOrientation(LinearLayout.VERTICAL);
-        intervalTextCol.setLayoutParams(new LinearLayout.LayoutParams(
+        btnRelaySetup = createActionButton("One-tap Shizuku Relay setup", true);
+        LinearLayout.LayoutParams fullLp1 = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fullLp1.topMargin = dp(8);
+        btnRelaySetup.setLayoutParams(fullLp1);
+        btnRelaySetup.setOnClickListener(v -> runOneTapRelaySetup());
+        card.addView(btnRelaySetup);
+
+        LinearLayout twoBtnRow = new LinearLayout(this);
+        twoBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams trLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        trLp.topMargin = dp(8);
+        twoBtnRow.setLayoutParams(trLp);
+
+        Button btnChannels = createActionButton("Stock Voice channels", false);
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        cLp.rightMargin = dp(8);
+        btnChannels.setLayoutParams(cLp);
+        btnChannels.setOnClickListener(v -> openStockVoiceNotificationSettings());
+
+        Button btnTestCall = createActionButton("Test Relay call UI", false);
+        btnTestCall.setLayoutParams(new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        btnTestCall.setOnClickListener(v -> StockVoiceRelay.triggerTestIncomingCall(this));
 
-        TextView intervalLabel = new TextView(this);
-        intervalLabel.setText("MicroG RE heartbeat interval");
-        intervalLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        intervalLabel.setTextColor(colorTextPrimary);
-        intervalTextCol.addView(intervalLabel);
+        twoBtnRow.addView(btnChannels);
+        twoBtnRow.addView(btnTestCall);
+        card.addView(twoBtnRow);
 
-        tvKeepAliveInterval = new TextView(this);
-        tvKeepAliveInterval.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        tvKeepAliveInterval.setTextColor(colorTextSecondary);
-        intervalTextCol.addView(tvKeepAliveInterval);
-
-        Button changeIntervalBtn = createActionButton("Change", false);
-        changeIntervalBtn.setOnClickListener(v -> showIntervalPickerDialog());
-
-        intervalRow.addView(intervalTextCol);
-        intervalRow.addView(changeIntervalBtn);
-        card.addView(intervalRow);
-
-        tvKeepAliveLast = createStatusLine();
-        card.addView(tvKeepAliveLast);
-
-        btnRunKeepAlive = createActionButton("Run MicroG RE keep-alive now", true);
-        LinearLayout.LayoutParams runLp = new LinearLayout.LayoutParams(
+        btnRelayRestore = createActionButton("Restore Stock Voice defaults", false);
+        LinearLayout.LayoutParams fullLp2 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        runLp.topMargin = dp(8);
-        btnRunKeepAlive.setLayoutParams(runLp);
-        btnRunKeepAlive.setOnClickListener(v -> runKeepAliveNow());
-        card.addView(btnRunKeepAlive);
+        fullLp2.topMargin = dp(8);
+        btnRelayRestore.setLayoutParams(fullLp2);
+        btnRelayRestore.setOnClickListener(v -> confirmRestoreStockVoice());
+        card.addView(btnRelayRestore);
 
-        btnRevertKeepAlive = createDangerButton("Disable & revert all MicroG RE exemptions");
-        LinearLayout.LayoutParams revLp = new LinearLayout.LayoutParams(
+        btnRelayCleanupLegacy = createDangerButton("Clean up old v1.0.11 / MicroG 7 exemptions");
+        LinearLayout.LayoutParams fullLp3 = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        revLp.topMargin = dp(8);
-        btnRevertKeepAlive.setLayoutParams(revLp);
-        btnRevertKeepAlive.setOnClickListener(v -> confirmRevertKeepAlive());
-        card.addView(btnRevertKeepAlive);
+        fullLp3.topMargin = dp(8);
+        btnRelayCleanupLegacy.setLayoutParams(fullLp3);
+        btnRelayCleanupLegacy.setOnClickListener(v -> confirmCleanupLegacyExemptions());
+        card.addView(btnRelayCleanupLegacy);
 
-        card.addView(createNote("Use Revert to cleanly clear Doze, appops, standby bucket, and HyperOS per-app whitelists for MicroG RE & Voice (e.g. to test battery drain)."));
+        card.addView(createNote("Recommended silent-channel setup: open Stock Voice channels and set incoming calls, texts, and voicemails to Silent. Stock Voice stays quiet while Patched Voice wakes first (preserving Call Recording) and rings as fallback if needed.\n\nDo not Force Stop Patched Voice or Stock Google Voice \u2014 Android/HyperOS blocks pushes and the relay until the app is reopened. Swipe from Recents or lock the screen to test."));
 
         return card;
     }
 
-    private View buildCallsCard() {
-        LinearLayout card = createCard("Calls & Notifications");
-        boolean hasWake = PatchSettings.isCallWakePatchInstalled(this);
-        boolean hasRecord = PatchSettings.isCallRecordPatchInstalled(this);
+    private TextView addHealthRow(LinearLayout parent, String label) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(3), 0, dp(3));
 
-        if (!hasWake && !hasRecord) {
-            card.addView(createNote("Incoming call fix and Call recording patches are not installed in this build."));
+        TextView tvLabel = new TextView(this);
+        tvLabel.setText(label);
+        tvLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        tvLabel.setTextColor(colorTextPrimary);
+        tvLabel.setLayoutParams(new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(tvLabel);
+
+        TextView badge = new TextView(this);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        badge.setPadding(dp(8), dp(2), dp(8), dp(2));
+        row.addView(badge);
+
+        parent.addView(row);
+        return badge;
+    }
+
+    private View buildCallsCard() {
+        LinearLayout card = createCard("Calls");
+        if (!PatchSettings.isCallRecordPatchInstalled(this)) {
+            card.addView(createNote("Call recording patch is not installed in this build."));
             return card;
         }
 
-        if (hasWake) {
-            swCallWake = addSwitchRow(card,
-                    "Incoming call overlay fix",
-                    "Shows a brief invisible 1\u00d71 overlay when an incoming call push arrives so Voice can ring via MicroG RE.",
-                    (btn, checked) -> {
-                        if (suppressListeners) return;
-                        PatchSettings.setCallWakeEnabled(this, checked);
-                        if (checked) {
-                            checkCallWakePermissionsPrompt();
-                        }
-                    });
-        }
-
-        if (hasWake && hasRecord) {
-            card.addView(buildDivider());
-        }
-
-        if (hasRecord) {
-            swCallRecord = addSwitchRow(card,
-                    "Automatic call recording",
-                    "Records both sides of Wi-Fi / mobile data Voice calls to Recordings/Voice calls as .m4a.",
-                    (btn, checked) -> {
-                        if (suppressListeners) return;
-                        PatchSettings.setCallRecordEnabled(this, checked);
-                        if (checked) {
-                            checkCallRecordPermissionsPrompt();
-                        }
-                    });
-        }
+        swCallRecord = addSwitchRow(card,
+                "Automatic call recording",
+                "Records both sides of Wi-Fi / mobile data Patched Voice calls to Recordings/Voice calls as .m4a (not available when answered via the Stock Voice fallback).",
+                (btn, checked) -> {
+                    if (suppressListeners) return;
+                    PatchSettings.setCallRecordEnabled(this, checked);
+                    if (checked) {
+                        checkCallRecordPermissionsPrompt();
+                    }
+                });
 
         return card;
     }
@@ -696,7 +776,7 @@ public class PatchSettingsActivity extends Activity {
 
         swDebugLog = addSwitchRow(card,
                 "Debug log capture",
-                "Live-captures this app's own logcat and incoming push payloads to Downloads/morphe-voice-logcat-<time>.txt. Toggle off anytime to flush and stop.",
+                "Live-captures logs to Downloads/morphe-voice-logcat-<time>.txt. With Shizuku authorized, captures unified Voice, Stock Voice relay, Morphe MicroG 8 GCM, and full crash stack traces with OEM UI noise filtered.",
                 (btn, checked) -> {
                     if (suppressListeners) return;
                     setDebugLogEnabled(checked);
@@ -725,13 +805,6 @@ public class PatchSettingsActivity extends Activity {
         card.addView(r2.view);
         card.addView(buildDivider());
 
-        PermissionRow r3 = createPermissionRow("Appear on top (overlay)", "Open");
-        tvPermOverlayBadge = r3.badge;
-        btnPermOverlay = r3.button;
-        btnPermOverlay.setOnClickListener(v -> openOverlayPermission());
-        card.addView(r3.view);
-        card.addView(buildDivider());
-
         if (Build.VERSION.SDK_INT >= 33) {
             PermissionRow rNotif = createPermissionRow("Notifications (POST_NOTIFICATIONS)", "Grant");
             tvPermNotifBadge = rNotif.badge;
@@ -755,7 +828,7 @@ public class PatchSettingsActivity extends Activity {
         card.addView(r4.view);
         card.addView(buildDivider());
 
-        PermissionRow r5 = createPermissionRow("MicroG RE", "Open");
+        PermissionRow r5 = createPermissionRow("Morphe MicroG 8", "Open");
         tvPermMicroGBadge = r5.badge;
         btnPermMicroG = r5.button;
         btnPermMicroG.setOnClickListener(v -> openMicroG());
@@ -825,18 +898,8 @@ public class PatchSettingsActivity extends Activity {
                 }
             }
 
-            if (swKeepAliveMaster != null) {
-                swKeepAliveMaster.setChecked(PatchSettings.isKeepAliveEnabled(this));
-                swKeepAliveHyperOs.setChecked(PatchSettings.isKeepAliveHyperOsEnabled(this));
-                int mins = PatchSettings.getKeepAliveIntervalMinutes(this);
-                tvKeepAliveInterval.setText("Every " + mins + (mins == 1 ? " minute" : " minutes"));
-                updateKeepAliveSubStates();
-                refreshKeepAliveStatus();
-            }
+            refreshRelaySection();
 
-            if (swCallWake != null) {
-                swCallWake.setChecked(PatchSettings.isCallWakeEnabled(this));
-            }
             if (swCallRecord != null) {
                 swCallRecord.setChecked(PatchSettings.isCallRecordEnabled(this));
             }
@@ -873,36 +936,85 @@ public class PatchSettingsActivity extends Activity {
         swEmergencyTier3.setAlpha(alpha);
     }
 
-    private void updateKeepAliveSubStates() {
-        if (swKeepAliveMaster == null) return;
-        boolean on = swKeepAliveMaster.isChecked();
-        swKeepAliveHyperOs.setEnabled(on);
-        swKeepAliveHyperOs.setAlpha(on ? 1.0f : 0.45f);
-        if (btnRunKeepAlive != null) {
-            btnRunKeepAlive.setEnabled(on);
-            btnRunKeepAlive.setAlpha(on ? 1.0f : 0.45f);
+    private void refreshRelaySection() {
+        if (tvRelayMicroGBadge == null) return;
+
+        // Morphe MicroG 8
+        String gmsPkg = PatchSettings.getGmsPackage(this);
+        String gmsVer = getAppVersionName(gmsPkg);
+        boolean gmsOk = gmsVer != null;
+        styleBadge(tvRelayMicroGBadge, gmsOk ? ("v" + gmsVer) : "Missing", gmsOk);
+
+        // Legacy MicroG 7 warning
+        boolean legacyInstalled = getAppVersionName(LEGACY_GMS_PKG) != null;
+        if (tvRelayLegacyWarning != null) {
+            if (legacyInstalled) {
+                tvRelayLegacyWarning.setVisibility(View.VISIBLE);
+                tvRelayLegacyWarning.setText("Legacy MicroG 7 (" + LEGACY_GMS_PKG + ") is still installed. "
+                        + "This build uses Morphe MicroG 8 (" + gmsPkg + "). Use the cleanup button below to revert old MicroG 7 exemptions.");
+            } else {
+                tvRelayLegacyWarning.setVisibility(View.GONE);
+            }
+        }
+
+        // Stock Google Voice
+        String stockVer = StockVoiceRelay.getStockVoiceVersion(this);
+        boolean stockOk = stockVer != null;
+        styleBadge(tvRelayStockVoiceBadge, stockOk ? ("v" + stockVer) : "Not installed", stockOk);
+
+        // Notification Access
+        boolean listenerGranted = StockVoiceRelay.isNotificationListenerGranted(this);
+        boolean listenerConnected = StockVoiceRelay.isNotificationListenerConnected();
+        if (listenerGranted && listenerConnected) {
+            styleBadge(tvRelayListenerBadge, "Connected", true);
+        } else if (listenerGranted) {
+            styleBadge(tvRelayListenerBadge, "Granted (idle)", true);
+        } else {
+            styleBadge(tvRelayListenerBadge, "Missing", false);
+        }
+
+        // Full-screen call alerts
+        boolean fsiOk = StockVoiceRelay.canUseFullScreenIntent(this);
+        styleBadge(tvRelayFsiBadge, fsiOk ? "Allowed" : "Restricted", fsiOk);
+
+        // Shizuku
+        boolean shizukuRun = ShizukuBridge.isRunning(this);
+        boolean shizukuAuth = shizukuRun && ShizukuBridge.isAuthorized(this);
+        if (shizukuAuth) {
+            styleBadge(tvRelayShizukuBadge, "Authorized", true);
+        } else if (shizukuRun) {
+            styleBadge(tvRelayShizukuBadge, "Needs auth", false);
+        } else {
+            styleBadge(tvRelayShizukuBadge, "Not running", false);
+        }
+
+        if (swRelayEnabled != null) {
+            swRelayEnabled.setChecked(PatchSettings.isRelaySwitchChecked(this));
+        }
+        if (swRelayStrictMute != null) {
+            swRelayStrictMute.setChecked(PatchSettings.isRelayStrictAudioMuteEnabled(this));
+        }
+        if (tvRelayDelay != null) {
+            long delayMs = PatchSettings.getRelayFallbackDelayMs(this);
+            tvRelayDelay.setText(formatRelayDelay(delayMs));
+        }
+        if (tvRelayLast != null) {
+            String last = PatchSettings.getLastRelayStatus(this);
+            long t = PatchSettings.getLastRelayTime(this);
+            if (last.isEmpty()) {
+                tvRelayLast.setText("Last relay event: none yet");
+            } else {
+                tvRelayLast.setText("Last event (" + formatTime(t) + "): " + last);
+            }
         }
     }
 
-    private void checkCallWakePermissionsPrompt() {
-        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Allow \"Appear on top\"")
-                    .setMessage("Incoming call overlay fix requires \"Appear on top\" so Voice can wake and ring when MicroG RE delivers an incoming call push.")
-                    .setPositiveButton("Open setting", (d, w) -> openOverlayPermission())
-                    .setNegativeButton("Later", null)
-                    .show();
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Allow Notifications")
-                    .setMessage("Notifications permission is currently off. Allow it so incoming call and text notifications from MicroG RE can appear.")
-                    .setPositiveButton("Allow", (d, w) -> requestNotificationsPermission())
-                    .setNegativeButton("Later", null)
-                    .show();
-        }
+    private static String formatRelayDelay(long ms) {
+        if (ms <= 0L) return "Instant (0s) \u2014 ring immediately";
+        if (ms == 1_000L) return "1 second";
+        if (ms == 2_000L) return "2 seconds (default)";
+        if (ms == 3_000L) return "3 seconds";
+        return (ms / 1000L) + " seconds";
     }
 
     private void checkCallRecordPermissionsPrompt() {
@@ -984,17 +1096,6 @@ public class PatchSettingsActivity extends Activity {
 
     // region Feature actions.
 
-    private void refreshKeepAliveStatus() {
-        if (tvKeepAliveLast == null) return;
-        String last = PatchSettings.getLastKeepAliveStatus(this);
-        long t = PatchSettings.getLastKeepAliveTime(this);
-        if (last.isEmpty()) {
-            tvKeepAliveLast.setText("Last tick: waiting for first tick");
-        } else {
-            tvKeepAliveLast.setText("Last tick (" + formatTime(t) + "): " + last);
-        }
-    }
-
     private void refreshDebugLogStatus() {
         if (swDebugLog == null || tvDebugLogStatus == null) return;
         Bundle status = callVoiceLog("status", null);
@@ -1005,13 +1106,14 @@ public class PatchSettingsActivity extends Activity {
         boolean en = status.getBoolean("enabled", false);
         boolean run = status.getBoolean("running", false);
         String fileName = status.getString("fileName", "");
+        String mode = status.getString("captureMode", "own-uid");
         boolean prev = suppressListeners;
         suppressListeners = true;
         swDebugLog.setChecked(en);
         suppressListeners = prev;
 
         if (run && fileName != null && !fileName.isEmpty()) {
-            tvDebugLogStatus.setText("Recording live \u2192 Downloads/" + fileName);
+            tvDebugLogStatus.setText("Recording live (" + mode + ") \u2192 Downloads/" + fileName);
             tvDebugLogStatus.setTextColor(colorOkText);
         } else if (en) {
             tvDebugLogStatus.setText("Enabled (starting log capture...)");
@@ -1078,89 +1180,129 @@ public class PatchSettingsActivity extends Activity {
         refreshAll();
     }
 
-    private void showIntervalPickerDialog() {
-        String[] labels = new String[INTERVAL_PRESETS.length];
-        int current = PatchSettings.getKeepAliveIntervalMinutes(this);
+    private interface RelayOp {
+        StockVoiceRelay.OpResult run();
+    }
+
+    private void runRelayBackgroundOp(String progressText, RelayOp op, Runnable afterUi) {
+        Toast.makeText(this, progressText, Toast.LENGTH_SHORT).show();
+        Thread t = new Thread(() -> {
+            final StockVoiceRelay.OpResult res = op.run();
+            mainHandler.post(() -> {
+                if (isFinishing()) return;
+                if (afterUi != null) afterUi.run();
+                refreshAll();
+                Toast.makeText(this, res.message, Toast.LENGTH_LONG).show();
+            });
+        }, "MorpheRelayOp");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void showRelayDelayPickerDialog() {
+        String[] labels = new String[RELAY_DELAY_PRESETS_MS.length];
+        long current = PatchSettings.getRelayFallbackDelayMs(this);
         int selected = -1;
-        for (int i = 0; i < INTERVAL_PRESETS.length; i++) {
-            int m = INTERVAL_PRESETS[i];
-            labels[i] = m + (m == 1 ? " minute" : " minutes") + (m == 3 ? " (default)" : "");
-            if (m == current) selected = i;
+        for (int i = 0; i < RELAY_DELAY_PRESETS_MS.length; i++) {
+            labels[i] = formatRelayDelay(RELAY_DELAY_PRESETS_MS[i]);
+            if (RELAY_DELAY_PRESETS_MS[i] == current) selected = i;
         }
         new AlertDialog.Builder(this)
-                .setTitle("MicroG RE heartbeat interval")
+                .setTitle("Fallback wait before Stock Voice ring")
                 .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    int chosen = INTERVAL_PRESETS[which];
-                    PatchSettings.setKeepAliveIntervalMinutes(this, chosen);
-                    MicroGKeepAlive.scheduleNextTick(this);
+                    long chosen = RELAY_DELAY_PRESETS_MS[which];
+                    PatchSettings.setRelayFallbackDelayMs(this, chosen);
                     dialog.dismiss();
-                    refreshAll();
-                    Toast.makeText(this, "MicroG RE heartbeat set to " + chosen + " min", Toast.LENGTH_SHORT).show();
+                    refreshRelaySection();
+                    Toast.makeText(this, "Fallback wait set to " + formatRelayDelay(chosen), Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void runKeepAliveNow() {
+    private void runOneTapRelaySetup() {
         if (!ShizukuBridge.isRunning(this) || !ShizukuBridge.isAuthorized(this)) {
-            checkShizukuPrompt("MicroG RE keep-alive");
+            checkShizukuPrompt("One-tap Stock Voice relay setup");
             return;
         }
-        if (btnRunKeepAlive != null) {
-            btnRunKeepAlive.setEnabled(false);
-            btnRunKeepAlive.setText("Running MicroG RE keep-alive...");
+        if (btnRelaySetup != null) {
+            btnRelaySetup.setEnabled(false);
+            btnRelaySetup.setText("Applying Relay setup...");
         }
         final Context app = getApplicationContext();
-        Thread t = new Thread(() -> {
-            final String result = MicroGKeepAlive.runTick(app, true);
-            mainHandler.post(() -> {
-                if (isFinishing()) return;
-                if (btnRunKeepAlive != null) {
-                    btnRunKeepAlive.setText("Run MicroG RE keep-alive now");
-                    btnRunKeepAlive.setEnabled(PatchSettings.isKeepAliveEnabled(this));
-                }
-                refreshKeepAliveStatus();
-                refreshPermissionStatuses();
-                Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
-            });
-        }, "MorpheManualKeepAlive");
-        t.setDaemon(true);
-        t.start();
+        runRelayBackgroundOp(
+                "Applying Stock Voice relay setup...",
+                () -> StockVoiceRelay.applyRelaySetupViaShizuku(app),
+                () -> {
+                    if (btnRelaySetup != null) {
+                        btnRelaySetup.setText("One-tap Shizuku Relay setup");
+                        btnRelaySetup.setEnabled(true);
+                    }
+                });
     }
 
-    private void confirmRevertKeepAlive() {
+    private void confirmRestoreStockVoice() {
         if (!ShizukuBridge.isRunning(this) || !ShizukuBridge.isAuthorized(this)) {
-            checkShizukuPrompt("Reverting MicroG RE exemptions");
+            checkShizukuPrompt("Restoring Stock Voice defaults");
             return;
         }
         new AlertDialog.Builder(this)
-                .setTitle("Revert all MicroG RE exemptions?")
-                .setMessage("This will turn OFF MicroG RE keep-alive, cancel scheduled heartbeats, and reset OS Doze whitelists, appops, standby buckets, and Xiaomi HyperOS per-app freeze/network whitelists back to defaults for ONLY MicroG RE and patched Google Voice.\n\nOther apps are untouched. Useful for testing battery drain or rolling back completely.")
-                .setPositiveButton("Revert & disable", (d, w) -> executeRevertKeepAlive())
+                .setTitle("Restore Stock Voice defaults?")
+                .setMessage("Resets PLAY_AUDIO, VIBRATE, and USE_FULL_SCREEN_INTENT on stock Google Voice back to default and disables Notification Access for Stock Voice relay.")
+                .setPositiveButton("Restore", (d, w) -> {
+                    final Context app = getApplicationContext();
+                    runRelayBackgroundOp(
+                            "Restoring Stock Voice defaults...",
+                            () -> StockVoiceRelay.restoreStockVoiceDefaultsViaShizuku(app),
+                            null);
+                })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void executeRevertKeepAlive() {
-        if (btnRevertKeepAlive != null) {
-            btnRevertKeepAlive.setEnabled(false);
-            btnRevertKeepAlive.setText("Reverting exemptions...");
+    private void confirmCleanupLegacyExemptions() {
+        if (!ShizukuBridge.isRunning(this) || !ShizukuBridge.isAuthorized(this)) {
+            checkShizukuPrompt("Cleaning up legacy MicroG 7 exemptions");
+            return;
         }
-        final Context app = getApplicationContext();
-        Thread t = new Thread(() -> {
-            final MicroGKeepAlive.RevertResult result = MicroGKeepAlive.revertAllExemptions(app);
-            mainHandler.post(() -> {
-                if (isFinishing()) return;
-                if (btnRevertKeepAlive != null) {
-                    btnRevertKeepAlive.setText("Disable & revert all MicroG RE exemptions");
-                    btnRevertKeepAlive.setEnabled(true);
-                }
-                refreshAll();
-                Toast.makeText(this, result.message, Toast.LENGTH_LONG).show();
-            });
-        }, "MorpheRevertKeepAlive");
-        t.setDaemon(true);
-        t.start();
+        new AlertDialog.Builder(this)
+                .setTitle("Clean up old v1.0.11 / MicroG 7 exemptions?")
+                .setMessage("Reverts old Doze whitelists, appops (RUN_IN_BACKGROUND, RUN_ANY_IN_BACKGROUND, WAKE_LOCK, START_FOREGROUND), standby buckets, and Xiaomi HyperOS per-app whitelists for ONLY "
+                        + LEGACY_GMS_PKG + " and " + getPackageName() + ".\n\nAll other apps are untouched.")
+                .setPositiveButton("Clean up", (d, w) -> {
+                    final Context app = getApplicationContext();
+                    runRelayBackgroundOp(
+                            "Cleaning up legacy exemptions...",
+                            () -> StockVoiceRelay.cleanupLegacyV1011ExemptionsViaShizuku(app),
+                            null);
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void openNotificationAccessSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        } catch (Throwable t) {
+            Toast.makeText(this, "Could not open Notification Access settings", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openStockVoiceNotificationSettings() {
+        if (!StockVoiceRelay.isStockVoiceInstalled(this)) {
+            Toast.makeText(this, "Stock Google Voice is not installed", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                intent.putExtra(Settings.EXTRA_APP_PACKAGE, StockVoiceRelay.STOCK_VOICE_PKG);
+                startActivity(intent);
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        openAppDetails(StockVoiceRelay.STOCK_VOICE_PKG);
     }
 
     private boolean isDefaultDialer() {
@@ -1185,12 +1327,7 @@ public class PatchSettingsActivity extends Activity {
         styleBadge(tvPermCallBadge, hasCallPhone ? "Granted" : "Missing", hasCallPhone);
         btnPermCall.setText(hasCallPhone ? "App info" : "Grant");
 
-        // 3. Appear on top
-        boolean hasOverlay = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(this);
-        styleBadge(tvPermOverlayBadge, hasOverlay ? "Granted" : "Missing", hasOverlay);
-        btnPermOverlay.setText(hasOverlay ? "Manage" : "Allow");
-
-        // 4. Notifications (Android 13+)
+        // 3. Notifications (Android 13+)
         if (tvPermNotifBadge != null && Build.VERSION.SDK_INT >= 33) {
             boolean hasNotif = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                     == PackageManager.PERMISSION_GRANTED;
@@ -1198,13 +1335,13 @@ public class PatchSettingsActivity extends Activity {
             btnPermNotif.setText(hasNotif ? "Settings" : "Grant");
         }
 
-        // 5. Microphone
+        // 4. Microphone
         boolean hasMic = Build.VERSION.SDK_INT < 23
                 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         styleBadge(tvPermMicBadge, hasMic ? "Granted" : "Missing", hasMic);
         btnPermMic.setText(hasMic ? "App info" : "Grant");
 
-        // 6. Shizuku
+        // 5. Shizuku
         boolean shizukuRunning = ShizukuBridge.isRunning(this);
         boolean shizukuAuth = shizukuRunning && ShizukuBridge.isAuthorized(this);
         if (shizukuAuth) {
@@ -1218,12 +1355,12 @@ public class PatchSettingsActivity extends Activity {
             btnPermShizuku.setText("Open");
         }
 
-        // 7. MicroG RE
+        // 6. Morphe MicroG 8
         String gmsPkg = PatchSettings.getGmsPackage(this);
         String gmsVersion = getAppVersionName(gmsPkg);
         boolean gmsInstalled = gmsVersion != null;
         styleBadge(tvPermMicroGBadge, gmsInstalled ? ("v" + gmsVersion) : "Not installed", gmsInstalled);
-        btnPermMicroG.setText(gmsInstalled ? "Open" : "Info");
+        btnPermMicroG.setText(gmsInstalled ? "Open" : "Download");
     }
 
     private void requestDefaultDialer() {
@@ -1295,18 +1432,6 @@ public class PatchSettingsActivity extends Activity {
         openAppDetails(getPackageName());
     }
 
-    private void openOverlayPermission() {
-        try {
-            if (Build.VERSION.SDK_INT >= 23) {
-                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        Uri.parse("package:" + getPackageName())));
-                return;
-            }
-        } catch (Throwable ignored) {
-        }
-        openAppDetails(getPackageName());
-    }
-
     private void handleShizukuAction() {
         if (ShizukuBridge.isRunning(this) && !ShizukuBridge.isAuthorized(this)) {
             boolean requested = ShizukuBridge.requestPermission(this, REQ_SHIZUKU);
@@ -1325,6 +1450,16 @@ public class PatchSettingsActivity extends Activity {
 
     private void openMicroG() {
         String gmsPkg = PatchSettings.getGmsPackage(this);
+        if (getAppVersionName(gmsPkg) == null) {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(MICROG_DOWNLOAD_URL));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+            } catch (Throwable t) {
+                Toast.makeText(this, "Visit " + MICROG_DOWNLOAD_URL, Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
         try {
             Intent launch = getPackageManager().getLaunchIntentForPackage(gmsPkg);
             if (launch != null) {
@@ -1347,11 +1482,11 @@ public class PatchSettingsActivity extends Activity {
     private void confirmResetDefaults() {
         new AlertDialog.Builder(this)
                 .setTitle("Reset patch settings?")
-                .setMessage("Restores all feature switches, heartbeat interval, and custom test emergency number back to their patch defaults.")
+                .setMessage("Restores Stock Voice relay delay/toggles, call recording, Debug log, and custom test emergency number back to their patch defaults.")
                 .setPositiveButton("Reset", (d, w) -> {
                     PatchSettings.resetAll(this);
-                    if (PatchSettings.isKeepAlivePatchInstalled(this)) {
-                        MicroGKeepAlive.onSettingsChanged(this);
+                    if (PatchSettings.isRelayPatchInstalled(this)) {
+                        StockVoiceRelay.onSettingsChanged(this);
                     }
                     if (PatchSettings.isDebugLogPatchInstalled(this)) {
                         callVoiceLog("setEnabled", "false");

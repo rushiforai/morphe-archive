@@ -12,7 +12,6 @@
   --enter-ms: 450ms; /* the editor entering the app (MOVE_MS, app/app-post.js; ENTER_MS, WebEditorDialog.java) */
   /* Morphe Manager dark scheme */
   --m-bg: #1A1C1E;
-  --m-surface: #1A1C1E;
   --m-c-lowest: #0C0E11;
   --m-c: #1E2022;
   --m-c-high: #282A2C;

@@ -1747,6 +1747,7 @@ object GboardPublishedPatchCatalog {
         gboardBiggerToolbarPatch,
         gboardSuggestedSettingsPatch,
         gboardDictationCleanerPatch,
+        gboardHermeticFlagOverridesPatch,
         gboardTypingLayoutFlagsPatch,
         gboardClutterFlagsPatch,
         gboardVoiceFlagsPatch,
@@ -1851,3 +1852,14 @@ object GboardPublishedPatchCatalog {
     }
 }
 
+@Suppress("unused")
+val gboardHermeticFlagOverridesPatch = app.morphe.patcher.patch.bytecodePatch(
+    name = "Hermetic flag overrides (18.8.3+)",
+    description = "Hooks Gboard FlagManager (V5) CreateFlag/ResourceFlag to apply typed " +
+        "HERMETRIC_OVERRIDE values by flag name. Foundation for 18.8.3+ hidden-flag ports " +
+        "(layout/voice/rambler/privacy flags) without per-build obfuscated bindings.",
+    default = true,
+) {
+    compatibleWith(gboardCompatibility18_8_3Release())
+    dependsOn(dev.jason.gboardpatches.patches.gboard.shared.gboardHermeticFlagHooksPatch)
+}

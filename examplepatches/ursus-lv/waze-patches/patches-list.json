@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "2D/3D map button",
@@ -17,6 +17,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.29.5.0",
               "versionCodes": null,
@@ -45,6 +59,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -71,6 +99,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.29.5.0",
               "versionCodes": null,
@@ -99,6 +141,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -125,6 +181,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.29.5.0",
               "versionCodes": null,
@@ -153,6 +223,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -179,6 +263,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.29.5.0",
               "versionCodes": null,
@@ -207,6 +305,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -233,6 +345,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.29.5.0",
               "versionCodes": null,
@@ -261,6 +387,20 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "5.29.5.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -287,6 +427,20 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.30.5.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Beta version of Waze"
+            },
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "5.29.5.0",
               "versionCodes": null,

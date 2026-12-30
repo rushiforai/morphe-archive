@@ -63,16 +63,23 @@ val scrlUnlockPremiumPatch = patch(
             appIconColor = 0xEFC67A,
             targets = listOf(
                 AppTarget(version = "2.1", versionCode = 324, isExperimental = false, minSdk = 32),
+                AppTarget(version = "2.2.1", versionCode = 330, isExperimental = false, minSdk = 32),
             ),
         ),
     )
 
     execute {
+        val supported = mapOf(
+            "2.1" to "324",
+            "2.2.1" to "330",
+        )
         if (packageMetadata.packageName != "com.appostrophe.scrl" ||
-            packageMetadata.versionName != "2.1" ||
-            packageMetadata.versionCode != "324"
+            supported[packageMetadata.versionName] != packageMetadata.versionCode
         ) {
-            throw PatchException("Unlock premium supports only SCRL 2.1 (version code 324).")
+            throw PatchException(
+                "Unlock premium supports only SCRL 2.1 (version code 324) " +
+                    "and 2.2.1 (version code 330).",
+            )
         }
 
         premiumStateCombiner.matchAll(1..1).single().method.addInstructions(

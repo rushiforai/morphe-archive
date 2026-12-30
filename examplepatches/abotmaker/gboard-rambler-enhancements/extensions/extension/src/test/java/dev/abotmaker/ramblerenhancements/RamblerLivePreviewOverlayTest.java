@@ -24,6 +24,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowChoreographer;
 
 import java.lang.ref.WeakReference;
@@ -198,6 +199,69 @@ public class RamblerLivePreviewOverlayTest {
         redraw();
         assertEquals("over the bar", bottomOf(bar) - bar.getHeight(),
                 popupParams().y + ((PopupWindow) field("popup")).getHeight());
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void newestWordsStayInsideTheFloatingPill() throws Exception {
+        assertNewestWordsStayVisible("wonderful ");
+        assertNewestWordsStayVisible("\u0928\u092e\u0938\u094d\u0924\u0947 ");
+        assertNewestWordsStayVisible("WWWWWWWW ");
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void newestWordsStayInsideTheDockedBar() throws Exception {
+        RamblerEnhancementsSettings.writeLivePreviewStyle(
+                toolbar.getContext(), RamblerEnhancementsSettings.LIVE_PREVIEW_STYLE_DOCKED);
+        assertNewestWordsStayVisible("wonderful ");
+        assertNewestWordsStayVisible("WWWWWWWW ");
+    }
+
+    @Test
+    @Config(sdk = 34, qualifiers = "w411dp-h900dp-night-xhdpi", fontScale = 1.5f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void newestWordsStayInsideWithLargeText() throws Exception {
+        assertNewestWordsStayVisible("wonderful ");
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void linesMoveUpWholeInsteadOfWrappingAnew() throws Exception {
+        String firstLine = null;
+        int changes = 0;
+        StringBuilder said = new StringBuilder();
+        for (int i = 0; i < 60; i++) {
+            said.append("word").append(i).append(' ');
+            RamblerLivePreviewOverlay.update("", said.toString());
+            idle(200);
+            TextView view = (TextView) field("textView");
+            String line = view.getText().toString().substring(0, view.getLayout().getLineEnd(0));
+            if (view.getLayout().getLineCount() == 2 && !line.equals(firstLine)) {
+                firstLine = line;
+                changes++;
+            }
+        }
+        assertTrue("moved up " + changes + " times", changes > 3 && changes < 20);
+    }
+
+    private static void assertNewestWordsStayVisible(String word) throws Exception {
+        StringBuilder said = new StringBuilder();
+        for (int i = 0; i < 260; i++) {
+            said.append(i % 7 == 0 ? "a " : word);
+            if (i % 5 != 0) {
+                continue;
+            }
+            String partial = said + "end" + i;
+            RamblerLivePreviewOverlay.update("so", partial);
+            idle(200);
+            TextView view = (TextView) field("textView");
+            assertTrue(view.getText().toString().endsWith("end" + i));
+            assertTrue("word " + i + " is on line " + view.getLayout().getLineCount(),
+                    view.getLayout().getLineCount() <= 2);
+            // The box grows with an animation that doesn't play here, so compare with its final height.
+            assertTrue(view.getLayout().getHeight() <= view.getMeasuredHeight());
+        }
     }
 
     private static int bottomOf(View view) {

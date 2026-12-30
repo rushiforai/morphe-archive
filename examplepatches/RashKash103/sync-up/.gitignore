@@ -132,3 +132,8 @@ local.properties
 # Device logs captured while debugging.
 sync-logcat.txt
 *.logcat
+
+# The documentation site, as generated (docs/site/generate.py) and built.
+docs/site/build/
+__pycache__/
+docs/site/failed-shots/

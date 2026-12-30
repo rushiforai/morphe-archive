@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -74,7 +75,7 @@ class BraveSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf(
                 "Brave Origin",
                 "Disable telemetry",
@@ -276,6 +277,73 @@ class BraveSmokeTest {
             "Origin listener does not load the fragment's Profile for the web discovery pref",
         )
 
+        // PrefService's value reader, told apart from its same-shaped "is it managed" reader by what the
+        // Search engines screen shows for "search.suggest_enabled".
+        val shownRead = allMethods.filter { m -> m.instructions().any { it.referencesString("send_web_discovery") } }
+            .flatMap { m ->
+                val insns = m.instructions()
+                insns.indices.filter { insns[it].referencesString("search.suggest_enabled") }
+                    .mapNotNull { (insns[it + 1] as? ReferenceInstruction)?.reference as? MethodReference }
+            }
+            .filter { it.definingClass == PREF_SERVICE && it.returnType == "Z" }.map { it.name }.distinct().single()
+        fun Instruction.isPrefGetBoolean() = referencesMethod(PREF_SERVICE, shownRead) &&
+            ((this as ReferenceInstruction).reference as MethodReference).parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
+        fun List<Instruction>.targetOf(branch: Int): Int {
+            val units = runningFold(0) { offset, insn -> offset + insn.codeUnits }
+            return units.indexOf(units[branch] + (this[branch] as OffsetInstruction).codeOffset)
+        }
+
+        // The listener reads the pref back after its one write and returns false when it did not take the value.
+        val li = binder.instructions()
+        val write = li.indices.single { li[it].isPrefSetBoolean() }
+        val written = li[write] as FiveRegisterInstruction
+        val readBack = li[write + 1] as FiveRegisterInstruction
+        val compare = li[write + 3] as TwoRegisterInstruction
+        assertTrue(
+            li[write + 1].isPrefGetBoolean() &&
+                readBack.registerC == written.registerC && readBack.registerD == written.registerD &&
+                li[write + 2].opcode == Opcode.MOVE_RESULT && li[write + 3].opcode == Opcode.IF_EQ &&
+                setOf(compare.registerA, compare.registerB) ==
+                setOf((li[write + 2] as OneRegisterInstruction).registerA, written.registerE) &&
+                (li[write + 4] as? NarrowLiteralInstruction)?.narrowLiteral == 0 && li[write + 5].opcode == Opcode.RETURN &&
+                (li[write + 5] as OneRegisterInstruction).registerA == (li[write + 4] as OneRegisterInstruction).registerA &&
+                li.targetOf(write + 3) == write + 6,
+            "Origin listener does not refuse a value the pref did not take: ${li.drop(write).map { it.opcode }}",
+        )
+
+        // The binder shows the native pref for the three switches that have one: each policy key leads to its
+        // pref, one read serves them all, and its result goes to the same setChecked as the stored state.
+        val nativeRead = (listenerStore until hookReturn).single { sb[it].isPrefGetBoolean() }
+        val nativeResult = (sb[nativeRead + 1] as OneRegisterInstruction).registerA
+        assertTrue(
+            sb[nativeRead + 1].opcode == Opcode.MOVE_RESULT && nativeResult == (sb[setCheckedCall] as FiveRegisterInstruction).registerD &&
+                sb[nativeRead + 2].opcode == Opcode.GOTO && sb.targetOf(nativeRead + 2) == setCheckedCall,
+            "Origin switch binder does not show the native pref: ${sb.take(hookReturn + 1).map { it.opcode }}",
+        )
+        mapOf(
+            "BraveP3AEnabled" to "brave.p3a.enabled",
+            "BraveStatsPingEnabled" to "brave.stats.reporting_enabled",
+            "BraveWebDiscoveryEnabled" to "brave.web_discovery_enabled",
+        ).forEach { (policyKey, pref) ->
+            val keyAt = (listenerStore until hookReturn).single { sb[it].referencesString(policyKey) }
+            val prefAt = (keyAt until hookReturn).first { i ->
+                ((sb[i] as? ReferenceInstruction)?.reference as? StringReference)?.string?.startsWith("brave.") == true
+            }
+            assertTrue(
+                sb[keyAt + 3].opcode == Opcode.IF_EQZ && sb.targetOf(keyAt + 3) > prefAt && sb[prefAt].referencesString(pref) &&
+                    (sb[prefAt] as OneRegisterInstruction).registerA == (sb[nativeRead] as FiveRegisterInstruction).registerD,
+                "Origin switch binder: $policyKey does not lead to $pref",
+            )
+        }
+        val fragment = switchBinder.implementation!!.registerCount - 2
+        assertTrue(
+            (listenerStore until hookReturn).count { i ->
+                sb[i].opcode == Opcode.IGET_OBJECT && (sb[i] as TwoRegisterInstruction).registerB == fragment &&
+                    ((sb[i] as ReferenceInstruction).reference as FieldReference).type == PROFILE
+            } == 1,
+            "Origin switch binder does not read the fragment's Profile for the Web Discovery pref",
+        )
+
         // The listener ends with the restart snackbar, called with the same arguments as in the
         // policy-write callback: p5()V up to 1.97, R4(II)V (two string ids) since 1.98.
         fun Instruction.isOriginVoidCall(): Boolean {
@@ -357,6 +425,34 @@ class BraveSmokeTest {
             localState.method("setNativePrefsLoaded").instructions()
                 .any { it.referencesMethod(LOCAL_STATE_PREFS, "morpheDisableTelemetry") },
             "setNativePrefsLoaded does not call the telemetry helper",
+        )
+
+        // Every later write of the two prefs goes through the filter, which answers false for their keys and the
+        // caller's value for every other key.
+        val prefService = classes.single { it.type == PREF_SERVICE }
+        val setBoolean = prefService.methods.single { m ->
+            m.returnType == "V" && m.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Z")
+        }
+        val setHead = setBoolean.instructions()
+        val setKeyRegister = setBoolean.implementation!!.registerCount - 2
+        assertTrue(
+            setHead[0].referencesMethod(PREF_SERVICE, "morpheKeepReportsOff") &&
+                (setHead[0] as RegisterRangeInstruction).startRegister == setKeyRegister &&
+                (setHead[0] as RegisterRangeInstruction).registerCount == 2 &&
+                setHead[1].opcode == Opcode.MOVE_RESULT && (setHead[1] as OneRegisterInstruction).registerA == setKeyRegister + 1,
+            "PrefService.setBoolean does not filter its value first: ${setHead.take(2).map { it.opcode }}",
+        )
+        val filterInsns = prefService.method("morpheKeepReportsOff", listOf("Ljava/lang/String;", "Z")).instructions()
+        assertTrue(
+            // The dex writer may turn a const-string into its jumbo form.
+            filterInsns.map { if (it.opcode == Opcode.CONST_STRING_JUMBO) Opcode.CONST_STRING else it.opcode } == listOf(
+                Opcode.CONST_STRING, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ,
+                Opcode.CONST_STRING, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT, Opcode.IF_NEZ,
+                Opcode.RETURN, Opcode.CONST_4, Opcode.RETURN,
+            ) && filterInsns[0].referencesString("brave.p3a.enabled") && filterInsns[4].referencesString("brave.stats.reporting_enabled") &&
+                filterInsns.targetOf(3) == 9 && filterInsns.targetOf(7) == 9 &&
+                (filterInsns[8] as OneRegisterInstruction).registerA == 2 && (filterInsns[9] as NarrowLiteralInstruction).narrowLiteral == 0,
+            "report pref filter: ${filterInsns.map { it.opcode }}",
         )
 
         val crashConsentRead = allMethods.firstOrNull { method ->
@@ -465,7 +561,7 @@ class BraveSmokeTest {
         // Default options: secure mode with the default resolver; then automatic (fallback)
         // mode with another resolver.
         assertDohPoliciesInjected(classes, "secure", DEFAULT_DOH_URL)
-        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.101.67"), "automatic", OTHER_DOH_URL)
+        assertDohPoliciesInjected(applyDnsFilterFallback(apk, workDir, PKG, "1.101.68"), "automatic", OTHER_DOH_URL)
     }
 
     /**

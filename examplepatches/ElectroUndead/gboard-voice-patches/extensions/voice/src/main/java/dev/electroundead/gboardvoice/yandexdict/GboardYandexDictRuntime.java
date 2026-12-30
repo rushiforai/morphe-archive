@@ -23,7 +23,12 @@ import android.widget.TextView;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -52,9 +57,14 @@ public final class GboardYandexDictRuntime {
     private static volatile YandexDictEngine engine;
     private static volatile String lastLoadError;
     private static volatile boolean passwordFieldActive;
+    private static volatile boolean cyrillicContextActive;
     private static volatile String dismissedForText;
     private static volatile String lastRenderedText;
-    private static volatile boolean sHidToolbarForStrip = false;
+    private static final int STRIP_CORRECTION_MIN_SCORE = 10000;
+    private static final Map<View, Float> HIDDEN_SIBLING_ALPHAS = new WeakHashMap<>();
+    private static final Set<View> HIDDEN_CANDIDATE_VIEWS = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<View> HIDDEN_LEAF_CANDIDATES = Collections.newSetFromMap(new WeakHashMap<>());
+    private static volatile WeakReference<Object> accessPointsManagerRef = new WeakReference<>(null);
     private static final AtomicBoolean LOADING = new AtomicBoolean(false);
 
     private static final Runnable REFRESH_RUNNABLE = GboardYandexDictRuntime::refreshSuggestions;
@@ -68,6 +78,11 @@ public final class GboardYandexDictRuntime {
 
     public static String getLastLoadError() {
         return lastLoadError;
+    }
+
+    public static void registerAccessPointsManager(Object manager) {
+        if (manager == null) return;
+        accessPointsManagerRef = new WeakReference<>(manager);
     }
 
     public static void onSettingChanged(Context context, boolean enabled) {
@@ -117,9 +132,11 @@ public final class GboardYandexDictRuntime {
             }
         }
         clearCorrectionUndo();
+        dismissedForText = null;
+        cyrillicContextActive = false;
         passwordFieldActive = isPasswordEditor(editorInfo);
         if (passwordFieldActive) {
-            hideStrip();
+            hideStrip(false);
         } else {
             scheduleRefresh();
         }
@@ -143,10 +160,17 @@ public final class GboardYandexDictRuntime {
                 }
             });
         }
-        // Directly hide newly bound candidate keys when "hide stock" is ON
-        if (hasTagContaining(softKeyView, ".for-candidate-key") && isHideStockActive(softKeyView.getContext())) {
-            softKeyView.setAlpha(0f);
-            softKeyView.setVisibility(View.INVISIBLE);
+        // Directly hide newly bound candidate keys only while typing in a Cyrillic context
+        // so English/Latin stock suggestions stay visible instead of leaving an empty bar.
+        if (hasTagContaining(softKeyView, ".for-candidate-key")) {
+            if (cyrillicContextActive && isHideStockActive(softKeyView.getContext())) {
+                HIDDEN_LEAF_CANDIDATES.add(softKeyView);
+                softKeyView.setAlpha(0f);
+                softKeyView.setVisibility(View.INVISIBLE);
+            } else if (HIDDEN_LEAF_CANDIDATES.remove(softKeyView)) {
+                softKeyView.setAlpha(1f);
+                softKeyView.setVisibility(View.VISIBLE);
+            }
         }
     }
 
@@ -302,19 +326,30 @@ public final class GboardYandexDictRuntime {
             return;
         }
         if (before == null || before.length() == 0) {
-            hideStrip();
+            cyrillicContextActive = false;
+            hideStrip(false);
             return;
         }
         String text = before.toString();
+        boolean cyrillic = YandexDictSiblingPolicy.isCyrillicInputContext(text);
+        cyrillicContextActive = cyrillic;
+        if (!cyrillic) {
+            hideStrip(false);
+            return;
+        }
         if (text.equals(dismissedForText)) {
-            hideStrip();
+            boolean keepHidden = YandexDictSiblingPolicy.shouldKeepStockHiddenOnDismiss(
+                    isHideStockActive(service));
+            cyrillicContextActive = keepHidden;
+            hideStrip(keepHidden, keepHidden);
             return;
         }
         dismissedForText = null;
         lastRenderedText = text;
         String trailingWord = extractTrailingCyrillicWord(text);
-        if (trailingWord != null && trailingWord.length() >= 2) {
-            List<String> completions = eng.lookupPrefix(trailingWord, MAX_SUGGESTIONS);
+        if (trailingWord != null && trailingWord.length() >= 1) {
+            List<String> completions = eng.lookupSuggestions(
+                    trailingWord, MAX_SUGGESTIONS, STRIP_CORRECTION_MIN_SCORE);
             if (!completions.isEmpty()) {
                 showStrip(service, host, trailingWord, completions, false);
                 return;
@@ -322,8 +357,9 @@ public final class GboardYandexDictRuntime {
             hideStrip();
             return;
         }
-        // If user just typed a space after a Cyrillic word, offer trigram + bigram next-word predictions
-        if (Character.isWhitespace(text.charAt(text.length() - 1)) && eng.getBigramContextCount() > 0) {
+        // If user just typed an inline space after a Cyrillic word, offer trigram + bigram next-word predictions
+        if (YandexDictSiblingPolicy.isInlineSpace(text.charAt(text.length() - 1))
+                && eng.getBigramContextCount() > 0) {
             String trimmed = text.trim();
             String prev1 = extractTrailingCyrillicWord(trimmed);
             if (prev1 != null && !prev1.isEmpty()) {
@@ -370,6 +406,8 @@ public final class GboardYandexDictRuntime {
         if (strip == null) {
             strip = new LinearLayout(service);
             strip.setTag(STRIP_TAG);
+            strip.setClickable(true);
+            strip.setFocusable(false);
             strip.setOrientation(LinearLayout.HORIZONTAL);
             strip.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
             int padH = dp(service, 6);
@@ -440,12 +478,15 @@ public final class GboardYandexDictRuntime {
         closeBtn.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             dismissedForText = lastRenderedText;
-            hideStrip();
+            boolean keepHidden = YandexDictSiblingPolicy.shouldKeepStockHiddenOnDismiss(
+                    isHideStockActive(service));
+            cyrillicContextActive = keepHidden;
+            hideStrip(keepHidden, keepHidden);
         });
         strip.addView(closeBtn, closeLp);
 
         strip.setVisibility(View.VISIBLE);
-        setSiblingsHidden(parent, strip, true);
+        setSiblingsHidden(parent, strip, true, false);
         strip.bringToFront();
     }
 
@@ -466,106 +507,214 @@ public final class GboardYandexDictRuntime {
             }
         } catch (Throwable ignored) {
         }
-        hideStrip();
+        hideStrip(isHideStockActive(service), false);
+        scheduleRefresh();
     }
 
     private static void hideStrip() {
         InputMethodService service = activeServiceRef.get();
         boolean keepHidden = !passwordFieldActive
+                && cyrillicContextActive
                 && service != null
                 && GboardYandexDictSettings.isEnabled(service)
                 && GboardYandexDictSettings.isHideStockSuggestions(service);
-        hideStrip(keepHidden);
+        hideStrip(keepHidden, keepHidden);
     }
 
     private static void hideStrip(boolean keepStockHidden) {
+        hideStrip(keepStockHidden, keepStockHidden);
+    }
+
+    private static void hideStrip(boolean keepStockHidden, boolean revealToolbar) {
         ViewGroup host = candidatesHostRef.get();
-        if (host == null) return;
-        ViewGroup parent = (host instanceof FrameLayout)
-                ? host
-                : (host.getParent() instanceof ViewGroup p ? p : null);
-        if (parent == null) return;
-        LinearLayout strip = findStrip(parent);
+        ViewGroup parent = null;
+        if (host != null) {
+            parent = (host instanceof FrameLayout)
+                    ? host
+                    : (host.getParent() instanceof ViewGroup p ? p : null);
+        }
+        LinearLayout strip = parent != null ? findStrip(parent) : null;
         if (strip != null) {
             strip.setVisibility(View.GONE);
         }
-        setSiblingsHidden(parent, strip, keepStockHidden);
+        setSiblingsHidden(parent, strip, keepStockHidden, revealToolbar);
     }
 
-    private static void setSiblingsHidden(ViewGroup parent, View exclude, boolean hidden) {
+
+
+    private static void setSiblingsHidden(
+            ViewGroup parent, View exclude, boolean keepStockHidden, boolean revealToolbar) {
         boolean stripVisible = exclude != null && exclude.getVisibility() == View.VISIBLE;
-        if (hidden && stripVisible) {
+        if (parent != null) {
             for (int i = 0; i < parent.getChildCount(); i++) {
                 View child = parent.getChildAt(i);
                 if (child == exclude) continue;
-                if (isToolbarOrOtherHeaderChild(child) && child.getVisibility() == View.VISIBLE) {
-                    sHidToolbarForStrip = true;
-                }
-                child.setAlpha(0f);
-                child.setVisibility(View.INVISIBLE);
-            }
-            return;
-        }
-        for (int i = 0; i < parent.getChildCount(); i++) {
-            View child = parent.getChildAt(i);
-            if (child == exclude) continue;
-            if (hidden) {
-                if (isStockCandidateHolder(child)) {
-                    child.setAlpha(0f);
-                    child.setVisibility(View.INVISIBLE);
-                } else if (isToolbarOrOtherHeaderChild(child) && sHidToolbarForStrip) {
-                    child.setAlpha(1f);
-                    child.setVisibility(View.VISIBLE);
-                }
-            } else {
-                if (isStockCandidateHolder(child)) {
-                    child.setAlpha(1f);
-                    child.setVisibility(View.VISIBLE);
-                    if (child instanceof ViewGroup vg) {
+                boolean isCandidate = isStockCandidateHolder(child);
+                YandexDictSiblingPolicy.Action action = YandexDictSiblingPolicy.resolve(stripVisible, keepStockHidden, isCandidate);
+                applySiblingAction(child, action);
+                if (!stripVisible && !isCandidate && child instanceof ViewGroup vg) {
+                    if (keepStockHidden) {
+                        hideLeafCandidateKeys(vg);
+                    } else {
                         restoreCandidateChildren(vg);
                     }
-                } else if (isToolbarOrOtherHeaderChild(child) && sHidToolbarForStrip) {
-                    child.setAlpha(1f);
-                    child.setVisibility(View.VISIBLE);
                 }
             }
         }
         if (!stripVisible) {
-            sHidToolbarForStrip = false;
+            // Restore alpha on all previously dimmed views even if parent changed or detached.
+            // Never call setVisibility() on candidate holders (breaks suppressedSiblingId).
+            Iterator<Map.Entry<View, Float>> it = HIDDEN_SIBLING_ALPHAS.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<View, Float> entry = it.next();
+                View view = entry.getKey();
+                if (view == null || view == exclude) {
+                    it.remove();
+                    continue;
+                }
+                if (keepStockHidden && isStockCandidateHolder(view)) {
+                    continue;
+                }
+                Float saved = entry.getValue();
+                view.setAlpha(saved != null && saved > 0f ? saved : 1f);
+                it.remove();
+            }
+            if (!keepStockHidden) {
+                Iterator<View> cit = HIDDEN_CANDIDATE_VIEWS.iterator();
+                while (cit.hasNext()) {
+                    View view = cit.next();
+                    cit.remove();
+                    if (view == null || view == exclude) continue;
+                    view.setAlpha(1f);
+                    if (view instanceof ViewGroup vg) {
+                        restoreCandidateChildren(vg);
+                    }
+                }
+                Iterator<View> lit = HIDDEN_LEAF_CANDIDATES.iterator();
+                while (lit.hasNext()) {
+                    View leaf = lit.next();
+                    lit.remove();
+                    if (leaf == null || leaf == exclude) continue;
+                    leaf.setAlpha(1f);
+                    leaf.setVisibility(View.VISIBLE);
+                }
+            }
+            if (revealToolbar
+                    && YandexDictSiblingPolicy.shouldRevealToolbar(false, keepStockHidden)
+                    && hasVisibleStockCandidateHolder(parent)) {
+                revealNativeAccessPointsBar();
+            }
+        }
+    }
+
+    static boolean revealNativeAccessPointsBar() {
+        return YandexDictSiblingPolicy.invokeNativeAccessPointsShowBar(accessPointsManagerRef.get());
+    }
+
+    private static boolean hasVisibleStockCandidateHolder(ViewGroup parent) {
+        if (parent == null) return false;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View child = parent.getChildAt(i);
+            if (isStockCandidateHolder(child) && child.getVisibility() == View.VISIBLE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void hideLeafCandidateKeys(ViewGroup group) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (hasTagContaining(child, ".for-candidate-key")) {
+                HIDDEN_LEAF_CANDIDATES.add(child);
+                child.setAlpha(0f);
+                child.setVisibility(View.INVISIBLE);
+            } else if (child instanceof ViewGroup nested) {
+                hideLeafCandidateKeys(nested);
+            }
+        }
+    }
+
+    private static void applySiblingAction(View child, YandexDictSiblingPolicy.Action action) {
+        switch (action) {
+            case DIM_NON_CANDIDATE -> {
+                if (!HIDDEN_SIBLING_ALPHAS.containsKey(child)) {
+                    float orig = child.getAlpha();
+                    HIDDEN_SIBLING_ALPHAS.put(child, orig > 0f ? orig : 1f);
+                }
+                child.setAlpha(0f);
+            }
+            case DIM_CANDIDATE_ONLY -> {
+                // Only dim the candidate holder via alpha (never call setVisibility on it so
+                // ManagedFrameLayout's suppressedSiblingId on AccessPointsBar stays intact),
+                // and hide individual leaf `.for-candidate-key` views inside it so they don't eat taps.
+                if (!HIDDEN_SIBLING_ALPHAS.containsKey(child)) {
+                    float orig = child.getAlpha();
+                    HIDDEN_SIBLING_ALPHAS.put(child, orig > 0f ? orig : 1f);
+                }
+                HIDDEN_CANDIDATE_VIEWS.add(child);
+                child.setAlpha(0f);
+                if (child instanceof ViewGroup vg) {
+                    hideLeafCandidateKeys(vg);
+                }
+            }
+            case RESTORE_NON_CANDIDATE -> {
+                Float saved = HIDDEN_SIBLING_ALPHAS.remove(child);
+                if (saved != null) {
+                    child.setAlpha(saved > 0f ? saved : 1f);
+                }
+            }
+            case RESTORE_CANDIDATE -> {
+                Float saved = HIDDEN_SIBLING_ALPHAS.remove(child);
+                HIDDEN_CANDIDATE_VIEWS.remove(child);
+                child.setAlpha(saved != null && saved > 0f ? saved : 1f);
+                if (child instanceof ViewGroup vg) {
+                    restoreCandidateChildren(vg);
+                }
+            }
         }
     }
 
     private static boolean isStockCandidateHolder(View view) {
         if (view == null) return false;
         String cls = view.getClass().getSimpleName();
-        if (cls != null && cls.contains("Candidates")) {
-            return true;
-        }
-        if (hasTagContaining(view, ".for-candidate-key") || hasTagContaining(view, ".candidates-area")) {
-            return true;
-        }
+        Object rawTag = view.getTag();
+        String tag = rawTag instanceof String str ? str : null;
+        String idEntry = null;
         try {
             if (view.getId() != View.NO_ID) {
-                String entry = view.getResources().getResourceEntryName(view.getId());
-                if ("softkey_holder_fixed_candidates".equals(entry)) {
-                    return true;
-                }
+                idEntry = view.getResources().getResourceEntryName(view.getId());
             }
         } catch (Throwable ignored) {
         }
-        return false;
+        return YandexDictSiblingPolicy.isStrictStockCandidate(
+                cls, tag, idEntry, containsAccessPointsView(view, 4));
     }
 
-    private static boolean isToolbarOrOtherHeaderChild(View view) {
-        if (view == null) return false;
+    private static boolean containsAccessPointsView(View view, int depth) {
+        if (view == null || depth < 0) return false;
         String cls = view.getClass().getSimpleName();
-        return cls != null && cls.contains("AccessPointsBar");
+        if (cls != null && cls.contains("AccessPoints")) {
+            return true;
+        }
+        if (hasTagContaining(view, ".access-point") || hasTagContaining(view, ".for-access-point")) {
+            return true;
+        }
+        if (depth > 0 && view instanceof ViewGroup vg) {
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                if (containsAccessPointsView(vg.getChildAt(i), depth - 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void restoreCandidateChildren(ViewGroup group) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
             if (hasTagContaining(child, ".for-candidate-key")) {
+                HIDDEN_LEAF_CANDIDATES.remove(child);
                 child.setAlpha(1f);
                 child.setVisibility(View.VISIBLE);
             } else if (child instanceof ViewGroup nested) {
@@ -612,6 +761,8 @@ public final class GboardYandexDictRuntime {
     private static ViewGroup findCandidatesAreaHost(View softKeyView) {
         boolean isCandidate = hasTagContaining(softKeyView, ".for-candidate-key")
                 || hasTagContaining(softKeyView, ".candidates-area");
+        boolean isAccessPoint = hasTagContaining(softKeyView, ".access-point")
+                || hasTagContaining(softKeyView, ".for-access-point");
         View current = softKeyView;
         ViewGroup candidateContainer = null;
         for (int depth = 0; depth < 6 && current != null; depth++) {
@@ -623,11 +774,17 @@ public final class GboardYandexDictRuntime {
                 if (cls != null && cls.contains("Candidate")) {
                     isCandidate = true;
                 }
+                if (cls != null && cls.contains("AccessPoints")) {
+                    isAccessPoint = true;
+                }
                 if (hasTagContaining(parent, ".candidates-area")) {
                     isCandidate = true;
                     candidateContainer = parent;
                 }
                 if (isCandidate && parent instanceof FrameLayout) {
+                    return parent;
+                }
+                if (isAccessPoint && parent instanceof FrameLayout && hasCandidateHolderChild(parent)) {
                     return parent;
                 }
                 current = parent;
@@ -636,6 +793,15 @@ public final class GboardYandexDictRuntime {
             }
         }
         return isCandidate ? candidateContainer : null;
+    }
+
+    private static boolean hasCandidateHolderChild(ViewGroup parent) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            if (isStockCandidateHolder(parent.getChildAt(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hasTagContaining(View view, String fragment) {

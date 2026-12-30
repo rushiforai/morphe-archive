@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0",
+  "version": "1.19.1",
   "patches": [
     {
       "name": "AMOLED dark mode",
@@ -1378,6 +1378,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "7.0.39",
               "versionCodes": null,
@@ -5122,6 +5129,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "7.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "7.0.39",
               "versionCodes": null,
               "isExperimental": false,
@@ -7173,7 +7187,7 @@
     },
     {
       "name": "Hide ads",
-      "description": "Stops Google's ads from loading, also the ones you watch for a reward. Paid features stay as they are.",
+      "description": "Stops Google's ads from loading, also the ones you watch for a reward, and opens files from shared links without asking you to watch an ad first. Paid features stay as they are.",
       "default": true,
       "category": "Ads",
       "compatiblePackages": [
@@ -8907,6 +8921,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "7.0.39",
               "versionCodes": null,
@@ -12177,6 +12198,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "7.1.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "7.0.39",
               "versionCodes": null,

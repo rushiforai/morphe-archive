@@ -5,8 +5,9 @@ import { createAsker } from './ask/asker.ts';
 import type { Asker } from './ask/asker.ts';
 import { createComposer } from './compose/composer.ts';
 import type { Composer } from './compose/composer.ts';
-import { noteOf } from './compose/preview.ts';
-import { createCheckLinks } from './compose/relevance.ts';
+import { limitOf, LIST_BUDGET, noteOf } from './compose/preview.ts';
+import { createStandingOrder } from './compose/standing.ts';
+import { createWeighFound } from './compose/found.ts';
 import { createPrompts } from './prompts.ts';
 import type { Prompts } from './prompts.ts';
 import { createContinuity } from './check/continuity.ts';
@@ -80,8 +81,8 @@ export interface App {
   consents: OwnSwitch;
   /** Whether the reply before a message holds its reminders until the answer starts, and not the message. */
   inReply: Switch;
-  /** Whether rooms let a decision model judge which linked reminders a draft is about. */
-  recallChecks: Switch;
+  /** Whether rooms let a decision model put first the memories the scene needs, of those a draft recalls and of the standing list, when not all fit in a message. */
+  recallOrders: Switch;
   /** Whether rooms also recall by the words of the story's last reply. */
   replyRecalls: Switch;
   /** Whether rooms let a decision model check each finished reply against their memories. */
@@ -361,7 +362,7 @@ export function createApp(
     return readChangelog(changelogDeps, chatId, limit, only);
   };
   const learner = createLearner({
-    ready: ready.then(() => prompts.loaded),
+    ready: prompts.loaded.then(() => ready),
     uses,
     choice: (chatId) => learning.of(chatId),
     prompt: () => prompts.of('learn'),
@@ -397,15 +398,15 @@ export function createApp(
           log,
         })
       : undefined;
-  const recallChecks = createSwitch(orm, ready, warn, 'recall_check');
-  const replyRecalls = createSwitch(orm, ready, warn, 'reply_recall');
+  const recallOrders = createSwitch(orm, ready, warn, 'recall_order', true);
+  const replyRecalls = createSwitch(orm, ready, warn, 'reply_recall', true);
   const decider = createDecider(orm, ready, warn);
   function decidesWith(chatId: string): string | undefined {
     const credentials = platform.ai?.connections() || [];
     return decidable(credentials, decider.credential() || learning.of(chatId)?.credential)?.id;
   }
-  const checksWith = (chatId: string) =>
-    recallChecks.given(chatId) ? decidesWith(chatId) : undefined;
+  const ordersWith = (chatId: string) =>
+    reminds(chatId) && recallOrders.given(chatId) ? decidesWith(chatId) : undefined;
   const { ai } = platform;
   const decisionModel = (credential: string) => {
     const model = decider.model();
@@ -439,27 +440,47 @@ export function createApp(
           notice: platform.notice,
         })
       : undefined;
+  const standing =
+    deciding &&
+    createStandingOrder({
+      ai: {
+        decide: (state, questions, options) =>
+          deciding.decide(state, questions, { ...options, feature: featureRef('order') }),
+      },
+      credential: ordersWith,
+      limit: () => limitOf(LIST_BUDGET, inReply.common()),
+      prompt: () => prompts.of('list'),
+      warn,
+      log,
+    });
+  function orderList(chatId: string): void {
+    const held = sessions.view(chatId);
+    const { recent } = sessions.context(chatId);
+    if (held && recent) {
+      standing?.read(chatId, held, recent);
+    }
+  }
   const composer = createComposer({
     view: sessions.view,
     context: (chatId) => ({
       ...sessions.context(chatId),
-      tail: learner.tail(chatId),
       hashes: learner.hashes(chatId),
     }),
     note,
     inReply: () => inReply.common(),
     later: platform.later || timer,
-    checks: (chatId) => checksWith(chatId) !== undefined,
+    standing: standing && ((chatId, held, recent) => standing.order(chatId, held, recent)),
     replies: (chatId) => replyRecalls.given(chatId),
-    check:
+    orders: (chatId) => ordersWith(chatId) !== undefined,
+    weigh:
       deciding &&
-      createCheckLinks({
+      createWeighFound({
         ai: {
           decide: (state, questions, options) =>
-            deciding.decide(state, questions, { ...options, feature: featureRef('links') }),
+            deciding.decide(state, questions, { ...options, feature: featureRef('order') }),
         },
-        credential: checksWith,
-        prompt: () => prompts.of('links'),
+        credential: ordersWith,
+        prompt: () => prompts.of('list'),
         warn,
         log,
       }),
@@ -482,10 +503,6 @@ export function createApp(
       near: semantic && ((entries, texts) => semantic.passages(entries, texts)),
       semantic: semantic && (() => semantic.on()),
       view: sessions.view,
-      tail: (chatId, turnId) =>
-        learner
-          .tail(chatId)
-          .flatMap((line) => (turnId && line.turnId === turnId ? [] : [line.text])),
       warn,
       log: platform.log || (() => {}),
     });
@@ -517,6 +534,7 @@ export function createApp(
     if (held) {
       semantic?.index(chatId, held.entries);
     }
+    orderList(chatId);
     composer.refresh(chatId);
     timeline.changed(chatId);
   });
@@ -544,11 +562,16 @@ export function createApp(
     learner.close(chatId);
     learnAgain(chatId);
   });
-  const unwatchRecallChecks = recallChecks.onChange(() => composer.reset(null));
   const unwatchInReply = inReply.onChange(() => composer.reset(null));
   const unwatchReplyRecalls = replyRecalls.onChange(() => composer.reset(null));
+  const unwatchStanding = standing?.onChange((chatId) => composer.reorder(chatId));
+  const unwatchRecallOrders = recallOrders.onChange(() => {
+    standing?.close(null);
+    composer.reset(null);
+  });
   const unwatchReplyChecks = replyChecks.onChange(() => continuity?.close(null));
   const unwatchDecider = decider.onChange(() => {
+    standing?.close(null);
     composer.reset(null);
     continuity?.close(null);
   });
@@ -558,6 +581,9 @@ export function createApp(
     } else if (name === 'replies') {
       continuity?.close(null);
     } else {
+      if (name === 'list') {
+        standing?.close(null);
+      }
       composer.reset(null);
     }
   });
@@ -569,6 +595,7 @@ export function createApp(
     }
     sessions.close(chatId);
     semantic?.close(chatId);
+    standing?.close(chatId);
     composer.close(chatId);
     learner.close(chatId);
     continuity?.close(chatId);
@@ -653,7 +680,7 @@ export function createApp(
     choices,
     consents,
     inReply,
-    recallChecks,
+    recallOrders,
     replyRecalls,
     replyChecks,
     continuity,
@@ -666,6 +693,7 @@ export function createApp(
     enter(chatId) {
       sessions.open(chatId);
       semantic?.focus(chatId);
+      orderList(chatId);
       learner.enter(chatId);
     },
     composer,
@@ -807,10 +835,12 @@ export function createApp(
       unwatchLearned?.();
       unwatchSemantic?.();
       unwatchLearning();
-      unwatchRecallChecks();
       unwatchInReply();
       unwatchReplyRecalls();
       unwatchReplyChecks();
+      unwatchStanding?.();
+      unwatchRecallOrders();
+      standing?.close(null);
       continuity?.close(null);
       unwatchDecider();
       unwatchPrompts();

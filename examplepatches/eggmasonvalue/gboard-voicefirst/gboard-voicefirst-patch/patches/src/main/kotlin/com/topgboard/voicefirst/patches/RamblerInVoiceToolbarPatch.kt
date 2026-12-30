@@ -175,6 +175,11 @@ val ramblerInVoiceToolbarPatch = bytecodePatch(
         }
         check(kyfPriorityReplacements > 0) { "No PREEMPTIVE_NON_INTERRUPTIBLE reads found in ${kyfClass.type}" }
 
+        // 4d-2. Hide Rambler's status view instead of posting a blank "" status banner when
+        // listening starts, so already-visible proactive chips (Clipboard, Autofill, etc.) are
+        // never preempted by Hot Mic while any previous error/status banner still clears cleanly.
+        patchHideBlankListeningStatus(kyfClass, afvsClass.type)
+
         // 4e. Suppress Standard Voice Toolbar's idle "Paused" status banner (vyc + vyb) so the
         // center strip stays clean for contextual chips (Undo, Full transcript, Clipboard, Spell-check).
         patchSuppressVoiceToolbarPausedBanner(zyrVoiceField, afvsClass.type)
@@ -723,6 +728,108 @@ private fun nopCallsTo(method: MutableMethod, targetRef: String) {
         }
     }
     check(replaced > 0) { "No call to $targetRef found in ${method.definingClass}->${method.name}" }
+}
+
+context(context: BytecodePatchContext)
+private fun patchHideBlankListeningStatus(
+    kyfClass: app.morphe.patcher.util.proxy.mutableTypes.MutableClass,
+    afvsType: String,
+) = with(context) {
+    var targetMethod: MutableMethod? = null
+    var emptyStrIdx = -1
+    var prioSgetIdx = -1
+    var showInvokeIdx = -1
+    var statusCtrlType = ""
+
+    for (m in kyfClass.methods) {
+        if (m.returnType != "V" || m.parameterTypes.isNotEmpty()) continue
+        val insns = m.implementation?.instructions ?: continue
+        for (i in insns.indices) {
+            val insn = insns[i]
+            if (insn.opcode != Opcode.INVOKE_VIRTUAL) continue
+            val ref = insn.methodRefOrNull() ?: continue
+            if (ref.returnType == "V" &&
+                ref.parameterTypes.map { it.toString() } == listOf("Ljava/lang/CharSequence;", afvsType)
+            ) {
+                val invoke = insn as FiveRegisterInstruction
+                val strReg = invoke.registerD
+                val prioReg = invoke.registerE
+                val foundEmptyIdx = (i - 1 downTo maxOf(0, i - 6)).firstOrNull { j ->
+                    insns[j].stringLiteralOrNull() == "" &&
+                        (insns[j] as? OneRegisterInstruction)?.registerA == strReg
+                } ?: continue
+                val foundPrioIdx = (i - 1 downTo maxOf(0, i - 6)).firstOrNull { j ->
+                    insns[j].opcode == Opcode.SGET_OBJECT &&
+                        insns[j].fieldRefOrNull()?.type == afvsType &&
+                        (insns[j] as? OneRegisterInstruction)?.registerA == prioReg
+                } ?: continue
+                check(targetMethod == null) {
+                    "Multiple blank-status methods found in ${kyfClass.type}"
+                }
+                targetMethod = m
+                emptyStrIdx = foundEmptyIdx
+                prioSgetIdx = foundPrioIdx
+                showInvokeIdx = i
+                statusCtrlType = ref.definingClass
+            }
+        }
+    }
+
+    val blankStatusMethod = targetMethod
+        ?: error("Blank listening status method not found in ${kyfClass.type}")
+    val insns = blankStatusMethod.implementation!!.instructions
+    val showInvoke = insns[showInvokeIdx] as FiveRegisterInstruction
+    val statusObjReg = showInvoke.registerC
+    val strReg = showInvoke.registerD
+    val prioReg = showInvoke.registerE
+    check(statusObjReg in 0..15 && strReg in 0..15) {
+        "${kyfClass.type}->${blankStatusMethod.name} status registers v$statusObjReg/v$strReg exceed v15"
+    }
+    checkRegisterDeadFrom(
+        insns,
+        showInvokeIdx + 1,
+        strReg,
+        "${kyfClass.type}->${blankStatusMethod.name} hide-status arg v$strReg",
+    )
+    checkRegisterDeadFrom(
+        insns,
+        showInvokeIdx + 1,
+        prioReg,
+        "${kyfClass.type}->${blankStatusMethod.name} removed priority reg v$prioReg",
+    )
+
+    // Discover StatusViewController.hide(boolean) (uxj.b(Z)V)
+    val statusCtrlClass = mutableClassDefBy(statusCtrlType)
+    val hideMethods = statusCtrlClass.methods.filter { m ->
+        m.returnType == "V" && m.parameterTypes.map { it.toString() } == listOf("Z")
+    }
+    check(hideMethods.size == 1) {
+        "Expected single (Z)V hide method on $statusCtrlType, found: ${hideMethods.map { it.name }}"
+    }
+    val hideStatusRef = "$statusCtrlType->${hideMethods.single().name}(Z)V"
+
+    // Replace uxj.e("", priority) with uxj.b(true)
+    blankStatusMethod.replaceInstruction(emptyStrIdx, "const/4 v$strReg, 0x1")
+    blankStatusMethod.replaceInstruction(prioSgetIdx, "nop")
+    blankStatusMethod.replaceInstruction(
+        showInvokeIdx,
+        "invoke-virtual {v$statusObjReg, v$strReg}, $hideStatusRef",
+    )
+
+    // Also nop the immediately following local helper (aj()) that forces the status view VISIBLE.
+    val nextInsn = insns.getOrNull(showInvokeIdx + 1)
+    val nextRef = nextInsn?.methodRefOrNull()
+    check(
+        nextInsn != null &&
+            nextInsn.opcode == Opcode.INVOKE_DIRECT &&
+            nextRef != null &&
+            nextRef.definingClass == kyfClass.type &&
+            nextRef.parameterTypes.isEmpty() &&
+            nextRef.returnType == "V",
+    ) {
+        "Expected status-reveal helper invoke-direct after blank status call in ${kyfClass.type}->${blankStatusMethod.name}"
+    }
+    blankStatusMethod.replaceInstruction(showInvokeIdx + 1, "nop")
 }
 
 context(context: BytecodePatchContext)

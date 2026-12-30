@@ -246,6 +246,12 @@ final class RamblerSettingsCatalog {
                     RamblerText.get(context, R.string.rambler_lp_waiting_summary),
                     "instant listening indicator waiting wave coral red",
                     RamblerUiKit.IconType.LIVE_PREVIEW));
+            items.add(new SettingSearchItem(
+                    "live_preview_active_badges", "live_transcription_preview", sec, secLabel,
+                    RamblerText.get(context, R.string.rambler_lp_badges_title),
+                    RamblerText.get(context, R.string.rambler_lp_badges_summary),
+                    "active rule translation badge pill style indicator live preview",
+                    RamblerUiKit.IconType.LIVE_PREVIEW));
         }
 
         if (RamblerDynamicConfig.FEATURE_WAVEFORM) {
@@ -507,6 +513,12 @@ final class RamblerSettingsCatalog {
                         RamblerText.get(context, R.string.rambler_beh_pause_resume_summary),
                         "pause resume dictation experimental opus",
                         RamblerUiKit.IconType.BEHAVIOR));
+                items.add(new SettingSearchItem(
+                        "pause_transcript_peek", "pause_resume_dictation", sec, secLabel,
+                        RamblerText.get(context, R.string.rambler_pause_peek_title),
+                        RamblerText.get(context, R.string.rambler_pause_peek_summary),
+                        "pause bar transcript peek captured text words snippet",
+                        RamblerUiKit.IconType.BEHAVIOR));
             }
         }
 
@@ -575,6 +587,13 @@ final class RamblerSettingsCatalog {
                     RamblerText.get(context, R.string.rambler_pd_chips_enable_title),
                     RamblerText.get(context, R.string.rambler_cat_chips_summary),
                     "quick action chips toolbar button on demand sticky post dictation translate polish shorten undo pill bar post-processing post processing ai actions",
+                    RamblerUiKit.IconType.AI_ACTIONS));
+            items.add(new SettingSearchItem(
+                    "post_action_bar_countdown", "post_action_chips", RamblerEnhancementsActivity.SECTION_POST_AI,
+                    RamblerText.get(context, R.string.rambler_section_post_ai),
+                    RamblerText.get(context, R.string.rambler_pd_countdown_title),
+                    RamblerText.get(context, R.string.rambler_pd_countdown_summary),
+                    "countdown timer hairline progress bar swipe down dismiss quick actions",
                     RamblerUiKit.IconType.AI_ACTIONS));
             items.add(new SettingSearchItem(
                     "auto_learn", null, sec, secLabel,

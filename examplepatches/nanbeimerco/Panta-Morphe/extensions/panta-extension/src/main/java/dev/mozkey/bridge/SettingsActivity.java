@@ -47,6 +47,10 @@ import java.util.List;
 public final class SettingsActivity extends Activity implements DataJobs.Watcher {
     private static final int REQ_IMPORT_MOZC = 4101;
     private static final int REQ_IMPORT_ZENZ = 4102;
+    /** What typo_habit.txt has in it (typo_habit.h), and where nothing is counted. */
+    static final String HABIT_NOTE = "「打っている途中でも自動で直す」がオンのとき、キーごとの打った回数と、隣のキーと打ち間違えた組ごとの回数だけを覚えます"
+        + "（直近およそ5,000打）。打った言葉、順番、時刻、指の位置は残しません。パスワード欄とシークレットモードでは数えません。"
+        + "このスマホの中だけに置き、外へ送ることも、バックアップに入れることもありません";
 
     private Palette c;
     private LinearLayout list;
@@ -223,11 +227,32 @@ public final class SettingsActivity extends Activity implements DataJobs.Watcher
                 && Settings.WORD_REGISTER.equals(s.items.get(0).key);
             // The button that offered words by itself is off (WordOffer.AUTO), and its settings.
             for (int i = 0; i < (isWord ? 0 : s.items.size()); i++) {
-                boolean isLast = !isMeltype && !isWord && i == s.items.size() - 1;
+                boolean isLast = !isMeltype && !isWord
+                    && !Settings.TAP_FIX.equals(s.items.get(0).key) && i == s.items.size() - 1;
                 View row = row(s.items.get(i), i == 0, isLast);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
                 lp.setMargins(dp(16), i == 0 ? 0 : dp(2), dp(16), 0);
                 list.addView(row, lp);
+            }
+            if (!s.items.isEmpty() && Settings.TAP_FIX.equals(s.items.get(0).key)) {
+                View forget = dataRow("覚えた打ち間違いの癖を消す", false, true, v -> askDelete(
+                    "覚えた打ち間違いの癖（隣のキーの組ごとの回数）を消しますか？",
+                    () -> {
+                        Settings.prefs(this).edit()
+                            .putString(Settings.TYPO_HABIT_CLEARED, Long.toString(System.currentTimeMillis())).apply();
+                        MozkeyBridge.habitFile(this).delete();
+                    }));
+                TextView sum = (TextView) forget.getTag();
+                Runnable when = () -> {
+                    String t = Settings.string(this, Settings.TYPO_HABIT_CLEARED, "");
+                    sum.setText(HABIT_NOTE + (t.isEmpty() ? ""
+                        : "\n前回消した日時: " + android.text.format.DateFormat.format("M月d日 H:mm", Long.parseLong(t))));
+                };
+                when.run();
+                refreshers.add(when);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.setMargins(dp(16), dp(2), dp(16), 0);
+                list.addView(forget, lp);
             }
             if (isWord) {
                 View wordRow = dataRow("登録した単語", true, true, v -> showWordsDialog());

@@ -55,6 +55,8 @@ internal class FactsCard(
         id = "fotmob.hide_facts_$key",
         name = "Hide $title",
         description = "Hides $what on the match Facts tab.",
+        checklist = "Hide Facts cards",
+        label = title.replaceFirstChar(Char::uppercase),
         category = FotMobControlsCategory.MATCH_FACTS,
         default = false,
     )

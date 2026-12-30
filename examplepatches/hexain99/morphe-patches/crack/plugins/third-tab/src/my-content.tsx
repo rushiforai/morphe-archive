@@ -1,6 +1,6 @@
 // The 내 작품 tab.
 //
-// In Crack, 내 작품 is MyContentScreen (module 8372), a screen of the root stack that MY's 내 작품 row
+// In Crack, 내 작품 is MyContentScreen (module 8339), a screen of the root stack that MY's 내 작품 row
 // opens. Its NavigationHeader is titled 내 작품 and has a back button, in the "modal" variant. In the tab,
 // the header is a title like the other tabs' instead, and the content ends above the tab bar.
 import type { Context } from 'react';

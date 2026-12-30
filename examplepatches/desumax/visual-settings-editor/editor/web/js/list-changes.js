@@ -1,25 +1,62 @@
 "use strict";
 // The design sample popup, change confirmations and warnings, resets, and the bar that hides on scroll.
 import "./list-popups.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { ext, expose } from "./env.js";
+import { expose, ext } from "./env.js";
 import { $ } from "./dom.js";
-import { I, esc, SECTIONS, PREF, section, CAT, changedPrefs, state, setPref, setPrefs, rowless, LS_STATE, defaults,
-  parentsOk, design, shownTitle, stateWord } from "./core.js";
+import {
+  CAT,
+  I,
+  LS_STATE,
+  PREF,
+  SECTIONS,
+  changedPrefs,
+  defaults,
+  design,
+  esc,
+  parentsOk,
+  rowless,
+  section,
+  setPref,
+  setPrefs,
+  shownTitle,
+  state,
+  stateWord,
+} from "./core.js";
 import { baseline, pickerOpen } from "./scenes/sections.js";
-import { previewIsTablet, evalRule, inVersion, ruleVal, entriesFor } from "./stories/version.js";
+import { entriesFor, evalRule, inVersion, previewIsTablet, ruleVal } from "./stories/version.js";
 import { buildMembers, sectionKeys, sectionOf } from "./stories/members.js";
 import { renderBar } from "./list.js";
 import { setPicker } from "./list-menu.js";
-import { sameVal, entryLabelOf } from "./list-controls.js";
-import { liveNeeds, unmetClauses, toldOtherwise, blockerOf } from "./list-needs.js";
-import { rowHTML, renderList } from "./list-render.js";
-import { glideNow, fillPaint, glideStop, glideRun, toggleGlide, optSnap, optGlide, unlockFx,
-  ulkMust } from "./list-glide.js";
-import { searching, backToResults, renderInspector, commit } from "./list-search.js";
-import { pendingRestart, DLG_CLOSE_MS, dlgOnClose, setDlgOnClose, openDialog, closeDialog, webLeave, restartDialog,
-  DESIGN_SAMPLE, LIST_DESIGNS, SEG3_KEEP } from "./list-popups.js";
-import { snack, scrollRowIntoView } from "./interactions.js";
-import { select, ensureMod, coerce, goToSetting } from "./select.js";
+import { entryLabelOf, sameVal } from "./list-controls.js";
+import { blockerOf, liveNeeds, toldOtherwise, unmetClauses } from "./list-needs.js";
+import { renderList, rowHTML } from "./list-render.js";
+import {
+  fillPaint,
+  glideNow,
+  glideRun,
+  glideStop,
+  optGlide,
+  optSnap,
+  toggleGlide,
+  ulkMust,
+  unlockFx,
+} from "./list-glide.js";
+import { backToResults, commit, renderInspector, searching } from "./list-search.js";
+import {
+  DESIGN_SAMPLE,
+  DLG_CLOSE_MS,
+  LIST_DESIGNS,
+  SEG3_KEEP,
+  closeDialog,
+  dlgOnClose,
+  openDialog,
+  pendingRestart,
+  restartDialog,
+  setDlgOnClose,
+  webLeave,
+} from "./list-popups.js";
+import { scrollRowIntoView, snack } from "./interactions.js";
+import { coerce, ensureMod, goToSetting, select } from "./select.js";
 import { press } from "./press.js";
 
 function designPreview() {
@@ -88,6 +125,7 @@ $("btnBack").onclick = () => {
   // arrow puts the menu away first, as the pill did; the app's menu is its own page and Back leaves it
   if (pickerOpen && !document.documentElement.classList.contains("inapp")) return setPicker(false);
   if (backToResults()) return; // a setting opened from the search results: back to them (list-search.js)
+  if (flushWarning(() => $("btnBack").onclick())) return; // (as the app's leave, app-post.js)
   if (pendingRestart().length) return restartDialog();
   webLeave("Back to Morphe settings");
 };
@@ -155,7 +193,10 @@ function flushWarning(then) {
   const back = dlgOnClose; setDlgOnClose(() => { heldKeys.delete(k); back(); });
   return true;
 }
-const warnCard = () => warnHeld && warnHeld.card, heldWarnKey = () => warnHeld && warnHeld.k;
+const leavesHeld = k => !!warnHeld && k !== warnHeld.card && k !== warnHeld.k; // k is another card than the one with the held question
+// What opens a pop-up from card k: a question another card holds comes first, the pop-up after its OK (opened over the
+// question, the pop-up answered it with no, unseen)
+const askFirst = (k, go) => { if (!leavesHeld(k) || !flushWarning(go)) go(); };
 // Settings from other screens changed through the popup count as part of this screen for Reset.
 const borrowed = {};
 // Every setting it still needs is in the popup, in the order Morphe's rule names them (Glass
@@ -308,7 +349,7 @@ window.addEventListener("resize", tabletCheck);
   const caretCheck = () => {
     const f = document.activeElement;
     if (!f || !f.matches || !f.matches("#list input, #list textarea")) return;
-    if (f.closest(".typing7")) { f.classList.remove("caretoff"); return; } // (its card is lifted over the preview while you type, press.js)
+    if (f.closest(".typing7")) { f.classList.remove("caretoff"); return; } // (its card is lifted over the preview while you type, keyboard.js)
     const r = f.getBoundingClientRect(), sr = $("stick")?.getBoundingClientRect();
     // the preview covers the field only where they share columns (beside the list in landscape, it doesn't)
     const over = sr && sr.left < r.right && sr.right > r.left ? sr.bottom : 0, cover = Math.max(over, $("scroller").getBoundingClientRect().top);
@@ -359,24 +400,71 @@ window.addEventListener("resize", tabletCheck);
   }, { passive: true });
 }
 $("dlg").addEventListener("click", e => { if (e.target.id === "dlg") closeDialog(); });
+// A held question comes up as the finger lifts from another card (up, press.js): the click of that same tap lands on the
+// question, and is no answer to it (detail: a key's or a script's click has no press), nor is the second tap of a quick two
+let dlgPressed = false;
+addEventListener("pointerdown", e => { const box = $("dlgBox"); dlgPressed = $("dlg").contains(e.target) && !(box.dataset.confirm && performance.now() - box._openT < 400); }, true);
+$("dlg").addEventListener("click", e => { if (e.detail && !dlgPressed) { e.stopPropagation(); e.preventDefault(); } }, true);
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { designPopup, seg3, seg3Snap, placeSeg3, storeBaseline, dialogBody, confirmedKeys, heldKeys, holdWarning,
-  flushWarning, warnCard, heldWarnKey, borrowed, borrowPopup, progScrollUntil, setProgScrollUntil, barStays,
-  tabletCheck };
-expose({ designPreview: () => designPreview, designPopup: () => designPopup, seg3: () => seg3, seg3From: () => seg3From,
-  seg3Snap: () => seg3Snap, seg3Ruler: () => seg3Ruler, seg3KeepWidth: () => seg3KeepWidth, placeSeg3: () => placeSeg3,
-  storeBaseline: () => storeBaseline, dialogBody: () => dialogBody, confirmedKeys: () => confirmedKeys,
-  valueWord: () => valueWord, confirmChange: () => confirmChange, showCancelled: () => showCancelled,
-  warnHeld: () => warnHeld, heldKeys: () => heldKeys, holdWarning: () => holdWarning, flushWarning: () => flushWarning,
-  warnCard: () => warnCard, heldWarnKey: () => heldWarnKey, borrowed: () => borrowed, borrowPopup: () => borrowPopup,
-  changedKeys: () => changedKeys, screenChanges: () => screenChanges, allChanges: () => allChanges,
-  doReset: () => doReset, progScrollUntil: () => progScrollUntil, setProgScrollUntil: () => setProgScrollUntil,
-  barStays: () => barStays, wasTab: () => wasTab, tabletCheck: () => tabletCheck },
-  { designPreview: v => (designPreview = v), designPopup: v => (designPopup = v), seg3From: v => (seg3From = v),
-  seg3Snap: v => (seg3Snap = v), seg3Ruler: v => (seg3Ruler = v), seg3KeepWidth: v => (seg3KeepWidth = v),
-  placeSeg3: v => (placeSeg3 = v), storeBaseline: v => (storeBaseline = v), dialogBody: v => (dialogBody = v),
-  confirmChange: v => (confirmChange = v), showCancelled: v => (showCancelled = v), warnHeld: v => (warnHeld = v),
-  holdWarning: v => (holdWarning = v), flushWarning: v => (flushWarning = v), borrowPopup: v => (borrowPopup = v),
-  doReset: v => (doReset = v), progScrollUntil: v => (progScrollUntil = v),
-  setProgScrollUntil: v => (setProgScrollUntil = v), wasTab: v => (wasTab = v), tabletCheck: v => (tabletCheck = v) });
+export {
+  askFirst,
+  barStays,
+  borrowPopup,
+  borrowed,
+  confirmedKeys,
+  designPopup,
+  dialogBody,
+  flushWarning,
+  heldKeys,
+  holdWarning,
+  leavesHeld,
+  placeSeg3,
+  progScrollUntil,
+  seg3,
+  seg3Snap,
+  setProgScrollUntil,
+  storeBaseline,
+  tabletCheck,
+};
+expose({
+  allChanges: () => allChanges,
+  askFirst: () => askFirst,
+  barStays: () => barStays,
+  borrowPopup: () => borrowPopup,
+  borrowed: () => borrowed,
+  changedKeys: () => changedKeys,
+  confirmChange: () => confirmChange,
+  confirmedKeys: () => confirmedKeys,
+  designPopup: () => designPopup,
+  designPreview: () => designPreview,
+  dialogBody: () => dialogBody,
+  dlgPressed: () => dlgPressed,
+  doReset: () => doReset,
+  flushWarning: () => flushWarning,
+  heldKeys: () => heldKeys,
+  holdWarning: () => holdWarning,
+  leavesHeld: () => leavesHeld,
+  placeSeg3: () => placeSeg3,
+  progScrollUntil: () => progScrollUntil,
+  screenChanges: () => screenChanges,
+  seg3: () => seg3,
+  seg3From: () => seg3From,
+  seg3KeepWidth: () => seg3KeepWidth,
+  seg3Ruler: () => seg3Ruler,
+  seg3Snap: () => seg3Snap,
+  setProgScrollUntil: () => setProgScrollUntil,
+  showCancelled: () => showCancelled,
+  storeBaseline: () => storeBaseline,
+  tabletCheck: () => tabletCheck,
+  valueWord: () => valueWord,
+  warnHeld: () => warnHeld,
+  wasTab: () => wasTab,
+}, {
+  dlgPressed: v => (dlgPressed = v),
+  progScrollUntil: v => (progScrollUntil = v),
+  seg3From: v => (seg3From = v),
+  seg3Ruler: v => (seg3Ruler = v),
+  warnHeld: v => (warnHeld = v),
+  wasTab: v => (wasTab = v),
+});

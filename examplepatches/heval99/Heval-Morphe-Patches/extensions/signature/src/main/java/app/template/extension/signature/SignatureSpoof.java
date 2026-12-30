@@ -9,9 +9,11 @@
 // getters the patch rewrites (instead of placeholder static fields), the decoded Signature is
 // created lazily, and spoofing never throws into the app.
 // 2026-12-16: spoofPackageInfoCreator for apps whose native code reads the signature.
+// 2026-12-23: it also corrects the PackageInfo Android cached before the hook (#287).
 
 package app.template.extension.signature;
 
+import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -59,7 +61,13 @@ public final class SignatureSpoof {
         return spoofSignature(pm.getPackageInfo(packageName, flags));
     }
 
-    public static void spoofPackageInfoCreator() {
+    /** Also spoofs what native code and the framework read. Called first in the app's attachBaseContext. */
+    public static void spoofPackageInfoCreator(Context context) {
+        replaceCreator();
+        spoofCachedPackageInfo(context);
+    }
+
+    private static void replaceCreator() {
         try {
             Field creatorField = PackageInfo.class.getField("CREATOR");
             creatorField.setAccessible(true);
@@ -78,6 +86,28 @@ public final class SignatureSpoof {
         } catch (Throwable ex) {
             // Runs before the app starts: never let a restricted ROM or a missing class crash it.
             Log.w(TAG, "PackageInfo.CREATOR could not be replaced", ex);
+        }
+    }
+
+    /**
+     * Since Android 11 the process keeps each PackageInfo it was given and hands the same object out again without
+     * reading a new one, so one read before the hook would keep the re-signed certificate. Asking for the app's own
+     * info with each signature flag swaps the certificate inside that kept object.
+     */
+    @SuppressWarnings("deprecation")
+    private static void spoofCachedPackageInfo(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        int[] signatureFlags = {
+                PackageManager.GET_SIGNATURES,
+                PackageManager.GET_SIGNING_CERTIFICATES,
+                PackageManager.GET_SIGNATURES | PackageManager.GET_SIGNING_CERTIFICATES,
+        };
+        for (int flags : signatureFlags) {
+            try {
+                getPackageInfo(context.getPackageManager(), getSpoofedPackageName(), flags);
+            } catch (Throwable ex) {
+                Log.w(TAG, "The cached PackageInfo could not be corrected", ex);
+            }
         }
     }
 

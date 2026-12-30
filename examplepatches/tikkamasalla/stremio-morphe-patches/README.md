@@ -40,7 +40,7 @@ Skip intros, recaps, and credits in Stremio and Vimu — including episodes no o
 **Open Mod settings.** Every patch option lives in Mod settings:
 * **Android TV (1.10.4 and newer):** Select `Mod settings` from the top row of Stremio Settings, or hold `Back` anywhere outside the player.
 * **Android TV (1.6.12):** Patch options appear directly inside Stremio Settings (`Interface` for `Hide spoilers`, `Playback` for everything else).
-* **Phone (2.4.0, 2.5.0):** Long-press the Stremio icon on your home screen, or open Android App info -> Settings.
+* **Phone (2.4.0, 2.5.0, 2.7.1):** Select `Mod settings` at the top of Stremio Settings (above `Account`), long-press the Stremio icon on your home screen, or open Android App info -> Settings.
 
 ## Supported versions
 
@@ -52,10 +52,10 @@ The patch list at the end of this page names every patch. `Hide spoilers` and `S
 | Stremio TV | 1.10.4 | `arm64` and `armeabi-v7a` builds. Exact seeks, progress bar skip marks, and Stremio's built-in player clock. |
 | Stremio TV | 1.12.0 | `arm64` and `armeabi-v7a` (bundle). Exact seeks, progress bar skip marks, and Stremio's built-in player clock. |
 | Stremio TV | 1.13.1, 1.14.0, 1.14.1 | `arm64` and `armeabi-v7a` (bundle). Exact seeks, progress bar skip marks, and Mod settings (top of Settings or hold `Back`). |
-| Stremio phone (`com.stremio.one`, touch UI) | 2.4.0, 2.5.0 | Touch skip button, exact seeks, and progress bar skip marks. Open Mod settings from the launcher shortcut or App info. |
+| Stremio phone (`com.stremio.one`, touch UI) | 2.4.0, 2.5.0, 2.7.1 | Touch skip button, exact seeks, progress bar skip marks, and native Mod settings at the top of Stremio Settings (or via launcher shortcut / App info). |
 | Vimu Media Player (`net.gtvbox.videoplayer`) | 12.00 | Seven dedicated Vimu patches, including exact seeks and progress bar skip marks. |
 
-Exact seeks (on ExoPlayer and mpv) and coloured progress bar skip marks work across all supported Stremio versions (`1.6.12`, `1.10.4` through `1.14.1`, `2.4.0`, and `2.5.0`) as well as Vimu `12.00`. Progress bar marks use four distinct colours: **yellow** for intros, **coral-red** for recaps, **blue** for credits, and **green** for previews. See the [feature guide](docs/FEATURES.md) for the full version breakdown.
+Exact seeks (on ExoPlayer and mpv) and coloured progress bar skip marks work across all supported Stremio versions (`1.6.12`, `1.10.4` through `1.14.1`, `2.4.0`, `2.5.0`, and `2.7.1`) as well as Vimu `12.00`. Progress bar marks use four distinct colours: **yellow** for intros, **coral-red** for recaps, **blue** for credits, and **green** for previews. See the [feature guide](docs/FEATURES.md) for the full version breakdown.
 
 ## Features
 
@@ -333,7 +333,7 @@ Watch in your own player and keep Stremio's progress and your binge. The title, 
 | Skip broken styled subtitle lines | A styled (ASS/SSA) subtitle line with a single time is skipped instead of stopping playback (Stremio `1.6.12`, `1.10.4`, and `2.4.0`). In 25 days of logs on one streamer this caused 14 of 39 playback failures. |
 | Faster matching | Matching runs as native code on 32-bit and 64-bit ARM (`armeabi-v7a` and `arm64-v8a`). On two test shows the skip came 8.1 instead of 10.2 seconds, and 5.7 instead of 7.3 seconds, after the first picture. The next episode's opening was ready 43 seconds sooner. |
 | Resume after a crash | When the external player and Stremio both stop mid-episode, the position saved every 10 seconds is restored at the next start (cold-start recovery on `1.6.12`). In 2 of 2 tests the episode resumed 9 seconds before the cut. |
-| Mod settings | One screen with every patch option (top of Stremio Settings or hold `Back` on TV `1.10.4`+, launcher shortcut or App info on phone `2.x`). |
+| Mod settings | One screen with every patch option (top of Stremio Settings or hold `Back` on TV `1.10.4`+, top of Stremio Settings, launcher shortcut, or App info on phone `2.x`). |
 | Side-by-side install | Installs the patched app as Stremio Morphe next to the original. Off by default. |
 
 ## Known limits
@@ -368,7 +368,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 * [Website](https://tikkamasalla.github.io/stremio-morphe-patches/): the same documentation with a page for every patch.
 
 <!-- PATCHES_START -->
-> **[v1.10.0](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
+> **[v1.11.0](https://github.com/tikkamasalla/stremio-morphe-patches/releases/tag/v1.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;24 patches total
 <details>
 <summary> Vimu&nbsp;&nbsp;•&nbsp;&nbsp;7 patches</summary>
 <br>
@@ -396,8 +396,8 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 
 **Supported versions:**
 
-| 1.6.12 | 1.10.4 | 1.12.0 | 1.13.1 | 1.14.0 | 1.14.1 | 2.4.0 | 2.5.0 |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1.6.12 | 1.10.4 | 1.12.0 | 1.13.1 | 1.14.0 | 1.14.1 | 2.4.0 | 2.5.0 | 2.7.1 |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | Patch | Description | Options |
 |----------|----------------|-----------|
@@ -410,7 +410,7 @@ To build the patches from source, run `./gradlew :patches:build` and load `patch
 | [Hide spoilers](#hide-spoilers) | Hides thumbnails and synopses for unwatched episodes in Stremio.<br><br>Hide spoilers v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches |  |
 | [Intro Skip](#intro-skip) | Adds intro and recap skip controls for TV shows and anime in Stremio.<br><br>Intro Skip v1.0.0<br>Repository: https://github.com/tikkamasalla/stremio-morphe-patches | • Enable debug mode |
 | [LiveEar tap](#liveear-tap) | Copies the player's buffered audio ahead of playback so the detector can build features with no extra download. Runs only while Fingerprint Lookahead is on. |  |
-| [Mod settings](#mod-settings) | Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, from the launcher shortcut or App info on phone 2.x. |  |
+| [Mod settings](#mod-settings) | Adds one Mod settings screen with every setting of these patches: from the top of Stremio Settings or by holding Back on TV 1.10.4 and newer, and from the top of Stremio Settings, the launcher shortcut, or App info on phone 2.x. |  |
 | [Mod settings manifest](#mod-settings-manifest) | Declares the Mod settings screen in the manifest. Runs with Mod settings. |  |
 | [Player clock](#player-clock) | Shows the current time and estimated finish time ('Ends at') in the player overlay on Stremio 1.6.12, matching the player clock built into newer Stremio TV versions. |  |
 | [Remember tracks per show](#remember-tracks-per-show) | Remembers the last audio and subtitle choice for each series and applies it to other episodes. |  |

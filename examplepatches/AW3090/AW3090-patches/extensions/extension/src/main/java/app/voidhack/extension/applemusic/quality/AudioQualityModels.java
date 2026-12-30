@@ -58,6 +58,7 @@ public final class AudioQualityModels {
     public static final int USB_HAL_MISMATCH_NON_PCM = 1;
     public static final int USB_HAL_MISMATCH_CHANNELS = 2;
     public static final int USB_HAL_MISMATCH_FORMAT = 3;
+    public static final int USB_HAL_MISMATCH_RATE = 4;
 
     // Mirrors android.media.AudioDeviceInfo.TYPE_*
     public static final int DEV_BUILTIN_EARPIECE = 1;
@@ -1196,7 +1197,8 @@ public final class AudioQualityModels {
             int sourceBitDepth,
             int sourceEncoding) {
         if (supported == null || targetSampleRateHz <= 0) return null;
-        int desiredBits = sourceBitDepth > 0 ? sourceBitDepth : 24;
+        int desiredBits = sourceBitDepth > 0 ? sourceBitDepth : bitDepthFromEncoding(sourceEncoding);
+        if (desiredBits <= 0) desiredBits = 24;
         UsbMixerOption best = null;
         int bestScore = -1;
         for (UsbMixerOption opt : supported) {
@@ -1744,7 +1746,14 @@ public final class AudioQualityModels {
         if (selectBestUsbMixerOptionForBehavior(options, bitPerfect, rate, 0, bits, encoding) != null) {
             return USB_HAL_MISMATCH_CHANNELS;
         }
-        return USB_HAL_MISMATCH_FORMAT;
+        // USB mixer profiles list discrete rates. A higher maximum says nothing about 44.1 kHz.
+        boolean hasRates = false;
+        for (UsbMixerOption option : options) {
+            if (option == null || option.bitPerfect != bitPerfect || option.sampleRateHz <= 0) continue;
+            if (option.sampleRateHz == rate) return USB_HAL_MISMATCH_FORMAT;
+            hasRates = true;
+        }
+        return rate > 0 && hasRates ? USB_HAL_MISMATCH_RATE : USB_HAL_MISMATCH_FORMAT;
     }
 
     // Android positional output masks used by ExoPlayer for PCM channel layouts.

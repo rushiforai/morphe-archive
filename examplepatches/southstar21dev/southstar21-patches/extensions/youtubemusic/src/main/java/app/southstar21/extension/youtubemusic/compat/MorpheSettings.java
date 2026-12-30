@@ -25,7 +25,7 @@ import app.southstar21.extension.youtubemusic.settings.Settings;
  * Their settings live in {@code morphe_prefs}, and each one is also an object in their
  * extension that keeps its value in memory. Reading and resetting go through that object, so
  * their code sees the change at once; the preferences are only a fallback. Their extension is
- * there whenever their GmsCore support is, so which of their patches were applied comes from
+ * there whenever their MicroG support is, so which of their patches were applied comes from
  * their settings screen ({@code res/xml/morphe_prefs.xml}), which lists only those.
  */
 final class MorpheSettings {
@@ -80,6 +80,17 @@ final class MorpheSettings {
         if (prefs == null) return fallback;
         try {
             return prefs.getBoolean(key, fallback);
+        } catch (Throwable t) {
+            return fallback;
+        }
+    }
+
+    /** The value of their setting {@code key} as text (a choice's name), or {@code fallback} if it can't be read. */
+    static String text(String key, String fallback) {
+        try {
+            Object setting = find(key);
+            Object value = setting == null ? null : get.invoke(setting);
+            return value == null ? fallback : value.toString();
         } catch (Throwable t) {
             return fallback;
         }
@@ -141,7 +152,7 @@ final class MorpheSettings {
                 settingClass = c;
             } catch (Throwable t) {
                 settingClass = null;
-                // Their GmsCore support, which these patches require, brings their extension:
+                // Their MicroG support, which these patches require, brings their extension:
                 // without it found, the Compatibility page can't see any clash.
                 Log.w(YouTubeMusicHooks.TAG, "Morphe Patches' settings can't be read", t);
             }

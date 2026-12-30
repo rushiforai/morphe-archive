@@ -12,7 +12,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private const val UPDATE_CHECK_KEY = "check_inAppUpdate_enabled"
+internal const val UPDATE_CHECK_KEY = "check_inAppUpdate_enabled"
 
 /** Index of `const-string <KEY>` in the method. */
 private fun MutableMethod.findKeyIndex(key: String): Int {
@@ -24,31 +24,36 @@ private fun MutableMethod.findKeyIndex(key: String): Int {
     error("key $key not found")
 }
 
-/**
- * Zeroes the default (Z) argument of the `Lfy1.C(key, default)` call that
- * follows the key string. The Z register is shared with later code, so when
- * [restore] is true the original `0x1` is restored right after MOVE_RESULT
- * (which overwrites the result register, never the Z register).
- */
-private fun MutableMethod.zeroLfy1Default(restore: Boolean) {
+private fun MutableMethod.zeroUpdateCheckDefault(is512: Boolean) {
+    val owner = if (is512) "Lnk1;" else "Lfy1;"
+    val reader = if (is512) "D" else "C"
+    val parameters = if (is512) listOf("Ljava/lang/String;", "Z") else listOf("Lr4b;", "Ljava/lang/String;", "Z")
     val insns = implementation!!.instructions
-    for (i in insns.indices) {
-        val ref = (insns[i] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-        if (ref.definingClass != "Lfy1;" || ref.name != "C") continue
-        val keyBefore = ((i - 2)..(i - 1)).any { j ->
-            j >= 0 && (((insns[j] as? ReferenceInstruction)?.reference as? StringReference)?.string == UPDATE_CHECK_KEY)
-        }
-        if (!keyBefore) continue
-        val zReg = (insns[i] as FiveRegisterInstruction).registerE
-        // Insert zero before the call: [const0, INVOKE, MOVE_RESULT, ...].
-        addInstructions(i, "const/4 v$zReg, 0x0")
-        if (restore) {
-            // Restore after MOVE_RESULT: [..., INVOKE, MOVE_RESULT, const1, ...].
-            addInstructions(i + 3, "const/4 v$zReg, 0x1")
-        }
-        return
+    val keyIndex = findKeyIndex(UPDATE_CHECK_KEY)
+    val keyRegister = (insns[keyIndex] as OneRegisterInstruction).registerA
+    val callIndex = (keyIndex + 1..keyIndex + 2).singleOrNull { index ->
+        val instruction = insns.getOrNull(index) ?: return@singleOrNull false
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_STATIC &&
+            reference?.definingClass == owner && reference.name == reader &&
+            reference.returnType == "Z" && reference.parameterTypes.map { it.toString() } == parameters
+    } ?: error("$owner->$reader call not found for $UPDATE_CHECK_KEY")
+    val call = insns[callIndex] as FiveRegisterInstruction
+    val result = insns.getOrNull(callIndex + 1)
+    check(call.registerCount == parameters.size &&
+        (if (is512) call.registerC else call.registerD) == keyRegister &&
+        result is OneRegisterInstruction && result.opcode == Opcode.MOVE_RESULT
+    ) {
+        "unexpected update-check reader instructions"
     }
-    error("Lfy1.C $UPDATE_CHECK_KEY call not found")
+
+    val defaultRegister = if (is512) call.registerD else call.registerE
+    val restoreDefault = result.registerA != defaultRegister
+    addInstructions(callIndex, "const/4 v$defaultRegister, 0x0")
+    if (restoreDefault) {
+        // The original true value may be reused after the call.
+        addInstructions(callIndex + 3, "const/4 v$defaultRegister, 0x1")
+    }
 }
 
 @Suppress("unused")
@@ -60,8 +65,9 @@ val updateCheckOffByDefaultPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_WATERMINDER)
 
     execute {
-        // 1. Toggle initial state: getBoolean default true -> false.
-        UpdateCheckToggleFingerprint.method.apply {
+        val is512 = packageMetadata.versionName == WATERMINDER_5_12
+        val toggle = if (is512) UpdateCheckToggle512Fingerprint else UpdateCheckToggleFingerprint
+        toggle.method.apply {
             val keyIdx = findKeyIndex(UPDATE_CHECK_KEY)
             val def = implementation!!.instructions[keyIdx + 1]
             check(def is NarrowLiteralInstruction && def.opcode == Opcode.CONST_4 && def.narrowLiteral == 1) {
@@ -71,9 +77,7 @@ val updateCheckOffByDefaultPatch = bytecodePatch(
             replaceInstruction(keyIdx + 1, "const/4 v$reg, 0x0")
         }
 
-        // 2-3. MainActivity readers: default true -> false, restoring the shared register.
-        // onResume needs no restore: its Z register is overwritten by MOVE_RESULT.
-        UpdateCheckOnCreateFingerprint.method.zeroLfy1Default(restore = true)
-        UpdateCheckOnResumeFingerprint.method.zeroLfy1Default(restore = false)
+        UpdateCheckOnCreateFingerprint.method.zeroUpdateCheckDefault(is512)
+        UpdateCheckOnResumeFingerprint.method.zeroUpdateCheckDefault(is512)
     }
 }

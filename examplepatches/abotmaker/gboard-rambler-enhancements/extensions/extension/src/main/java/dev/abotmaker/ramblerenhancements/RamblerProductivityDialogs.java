@@ -86,7 +86,10 @@ final class RamblerProductivityDialogs {
         triggerInput.setHint(RamblerText.get(activity, R.string.rambler_prod_snippet_trigger_hint));
         triggerInput.setSingleLine(true);
         triggerInput.setText(existing == null ? "" : existing.trigger);
-        container.addView(triggerInput, matchWrap());
+        RamblerUiKit.styleInput(activity, triggerInput);
+        LinearLayout.LayoutParams trigLp = matchWrap();
+        trigLp.topMargin = dp(activity, 5);
+        container.addView(triggerInput, trigLp);
 
         TextView expLabel = makeFieldLabel(
                 activity, RamblerText.get(activity, R.string.rambler_prod_snippet_expansion_label), pal);
@@ -101,8 +104,12 @@ final class RamblerProductivityDialogs {
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         expansionInput.setMinLines(2);
         expansionInput.setMaxLines(6);
+        expansionInput.setGravity(Gravity.TOP | Gravity.START);
         expansionInput.setText(existing == null ? "" : existing.expansion);
-        container.addView(expansionInput, matchWrap());
+        RamblerUiKit.styleInput(activity, expansionInput);
+        LinearLayout.LayoutParams expInputLp = matchWrap();
+        expInputLp.topMargin = dp(activity, 5);
+        container.addView(expansionInput, expInputLp);
 
         List<RamblerUiKit.TemplateChip> snippetTemplates = new ArrayList<RamblerUiKit.TemplateChip>();
         snippetTemplates.add(new RamblerUiKit.TemplateChip(
@@ -188,13 +195,14 @@ final class RamblerProductivityDialogs {
             }
         });
 
-        CheckBox enabledBox = new CheckBox(activity);
-        enabledBox.setText(RamblerText.get(activity, R.string.rambler_prod_enabled_checkbox));
-        enabledBox.setTextColor(pal.primary);
-        enabledBox.setChecked(existing == null || existing.enabled);
+        RamblerUiKit.DialogSwitchRow enabledBox = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_prod_enabled_checkbox),
+                existing == null || existing.enabled,
+                null);
         LinearLayout.LayoutParams enParams = matchWrap();
-        enParams.topMargin = dp(activity, 8);
-        container.addView(enabledBox, enParams);
+        enParams.topMargin = dp(activity, 10);
+        container.addView(enabledBox.view, enParams);
 
         AlertDialog.Builder builder = new AlertDialog.Builder(activity)
                 .setTitle(RamblerText.get(
@@ -243,7 +251,7 @@ final class RamblerProductivityDialogs {
                 });
             }
         });
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showReplaceRuleEditorDialog(
@@ -271,7 +279,10 @@ final class RamblerProductivityDialogs {
         findInput.setSingleLine(true);
         findInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         findInput.setText(existing == null ? "" : existing.find);
-        container.addView(findInput, matchWrap());
+        RamblerUiKit.styleInput(activity, findInput);
+        LinearLayout.LayoutParams findLp = matchWrap();
+        findLp.topMargin = dp(activity, 5);
+        container.addView(findInput, findLp);
 
         TextView repLabel = makeFieldLabel(
                 activity, RamblerText.get(activity, R.string.rambler_prod_replace_with_label), pal);
@@ -284,13 +295,16 @@ final class RamblerProductivityDialogs {
         replaceInput.setSingleLine(true);
         replaceInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         replaceInput.setText(existing == null ? "" : existing.replace);
-        container.addView(replaceInput, matchWrap());
+        RamblerUiKit.styleInput(activity, replaceInput);
+        LinearLayout.LayoutParams repInLp = matchWrap();
+        repInLp.topMargin = dp(activity, 5);
+        container.addView(replaceInput, repInLp);
 
-        CheckBox regexBox = new CheckBox(activity);
-        regexBox.setText(RamblerText.get(activity, R.string.rambler_prod_replace_regex_checkbox));
-        regexBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        regexBox.setTextColor(pal.primary);
-        regexBox.setChecked(existing != null && existing.regex);
+        RamblerUiKit.DialogSwitchRow regexBox = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_prod_replace_regex_checkbox),
+                existing != null && existing.regex,
+                null);
         LinearLayout.LayoutParams rxParams = matchWrap();
         rxParams.topMargin = dp(activity, 8);
         LinearLayout matchingBox = new LinearLayout(activity);
@@ -317,24 +331,28 @@ final class RamblerProductivityDialogs {
         matchingToggle.setTag("replace_advanced_toggle");
         LinearLayout.LayoutParams toggleParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        toggleParams.topMargin = dp(activity, 8);
+        toggleParams.topMargin = dp(activity, 10);
         container.addView(matchingToggle, toggleParams);
-        matchingBox.addView(regexBox, rxParams);
+        matchingBox.addView(regexBox.view, rxParams);
         container.addView(matchingBox);
 
-        CheckBox caseBox = new CheckBox(activity);
-        caseBox.setText(RamblerText.get(activity, R.string.rambler_prod_replace_case_checkbox));
-        caseBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        caseBox.setTextColor(pal.primary);
-        caseBox.setChecked(existing != null && existing.caseSensitive);
-        matchingBox.addView(caseBox, matchWrap());
+        RamblerUiKit.DialogSwitchRow caseBox = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_prod_replace_case_checkbox),
+                existing != null && existing.caseSensitive,
+                null);
+        LinearLayout.LayoutParams caseLp = matchWrap();
+        caseLp.topMargin = dp(activity, 6);
+        matchingBox.addView(caseBox.view, caseLp);
 
-        CheckBox enabledBox = new CheckBox(activity);
-        enabledBox.setText(RamblerText.get(activity, R.string.rambler_prod_enabled_checkbox));
-        enabledBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        enabledBox.setTextColor(pal.primary);
-        enabledBox.setChecked(existing == null || existing.enabled);
-        container.addView(enabledBox, matchWrap());
+        RamblerUiKit.DialogSwitchRow enabledBox = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_prod_enabled_checkbox),
+                existing == null || existing.enabled,
+                null);
+        LinearLayout.LayoutParams repEnLp = matchWrap();
+        repEnLp.topMargin = dp(activity, 10);
+        container.addView(enabledBox.view, repEnLp);
 
         TextView scopeLabel = makeFieldLabel(
                 activity, RamblerText.get(activity, R.string.rambler_prod_replace_scope_label), pal);
@@ -437,7 +455,7 @@ final class RamblerProductivityDialogs {
                 });
             }
         });
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showHistoryDialog(
@@ -457,6 +475,7 @@ final class RamblerProductivityDialogs {
         searchInput.setHint(RamblerText.get(activity, R.string.rambler_prod_history_search_hint));
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        RamblerUiKit.styleInput(activity, searchInput);
         root.addView(searchInput, matchWrap());
 
         TextView hintView = new TextView(activity);
@@ -623,7 +642,7 @@ final class RamblerProductivityDialogs {
                 });
             }
         });
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showSessionDurationDialog(
@@ -639,7 +658,7 @@ final class RamblerProductivityDialogs {
         for (int i = 0; i < DURATION_LABEL_RES.length; i++) {
             durationLabels[i] = RamblerText.get(activity, DURATION_LABEL_RES[i]);
         }
-        new AlertDialog.Builder(activity)
+        AlertDialog durationDialog = new AlertDialog.Builder(activity)
                 .setTitle(RamblerText.get(activity, R.string.rambler_prod_duration_title))
                 .setSingleChoiceItems(durationLabels, checked, (dialog, which) -> {
                     dialog.dismiss();
@@ -651,7 +670,8 @@ final class RamblerProductivityDialogs {
                     }
                 })
                 .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(durationDialog);
     }
 
     private static void showCustomDurationDialog(
@@ -668,9 +688,10 @@ final class RamblerProductivityDialogs {
             input.setText(Integer.toString(currentSeconds));
             input.setSelection(input.getText().length());
         }
+        RamblerUiKit.styleInput(activity, input);
         box.addView(input, matchWrap());
 
-        new AlertDialog.Builder(activity)
+        AlertDialog customDurDialog = new AlertDialog.Builder(activity)
                 .setTitle(RamblerText.get(activity, R.string.rambler_prod_duration_custom_title))
                 .setView(box)
                 .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_save), (ignored, which) -> {
@@ -696,7 +717,8 @@ final class RamblerProductivityDialogs {
                     }
                 })
                 .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
-                .show();
+                .create();
+        RamblerUiKit.showM3Dialog(customDurDialog);
     }
 
     static void showWordBrowserDialog(
@@ -715,6 +737,7 @@ final class RamblerProductivityDialogs {
         searchInput.setHint(RamblerText.format(activity, R.string.rambler_prod_words_search_hint, words.size()));
         searchInput.setSingleLine(true);
         searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        RamblerUiKit.styleInput(activity, searchInput);
         root.addView(searchInput, matchWrap());
 
         TextView hintView = new TextView(activity);
@@ -817,7 +840,7 @@ final class RamblerProductivityDialogs {
                 .setPositiveButton(RamblerText.get(activity, R.string.rambler_common_done), null)
                 .create();
         dialogRef[0] = dialog;
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showLearnedFixesDialog(Activity activity, Runnable onChanged) {
@@ -1088,7 +1111,7 @@ final class RamblerProductivityDialogs {
                 });
             }
         });
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void copyToClipboard(Context context, String text) {

@@ -586,7 +586,8 @@ public final class PostPrompts {
      * is on, so the space stays and so does a tap on it (#158). False, which is the answer while the
      * switch is off, paused, before the settings are ready or when anything here fails, draws as
      * Facebook does. {@link #blingBarSegment} asks it for each reaction segment it paints, so it runs
-     * every frame and only reads the switch and bumps two counters.
+     * every frame and only reads the switch and bumps two counters. The patch also has the faces at
+     * the top of a post's comments ask it before they paint (#721).
      */
     public static boolean hideReactionPreview() {
         return hideReactionPreview(false);
@@ -735,6 +736,34 @@ public final class PostPrompts {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "bling bar count", failure);
             return text;
+        }
+    }
+
+    private static volatile boolean sideColumnLogged;
+
+    /**
+     * The hook on each answer of the method the column of buttons down the side of a full-screen
+     * video reads the post's reaction count from, handed that count. Reels build their column with
+     * it too. With the post switch on it answers zero, the count Facebook builds the Like button
+     * without its number and without the "5.1K reactions" under it for, and the Like tap stays
+     * (#721). With Keep the reaction count on, paused, before the settings are ready, or when
+     * anything here fails, Facebook's own count comes back.
+     */
+    public static int sideColumnReactionCount(int count) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "side column reaction count");
+            if (count <= 0) return count;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get() || keepsReactionCount()) return count;
+            HookStatus.counted(FAMILY, COUNT_HIDDEN);
+            if (!sideColumnLogged) {
+                sideColumnLogged = true;
+                Logger.printDebug(() -> "Post prompts: a full-screen video's reaction count was left out");
+            }
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "side column reaction count", failure);
+            return count;
         }
     }
 

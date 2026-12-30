@@ -17,6 +17,8 @@ import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.tiktok.plus.editor.EditorSurface;
+
 /** UI-thread state for a single native bar. Only the verified 48.4.2 slots get foreground overrides. */
 final class ThemeNavigation {
     static final int PROFILE_HEADER = 0x7f0a5249; // rs0
@@ -122,6 +124,14 @@ final class ThemeNavigation {
         visit(content, null, true, 0);
     }
 
+    private static boolean profileTitle(TextView title) {
+        android.view.ViewParent slot = title.getParent();
+        if (!(slot instanceof View) || ((View) slot).getId() != 0x7f0a5259) return false;
+        android.view.ViewParent bar = slot.getParent();
+        return bar instanceof View && ((View) bar).getId() == CONTENT
+                && bar.getParent() instanceof View && ((View) bar.getParent()).getId() == PROFILE_HEADER;
+    }
+
     private void visit(View view, View tab, boolean selected, int depth) {
         if (depth > 8) return;
         selected |= view.isSelected() || view.isActivated();
@@ -136,20 +146,38 @@ final class ThemeNavigation {
             TextView label = (TextView) view;
             if (tab != null) {
                 if (!isTitle(tab, label)) return;
-            } else if (id != TITLE && id != SUBTITLE && (id != View.NO_ID || label.getBackground() != null)) {
+            } else if (id != TITLE && id != SUBTITLE
+                    && (id != View.NO_ID || EditorSurface.presetBackground(label) != null)) {
                 return;
             }
             ColorStateList desired = selected && id != SUBTITLE ? primary : secondary;
-            ColorStateList current = label.getTextColors();
+            // The profile dropdown is part of the title, not a separate image.
+            if (id == TITLE && tab == null && android.os.Build.VERSION.SDK_INT >= 24
+                    && profileTitle(label)
+                    && label.getCompoundDrawableTintList() != desired) {
+                android.graphics.drawable.Drawable end = label.getCompoundDrawablesRelative()[2];
+                if (end != null && !(end instanceof BitmapDrawable) && !(end instanceof Animatable)) {
+                    Ink saved = state(label);
+                    if (label.getCompoundDrawableTintList() != saved.appliedEnd)
+                        saved.end = label.getCompoundDrawableTintList();
+                    label.setCompoundDrawableTintList(desired);
+                    saved.appliedEnd = label.getCompoundDrawableTintList();
+                }
+            }
+            ColorStateList current = EditorSurface.presetText(label);
             if (current == desired) return;
             Ink ink = state(view);
             if (current != ink.appliedText) ink.text = current;
-            label.setTextColor(desired);
-            ink.appliedText = label.getTextColors();
+            ink.appliedText = EditorSurface.setPresetText(label, desired);
         } else if (view instanceof ImageView) {
             ImageView image = (ImageView) view;
             String type = image.getClass().getSimpleName();
             if ("SmartImageView".equals(type)) return;
+            // The profile title slot holds a collapsing avatar. Its placeholder isn't a
+            // BitmapDrawable yet, and tinting it would also flatten the photo loaded later.
+            if (tab == null && image.getParent() instanceof View
+                    && ((View) image.getParent()).getId() == 0x7f0a5259
+                    && !"TuxIconView".equals(type)) return;
             // Only 48.4.2's four native tabs may use raster or animated glyphs. Never tint
             // an avatar, the create button, a status badge or a bitmap in a header.
             boolean exact = tab != null && tabGlyph(tab, image);
@@ -208,8 +236,13 @@ final class ThemeNavigation {
         for (Map.Entry<View, Ink> entry : overrides.entrySet()) {
             View view = entry.getKey();
             Ink ink = entry.getValue();
-            if (view instanceof TextView && ((TextView) view).getTextColors() == ink.appliedText) {
-                ((TextView) view).setTextColor(ink.text);
+            if (view instanceof TextView) {
+                TextView label = (TextView) view;
+                if (EditorSurface.presetText(label) == ink.appliedText)
+                    EditorSurface.setPresetText(label, ink.text);
+                if (ink.appliedEnd != null && android.os.Build.VERSION.SDK_INT >= 24
+                        && label.getCompoundDrawableTintList() == ink.appliedEnd)
+                    label.setCompoundDrawableTintList(ink.end);
             } else if (view instanceof ImageView) {
                 if (ink.layer != null && view.getLayerType() == View.LAYER_TYPE_HARDWARE) {
                     view.setLayerType(View.LAYER_TYPE_NONE, null);
@@ -223,7 +256,7 @@ final class ThemeNavigation {
     }
 
     private static final class Ink {
-        ColorStateList text, appliedText;
+        ColorStateList text, appliedText, end, appliedEnd;
         ColorFilter icon, appliedIcon;
         Paint layer;
     }

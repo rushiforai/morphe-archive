@@ -84,7 +84,7 @@ private fun hookBackingReader(
     onOverride: String,
 ) {
     val reader = Fingerprint(
-        definingClass = "LX/02ih;",
+        definingClass = "LX/02lp;",
         name = name,
         parameters = parameters,
         returnType = returnType,
@@ -128,7 +128,7 @@ val hookFlagsPatch =
                 """.trimIndent(),
             )
             hookBackingReader(
-                name = "BDd",
+                name = "BBj",
                 parameters = listOf("L", "J", "Z"),
                 returnType = "Z",
                 handler = "handleBoolFlags(J)Ljava/lang/Boolean;",
@@ -139,7 +139,7 @@ val hookFlagsPatch =
                 """.trimIndent(),
             )
             hookBackingReader(
-                name = "CTG",
+                name = "CPy",
                 parameters = listOf("L", "J", "J"),
                 returnType = "J",
                 handler = "handleLongFlags(J)Ljava/lang/Long;",
@@ -160,7 +160,23 @@ val hookFlagsPatch =
  * Lenient: a version that moved the class just skips this.
  */
 private fun forceEntrypointGate() {
-    val match = Fingerprint(
+    val benefitEnumTypes = Fingerprint(
+        strings = listOf("STORY_2X_PLAYBACK", "STORY_CUSTOM_LISTS", "DIRECT_MESSAGE_PEEK"),
+        custom = { method, classDef ->
+            method.name == "<clinit>" && classDef.superclass == "Ljava/lang/Enum;"
+        },
+    ).matchAll(0..10).map { it.classDef.type }.distinct()
+    val match = benefitEnumTypes.flatMap { enumType ->
+        Fingerprint(
+            parameters = listOf(enumType, "Lcom/instagram/common/session/UserSession;"),
+            returnType = "Z",
+            custom = { method, _ ->
+                AccessFlags.PUBLIC.isSet(method.accessFlags) &&
+                    AccessFlags.STATIC.isSet(method.accessFlags) &&
+                    (method.implementation?.instructions?.count() ?: 0) in 5..20
+            },
+        ).matchAll(0..2)
+    }.singleOrNull() ?: Fingerprint(
         definingClass = "LX/06nV;",
         name = "A00",
         parameters = listOf("LX/07xr;", "Lcom/instagram/common/session/UserSession;"),

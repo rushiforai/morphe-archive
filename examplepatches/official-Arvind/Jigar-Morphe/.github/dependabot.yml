@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Lokesh Sparrow
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 #
 # Update pull requests land on dev, never on main: main is released by semantic-release,
 # and a dependency bump should be built and tested first. Label-less on purpose.

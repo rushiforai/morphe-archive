@@ -266,7 +266,7 @@ internal val redirectsSettingsPatch = resourcePatch(
                     android:defaultValue="false" />
                 <$LIST
                     android:key="sync_up_redirect_imgur_proxy_kind"
-                    android:title="Kind"
+                    android:title="Proxy type"
                     android:summary="%s"
                     android:entries="@array/sync_up_redirect_proxy_kinds"
                     android:entryValues="@array/sync_up_redirect_proxy_kind_values"

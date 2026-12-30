@@ -2,13 +2,17 @@ package app.template.extension.zalo.ui;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.util.function.Supplier;
 
@@ -146,6 +150,55 @@ public abstract class TourScreen extends FrameLayout {
                     .withEndAction(() -> finger.animate().setStartDelay(0)).start()).start();
         });
         then(300 + hold, () -> { });
+    }
+
+    /** {@code size} in dp: the picture does not follow the phone's font size. */
+    protected TextView label(String value, float size, int color) {
+        TextView text = ZaloUi.text(context, value, dark);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size);
+        text.setTextColor(color);
+        text.setIncludeFontPadding(false);
+        return text;
+    }
+
+    protected ImageView image(String name, int color) {
+        ImageView image = new ImageView(context);
+        image.setImageDrawable(icon(name, color));
+        return image;
+    }
+
+    /** One of Zalo's line icons, or null when it is gone. */
+    protected Drawable icon(String name, int color) {
+        int id = identifier("zds_ic_" + name, "drawable");
+        Drawable icon = id == 0 ? null : context.getDrawable(id);
+        if (icon == null) return null;
+        icon = icon.mutate();
+        icon.setTint(color);
+        return icon;
+    }
+
+    protected String string(String name, String vietnamese, String english) {
+        int id = identifier(name, "string");
+        return id == 0 ? vi ? vietnamese : english : context.getString(id);
+    }
+
+    protected int identifier(String name, String type) {
+        return context.getResources().getIdentifier(name, type, context.getPackageName());
+    }
+
+    protected GradientDrawable rounded(int color, float radius) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(px(radius));
+        return shape;
+    }
+
+    /** In dp, or one of the {@code LayoutParams} constants for a size. */
+    protected FrameLayout.LayoutParams at(int left, int top, int width, int height) {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width < 0 ? width : px(width), height < 0 ? height : px(height));
+        params.leftMargin = px(left);
+        params.topMargin = px(top);
+        return params;
     }
 
     protected int px(float dp) {

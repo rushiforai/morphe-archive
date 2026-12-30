@@ -11,6 +11,7 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0xF5A623,
         targets = listOf(
+            AppTarget(version = "29.1.0", isExperimental = true),
             AppTarget(version = "29.0.0", isExperimental = true)
         )
     )
@@ -21,6 +22,7 @@ object Constants {
         apkFileType = ApkFileType.XAPK,
         appIconColor = 0xF5A623,
         targets = listOf(
+            AppTarget(version = "29.1.0", isExperimental = true),
             AppTarget(version = "29.0.0", isExperimental = true)
         )
     )

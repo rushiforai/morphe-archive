@@ -7,6 +7,12 @@
 package app.morphe.extension.instagram.patches;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Application;
+import android.content.Intent;
+import android.net.Uri;
 
 import org.junit.After;
 import org.junit.Before;
@@ -14,6 +20,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -99,7 +106,30 @@ public class ShareLinksTest {
         assertEquals("https://kkinstagram.com/reel/abc123/",
                 Links.rewriteClipboardText("https://www.instagram.com/reel/abc123/?igsh=xyz"));
         assertEquals(null, Links.rewriteClipboardText("check this https://www.instagram.com/reel/abc123/"));
+        assertEquals(null, Links.rewriteClipboardText("https://youtu.be/abc?si=xyz"));
+        assertEquals(null, Links.rewriteClipboardText("https://notinstagram.com/reel/abc123/?igsh=xyz"));
 
         SharedPref.setStringPref(Settings.EMBED_VIEWER_PROVIDER.key, Settings.EMBED_VIEWER_PROVIDER.defaultValue);
+    }
+
+    @Test
+    public void instagramsOwnLinksStayInTheAppWhenLinksOpenExternally() {
+        SettingsStatus.openLinksExternally = true;
+        SharedPref.setBooleanPref(Settings.OPEN_LINKS_EXTERNALLY.key, true);
+        try {
+            Application app = RuntimeEnvironment.getApplication();
+            assertTrue(Links.openExternally("https://l.instagram.com/?e=1&u="
+                    + Uri.encode("https://www.instagram.com/reel/ABC/")));
+            Intent own = Shadows.shadowOf(app).getNextStartedActivity();
+            assertEquals(app.getPackageName(), own.getPackage());
+            assertEquals("https://www.instagram.com/reel/ABC/", own.getDataString());
+
+            assertTrue(Links.openExternally("https://l.instagram.com/?e=1&u="
+                    + Uri.encode("https://notinstagram.com/reel/ABC/")));
+            Intent other = Shadows.shadowOf(app).getNextStartedActivity();
+            assertNull(other.getPackage());
+        } finally {
+            SettingsStatus.openLinksExternally = false;
+        }
     }
 }

@@ -157,4 +157,4 @@ App 原本的編號（`speed:緯度,經度,方向`）不能當固定編號：座
 
 沒有座標的點不放。閱讀端遇到不認識的欄位、圖層、`kind` 一律略過，只有 `version` 不同才整份不用。地圖只提示 `status` 為 `official`、`confirmed`、`maybe_removed` 的點；`pending` 和不認識的狀態不提示也不畫。
 
-Pamogug 以 `content://tw.pamogug.manager.settings/v1/points` 提供（每個圖層一列：版本、時間、雜湊值、大小、數量），檔案本身在 `/v1/points/official` 和 `/v1/points/community`，見 `manager/core` 的 `PointsContract`。
+Pamogug 以 `content://tw.pamogug.app.settings/v1/points` 提供（每個圖層一列：版本、時間、雜湊值、大小、數量），檔案本身在 `/v1/points/official` 和 `/v1/points/community`，見 `manager/core` 的 `PointsContract`。

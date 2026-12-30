@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/[secure]/gemini-privacy-patches/compare/v1.1.0...v1.2.0) (2026-12-30)
+
+### ✨ New Features
+
+* support Google 17.86.11.sa.arm64 and Morphe microG 8.0.1 ([ce718d7](https://github.com/[secure]/gemini-privacy-patches/commit/ce718d70ed67abb5e6f439f918d16b98191329b6))
+
 ## [1.1.0](https://github.com/Shaaaafin/gemini-privacy-patches/compare/v1.0.0...v1.1.0) (2026-12-21)
 
 ### ✨ New Features

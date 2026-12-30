@@ -92,6 +92,23 @@ public final class SegmentStrip {
     private static boolean completionOn = true;
     private static String typoChecked;  // the reading the last typo check was for
     private static String typoAsked;  // the reading a check is running for
+    /**
+     * A correction not sure enough to be made, shown after the sentence in the completion's place:
+     * {letters typed, corrected reading, its changed words, "O" for a part a mark ended, the
+     * sentence's reading}, or null.
+     */
+    private static String[] typoOffer;
+    // The judgement after each beat (StockEngine.beats): a thread of its own, it takes a while and
+    // is not stopped by a key.
+    private static final ExecutorService beats = Executors.newSingleThreadExecutor();
+    private static volatile boolean beatsQueued;
+    private static String beatsFor;  // the reading it was last asked for
+    private static int beatsAgain;   // how often it was asked again for that one
+    /** Kana just put right, in color for a moment: {start, length, the sentence's reading up to them}. */
+    private static String[] typoMark;
+    private static final Object MARK_TOKEN = new Object();
+    private static final int MARK_MS = 1500;
+    private static boolean showTypoMark = true;  // Settings.TYPO_MARK
     private static final Object CALLBACK_TOKEN = new Object();
     private static final Object THREE_ZENZ_TOKEN = new Object();
     private static int headerHeight;   // Gboard's candidate row (0: not found)
@@ -877,6 +894,9 @@ public final class SegmentStrip {
             main.removeCallbacksAndMessages(COMPLETE_TOKEN);
             main.removeCallbacksAndMessages(TYPO_TOKEN);
             typoChecked = null;
+            typoOffer = null;
+            typoMark = null;
+            beatsFor = null;
             analyzedReadings = null;
             chosen.clear();
             tempAscii = false;
@@ -922,6 +942,8 @@ public final class SegmentStrip {
         generation++;
         segments.clear();
         completion = null;
+        typoOffer = null;
+        typoMark = null;
         for (Object t : new Object[] {COMPLETE_TOKEN, TYPO_TOKEN, CALLBACK_TOKEN, THREE_ZENZ_TOKEN, ANALYZE_TOKEN}) {
             main.removeCallbacksAndMessages(t);
         }
@@ -985,12 +1007,15 @@ public final class SegmentStrip {
         }
         segments.clear();
         segments.addAll(now);
+        takeMarks();
         if (currentReading().length() > longest.length()) longest = currentReading();
         if (completion != null && !completion[4].equals(currentReading())) completion = null;
+        if (typoOffer != null && !typoOffer[4].equals(currentReading())) typoOffer = null;
         render();
         Tutorial.strip(segments);
         scheduleComplete(gen);
         scheduleTypo();
+        scheduleBeats();
         scheduleCallback();
         scheduleThreeZenz();
         main.removeCallbacksAndMessages(ANALYZE_TOKEN);
@@ -1076,12 +1101,15 @@ public final class SegmentStrip {
         for (String[] s : segments) if ("1".equals(s[2])) return;  // a segment is picked
         final String reading = currentReading();
         if (reading.equals(typoChecked) || reading.equals(typoAsked)) return;
+        final boolean byBeats = StockEngine.beatsOn(service);
+        // Corrected at once: then a pause is no reason to correct anything, only a mark is.
+        final boolean pause = !byBeats || StockEngine.delayMs(service) > 0;
         main.postAtTime(() -> {
             Context ctx = service;
             if (ctx == null) return;
             typoAsked = reading;
-            worker.execute(() -> {
-                String r = StockEngine.correct(ctx);
+            (byBeats ? beats : worker).execute(() -> {
+                String r = StockEngine.correct(ctx, pause);
                 main.post(() -> {
                     if (reading.equals(typoAsked)) typoAsked = null;
                     if (!reading.equals(currentReading())) return;
@@ -1091,19 +1119,108 @@ public final class SegmentStrip {
                     }
                     typoChecked = reading;
                     if (r.isEmpty()) return;
-                    MozkeyBridge.trace("strip typo correction " + r);
-                    MozkeyBridge.requestSegments("T\t" + r);
-                    // At the end, where the cursor is: a poke left over moves it nowhere.
-                    if (!SoftCommit.pokeEnd(service)) {
-                        MozkeyBridge.requestSegments("T");
+                    if (r.startsWith("?\t")) {
+                        String[] f = r.split("\t", -1);
+                        if (f.length < 4 || f[3].isEmpty()) return;
+                        MozkeyBridge.trace("strip typo offered " + r);
+                        typoOffer = new String[] {f[1], f[2], f[3], f.length > 4 ? f[4] : "", reading};
+                        render();
                         return;
                     }
-                    main.postDelayed(SegmentStrip::refresh, 60);
-                    main.postDelayed(SegmentStrip::refresh, 250);
+                    correctTypo(r);
                 });
             });
         }, TYPO_TOKEN, SystemClock.uptimeMillis()
             + (reading.matches(".*[、。，．！？!?]") ? 0 : StockEngine.delayMs(service)));
+    }
+
+    /** After each key: the letters typed so far are judged again at each beat (Settings.TYPO_BEATS). */
+    private static void scheduleBeats() {
+        if (service == null || segments.isEmpty() || tempAscii || Tutorial.active() || !StockEngine.beatsOn(service)) {
+            beatsFor = null;
+            return;
+        }
+        for (String[] s : segments) if ("1".equals(s[2])) return;  // a segment is picked
+        String reading = currentReading();
+        if (reading.equals(beatsFor)) return;
+        beatsFor = reading;
+        beatsAgain = 0;
+        askBeats();
+    }
+
+    private static void askBeats() {
+        if (beatsQueued) return;  // it goes by the letters there are when it runs
+        beatsQueued = true;
+        beats.execute(() -> {
+            beatsQueued = false;
+            String r = StockEngine.beats();
+            int line = r.indexOf('\n');
+            if (line <= 0) return;
+            main.post(() -> {
+                if (service == null || segments.isEmpty()) return;
+                correctTypo(r.substring(0, line));
+                // Not made (a key came first): the next key asks again; this looks once more itself.
+                main.postDelayed(() -> {
+                    if (service != null && currentReading().equals(beatsFor) && beatsAgain++ < 2) askBeats();
+                }, 300);
+            });
+        });
+    }
+
+    /** The sentence begins later, its first segments fixed by themselves, or kana were just put right. */
+    private static void takeMarks() {
+        String[] m = MozkeyBridge.takeMarks();
+        String head = m[0];
+        if (!head.isEmpty()) {
+            typoMark = without(head, typoMark);
+            typoChecked = without(head, typoChecked);
+            beatsFor = without(head, beatsFor);
+            String rest = without(head, longest);
+            longest = rest == null ? "" : rest;
+        }
+        if (m.length < 4 || !showTypoMark || !currentReading().startsWith(m[3])) return;
+        typoMark = new String[] {m[1], m[2], m[3]};
+        main.removeCallbacksAndMessages(MARK_TOKEN);
+        main.postAtTime(() -> {
+            typoMark = null;
+            showMark();
+        }, MARK_TOKEN, SystemClock.uptimeMillis() + MARK_MS);
+    }
+
+    /** [reading] of the sentence without its first kana [head]; null when it did not begin so. */
+    static String without(String head, String reading) {
+        return reading == null || !reading.startsWith(head) ? null : reading.substring(head.length());
+    }
+
+    /** The kana colored, in the sentence without its first ones [head]; null when they are of these. */
+    static String[] without(String head, String[] mark) {
+        String upTo = mark == null ? null : without(head, mark[2]);
+        if (upTo == null) return null;
+        int start = Integer.parseInt(mark[0]) - head.codePointCount(0, head.length());
+        return start < 0 ? null : new String[] {"" + start, mark[1], upTo};
+    }
+
+    private static void showMark() {
+        if (segBand == null) return;
+        String[] m = typoMark;
+        if (m == null || !currentReading().startsWith(m[2])) {
+            segBand.setMark(-1, 0);
+        } else {
+            segBand.setMark(Integer.parseInt(m[0]), Integer.parseInt(m[1]));
+        }
+    }
+
+    /** [correction] (StockEngine.correct) is made in the open sentence. */
+    private static void correctTypo(String correction) {
+        MozkeyBridge.trace("strip typo correction " + correction);
+        MozkeyBridge.requestSegments("T\t" + correction);
+        // At the end, where the cursor is: a poke left over moves it nowhere.
+        if (!SoftCommit.pokeEnd(service)) {
+            MozkeyBridge.requestSegments("T");
+            return;
+        }
+        main.postDelayed(SegmentStrip::refresh, 60);
+        main.postDelayed(SegmentStrip::refresh, 250);
     }
 
     /** After a short pause in typing: the completion for the sentence's end (worker thread). */
@@ -1213,6 +1330,7 @@ public final class SegmentStrip {
      * (the strip is raised off it); the one picked there is taken as a tap on it would be.
      */
     private static void onCompletionLongPressed() {
+        if (typoOffer != null) return;
         if (service == null || completion == null || completionList.isEmpty() || segments.isEmpty()) return;
         StringBuilder spec = new StringBuilder();
         for (String[] c : completionList) spec.append(c[2]).append('\t').append(c[3]).append('\n');
@@ -1254,6 +1372,13 @@ public final class SegmentStrip {
 
     /** The completion was tapped: type the rest of its reading and set the end to it. */
     private static void onCompletionTapped() {
+        if (typoOffer != null) {
+            String[] o = typoOffer;
+            typoOffer = null;
+            if (service == null || !o[4].equals(currentReading())) return;
+            correctTypo(o[0] + "\t" + o[1] + (o[3].isEmpty() ? "" : "\t" + o[3]));
+            return;
+        }
         String[] c = completion;
         if (c == null || service == null || !c[4].equals(currentReading())) return;
         int start;
@@ -1935,6 +2060,7 @@ public final class SegmentStrip {
         gboardCandidates = Settings.bool(ctx, Settings.GBOARD_CANDIDATES, false);
         MozkeyBridge.rowState(hideCandidates, autoShowUserDict);
         StockEngine.startForCandidates(ctx);
+        showTypoMark = Settings.bool(ctx, Settings.TYPO_MARK, true);
         completionOn = Settings.bool(ctx, Settings.STRIP_COMPLETION, true);
         if (!completionOn) {
             completion = null;
@@ -2191,9 +2317,11 @@ public final class SegmentStrip {
         boolean[] lowFlags = new boolean[segments.size()];
         for (int i = 0; i < segments.size(); i++) lowFlags[i] = isLow(i);
         segBand.setDragLines(Math.max(dragLines, maxLines));
-        String[] ghost = focusedNow >= 0 ? null : completionShown();
+        String[] ghost = focusedNow >= 0 ? null : typoOffer != null && !segments.isEmpty()
+            ? new String[] {typoOffer[2], "1", "もしかして "} : completionShown();
         segBand.setGhost(ghost == null ? null : ghost[2], ghost == null ? null : ghost[0]);
         segBand.setData(segments, lowFlags, chipH, multi);
+        showMark();
         fitLines(ctx, multi, focusedNow);
         if (plusView != null) {
             plusView.setVisibility(multi && segBand.plusOutside() ? View.VISIBLE : View.GONE);

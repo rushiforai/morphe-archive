@@ -131,6 +131,7 @@ public class LiquidGlassShowPageHelper {
                 && !LiquidGlassFeatures.isShowEpisodeDubSubBadges()
                 && !LiquidGlassFeatures.isShowFeaturedMusicGlass()) return;
         if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
+        LiquidGlassNavBarHelper.loadShowPageBorderConfig(activity);
 
         try {
             View content = activity.findViewById(android.R.id.content);
@@ -161,6 +162,7 @@ public class LiquidGlassShowPageHelper {
                 @Override
                 public void run() {
                     if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
+        LiquidGlassNavBarHelper.loadShowPageBorderConfig(activity);
                     applyShowPageTheme(activity, contentGroup, finalBackdrop);
                     if (finalBackdrop != null) {
                         tryResolvePosterFromViewModel(activity, finalBackdrop);
@@ -178,6 +180,7 @@ public class LiquidGlassShowPageHelper {
             AVAILABILITY_CACHE.clear();
         }
         if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
+        LiquidGlassNavBarHelper.loadShowPageBorderConfig(activity);
 
         try {
             View content = activity.findViewById(android.R.id.content);
@@ -425,6 +428,8 @@ public class LiquidGlassShowPageHelper {
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final RectF rimRect = new RectF();
+        private int lastGlowIntensity = -1;
+        private int lastGlowColor = 0;
 
         CopperGlowDrawable(Context ctx, float radiusPx, boolean isCircle) {
             this.radius = radiusPx;
@@ -442,6 +447,41 @@ public class LiquidGlassShowPageHelper {
             glowPaint.setStrokeWidth(glowW);
         }
 
+        private void ensureBorderShaders(int intensity, int color) {
+            if (rect.width() <= 0f || rect.height() <= 0f) return;
+            if (intensity == lastGlowIntensity && color == lastGlowColor) return;
+            lastGlowIntensity = intensity;
+            lastGlowColor = color;
+            float f = Math.max(0f, Math.min(1f, intensity / 100f));
+            int base = color & 0x00FFFFFF;
+            int r = (base >> 16) & 0xFF, g = (base >> 8) & 0xFF, bl = base & 0xFF;
+            int rTop = Math.min(255, r + Math.round((255 - r) * 0.14f));
+            int gTop = Math.min(255, g + Math.round((255 - g) * 0.14f));
+            int bTop = Math.min(255, bl + Math.round((255 - bl) * 0.14f));
+            int rMid = Math.round(r * 0.80f), gMid = Math.round(g * 0.80f), bMid = Math.round(bl * 0.80f);
+            int rBot = Math.round(r * 0.92f), gBot = Math.round(g * 0.92f), bBot = Math.round(bl * 0.92f);
+
+            int rimTop = (Math.round(0xE8 * f) << 24) | (rTop << 16) | (gTop << 8) | bTop;
+            int rimMid = (Math.round(0x9E * f) << 24) | (rMid << 16) | (gMid << 8) | bMid;
+            int rimBot = (Math.round(0xDC * f) << 24) | (rBot << 16) | (gBot << 8) | bBot;
+            rimPaint.setShader(new LinearGradient(
+                    0f, rect.top, 0f, rect.bottom,
+                    new int[] { rimTop, rimMid, rimBot },
+                    new float[] { 0f, 0.5f, 1f },
+                    Shader.TileMode.CLAMP
+            ));
+
+            int glowTop = (Math.round(0x42 * f) << 24) | base;
+            int glowMid = (Math.round(0x16 * f) << 24) | base;
+            int glowBot = (Math.round(0x38 * f) << 24) | base;
+            glowPaint.setShader(new LinearGradient(
+                    0f, rect.top, 0f, rect.bottom,
+                    new int[] { glowTop, glowMid, glowBot },
+                    new float[] { 0f, 0.5f, 1f },
+                    Shader.TileMode.CLAMP
+            ));
+        }
+
         @Override
         protected void onBoundsChange(Rect b) {
             super.onBoundsChange(b);
@@ -457,22 +497,11 @@ public class LiquidGlassShowPageHelper {
                     new float[] { 0f, 1f },
                     Shader.TileMode.CLAMP
             ));
-
-            // Crisp luminous copper/orange rim matching reference image
-            rimPaint.setShader(new LinearGradient(
-                    0f, rect.top, 0f, rect.bottom,
-                    new int[] { 0xE8F07A30, 0x9EC25D24, 0xDCDE6D29 },
-                    new float[] { 0f, 0.5f, 1f },
-                    Shader.TileMode.CLAMP
-            ));
-
-            // Soft unclipped copper bloom around all 360° curves
-            glowPaint.setShader(new LinearGradient(
-                    0f, rect.top, 0f, rect.bottom,
-                    new int[] { 0x42FF7B2B, 0x16FF7B2B, 0x38FF7B2B },
-                    new float[] { 0f, 0.5f, 1f },
-                    Shader.TileMode.CLAMP
-            ));
+            lastGlowIntensity = -1;
+            ensureBorderShaders(
+                    LiquidGlassNavBarHelper.getShowPageBorderIntensityCached(),
+                    LiquidGlassNavBarHelper.getShowPageBorderColorCached()
+            );
         }
 
         @Override
@@ -480,19 +509,26 @@ public class LiquidGlassShowPageHelper {
             float w = rect.width();
             float h = rect.height();
             if (w <= 0f || h <= 0f) return;
+            int intensity = LiquidGlassNavBarHelper.getShowPageBorderIntensityCached();
+            int color = LiquidGlassNavBarHelper.getShowPageBorderColorCached();
+            ensureBorderShaders(intensity, color);
             if (isCircle) {
                 float cx = rect.centerX();
                 float cy = rect.centerY();
                 float r = Math.min(w, h) * 0.5f;
                 canvas.drawCircle(cx, cy, r, fillPaint);
-                canvas.drawCircle(cx, cy, r, glowPaint);
-                canvas.drawCircle(cx, cy, r, rimPaint);
+                if (intensity > 0) {
+                    canvas.drawCircle(cx, cy, r, glowPaint);
+                    canvas.drawCircle(cx, cy, r, rimPaint);
+                }
             } else {
                 // Clamp corner radius to true stadium pill half-height so ends are ALWAYS smooth semicircles
                 float rPill = Math.min(radius, Math.min(w, h) * 0.5f);
                 canvas.drawRoundRect(rect, rPill, rPill, fillPaint);
-                canvas.drawRoundRect(rimRect, rPill, rPill, glowPaint);
-                canvas.drawRoundRect(rimRect, rPill, rPill, rimPaint);
+                if (intensity > 0) {
+                    canvas.drawRoundRect(rimRect, rPill, rPill, glowPaint);
+                    canvas.drawRoundRect(rimRect, rPill, rPill, rimPaint);
+                }
             }
         }
 

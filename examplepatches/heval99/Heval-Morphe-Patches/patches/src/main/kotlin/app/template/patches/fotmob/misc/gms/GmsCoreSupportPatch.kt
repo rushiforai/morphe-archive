@@ -50,7 +50,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
         classPrefixes = setOf("Landroidx/credentials/playservices/controllers/identityauth/beginsignin/BeginSignInControllerUtility"),
     ),
     // The automatic sign-in at first start is skipped (MicroG RE shows it as an account chooser).
-    extraDescription = "Sign in with the Sign in with Google button.",
+    description = "Makes the Sign in with Google button and Google services work. Needs MicroG 8 and also applies Spoof signature.",
     executeBlock = { skipOnboardingAutoSignIn() },
 )
 

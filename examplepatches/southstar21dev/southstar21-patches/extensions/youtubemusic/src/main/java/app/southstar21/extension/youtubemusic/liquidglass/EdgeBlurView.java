@@ -15,6 +15,7 @@ import android.graphics.Shader;
 import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.Dims;
 
@@ -37,6 +38,22 @@ final class EdgeBlurView extends View {
     /** The backdrop is recorded this many times smaller on each side (see recordBackdrop). */
     private static final int DOWNSAMPLE = 8;
 
+    /** Edge only: the whole effect is a lip this tall, measured from the bottom of the screen. */
+    private static final float EDGE_BAND_DP = 16f;
+    /** Its two levels, light and stronger, and where each eases in (0 = its open end, 1 = the edge). */
+    private static final float[] EDGE_RADII_DP = {1.5f, 6f};
+    private static final float[] EDGE_FROM = {0f, 0.25f};
+    /** The band's edge tint, held back: squeezed into a few dp it would paint a solid bar. */
+    private static final float EDGE_TINT_SCALE = 0.45f;
+    /** Recorded above the lip's open end, so the blurs there average real content. */
+    private static final float EDGE_PAD_DP = 32f;
+
+    private final float density;
+    private boolean edgeOnly, maskEdge;
+    private RenderNode sharp;
+    private RenderNode[] levels;
+    private Paint[] levelMasks;
+
     private RenderNode backdrop;
     private int maskHeight = -1;
     private boolean maskDark;
@@ -44,11 +61,33 @@ final class EdgeBlurView extends View {
 
     EdgeBlurView(Context context, float density) {
         super(context);
+        this.density = density;
         this.extraTop = Dims.dp(density, 36);
         this.blurRadiusPx = Dims.dp(density, 16);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setWillNotDraw(false);
         maskPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+    }
+
+    /** Edge only: a thin lip at the screen's edge instead of the band behind the bar. */
+    void setEdgeOnly(boolean on) {
+        if (edgeOnly == on) return;
+        edgeOnly = on;
+        drop();
+        invalidate();
+    }
+
+    /** The view's height: the lip's, or {@code band} and the room it fades out over. */
+    int heightFor(int band) {
+        return edgeOnly ? Dims.dp(density, EDGE_BAND_DP) : band + extraTop;
+    }
+
+    /** Lets go of what was recorded, for while it isn't shown. */
+    void drop() {
+        backdropStale = true;
+        backdrop = null;
+        sharp = null;
+        levels = null;
     }
 
     /** Copies of the video surfaces under the bar, drawn into their holes; null for none. */
@@ -134,7 +173,7 @@ final class EdgeBlurView extends View {
             canvas.restoreToCount(save);
             return;
         }
-        canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
+        if (!edgeOnly) canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
         canvas.drawRenderNode(backdrop);
         canvas.restoreToCount(save);
     }
@@ -166,6 +205,11 @@ final class EdgeBlurView extends View {
         recordedW = w;
         recordedH = h;
 
+        if (edgeOnly) {
+            recordLip(parent, index, w, h);
+            return true;
+        }
+
         if (backdrop == null) {
             backdrop = new RenderNode("LiquidGlassEdgeBlur");
             backdrop.setUseCompositingLayer(true, null);
@@ -173,31 +217,13 @@ final class EdgeBlurView extends View {
                     blurRadiusPx / (float) DOWNSAMPLE, blurRadiusPx / (float) DOWNSAMPLE, Shader.TileMode.CLAMP));
         }
 
-        float originX = getLeft() + getTranslationX();
-        float originY = getTop() + getTranslationY();
         int sw = (w + DOWNSAMPLE - 1) / DOWNSAMPLE;
         int sh = (h + DOWNSAMPLE - 1) / DOWNSAMPLE;
         backdrop.setPosition(0, 0, sw, sh);
         RecordingCanvas rc = backdrop.beginRecording(sw, sh);
         try {
             rc.scale(1f / DOWNSAMPLE, 1f / DOWNSAMPLE);
-            int content = rc.save();
-            rc.translate(-originX, -originY);
-            for (int i = 0; i < index; i++) {
-                View child = parent.getChildAt(i);
-                if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
-                if (child instanceof EdgeBlurView) continue;
-                Siblings.draw(rc, child);
-            }
-            // Videos are holes in the recording: fill them with copies where those work, then
-            // the base color (for the window's background) everywhere but uncopied videos.
-            if (snapshots != null) {
-                snapshots.draw(rc);
-                snapshots.drawBase(rc, dark ? Color.BLACK : Color.WHITE);
-            } else {
-                rc.drawColor(dark ? Color.BLACK : Color.WHITE, PorterDuff.Mode.DST_OVER);
-            }
-            rc.restoreToCount(content);
+            drawBehind(rc, parent, index, 0);
             // Fade the blurred copy in from the top so the blur ramps up progressively.
             rc.drawRect(0, 0, w, h, maskPaint);
             // Then the darkening fade over it.
@@ -208,10 +234,108 @@ final class EdgeBlurView extends View {
         return true;
     }
 
+    /** The siblings behind this view, moved {@code down} px. */
+    private void drawBehind(RecordingCanvas rc, ViewGroup parent, int index, int down) {
+        int content = rc.save();
+        rc.translate(-getLeft() - getTranslationX(), down - getTop() - getTranslationY());
+        for (int i = 0; i < index; i++) {
+            View child = parent.getChildAt(i);
+            if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
+            if (child instanceof EdgeBlurView) continue;
+            Siblings.draw(rc, child);
+        }
+        // Videos are holes in the recording: fill them with copies where those work, then
+        // the base color (for the window's background) everywhere but uncopied videos.
+        if (snapshots != null) {
+            snapshots.draw(rc);
+            snapshots.drawBase(rc, dark ? Color.BLACK : Color.WHITE);
+        } else {
+            rc.drawColor(dark ? Color.BLACK : Color.WHITE, PorterDuff.Mode.DST_OVER);
+        }
+        rc.restoreToCount(content);
+    }
+
+    /**
+     * Edge only, as one node like the band: what's behind blurred lightly and stronger, each eased
+     * in towards the edge, and the tint over them. At its full size, for its blurs are small.
+     */
+    private void recordLip(ViewGroup parent, int index, int w, int h) {
+        if (backdrop == null) {
+            backdrop = new RenderNode("LiquidGlassEdgeLip");
+            backdrop.setUseCompositingLayer(true, null);
+            sharp = new RenderNode("LiquidGlassEdgeLipSharp");
+            levels = new RenderNode[EDGE_RADII_DP.length];
+            for (int i = 0; i < levels.length; i++) {
+                levels[i] = new RenderNode("LiquidGlassEdgeLipLevel" + i);
+                float r = EDGE_RADII_DP[i] * density;
+                levels[i].setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
+            }
+        }
+        int pad = Dims.dp(density, EDGE_PAD_DP), tall = h + pad;
+        sharp.setPosition(0, 0, w, tall);
+        RecordingCanvas rc = sharp.beginRecording(w, tall);
+        try {
+            drawBehind(rc, parent, index, pad);
+        } finally {
+            sharp.endRecording();
+        }
+        for (RenderNode level : levels) {
+            level.setPosition(0, 0, w, tall);
+            rc = level.beginRecording(w, tall);
+            try {
+                rc.drawRenderNode(sharp);
+            } finally {
+                level.endRecording();
+            }
+        }
+        backdrop.setPosition(0, 0, w, h);
+        rc = backdrop.beginRecording(w, h);
+        try {
+            for (int i = 0; i < levels.length; i++) {
+                int layer = rc.saveLayer(0, 0, w, h, null);
+                rc.translate(0, -pad);
+                rc.drawRenderNode(levels[i]);
+                rc.translate(0, pad);
+                rc.drawRect(0, 0, w, h, levelMasks[i]);
+                rc.restoreToCount(layer);
+            }
+            rc.drawRect(0, 0, w, h, fadePaint);
+        } finally {
+            backdrop.endRecording();
+        }
+    }
+
+    private static final int EASE_STOPS = 13;
+
+    /** From nothing at {@code start} (a fraction of {@code h}), easing to {@code color} at {@code alpha} at the edge. */
+    private static LinearGradient eased(int h, float start, int color, int alpha) {
+        int[] colors = new int[EASE_STOPS];
+        float[] stops = new float[EASE_STOPS];
+        for (int k = 0; k < EASE_STOPS; k++) {
+            float t = k / (float) (EASE_STOPS - 1);
+            stops[k] = start + (1f - start) * t;
+            // Flat at both ends, so nothing starts or stops with a visible line.
+            colors[k] = withAlpha(color, Math.round(alpha * t * t * t * (t * (t * 6f - 15f) + 10f)));
+        }
+        return new LinearGradient(0, 0, 0, h, colors, stops, Shader.TileMode.CLAMP);
+    }
+
     private void updateGradients(int h) {
-        if (h == maskHeight && dark == maskDark) return;
+        if (h == maskHeight && dark == maskDark && edgeOnly == maskEdge) return;
         maskHeight = h;
         maskDark = dark;
+        maskEdge = edgeOnly;
+        if (edgeOnly) {
+            levelMasks = new Paint[EDGE_FROM.length];
+            for (int i = 0; i < levelMasks.length; i++) {
+                levelMasks[i] = new Paint();
+                levelMasks[i].setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+                levelMasks[i].setShader(eased(h, EDGE_FROM[i], Color.BLACK, 0xFF));
+            }
+            fadePaint.setShader(eased(h, 0f, dark ? Color.BLACK : Color.WHITE,
+                    Math.round((dark ? 0xB0 : 0xA0) * EDGE_TINT_SCALE)));
+            return;
+        }
         // Gradients run from the open end (no effect) towards the screen edge (full effect).
         maskPaint.setShader(new LinearGradient(0, 0, 0, h,
                 new int[]{Color.TRANSPARENT, Color.BLACK, Color.BLACK},

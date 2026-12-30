@@ -6,7 +6,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -36,7 +35,7 @@ class CrexSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "26.12.04",
+            version = "26.12.06",
             patchNames = setOf("Enable Premium", "Disable ads"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -44,15 +43,10 @@ class CrexSmokeTest {
         fun klass(type: String) = classes.firstOrNull { it.type == type }
             ?: error("$type not found in emitted dexes")
 
-        fun Method.strings() = instructions()
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
         fun Method.callsDateAfter() = instructions().any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)
                 ?.let { ref -> ref.definingClass == "Ljava/util/Date;" && ref.name == "after" } == true
         }
-
-        fun Method.params() = parameterTypes.map(CharSequence::toString)
 
         // Premium 1: MyApplication's "ads eligible" getter (today after the stored expiry date)
         // returns false. Found as the patch does: the no-arg boolean reading "expiry_date".
@@ -126,6 +120,23 @@ class CrexSmokeTest {
             assertTrue(loads.isNotEmpty(), "no GMA load found on $owners")
             loads.forEach { (relative, m) -> assertReturnsEarlyVoid(m, label = "$relative.${m.name} (GMA load)") }
         }
+
+        // Ads 1b: the networks behind GMA mediation are not started: the SDK's own switch reads true,
+        // and its adapter start-up still asks for it.
+        val config = "${GMA}initialization/InitializationConfig;"
+        val switch = klass(config).methods.single { it.name == "getMediationAdapterInitializationDisabled" }
+        assertForcedBoolean(switch, expected = true, label = "InitializationConfig.${switch.name}()")
+        assertTrue(
+            classes.any { c ->
+                c.methods.any { m ->
+                    m.instructions().any {
+                        ((it as? ReferenceInstruction)?.reference as? MethodReference)
+                            ?.let { ref -> ref.definingClass == config && ref.name == switch.name } == true
+                    }
+                }
+            },
+            "nothing reads ${switch.name}() any more",
+        )
 
         // Ads 2: every public Parth Ads load (banner, inline/native, interstitial, app-open,
         // prediction and poll ads) returns immediately.

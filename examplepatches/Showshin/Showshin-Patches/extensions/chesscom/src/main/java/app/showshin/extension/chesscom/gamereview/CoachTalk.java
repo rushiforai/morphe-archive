@@ -247,7 +247,7 @@ final class CoachTalk {
         }
 
         // M1: Missed forced mate.
-        if (LichessMath.MISS.equals(mark) || (ply.miss && ply.mateBefore != 0)) {
+        if (LichessMath.MISS.equals(mark)) {
             int mateN = Math.abs(ply.mateBefore);
             if (mateN > 0) return new MotifHit(Motif.MISS_MATE, '.', null, mateN, ply.bestMove);
         }

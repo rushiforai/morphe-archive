@@ -6,7 +6,7 @@
 Patches for the [LingQ](https://play.google.com/store/apps/details?id=com.linguist) Android app, applied with
 [Morphe](https://morphe.software).
 
-Works with LingQ <!-- VERSIONS_START -->7.0.39<!-- VERSIONS_END --> on Android 12L or newer, without root.
+Works with LingQ <!-- VERSIONS_START -->7.1.0 and 7.0.39<!-- VERSIONS_END --> on Android 12L or newer, without root.
 
 ## Before you install
 
@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 4 patches. Supported LingQ versions: 7.0.39.
+Version 1.19.1, 4 patches. Supported LingQ versions: 7.1.0, 7.0.39.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

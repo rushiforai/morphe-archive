@@ -84,6 +84,16 @@ import app.hushgram.extension.shared.settings.HushgramPause;
  *       those bars sit above their lists, so there's nothing under them to blur, and the list blurs softly instead
  *       just under the bar as it scrolls up to it, the top band alone. Search's bar is left to Frosted edges on Home
  *       and Search (#1000).</li>
+ *   <li>Glass top bars on Explore, profiles and Messages (#1285): Search's bar over Explore and a profile's top bar
+ *       take the glass of Home's see-through top bar ({@link GlassTopBar#glazeBar}), each where its screen draws
+ *       something under it, so what scrolls up under the bar shows blurred in it. Nothing is moved there, so nothing
+ *       gets covered. Instagram slides those two bars away as the screen scrolls, so a glazed one is kept in place
+ *       while its glass shows ({@link GlassTopBar#pinned}), a profile's until its tabs reach under it. The Messages
+ *       inbox's bar sits above its Compose list of chats on 460, so the list is pulled up under it and its content
+ *       padded by the bar's height ({@link GlassTopBar#glazeInbox}): the search row and the first chat still show whole
+ *       below the bar and scroll up under it blurred. Where Instagram already lays the chats out under its floating
+ *       inbox bar, the bar is glazed as it is. Without the patch's hook on that list's padding the inbox's bar is
+ *       left as Instagram draws it.</li>
  *   <li>Glass sheets: while a bottom sheet such as comments or share is up, its background turns see-through
  *       and the screen under it, a playing reel included, blurs live behind it on Android 12 and newer. A screen
  *       holding a SurfaceView, such as a feed video, isn't blurred, since a blurred layer hides the video's hole
@@ -144,6 +154,23 @@ public final class GlassScreens {
     static final String PROFILE_BAR = "profile_action_bar";
     static final String[] TOP_BARS = {INBOX_BAR, PROFILE_BAR};
     static final String COUNT_TOP_BAR_BAND = "frosted edges put under a top bar";
+    /**
+     * The top bars that take Home's see-through glass with Glass top bars on Explore, profiles and Messages on
+     * (#1285): Search's bar over Explore, a profile's and the Messages inbox's, each where its screen draws
+     * something under it first ({@link GlassTopBar#glazeBar}). On 460 the inbox's list sits below its bar, in Compose,
+     * so that list is pulled up under the bar first ({@link GlassTopBar#glazeInbox}), and the bar is left as Instagram
+     * draws it when it can't be.
+     */
+    static final String[] GLASS_BARS = {EXPLORE_BAR, PROFILE_BAR, INBOX_BAR};
+    static final String COUNT_BAR_LEFT = "top bars left as they were, nothing drawn under them";
+    /**
+     * A profile's tabs, which Instagram keeps at the top as the profile scrolls: a glazed profile bar stays in place
+     * until they reach under it, then slides away as Instagram slides it (#1285).
+     */
+    static final String PROFILE_TABS = "profile_tabs_container";
+    /** The frame beside the inbox's top bar holding its list of chats, and the refresh layout in it the list fills. */
+    static final String INBOX_FRAME = "list_container";
+    static final String INBOX_HOLDER = "refreshable_container";
 
     /** How long a search for the views waits between tries, so a screen isn't searched every frame. */
     static final long SEARCH_EVERY_MS = 400L;
@@ -198,6 +225,8 @@ public final class GlassScreens {
     private static final Map<View, Edge> EDGES = new WeakHashMap<>();
     /** The boxes the glass was offered to, once each. */
     private static final Map<View, Boolean> OFFERED = new WeakHashMap<>();
+    /** The top bars told once as left as they were, nothing drawn under them (#1285). */
+    private static final Map<View, Boolean> BARS_LEFT = new WeakHashMap<>();
     /** The screen given frosted bands, the tab bar they're drawn round, and the bands. */
     private static WeakReference<View> bandsHost = new WeakReference<>(null);
     private static WeakReference<View> bandsBar = new WeakReference<>(null);
@@ -262,6 +291,14 @@ public final class GlassScreens {
     /** Whether the Messages and profile top bars get a frosted edge under them: See-through top bar's (#1070). */
     static boolean topBarsOn() {
         return wanted(Settings.SEE_THROUGH_HOME_TOP_BAR);
+    }
+
+    /**
+     * Whether Explore's, a profile's and the Messages inbox's top bars take Home's see-through glass: Glass top bars
+     * on Explore, profiles and Messages (#1285).
+     */
+    static boolean screenTopBarsOn() {
+        return wanted(Settings.GLASS_SCREEN_TOP_BARS);
     }
 
     /** Whether [view] can take a render effect: Android 12 or newer, drawn on the GPU, on a phone whose blurs show (#1210). */
@@ -342,6 +379,11 @@ public final class GlassScreens {
             boxes(decor);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.GLASS_TAB_BAR, HOOK + " boxes", failure);
+        }
+        try {
+            topBars(decor);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.GLASS_TAB_BAR, HOOK + " top bars", failure);
         }
         if (!logged && (!homeDiscs.isEmpty() || !storyDiscs.isEmpty() || !EDGES.isEmpty() || bands != null)) {
             logged = true;
@@ -720,11 +762,13 @@ public final class GlassScreens {
 
     /**
      * Where the frosted top band starts on [screen] under the first of the Messages or profile top bars on screen, or
-     * -1 with none (#1070).
+     * -1 with none (#1070). None under the inbox's bar while its chats run on under its glass, which fades them out
+     * from under it itself (#1285).
      */
     static int topBarBandStart(View decor, View screen) {
         for (String name : TOP_BARS) {
             View bar = firstOnScreen(decor, name);
+            if (bar != null && GlassTopBar.runsOnUnder(bar)) break;
             if (bar != null) {
                 topBarAnchor = new WeakReference<>(bar);
                 return bottomOn(bar, screen);
@@ -893,8 +937,9 @@ public final class GlassScreens {
         int topTo = -1;
         int bottomFrom = -1;
         int bottomTo = -1;
-        /** How many times the bands recorded what's under them. Read by tests. */
+        /** How many times the bands recorded what's under them, and drew that backdrop. Read by tests. */
         int recordings;
+        int nodeDraws;
 
         Bands(boolean night) {
             this.night = night;
@@ -912,7 +957,10 @@ public final class GlassScreens {
             invalidateSelf();
         }
 
-        /** Records what [parent] draws under [bar], in [host]'s place, at most every {@link GlassTabBar#RECORD_EVERY_MS}. */
+        /**
+         * Records [host] and what [parent] draws under it, in [host]'s place, at most every
+         * {@link GlassTabBar#RECORD_EVERY_MS}. [host] sits under [bar] in [parent].
+         */
         void record(ViewGroup parent, View host, View bar, long now) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !canBlur(host)) return;
             if (recorded && now - recordedAt < GlassTabBar.RECORD_EVERY_MS) return;
@@ -925,7 +973,12 @@ public final class GlassScreens {
             int width = host.getWidth();
             int height = host.getHeight();
             int barIndex = parent.indexOfChild(bar);
-            if (width <= 0 || height <= 0 || barIndex <= 0) return;
+            // The screen and what's under it, never a view laid over it: that draws over the band anyway, and the tab
+            // bar coming back as Activity closes, under Instagram's top bar the band sat under, holds a glass that
+            // records this screen, band and all. A band recording that glass held itself, and the render thread's
+            // endless walk through it crashed Instagram (#1175, #1215).
+            int hostIndex = parent.indexOfChild(host);
+            if (width <= 0 || height <= 0 || barIndex <= 0 || hostIndex < 0 || hostIndex >= barIndex) return;
             boolean first = !recorded;
             recordingNow = true;
             try {
@@ -942,12 +995,12 @@ public final class GlassScreens {
                 backdrop.setPosition(0, 0, nodeWidth, nodeHeight);
                 paths.clear();
                 skipped.clear();
-                for (int i = 0; i < barIndex; i++) aroundVideos(parent.getChildAt(i), paths, skipped, 0);
+                for (int i = 0; i <= hostIndex; i++) aroundVideos(parent.getChildAt(i), paths, skipped, 0);
                 Canvas recording = backdrop.beginRecording(nodeWidth, nodeHeight);
                 try {
                     recording.scale(scale, scale);
                     recording.translate(-host.getLeft(), -host.getTop());
-                    for (int i = 0; i < barIndex; i++) {
+                    for (int i = 0; i <= hostIndex; i++) {
                         View child = parent.getChildAt(i);
                         if (child.getWidth() <= 0 || child.getHeight() <= 0) continue;
                         Throwable failed = GlassTabBar.drawLeavingOutSurfaces(recording, child, paths, skipped, 0);
@@ -981,17 +1034,22 @@ public final class GlassScreens {
             if (recordingNow) return;
             Rect bounds = getBounds();
             if (bounds.isEmpty()) return;
-            boolean blurred = blurred(canvas);
-            band(canvas, bounds, topFrom, topTo, topMask, blurred);
-            band(canvas, bounds, bottomFrom, bottomTo, bottomMask, blurred);
+            // Drawn into another glass's backdrop, such as the tab bar's recording this screen, the bands keep their
+            // veil but leave their own backdrop out, so neither recording can ever hold the other (#1175).
+            boolean intoGlass = GlassTabBar.drawingIntoBackdrop();
+            boolean blurred = !intoGlass && blurred(canvas);
+            band(canvas, bounds, topFrom, topTo, topMask, blurred, intoGlass);
+            band(canvas, bounds, bottomFrom, bottomTo, bottomMask, blurred, intoGlass);
         }
 
-        private void band(Canvas canvas, Rect bounds, int from, int to, @Nullable Shader fade, boolean blurred) {
+        private void band(Canvas canvas, Rect bounds, int from, int to, @Nullable Shader fade, boolean blurred,
+                boolean intoGlass) {
             if (fade == null || from < 0 || to <= from) return;
             int layer = canvas.saveLayer(bounds.left, from, bounds.right, to, null);
             try {
                 if (blurred && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) drawNode(canvas, bounds, from, to);
-                veil.setColor(blurred ? (night ? VEIL_DARK : VEIL_LIGHT) : (night ? SHADE_DARK : SHADE_LIGHT));
+                boolean veiled = blurred || intoGlass;
+                veil.setColor(veiled ? (night ? VEIL_DARK : VEIL_LIGHT) : (night ? SHADE_DARK : SHADE_LIGHT));
                 canvas.drawRect(bounds.left, from, bounds.right, to, veil);
                 mask.setShader(fade);
                 canvas.drawRect(bounds.left, from, bounds.right, to, mask);
@@ -1009,6 +1067,7 @@ public final class GlassScreens {
                 canvas.clipRect(bounds.left, from, bounds.right, to);
                 canvas.scale(DOWNSAMPLE, DOWNSAMPLE);
                 canvas.drawRenderNode(backdrop);
+                nodeDraws++;
             } finally {
                 canvas.restoreToCount(saved);
             }
@@ -1309,6 +1368,47 @@ public final class GlassScreens {
         }
     }
 
+    // ---- top bars on Explore, profiles and the inbox (#1285) ----------------------------------------
+
+    /**
+     * Offers Home's see-through glass to each of {@link #GLASS_BARS} on screen or kept beside it while Glass top bars
+     * on Explore, profiles and Messages is on. Each bar's glass then puts itself on and takes itself off with the
+     * switch and the pause, frame by frame, the way Home's does. The inbox's bar has its chats run on under it first,
+     * once its list's padding comes through the hook. A bar with nothing drawn under it is told once in the log with
+     * what holds it, and offered again on the next look, since its screen may not be laid out yet.
+     */
+    private static void topBars(View decor) {
+        if (!screenTopBarsOn()) return;
+        for (String name : GLASS_BARS) {
+            boolean inbox = INBOX_BAR.equals(name);
+            for (View bar : named(decor, name)) {
+                if (inbox && GlassTopBar.glazeInbox(bar, GlassScreens::screenTopBarsOn, FamilyNames.GLASS_TAB_BAR,
+                        GlassTabBar.id(bar.getContext(), INBOX_FRAME), GlassTabBar.id(bar.getContext(), INBOX_HOLDER))) {
+                    continue;
+                }
+                int stop = PROFILE_BAR.equals(name) ? GlassTabBar.id(bar.getContext(), PROFILE_TABS) : 0;
+                if (GlassTopBar.glazeBar(bar, GlassScreens::screenTopBarsOn, FamilyNames.GLASS_TAB_BAR, stop)) continue;
+                if (bar.getHeight() <= 0 || BARS_LEFT.put(bar, Boolean.TRUE) != null) continue;
+                HookStatus.counted(FamilyNames.GLASS_TAB_BAR, COUNT_BAR_LEFT);
+                Logger.printDebug(() -> "Glass screens: nothing drawn under " + name + ", left as it was, in "
+                        + holders(bar));
+            }
+        }
+    }
+
+    /** [bar]'s parents a few up, each its class and where the view under it sits among its children, for the debug log. */
+    static String holders(View bar) {
+        StringBuilder found = new StringBuilder();
+        View at = bar;
+        for (int depth = 0; depth < 4 && at.getParent() instanceof ViewGroup; depth++) {
+            ViewGroup up = (ViewGroup) at.getParent();
+            found.append(up.getClass().getSimpleName()).append(" at ").append(up.indexOfChild(at)).append(" of ")
+                    .append(up.getChildCount()).append(", ");
+            at = up;
+        }
+        return found.length() == 0 ? "no parent" : found.toString();
+    }
+
     // ---- shared ------------------------------------------------------------------------------------
 
     /** Every shown view called [name] under [root], not looking inside one found. */
@@ -1438,6 +1538,8 @@ public final class GlassScreens {
     static void resetForTests() {
         unfollow();
         OFFERED.clear();
+        BARS_LEFT.clear();
+        GlassTopBar.resetInboxForTests();
         logged = false;
         gpuForTests = false;
     }

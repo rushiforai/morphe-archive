@@ -7,6 +7,7 @@ import dev.jason.gboardpatches.extension.advisor.GboardPatchAdvisorSettingsFeatu
 import dev.jason.gboardpatches.extension.backuprestore.GboardBackupRestoreSettingsFeature;
 import dev.jason.gboardpatches.extension.customsettings.GboardCustomSettingsFeature;
 import dev.jason.gboardpatches.extension.developeroptions.GboardDeveloperOptionsSettingsFeature;
+import dev.jason.gboardpatches.extension.hermetic.GboardHermeticFlagsSettingsFeature;
 import dev.jason.gboardpatches.extension.lanftp.settings.GboardLanFtpSettingsFeature;
 import dev.jason.gboardpatches.extension.settingshomepage.GboardSettingsHomepageSettingsFeature;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
@@ -25,6 +26,7 @@ public final class GboardMoreSettingsGroupFeature implements GboardPatchesSettin
                 GboardSettingsText.get(context, R.string.gboard_patches_group_more_empty_summary),
                         List.of(new GboardCustomSettingsFeature(context),
                         new GboardLanFtpSettingsFeature(context),
+                        new GboardHermeticFlagsSettingsFeature(context),
                         new GboardSettingsHomepageSettingsFeature(),
                         new GboardBackupRestoreSettingsFeature(context),
                         new GboardPatchAdvisorSettingsFeature(context),

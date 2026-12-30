@@ -136,9 +136,18 @@ export const listHeight = (memories: number) => Math.min(memories * PANEL.row, P
 /**
  * The graph laid out by dagre from left to right, with room for the open card. What hangs from a card is
  * beside it, the strongest in the middle: dagre keeps the order of the edges, because it is told not to
- * look for a better one.
+ * look for a better one. Cards that were in the layout `before` keep their order, with new ones below.
  */
-export function layOut(dagre: Dagre, graph: MemoryGraph, open?: string): GraphLayout {
+export function layOut(
+  dagre: Dagre,
+  graph: MemoryGraph,
+  open?: string,
+  before?: GraphLayout | null,
+): GraphLayout {
+  const heights = new Map(before?.places.map(({ entity, y }) => [entity.entry.nodeId, y]));
+  const heightOf = ({ entry }: Entity) => heights.get(entry.nodeId) ?? before?.height ?? 0;
+  const inOrder = (entities: ReadonlyArray<Entity>) =>
+    [...entities].sort((one, other) => heightOf(one) - heightOf(other));
   const drawn: DagreGraph = new dagre.graphlib.Graph();
   drawn.setGraph({
     rankdir: 'LR',
@@ -147,7 +156,7 @@ export function layOut(dagre: Dagre, graph: MemoryGraph, open?: string): GraphLa
     marginx: MARGIN,
     marginy: MARGIN,
   });
-  for (const { entry, memories } of graph.entities) {
+  for (const { entry, memories } of inOrder(graph.entities)) {
     drawn.setNode(
       entry.nodeId,
       entry.nodeId === open
@@ -165,7 +174,7 @@ export function layOut(dagre: Dagre, graph: MemoryGraph, open?: string): GraphLa
   hanging.forEach((others, from) => {
     const above = others.filter((_, index) => index % 2).reverse();
     const below = others.filter((_, index) => !(index % 2));
-    for (const { entry } of [...above, ...below]) {
+    for (const { entry } of inOrder([...above, ...below])) {
       drawn.setEdge(from.entry.nodeId, entry.nodeId, {});
     }
   });

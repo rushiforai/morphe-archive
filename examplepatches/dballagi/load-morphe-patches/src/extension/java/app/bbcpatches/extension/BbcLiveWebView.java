@@ -22,6 +22,8 @@ public final class BbcLiveWebView {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Set<WebView> VIEWS =
             Collections.newSetFromMap(new WeakHashMap<WebView, Boolean>());
+    private static final Set<WebView> SCRIPTED_VIEWS =
+            Collections.newSetFromMap(new WeakHashMap<WebView, Boolean>());
     private static final Map<WebView, Integer> BACKGROUNDS = new WeakHashMap<>();
     private static volatile Boolean darkTheme;
     private static String script;
@@ -41,6 +43,26 @@ public final class BbcLiveWebView {
         return false;
     }
 
+    public static void onViewCreated(WebView view) {
+        if (!themeEnabled() || !SCRIPTED_VIEWS.add(view)) return;
+        try {
+            Class<?> features = Class.forName("androidx.webkit.WebViewFeature");
+            if (!Boolean.TRUE.equals(features.getMethod("isFeatureSupported", String.class)
+                    .invoke(null, "DOCUMENT_START_SCRIPT"))) {
+                Log.w(TAG, "WebView cannot theme interactive frames: document-start scripts unsupported.");
+                return;
+            }
+            String source = loadScript(view);
+            if (source == null) return;
+            Class.forName("androidx.webkit.WebViewCompat")
+                    .getMethod("addDocumentStartJavaScript", WebView.class, String.class, Set.class)
+                    .invoke(null, view, wrapScript(source, false, "null", false),
+                            Collections.singleton("https://flo.uri.sh"));
+        } catch (ReflectiveOperationException exception) {
+            Log.e(TAG, "Cannot register the BBC interactive-frame theme script.", exception);
+        }
+    }
+
     public static void onThemeVariable(String name, String value) {
         if (!themeEnabled() || !"darkMode".equals(name)) return;
         if (!"true".equals(value) && !"false".equals(value)) {
@@ -54,25 +76,25 @@ public final class BbcLiveWebView {
     }
 
     public static void onPageFinished(WebView view, String url) {
-        if (!isLivePage(url)) return;
+        if (!isSupportedPage(url)) return;
         VIEWS.add(view);
         apply(view);
     }
 
     public static void onPageStarted(WebView view, String url) {
-        if (!isLivePage(url)) {
+        if (!isSupportedPage(url)) {
             VIEWS.remove(view);
             Integer background = BACKGROUNDS.remove(view);
             if (background != null) view.setBackgroundColor(background);
             return;
         }
         VIEWS.add(view);
-        applyBackground(view);
+        if (isThemedPage(url)) applyBackground(view);
         apply(view);
     }
 
     public static void onProgressChanged(WebView view, int progress) {
-        if (!themeEnabled() || !isLivePage(view.getUrl())) return;
+        if (!themeEnabled() || !isSupportedPage(view.getUrl())) return;
         VIEWS.add(view);
         apply(view);
     }
@@ -89,6 +111,18 @@ public final class BbcLiveWebView {
                  uri.getPath().matches("^/sport/(?:[a-z0-9-]+/)*live/.+"));
     }
 
+    private static boolean isSupportedPage(String url) {
+        return (themeEnabled() && (BbcTrackingPolicy.isPrivacyPolicyPage(url) ||
+                "about:blank".equals(url) || "https://*/".equals(url) ||
+                "https://*".equals(url) || "https://%2A/".equalsIgnoreCase(url))) ||
+                (BbcTrackingPolicy.isContentPage(url) &&
+                        (isLivePage(url) || themeEnabled() || adsEnabled()));
+    }
+
+    private static boolean isThemedPage(String url) {
+        return BbcTrackingPolicy.isContentPage(url) || BbcTrackingPolicy.isPrivacyPolicyPage(url);
+    }
+
     private static void applyBackground(WebView view) {
         if (!themeEnabled() || darkTheme == null) return;
         if (!BACKGROUNDS.containsKey(view)) {
@@ -99,12 +133,7 @@ public final class BbcLiveWebView {
         view.setBackgroundColor(darkTheme ? 0xff121212 : Color.WHITE);
     }
 
-    private static void apply(WebView view) {
-        if (!isLivePage(view.getUrl())) return;
-        applyBackground(view);
-        if (themeEnabled() && darkTheme == null) {
-            Log.w(TAG, "BBC has not reported its app theme yet; live-page theme unchanged.");
-        }
+    private static String loadScript(WebView view) {
         if (script == null) {
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                     view.getContext().getAssets().open("bbc-patches/live-webview.js"),
@@ -115,12 +144,28 @@ public final class BbcLiveWebView {
                 script = source.toString();
             } catch (IOException exception) {
                 Log.e(TAG, "Cannot load the BBC live-page patch script.", exception);
-                return;
+                return null;
             }
         }
+        return script;
+    }
+
+    private static String wrapScript(String source, boolean ads, String dark, boolean prompts) {
+        return "(function(ads,dark,prompts){\n" + source + "\n})(" +
+                ads + "," + dark + "," + prompts + ");";
+    }
+
+    private static void apply(WebView view) {
+        if (!isSupportedPage(view.getUrl())) return;
+        if (isThemedPage(view.getUrl())) applyBackground(view);
+        if (themeEnabled() && darkTheme == null) {
+            Log.w(TAG, "BBC has not reported its app theme yet; live-page theme unchanged.");
+        }
+        String source = loadScript(view);
+        if (source == null) return;
         String dark = themeEnabled() && darkTheme != null ? darkTheme.toString() : "null";
         view.evaluateJavascript(
-                "(function(ads,dark,prompts){\n" + script + "\n})(" + adsEnabled() + "," + dark + "," + promptsEnabled() + ");",
+                wrapScript(source, adsEnabled(), dark, promptsEnabled()),
                 result -> {
                     if (!"\"bbc-patches:ok\"".equals(result) &&
                             !"\"bbc-patches:pending\"".equals(result) &&

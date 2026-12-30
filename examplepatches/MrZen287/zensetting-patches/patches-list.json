@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "2.8.0.24",
+  "version": "2.9.0.1",
   "patches": [
     {
-      "name": "Bảng chọn cảm xúc",
-      "description": "Mở rộng bảng cảm xúc khi nhấn giữ tin nhắn. Nút phản ứng nhanh bên cạnh tin nhắn dùng biểu tượng đầu tiên trong dãy cảm xúc.",
+      "name": "Chặn quảng cáo",
+      "description": "Chặn quảng cáo, nội dung tài trợ và tài khoản OA. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -33,11 +33,75 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "disableZaloAds",
+          "title": "Tắt quảng cáo của Zalo",
+          "description": "Tắt bộ quảng cáo dùng chung trong toàn ứng dụng.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableSponsoredPlacements",
+          "title": "Ẩn nội dung tài trợ",
+          "description": "Ẩn các vị trí tài trợ trong Story và danh sách.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideFeedAds",
+          "title": "Chặn quảng cáo trong Nhật ký",
+          "description": "Ẩn bài quảng cáo trong bảng tin Nhật ký.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideMessageAds",
+          "title": "Chặn quảng cáo trong Tin nhắn",
+          "description": "Ẩn quảng cáo xen trong danh sách tin nhắn.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideZaloVideoAds",
+          "title": "Chặn quảng cáo trong Zalo Video",
+          "description": "Bỏ quảng cáo khi xem Zalo Video.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "filterPromoNotifications",
+          "title": "Chặn thông báo khuyến mãi",
+          "description": "Không hiện thông báo quảng bá của Zalo.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideOfficialAccounts",
+          "title": "Ẩn & chặn tài khoản OA",
+          "description": "Một công tắc ẩn hội thoại OA, Business Box, Media Box và chặn thông báo OA, có danh sách miễn trừ (ngân hàng, điện lực, dịch vụ công). Vẫn chặn lẻ được từng OA khi nhấn giữ hội thoại.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
-      "name": "Bật biệt danh trong nhóm",
-      "description": "Đặt và hiển thị biệt danh cho thành viên trong nhóm chat.",
+      "name": "Cuộc gọi",
+      "description": "Ghi âm, loa ngoài và hiện người gọi lên đồng hồ. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -66,11 +130,39 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "callRecording",
+          "title": "Ghi âm cuộc gọi",
+          "description": "Ghi cuộc gọi thoại và video cá nhân hoặc nhóm, tự động hoặc thủ công. Chọn AAC/Opus, mức bitrate, chất lượng video và H.264/H.265. Trong Ghi âm và Ghi chú, tìm theo hội thoại, lọc loại cuộc gọi và tải một hoặc nhiều bản ghi về máy.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "callAudioRoute",
+          "title": "Giữ loa ngoài khi có đồng hồ Bluetooth",
+          "description": "Giữ thiết bị phát âm thanh đã chọn khi đồng hồ Bluetooth kết nối lại. Cuộc gọi video tự bật loa ngoài.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "watchCallNotice",
+          "title": "Hiện cuộc gọi lên đồng hồ",
+          "description": "Hiển thị tên người gọi Zalo trên đồng hồ tương thích. Chọn hãng trong Cài đặt Zen → Cuộc gọi và bật chuyển tiếp thông báo trong ứng dụng đồng hồ. Không cần G Navigation. Từ Android 14, Zen dùng Bluetooth và liên hệ tạm khi đổ chuông. Ứng dụng có quyền danh bạ có thể thấy tên này. Không gọi lại số 000.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
-      "name": "Bỏ giới hạn tin nhắn nhanh",
-      "description": "Tạo và lưu thêm mẫu trả lời nhanh mà không bị giới hạn số lượng mẫu.",
+      "name": "Giao diện",
+      "description": "Thanh điều hướng, danh sách tin nhắn, bố cục máy gập, kính lỏng và biểu tượng. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -99,209 +191,183 @@
           ]
         }
       ],
-      "options": []
-    },
-    {
-      "name": "Bố cục danh sách tin nhắn mới",
-      "description": "Hiển thị tên, nội dung mới nhất và nhãn phân loại trên ba dòng. Có chấm online, số chưa đọc, dấu ghi chú màu, viền theo nhãn và tên Gold. Dành thêm dòng khi có phản ứng cảm xúc.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+      "options": [
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Chặn quảng cáo toàn diện",
-      "description": "Chặn quảng cáo và nội dung tài trợ trong Tin nhắn, Nhật ký, Zalo Video cùng thông báo khuyến mãi. Có thể kết hợp với tùy chọn ẩn tài khoản OA.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "zenNavigationBar",
+          "title": "Thanh điều hướng Zen",
+          "description": "Mở Cài đặt Zen từ bánh răng Zen. Xem thống kê tin nhắn và cuộc gọi đến/đi theo ngày. Hỗ trợ tùy chỉnh avatar và vị trí tìm kiếm.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Chống dội thông báo (Cooldown)",
-      "description": "Giới hạn số lần phát chuông và rung khi cùng một hội thoại gửi nhiều tin liên tiếp. Tùy chỉnh khoảng nghỉ trong Cài đặt Zen. Không áp dụng cho cuộc gọi đến.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "hideNavigationTabs",
+          "title": "Ẩn tab điều hướng",
+          "description": "Chọn các mục muốn ẩn trên thanh điều hướng dưới để chỉ giữ lại những tab thường dùng.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Chống theo dõi & Telemetry",
-      "description": "Chặn trình theo dõi, kết nối đến máy chủ thống kê Zalo/CCT và việc gửi dữ liệu chẩn đoán. Gỡ quyền truy cập mã quảng cáo.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "conversationRowLayout",
+          "title": "Bố cục danh sách tin nhắn mới",
+          "description": "Hiển thị tên, nội dung mới nhất và nhãn phân loại trên ba dòng. Có chấm online, số chưa đọc, dấu ghi chú màu, viền theo nhãn và tên Gold. Dành thêm dòng khi có phản ứng cảm xúc.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Cửa sổ chat nổi",
-      "description": "Mở hội thoại trong cửa sổ nổi để đọc và trả lời khi đang dùng ứng dụng khác. Hỗ trợ mở video và chuyển giọng nói thành văn bản khi đã cấp quyền micro.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "conversationFolders",
+          "title": "Tab hội thoại tùy chọn",
+          "description": "Hiện nhãn Zalo PC theo tài khoản. Nhấn + để quản lý nhãn và màu trong Zalo. Chạm lại Tất cả để chuyển nhanh. Tab Khác không báo tin và không tính vào Tất cả.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Dịch tin nhắn bằng Google",
-      "description": "Dịch tin nhắn sang 22 ngôn ngữ bằng dịch vụ miễn phí của Google thay cho Zalo, và tự dịch tin mới trong từng cuộc trò chuyện bạn chọn. Nội dung tin được dịch sẽ gửi sang Google. Đây là dịch vụ không chính thức, dùng quá nhiều có thể bị Google tạm chặn. Mặc định tắt, bật trong Cài đặt Zen.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "foldMessages",
+          "title": "Tin nhắn hai cột cho máy gập",
+          "description": "Hiển thị danh sách bên trái và nội dung chat bên phải. Kéo dọc mép chia cột để đổi chiều rộng. Hỗ trợ trang thông tin, thành viên nhóm và tiện ích trong bố cục Fold. Có thể bật hai cột khi xoay ngang điện thoại dạng thanh.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
+          "key": "liquidGlassNavigationBar",
+          "title": "Giao diện kính lỏng (Liquid Glass)",
+          "description": "Zen Glass áp dụng giao diện kính sáng hoặc tối cho thanh điều hướng, tab, tiêu đề, khung chat, ô soạn tin, hộp thoại và menu. Hỗ trợ màn ngoài và bố cục hai cột trên Fold.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "chatAvatarComet",
+          "title": "Viền sao băng cho avatar",
+          "description": "Studio 72 bộ viền (Dây leo & Thiên nhiên, Hào quang, Tết, Giáng Sinh, 12 Con Giáp, Tinh Vân, Cổ điển) đầy đủ chế độ Tĩnh & Động 120Hz, kèm họa tiết dây leo & ánh sáng ôm chữ tên trên avatar và ma trận chọn vị trí thông minh.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "fullUnreadCount",
+          "title": "Hiện đủ số tin chưa đọc",
+          "description": "Hiện đúng số tin chưa đọc thay vì dừng ở 5+ trên danh sách, bong bóng nổi và thanh tiêu đề.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "contactsChips",
+          "title": "Bộ lọc trong Danh bạ",
+          "description": "Hiện hàng chip lọc bạn bè, nhóm và OA ở đầu tab Danh bạ.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "searchRecentContactsGrid",
+          "title": "Lưới liên hệ đã tìm",
+          "description": "Hiển thị tối đa 10 liên hệ vừa tìm theo lưới 5 cột, 2 hàng. Chạm để mở liên hệ hoặc chỉnh sửa lịch sử tìm kiếm.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "cleanZaloClutter",
+          "title": "Dọn rác & tối ưu giao diện",
+          "description": "Ẩn chấm đỏ Khám phá, lời nhắc sinh nhật, gợi ý kết bạn, video ngắn, ZVideo, zCloud, lời mời đánh giá và zBusiness. Tắt tự phát video. Vẫn hiển thị Stories.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hidePersonalPromotions",
+          "title": "Ẩn khuyến mãi ở tab Cá nhân",
+          "description": "Ẩn các mục quảng bá dịch vụ của Zalo trong tab Cá nhân.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideZStyle",
+          "title": "Ẩn zStyle",
+          "description": "Ẩn mục zStyle trong danh sách tin nhắn.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "customAppIcon",
+          "title": "Đổi biểu tượng Zalo",
+          "description": "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "customForeground",
+          "title": "Biểu tượng tùy chỉnh · Lớp trước",
+          "description": "Ảnh lớp trước 432 × 432. Đặt hình chính trong vùng giữa 288 × 288.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customMonochrome",
+          "title": "Biểu tượng tùy chỉnh · Đơn sắc",
+          "description": "Ảnh đơn sắc cho Android 13 trở lên, 432 × 432, hình trắng trên nền trong suốt.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customNotification",
+          "title": "Biểu tượng tùy chỉnh · Thông báo",
+          "description": "Biểu tượng thanh trạng thái 96 × 96, hình trắng trên nền trong suốt.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customBackgroundImage",
+          "title": "Biểu tượng tùy chỉnh · Ảnh nền",
+          "description": "Ảnh nền 432 × 432. Chọn một trong hai tùy chọn ảnh nền hoặc màu nền.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "customBackgroundColor",
+          "title": "Biểu tượng tùy chỉnh · Màu nền",
+          "description": "Màu nền đồng nhất. Chọn một trong hai tùy chọn màu nền hoặc ảnh nền.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
         }
-      ],
-      "options": []
+      ]
     },
     {
-      "name": "Dọn rác & tối ưu giao diện",
-      "description": "Ẩn chấm đỏ Khám phá, lời nhắc sinh nhật, gợi ý kết bạn, video ngắn, ZVideo, zCloud, lời mời đánh giá, zBusiness và zStyle. Tắt tự phát video. Vẫn hiển thị Stories.",
+      "name": "Khung chat",
+      "description": "Các tính năng khi xem, soạn và gửi tin nhắn. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -330,11 +396,183 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "chatReactionPicker",
+          "title": "Bảng chọn cảm xúc",
+          "description": "Mở rộng bảng cảm xúc khi nhấn giữ tin nhắn. Nút phản ứng nhanh bên cạnh tin nhắn dùng biểu tượng đầu tiên trong dãy cảm xúc.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "enableGroupNicknames",
+          "title": "Bật biệt danh trong nhóm",
+          "description": "Đặt và hiển thị biệt danh cho thành viên trong nhóm chat.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "unlimitedQuickMessages",
+          "title": "Bỏ giới hạn tin nhắn nhanh",
+          "description": "Tạo và lưu thêm mẫu trả lời nhanh mà không bị giới hạn số lượng mẫu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "chatHeads",
+          "title": "Cửa sổ chat nổi",
+          "description": "Mở hội thoại trong cửa sổ nổi để đọc và trả lời khi đang dùng ứng dụng khác. Hỗ trợ mở video và chuyển giọng nói thành văn bản khi đã cấp quyền micro.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "translateWithGoogle",
+          "title": "Dịch tin nhắn bằng Google",
+          "description": "Dịch tin nhắn sang 22 ngôn ngữ bằng dịch vụ miễn phí của Google thay cho Zalo, và tự dịch tin mới trong từng cuộc trò chuyện bạn chọn. Nội dung tin được dịch sẽ gửi sang Google. Đây là dịch vụ không chính thức, dùng quá nhiều có thể bị Google tạm chặn. Mặc định tắt, bật trong Cài đặt Zen.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "messageNotes",
+          "title": "Ghi chú và đánh dấu tin nhắn",
+          "description": "Nhấn giữ tin nhắn để ghi chú và đánh dấu bằng 8 màu, xem lại qua phễu lọc hoặc mục Ghi âm và Ghi chú.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "locationPin",
+          "title": "Gửi vị trí tuỳ chọn",
+          "description": "Thêm ô Gửi vị trí tuỳ chọn vào bảng chia sẻ vị trí trong khung chat để ghim hoặc nhập nơi cần gửi. Không thay đổi GPS.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "dissolveEffect",
+          "title": "Hiệu ứng tan biến khi xóa tin",
+          "description": "Tin nhắn tan thành hạt khi xóa hoặc thu hồi, không hỏi lại và không hiện thanh thông báo phía dưới.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "scheduledSending",
+          "title": "Hẹn giờ gửi tin",
+          "description": "Hẹn giờ gửi tin nhắn, ảnh và tài liệu. Nhấn giữ nút Gửi trong khung chat hoặc trong bộ chọn ảnh để đặt giờ.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "chatBubbles",
+          "title": "Kiểu bong bóng chat",
+          "description": "Chọn bong bóng chat kiểu Zalo hoặc kiểu Android, gom các tin liền nhau của cùng một người.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "messageTimeFrames",
+          "title": "Mốc thời gian tin nhắn tự xóa",
+          "description": "Thử nghiệm thời hạn cho tin gửi đi khi cuộc trò chuyện chưa có thời hạn.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "openLinksExternally",
+          "title": "Mở liên kết bằng trình duyệt ngoài",
+          "description": "Mở đường dẫn bằng trình duyệt ngoài trên thiết bị thay cho trình duyệt tích hợp.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "chatPlayback",
+          "title": "Phát video trong chat",
+          "description": "Phát video trong hội thoại mượt hơn và tự chuyển sang bộ giải mã khác khi máy không hỗ trợ HEVC.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "copyMessagePart",
+          "title": "Sao chép từng phần văn bản tin nhắn",
+          "description": "Mở hộp thoại chọn bôi đen một đoạn con (mã OTP, số điện thoại, số tài khoản, địa chỉ) thay vì chỉ sao chép cả tin nhắn dài, kèm nút Sao chép tất cả 1 chạm.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "messageInputLines",
+          "title": "Tùy chỉnh số dòng nhập tin nhắn",
+          "description": "Ô soạn tin tự mở rộng theo độ dài nội dung, có thể giãn đến thanh tiêu đề để đọc và sửa tin dài.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "expandMultiSelectLimit",
+          "title": "Tăng giới hạn chọn nhiều ảnh & tin nhắn",
+          "description": "Chọn tối đa 200 tin nhắn trong một lần và gửi tối đa 100 ảnh cùng lúc. Lưới ảnh bốn cột hỗ trợ vuốt ngang để chọn nhiều ảnh.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "richTextFormatting",
+          "title": "Định dạng chữ trong tin nhắn",
+          "description": "Mở công cụ định dạng ở thanh soạn tin để in đậm, in nghiêng, gạch chân, đổi cỡ chữ, màu chữ và tạo danh sách.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "quickRenameInChatHeader",
+          "title": "Đổi tên gợi nhớ nhanh ở tiêu đề chat",
+          "description": "Nhấn giữ tên người nhận trên thanh tiêu đề cuộc trò chuyện cá nhân để mở nhanh bảng đổi tên gợi nhớ.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "chatHeaderAvatar",
+          "title": "Ảnh đại diện trên đầu khung chat",
+          "description": "Hiện ảnh đại diện của người hoặc nhóm đang chat trên thanh tiêu đề, kèm viền và hiệu ứng đã chọn.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
-      "name": "Ghi âm cuộc gọi",
-      "description": "Ghi cuộc gọi thoại và video cá nhân hoặc nhóm, tự động hoặc thủ công. Chọn AAC/Opus, mức bitrate, chất lượng video và H.264/H.265. Trong Ghi âm và Ghi chú, tìm theo hội thoại, lọc loại cuộc gọi và tải một hoặc nhiều bản ghi về máy.",
+      "name": "Riêng tư",
+      "description": "Ẩn trạng thái của bạn, giữ tin đã thu hồi, khóa hội thoại và chặn theo dõi. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -363,11 +601,138 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "hideReadReceipts",
+          "title": "Ẩn trạng thái đã xem",
+          "description": "Cho phép đọc tin nhắn mà không gửi xác nhận đã xem cho người gửi, giữ trạng thái chờ cục bộ để gửi bù khi bật lại.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideDeliveryReceipts",
+          "title": "Ẩn trạng thái đã nhận",
+          "description": "Cho phép tắt xác nhận đã nhận tin nhắn gửi về phía người gửi.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideTextTyping",
+          "title": "Ẩn trạng thái đang nhập",
+          "description": "Ẩn dòng trạng thái đang soạn tin khi bạn nhập nội dung trong cuộc trò chuyện.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "viewOnlineStatusPrivately",
+          "title": "Xem trạng thái hoạt động riêng tư",
+          "description": "Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn với người khác.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "keepRecalledMessages",
+          "title": "Giữ tin nhắn đã thu hồi",
+          "description": "Zen Thu hồi giữ nội dung đã nhận trên thiết bị trước khi người gửi thu hồi. Chỉ áp dụng từ khi bật tính năng, không khôi phục được tin đã mất từ trước.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "zenLock",
+          "title": "Khóa hội thoại Zen Lock",
+          "description": "Khóa hội thoại, bản ghi và ghi chú bằng vân tay hoặc mã PIN, có thời gian chờ trước khi khóa lại. Che nội dung trong thông báo, tìm kiếm, cửa sổ bật lên và bảng chia sẻ. Bỏ bản vá này thì hội thoại đã khóa sẽ mở được như bình thường.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideStoryViews",
+          "title": "Xem Story ẩn danh",
+          "description": "Chặn gói tin báo đã xem Story (1343/1356) để xem khoảnh khắc mà người đăng không biết.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "bypassConversationProtection",
+          "title": "Tùy chỉnh bảo vệ trò chuyện",
+          "description": "Điều chỉnh giới hạn chia sẻ nội dung trong các cuộc trò chuyện có bật bảo vệ. Kiểm tra lựa chọn trong Cài đặt Zen trước khi sử dụng.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "stripPhotoExif",
+          "title": "Xóa siêu dữ liệu EXIF khi gửi ảnh",
+          "description": "Loại bỏ không nén lại (lossless) tọa độ GPS, thiết bị chụp, thời gian EXIF và video ẩn MotionPhoto ngay trước khi gửi ảnh HD/Gốc, vẫn giữ nguyên chiều xoay ảnh.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockBackgroundTrackers",
+          "title": "Chặn trình theo dõi chạy nền",
+          "description": "Tắt các trình theo dõi của Zalo chạy khi ứng dụng ở nền.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockZaloTrackingEndpoints",
+          "title": "Chặn máy chủ thống kê của Zalo",
+          "description": "Chặn kết nối gửi thống kê sử dụng về máy chủ Zalo.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableTelemetry",
+          "title": "Tắt gửi dữ liệu chẩn đoán",
+          "description": "Không gửi báo cáo lỗi và dữ liệu phân tích cho Zalo và Google.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "removeZaloAdId",
+          "title": "Gỡ quyền đọc mã quảng cáo",
+          "description": "Zalo không còn quyền đọc mã quảng cáo của thiết bị.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "disableBuiltInDoh",
+          "title": "Tùy chọn tắt DNS riêng của Zalo",
+          "description": "Thêm công tắc trong Cài đặt Zen để Zalo dùng DNS của máy, cần khi bạn lọc quảng cáo bằng Private DNS.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
-      "name": "Giao diện kính lỏng (Liquid Glass)",
-      "description": "Zen Glass áp dụng giao diện kính sáng hoặc tối cho thanh điều hướng, tab, tiêu đề, khung chat, ô soạn tin, hộp thoại và menu. Hỗ trợ màn ngoài và bố cục hai cột trên Fold.",
+      "name": "Sao lưu và tiện ích",
+      "description": "Sao lưu, khôi phục và nhật ký lỗi. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -396,11 +761,57 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "zenMove",
+          "title": "Zen Backup & Restore",
+          "description": "Sao lưu tin nhắn, hình ảnh và thiết lập Zen vào tệp .zenmove mã hóa trên máy. Khôi phục từ màn hình đăng nhập hoặc mục Sao lưu và khôi phục. Zen Transfer hỗ trợ quét QR và chọn dữ liệu để chuyển giữa hai máy.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "driveBackupMicroG",
+          "title": "Sao lưu Drive & Maps qua microG",
+          "description": "Hỗ trợ đăng nhập Google, sao lưu Google Drive và hiển thị Google Maps khi thiết bị có microG tương thích. Zen Backup là lựa chọn sao lưu ngoại tuyến riêng.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "backupFrequency",
+          "title": "Tần suất tự sao lưu",
+          "description": "Chọn Zalo tự sao lưu tin nhắn và ảnh mỗi 1, 2, 6 hoặc 12 giờ trong Cài đặt Zen. Mặc định giữ nguyên lịch của Zalo.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "removeMediaBackupAgeLimit",
+          "title": "Bỏ giới hạn tuổi media khi sao lưu",
+          "description": "Sao lưu cả ảnh và video cũ.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "bugLog",
+          "title": "Nhật ký lỗi Zen",
+          "description": "Xem cảnh báo, lỗi ứng dụng và nhật ký từng bản vá trong Cài đặt Zen. Có thể xuất nhật ký thành tệp để gửi khi báo lỗi.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
-      "name": "Giữ Story không tự trôi",
-      "description": "Ngăn Story tự động chuyển sang trang kế tiếp khi hết thanh thời gian để bạn đọc kỹ nội dung.",
+      "name": "Thông báo",
+      "description": "Âm báo, gom nhóm và lọc thông báo. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -429,836 +840,80 @@
           ]
         }
       ],
-      "options": []
-    },
-    {
-      "name": "Giữ loa ngoài khi có đồng hồ Bluetooth",
-      "description": "Giữ thiết bị phát âm thanh đã chọn khi đồng hồ Bluetooth kết nối lại. Cuộc gọi video tự bật loa ngoài.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+      "options": [
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Giữ tin nhắn đã thu hồi",
-      "description": "Zen Thu hồi giữ nội dung đã nhận trên thiết bị trước khi người gửi thu hồi. Chỉ áp dụng từ khi bật tính năng, không khôi phục được tin đã mất từ trước.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "customSounds",
+          "title": "Tùy chỉnh âm báo",
+          "description": "Đổi riêng âm báo tin nhắn và nhạc chuông cuộc gọi trong Cài đặt Zen.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Gửi vị trí tuỳ chọn",
-      "description": "Thêm ô Gửi vị trí tuỳ chọn vào bảng chia sẻ vị trí trong khung chat để ghim hoặc nhập nơi cần gửi. Không thay đổi GPS.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "notificationCooldown",
+          "title": "Chống dội thông báo (Cooldown)",
+          "description": "Giới hạn số lần phát chuông và rung khi cùng một hội thoại gửi nhiều tin liên tiếp. Tùy chỉnh khoảng nghỉ trong Cài đặt Zen. Không áp dụng cho cuộc gọi đến.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Gửi ảnh chất lượng gốc",
-      "description": "Gửi ảnh dưới dạng tệp gốc để giữ nguyên dữ liệu ảnh và tránh nén lại khi gửi.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "groupNotificationsByConversation",
+          "title": "Tách nhóm thông báo theo cuộc trò chuyện",
+          "description": "Hiển thị riêng từng cuộc trò chuyện trên thanh thông báo thay vì gom chung mọi tin nhắn của nhiều người vào một bó Zalo duy nhất.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hiện cuộc gọi lên đồng hồ",
-      "description": "Hiển thị tên người gọi Zalo trên đồng hồ tương thích. Chọn hãng trong Cài đặt Zen → Cuộc gọi và bật chuyển tiếp thông báo trong ứng dụng đồng hồ. Không cần G Navigation. Từ Android 14, Zen dùng Bluetooth và liên hệ tạm khi đổ chuông. Ứng dụng có quyền danh bạ có thể thấy tên này. Không gọi lại số 000.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "notificationMarkAsRead",
+          "title": "Đánh dấu đã đọc từ thông báo",
+          "description": "Đánh dấu hội thoại đã đọc ngay từ thông báo Android mà không cần mở cửa sổ chat.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Lưu & bảo toàn media",
-      "description": "Lưu ảnh và video từ các màn hình hỗ trợ, mở lại nội dung còn trên máy và bỏ giới hạn tuổi media khi sao lưu. Trình chỉnh ảnh Zen hỗ trợ vẽ, chèn chữ, cắt, xoay và thêm tem thời gian, địa chỉ hoặc mẫu Đồng hồ sóng.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "muteAllNotifications",
+          "title": "Tắt thông báo @All",
+          "description": "Chặn thông báo @All và thông báo bắt buộc trong các nhóm đã tắt thông báo.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Lưới liên hệ đã tìm",
-      "description": "Hiển thị tối đa 10 liên hệ vừa tìm theo lưới 5 cột, 2 hàng. Chạm để mở liên hệ hoặc chỉnh sửa lịch sử tìm kiếm.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "enableStrangerNotifications",
+          "title": "Thông báo tin nhắn người lạ",
+          "description": "Nhận thông báo khi có tin nhắn từ người lạ. Có thể thay đổi lựa chọn trong Cài đặt Zen.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Mốc thời gian tin nhắn tự xóa",
-      "description": "Thử nghiệm thời hạn cho tin gửi đi khi cuộc trò chuyện chưa có thời hạn.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
+          "key": "dissolvedGroups",
+          "title": "Dọn thông báo nhóm đã giải tán",
+          "description": "Nhóm đã giải tán chỉ báo một lần. Zalo không tạo lại nhóm và không báo lại mỗi khi kết nối sau khi bạn đã xoá nhóm.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
         {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
+          "key": "hideCallEndedToast",
+          "title": "Ẩn thông báo kết thúc cuộc gọi",
+          "description": "Ẩn thông báo nhỏ trong ứng dụng khi người bên kia kết thúc cuộc gọi.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
-      ],
-      "options": []
-    },
-    {
-      "name": "Mời Zen một ly cà phê",
-      "description": "Mở mục ủng hộ tác giả trong Cài đặt Zen. Việc ủng hộ là tùy chọn.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Mở liên kết bằng trình duyệt ngoài",
-      "description": "Mở đường dẫn bằng trình duyệt ngoài trên thiết bị thay cho trình duyệt tích hợp.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Nhật ký lỗi Zen",
-      "description": "Xem cảnh báo, lỗi ứng dụng và nhật ký từng bản vá trong Cài đặt Zen. Có thể xuất nhật ký thành tệp để gửi khi báo lỗi.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Nâng chất lượng camera trong Zalo",
-      "description": "Khắc phục ảnh chụp từ camera trong Zalo bị mờ hoặc cháy sáng bằng cách tắt chụp khung preview OpenGL và ưu tiên chế độ chất lượng tối đa trên CameraX.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Sao chép từng phần văn bản tin nhắn",
-      "description": "Mở hộp thoại chọn bôi đen một đoạn con (mã OTP, số điện thoại, số tài khoản, địa chỉ) thay vì chỉ sao chép cả tin nhắn dài, kèm nút Sao chép tất cả 1 chạm.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Sao lưu Drive & Maps qua microG",
-      "description": "Hỗ trợ đăng nhập Google, sao lưu Google Drive và hiển thị Google Maps khi thiết bị có microG tương thích. Zen Backup là lựa chọn sao lưu ngoại tuyến riêng.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tab hội thoại tùy chọn",
-      "description": "Hiện nhãn Zalo PC theo tài khoản. Nhấn + để quản lý nhãn và màu trong Zalo. Chạm lại Tất cả để chuyển nhanh. Tab Khác không báo tin và không tính vào Tất cả. Nhấn giữ tin nhắn để đánh dấu bằng 8 màu, xem lại qua phễu hoặc Ghi âm và Ghi chú.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": null,
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Thanh điều hướng Zen",
-      "description": "Mở Cài đặt Zen từ bánh răng mèo. Zen Lock bảo vệ hội thoại, bản ghi và ghi chú bằng xác thực, có thời gian chờ trước khi khóa lại. Xem thống kê tin nhắn và cuộc gọi đến/đi theo ngày. Hỗ trợ hẹn giờ gửi tin, nhấn giữ Gửi để hẹn giờ gửi ảnh, tùy chỉnh avatar và vị trí tìm kiếm.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Thông báo tin nhắn người lạ",
-      "description": "Nhận thông báo khi có tin nhắn từ người lạ. Có thể thay đổi lựa chọn trong Cài đặt Zen.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": {
-                "ARM64_V8A": 261201901
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": {
-                "ARM64_V8A": 261202911
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tin nhắn hai cột cho máy gập",
-      "description": "Hiển thị danh sách bên trái và nội dung chat bên phải. Kéo dọc mép chia cột để đổi chiều rộng. Hỗ trợ trang thông tin, thành viên nhóm, tiện ích, ghi âm và ghi chú trong bố cục Fold. Có thể bật hai cột khi xoay ngang điện thoại dạng thanh.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tin nhắn thoại chất lượng cao",
-      "description": "Nâng chất lượng ghi tin nhắn thoại AAC từ 16 kHz, 64 kbps lên 44,1 kHz, 128 kbps. Tin nhắn thoại đã lưu có thể xem theo hội thoại trong Ghi âm và Ghi chú.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tách nhóm thông báo theo cuộc trò chuyện",
-      "description": "Hiển thị riêng từng cuộc trò chuyện trên thanh thông báo thay vì gom chung mọi tin nhắn của nhiều người vào một bó Zalo duy nhất.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tùy chỉnh bảo vệ trò chuyện",
-      "description": "Điều chỉnh giới hạn chia sẻ nội dung trong các cuộc trò chuyện có bật bảo vệ. Kiểm tra lựa chọn trong Cài đặt Zen trước khi sử dụng.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tùy chỉnh số dòng nhập tin nhắn",
-      "description": "Ô soạn tin tự mở rộng theo độ dài nội dung, có thể giãn đến thanh tiêu đề để đọc và sửa tin dài.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tùy chỉnh âm báo",
-      "description": "Đổi riêng âm báo tin nhắn và nhạc chuông cuộc gọi trong Cài đặt Zen.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tăng giới hạn chọn nhiều ảnh & tin nhắn",
-      "description": "Chọn tối đa 200 tin nhắn trong một lần và gửi tối đa 100 ảnh cùng lúc. Lưới ảnh bốn cột hỗ trợ vuốt ngang để chọn nhiều ảnh.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tương thích chữ ký APK",
-      "description": "Bản vá phụ thuộc giúp Zalo hoạt động sau khi APK được ký lại bằng Morphe.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
+      ]
     },
     {
       "name": "Tạo bản Zalo thứ hai",
@@ -1313,338 +968,8 @@
       ]
     },
     {
-      "name": "Tần suất tự sao lưu",
-      "description": "Chọn Zalo tự sao lưu tin nhắn và ảnh mỗi 1, 2, 6 hoặc 12 giờ trong Cài đặt Zen. Mặc định giữ nguyên lịch của Zalo.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tắt thông báo @All",
-      "description": "Chặn thông báo @All và thông báo bắt buộc trong các nhóm đã tắt thông báo.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Viền sao băng cho avatar",
-      "description": "Studio 72 bộ viền (Dây leo & Thiên nhiên, Hào quang, Tết, Giáng Sinh, 12 Con Giáp, Tinh Vân, Cổ điển) đầy đủ chế độ Tĩnh & Động 120Hz, kèm họa tiết dây leo & ánh sáng ôm chữ tên trên avatar và ma trận chọn vị trí thông minh.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Xem Story ẩn danh",
-      "description": "Chặn gói tin báo đã xem Story (1343/1356) để xem khoảnh khắc mà người đăng không biết.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Xem trạng thái hoạt động riêng tư",
-      "description": "Tùy chỉnh việc chia sẻ trạng thái hoạt động của bạn với người khác.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Xóa siêu dữ liệu EXIF khi gửi ảnh",
-      "description": "Loại bỏ không nén lại (lossless) tọa độ GPS, thiết bị chụp, thời gian EXIF và video ẩn MotionPhoto ngay trước khi gửi ảnh HD/Gốc, vẫn giữ nguyên chiều xoay ảnh.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Zen Backup & Restore",
-      "description": "Sao lưu tin nhắn, hình ảnh và thiết lập Zen vào tệp .zenmove mã hóa trên máy. Khôi phục từ màn hình đăng nhập hoặc mục Sao lưu và khôi phục. Zen Transfer hỗ trợ quét QR và chọn dữ liệu để chuyển giữa hai máy.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ép chất lượng video tối đa (1080p 60fps)",
-      "description": "Nâng trần nén video khi gửi trong chat và đăng nhật ký lên 1080p, 8 Mbps và 60fps.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Đánh dấu đã đọc từ thông báo",
-      "description": "Đánh dấu hội thoại đã đọc ngay từ thông báo Android mà không cần mở cửa sổ chat.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Định dạng chữ trong tin nhắn",
-      "description": "Mở công cụ định dạng ở thanh soạn tin để in đậm, in nghiêng, gạch chân, đổi cỡ chữ, màu chữ và tạo danh sách.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Đổi biểu tượng Zalo",
-      "description": "Chọn biểu tượng gốc, Thiên nhiên, Glitch, Pixel hoặc ảnh cá nhân. Đồng bộ biểu tượng màn hình mở và thông báo theo lựa chọn.",
+      "name": "Ảnh, video và âm thanh",
+      "description": "Lưu, chỉnh sửa và gửi ảnh, video, tin thoại với chất lượng cao hơn. Mở phần tùy chọn để bật tắt từng mục.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1675,286 +1000,78 @@
       ],
       "options": [
         {
-          "key": "customForeground",
-          "title": "Biểu tượng tùy chỉnh · Lớp trước",
-          "description": "Ảnh lớp trước 432 × 432. Đặt hình chính trong vùng giữa 288 × 288.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
+          "key": "saveMedia",
+          "title": "Lưu ảnh và video",
+          "description": "Lưu ảnh và video từ các màn hình Zalo không cho lưu.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         },
         {
-          "key": "customMonochrome",
-          "title": "Biểu tượng tùy chỉnh · Đơn sắc",
-          "description": "Ảnh đơn sắc cho Android 13 trở lên, 432 × 432, hình trắng trên nền trong suốt.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
+          "key": "keepMediaAccessible",
+          "title": "Mở lại media còn trên máy",
+          "description": "Mở được ảnh và video đã hết hạn trên máy chủ nhưng còn trên máy.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         },
         {
-          "key": "customNotification",
-          "title": "Biểu tượng tùy chỉnh · Thông báo",
-          "description": "Biểu tượng thanh trạng thái 96 × 96, hình trắng trên nền trong suốt.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
+          "key": "sendPhotoAsFile",
+          "title": "Gửi ảnh chất lượng gốc",
+          "description": "Gửi ảnh dưới dạng tệp gốc để giữ nguyên dữ liệu ảnh và tránh nén lại khi gửi.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         },
         {
-          "key": "customBackgroundImage",
-          "title": "Biểu tượng tùy chỉnh · Ảnh nền",
-          "description": "Ảnh nền 432 × 432. Chọn một trong hai tùy chọn ảnh nền hoặc màu nền.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
+          "key": "photoStudio",
+          "title": "Studio chỉnh ảnh",
+          "description": "Thêm nút chỉnh ảnh Zen khi xem ảnh: vẽ, chèn chữ, cắt, xoay và thêm tem thời gian, địa chỉ hoặc mẫu Đồng hồ sóng.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         },
         {
-          "key": "customBackgroundColor",
-          "title": "Biểu tượng tùy chỉnh · Màu nền",
-          "description": "Màu nền đồng nhất. Chọn một trong hai tùy chọn màu nền hoặc ảnh nền.",
-          "required": false,
-          "type": "kotlin.String",
-          "default": null,
+          "key": "improveCameraCapture",
+          "title": "Nâng chất lượng camera trong Zalo",
+          "description": "Khắc phục ảnh chụp từ camera trong Zalo bị mờ hoặc cháy sáng bằng cách tắt chụp khung preview OpenGL và ưu tiên chế độ chất lượng tối đa trên CameraX.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "forceHighestVideoQuality",
+          "title": "Ép chất lượng video tối đa (1080p 60fps)",
+          "description": "Nâng trần nén video khi gửi trong chat và đăng nhật ký lên 1080p, 8 Mbps và 60fps.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "highQualityVoiceMessages",
+          "title": "Tin nhắn thoại chất lượng cao",
+          "description": "Nâng chất lượng ghi tin nhắn thoại AAC từ 16 kHz, 64 kbps lên 44,1 kHz, 128 kbps. Tin nhắn thoại đã lưu có thể xem theo hội thoại trong Ghi âm và Ghi chú.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "holdStories",
+          "title": "Giữ Story không tự trôi",
+          "description": "Ngăn Story tự động chuyển sang trang kế tiếp khi hết thanh thời gian để bạn đọc kỹ nội dung.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
           "values": null
         }
       ]
-    },
-    {
-      "name": "Đổi tên gợi nhớ nhanh ở tiêu đề chat",
-      "description": "Nhấn giữ tên người nhận trên thanh tiêu đề cuộc trò chuyện cá nhân để mở nhanh bảng đổi tên gợi nhớ.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ẩn & chặn tài khoản OA",
-      "description": "Một công tắc ẩn hội thoại OA, Business Box, Media Box và chặn thông báo OA, có danh sách miễn trừ (ngân hàng, điện lực, dịch vụ công). Vẫn chặn lẻ được từng OA khi nhấn giữ hội thoại.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ẩn tab điều hướng",
-      "description": "Chọn các mục muốn ẩn trên thanh điều hướng dưới để chỉ giữ lại những tab thường dùng.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": {
-                "ARM64_V8A": 261201901
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": {
-                "ARM64_V8A": 261202911
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ẩn thông báo kết thúc cuộc gọi",
-      "description": "Ẩn thông báo nhỏ trong ứng dụng khi người bên kia kết thúc cuộc gọi.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": null,
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ẩn trạng thái đang nhập",
-      "description": "Ẩn dòng trạng thái đang soạn tin khi bạn nhập nội dung trong cuộc trò chuyện.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ẩn trạng thái đã nhận",
-      "description": "Cho phép tắt xác nhận đã nhận tin nhắn gửi về phía người gửi.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Ẩn trạng thái đã xem",
-      "description": "Cho phép đọc tin nhắn mà không gửi xác nhận đã xem cho người gửi, giữ trạng thái chờ cục bộ để gửi bù khi bật lại.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.zing.zalo",
-          "name": "Zalo",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0068FF",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "26.12.01",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "26.12.02.r1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
     }
   ]
 }

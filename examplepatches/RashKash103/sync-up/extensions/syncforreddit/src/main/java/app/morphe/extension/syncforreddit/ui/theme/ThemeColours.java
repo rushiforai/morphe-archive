@@ -10,6 +10,7 @@ import java.util.Locale;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Colours of the reader's own choosing, for the parts of the theme Sync works out by itself.
@@ -251,8 +252,7 @@ public final class ThemeColours {
             default: return 0;
         }
         try {
-            android.content.Context app = Utils.getContext();
-            return app.getColor(id) | 0xFF000000;
+            return Tones.wallpaper(id) | 0xFF000000;
         } catch (Throwable ex) {
             return 0;
         }
@@ -424,8 +424,7 @@ public final class ThemeColours {
         rail.post(() -> {
             try {
                 android.view.View root = rail.getRootView();
-                int id = rail.getResources().getIdentifier(
-                        "sync_up_pane_divider", "id", rail.getContext().getPackageName());
+                int id = Ids.id("sync_up_pane_divider");
                 android.view.View line = id == 0 ? null : root.findViewById(id);
                 if (line == null) {
                     return;
@@ -434,8 +433,7 @@ public final class ThemeColours {
                 if (chosen != 0) {
                     line.setBackgroundColor(chosen);
                 } else {
-                    int shadow = rail.getResources().getIdentifier(
-                            "shadow_vertical", "drawable", rail.getContext().getPackageName());
+                    int shadow = Ids.drawable("shadow_vertical");
                     if (shadow != 0) {
                         line.setBackgroundResource(shadow);
                     }

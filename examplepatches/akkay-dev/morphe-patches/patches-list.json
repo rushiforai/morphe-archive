@@ -1,7 +1,109 @@
 {
-  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.3",
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+  "version": "1.4.0",
   "patches": [
+    {
+      "name": "Disable License Check",
+      "description": "Disables Google Play Pairip license verification so the patched app runs without Play Store install checks.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mtv.sai",
+          "name": "SAI",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3DDC84",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Telemetry",
+      "description": "Disables Firebase Analytics, Crashlytics, Sessions, Remote Config, usage diagnostics, and identifier tracking permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.alphainventor.filemanager",
+          "name": "File Manager Plus",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F5A623",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.8.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Telemetry",
+      "description": "Disables OneSignal, Firebase Analytics, Firebase Crashlytics, Firebase Sessions, and identifier tracking permissions.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mtv.sai",
+          "name": "SAI",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3DDC84",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Disable Update Check",
       "description": "Disables periodic app update checking while keeping filter, DNS, and other background updates intact.",
@@ -54,6 +156,40 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Ads",
+      "description": "Removes banner, native, and rewarded ads, disables Google Mobile Ads SDK initialization, and suppresses UMP consent prompts.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mtv.sai",
+          "name": "SAI",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3DDC84",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -121,6 +257,40 @@
       "options": []
     },
     {
+      "name": "Unlock Lifetime Subscription",
+      "description": "Unlocks SAI Lifetime subscription status across all features and settings without contacting RevenueCat.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mtv.sai",
+          "name": "SAI",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3DDC84",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.4.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Premium",
       "description": "Unlocks premium subscription features and automatically disables advertisements.",
       "default": true,
@@ -136,14 +306,14 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.5.1.1",
+              "version": "2.5.1.5",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
               "description": null
             },
             {
-              "version": "2.5.1.5",
+              "version": "2.5.1.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 32,
@@ -154,6 +324,40 @@
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks lifetime Premium features (dark theme, ad removal), skips Google Play Billing in PaymentActivity and at startup, disables Google UMP consent, and strips AdMob and AdServices manifest components.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.alphainventor.filemanager",
+          "name": "File Manager Plus",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F5A623",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.8.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
               "description": null
             }
           ]

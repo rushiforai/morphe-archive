@@ -64,11 +64,18 @@ public final class VideoViewerActivity extends HaiagaruComposeActivity {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
         Context context = Haiagaru.applicationContextForExtension();
         if(ExternalVideoCache.prepare(context,intent))return;
-        if (context == null || !Haiagaru.videoViewerEnabled()) return;
+        if (context == null || !Haiagaru.mediaViewerAvailable()) return;
         Uri uri = intent.getData();
         if (uri == null) return;
         // Do not replace unrelated explicit destinations or pin to another installed app.
         if (intent.getComponent() != null || intent.getPackage() != null) return;
+        if (VideoPlaybackDestination.supported(context) && VideoPlaybackDestination.external(context)) {
+            if (DirectVideoUrls.supported(uri.toString())) {
+                VideoPlaybackDestination.route(intent, context);
+                return;
+            }
+            if (!GifViewerActivity.supported(uri.toString())) return;
+        }
         if(GifViewerActivity.supported(uri.toString())?VideoViewerSettings.nativeGif(context):VideoViewerSettings.nativeVideo(context))return;
         MediaViewerNavigation.prepare(intent);
         if (YouTubeUrls.videoId(uri.toString()) != null && VideoViewerSettings.youtubeEnabled(context)) {
@@ -525,13 +532,15 @@ public final class VideoViewerActivity extends HaiagaruComposeActivity {
         menu.getMenu().add(0, 4, 3, "画面を回転");
         menu.getMenu().add(0, 5, 4, "操作設定");
         menu.getMenu().add(0, 6, 5, "動画を保存");
+        MediaViewerNavigation.addJumpMenu(this,menu.getMenu());
         menu.setOnMenuItemClickListener(item -> {
+            if(MediaViewerNavigation.handleJumpMenu(this,item))return true;
             switch (item.getItemId()) {
                 case 1:
                     pausePlayback();
                     try {
                         // Extension calls are excluded from the patch's launch interception.
-                        Intent external = new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), "video/mp4");
+                        Intent external = VideoPlaybackDestination.typed(Uri.parse(url));
                         startActivity(Intent.createChooser(external, "動画を外部アプリで開く"));
                     } catch (RuntimeException error) {
                         Toast.makeText(this, "動画を開ける外部アプリがありません", Toast.LENGTH_LONG).show();

@@ -36,7 +36,6 @@ show_as_grid	Показать категории сеткой
 show_as_rows	Показать категории строками
 header_version	Версия %1$s для Messenger %2$s
 header_version_alone	Версия %s
-reopen	Некоторые изменения вступят в силу после «Приложение > Перезапустить Messenger».
 quick_access	Быстрый доступ
 access_help	Нажмите и удерживайте значок Messenger на главном экране, чтобы открыть «Patch controls» или «Restart Messenger». Настройки HushMessenger также можно открыть из меню приложений.
 hide_drawer_icon	Скрыть значок в меню приложений

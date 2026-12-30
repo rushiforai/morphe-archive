@@ -9,14 +9,24 @@ public final class BbcTrackingPolicy {
 
     public static boolean isContentPage(String url) {
         URI uri = parse(url);
-        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())
-                || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
-        String host = host(uri);
-        if (!host.equals("bbc.com") && !host.equals("www.bbc.com")
-                && !host.equals("bbc.co.uk") && !host.equals("www.bbc.co.uk")) return false;
+        if (!isBbcPage(uri)) return false;
         String path = uri.getPath();
         return path != null && (path.equals("/news") || path.startsWith("/news/")
                 || path.equals("/sport") || path.startsWith("/sport/"));
+    }
+
+    public static boolean isPrivacyPolicyPage(String url) {
+        URI uri = parse(url);
+        return isBbcPage(uri) && ("/pages/privacy-policy".equals(uri.getPath())
+                || "/pages/privacy-policy/".equals(uri.getPath()));
+    }
+
+    private static boolean isBbcPage(URI uri) {
+        if (uri == null || !"https".equalsIgnoreCase(uri.getScheme())
+                || (uri.getPort() != -1 && uri.getPort() != 443)) return false;
+        String host = host(uri);
+        return host.equals("bbc.com") || host.equals("www.bbc.com")
+                || host.equals("bbc.co.uk") || host.equals("www.bbc.co.uk");
     }
 
     public static boolean shouldBlock(boolean contentPage, boolean mainFrame, String url) {

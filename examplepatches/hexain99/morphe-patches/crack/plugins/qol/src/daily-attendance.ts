@@ -1,7 +1,7 @@
 // Checks in for the daily attendance crackers when the user opens Crack or comes back to it.
 //
 // In Crack:
-//   - The 출석하기 button of the Cracker shop's free tab (useAttendance, module 6916) posts to
+//   - The 출석하기 button of the Cracker shop's free tab (useAttendance, module 6915) posts to
 //     /attendance on ApiInstance.CrackCash (module 1841). A GET of the same path answers with
 //     `attendanceStatus`: NOT_ATTENDED, ATTENDED, or ATTENDED_BY_ANOTHER_ACCOUNT.
 //   - A day of attendance starts at midnight in Korea.
@@ -39,7 +39,7 @@ function koreanDay(): string {
   return new Date(Date.now() + KOREA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** Whether Crack's API refused because the user has yet to verify their identity (module 6928). */
+/** Whether Crack's API refused because the user has yet to verify their identity (module 6926). */
 function needsVerification(error: unknown): boolean {
   const metadata = isRecord(error) ? error.metadata : undefined;
   const response = isRecord(metadata) ? metadata.response : undefined;

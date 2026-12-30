@@ -8,8 +8,7 @@ import android.widget.RelativeLayout;
 import java.lang.reflect.Field;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Putting a link post's picture above its title where the card is too narrow to hold both side
@@ -84,7 +83,7 @@ public final class NarrowLinkCards {
             }
 
             View thumbnail = root.findViewById(
-                    ResourceUtils.getIdentifier(ResourceType.ID, THUMBNAIL));
+                    Ids.id(THUMBNAIL));
             if (thumbnail == null) {
                 Logger.printInfo(() -> "cards: no picture in a link card to stack");
                 return;

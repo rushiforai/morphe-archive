@@ -14,7 +14,6 @@ import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
 import app.morphe.patches.instagram.misc.extension.loadsString
-import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.misc.extension.patchLog
 import app.morphe.patches.instagram.misc.extension.requireStatusMethod
 import app.morphe.patches.instagram.misc.settings.settingsPatch
@@ -40,7 +39,6 @@ internal const val FEED_HEADER_STATE = "null cannot be cast to non-null type ins
 private const val SUBSCRIBE_TAP = "ig_fan_club_subscribe_cta_tap"
 private const val SUBSCRIBE_IMPRESSION = "ig_fan_club_subscribe_cta_impression"
 private val ZERO_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
-private val STATIC_CALLS = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
 
 /** The native eligibility answer immediately before the branch omitting just Subscribe. */
 internal class FeedSubscribeSite(val method: Method, val branch: Int, val answer: Int, val field: String)
@@ -85,113 +83,13 @@ internal fun findFeedSubscribe(): FeedSubscribeSite? {
             refuse("unreadable feed header control flow: ${failure.message}")
         }
     }
-    // Whether a false answer at [branch] leaves out what [create] makes: from where it goes, [create]
-    // can't be reached without passing [branch] again.
-    fun omits(branch: Int, create: Int): Boolean {
-        val skip = flow.normal[branch].firstOrNull() ?: return false
-        val seen = BooleanArray(code.size).also { it[branch] = true; it[skip] = true }
-        val pending = ArrayDeque(listOf(skip))
-        while (pending.isNotEmpty()) {
-            val at = pending.removeFirst()
-            if (at == create) return false
-            for (next in flow.normal[at] + flow.exceptional[at]) if (!seen[next]) { seen[next] = true; pending += next }
-        }
-        return true
-    }
-    // Shared switch listeners serve several header buttons and choose the subscription case by an
-    // int argument (the 32-bit builds, and 459's arm64 build too); the button is still gated by a
-    // state boolean read right before its branch. The dedicated click older 64-bit builds use is
-    // tried first.
-    fun sharedFeedSubscribe(): FeedSubscribeSite {
-        val marker = code.indices.firstOrNull { stringLoadedAt(code, it) == FEED_HEADER_STATE }
-            ?: refuse("expected the feed header to load its state name")
-        val state = (marker + 1 until minOf(code.size, marker + 8)).mapNotNull { at ->
-            code[at].takeIf { it.opcode == Opcode.CHECK_CAST }?.let { (it as ReferenceInstruction).reference.toString() }
-        }.firstOrNull() ?: refuse("expected the feed header to cast its state")
-        // The boolean is the state's own, or from 459's 32-bit builds one of a part the state holds
-        // (LX/00T1;->A07:LX/07oy; then LX/07oy;->A00:Z in 386513438's LX/00T6;->A0o).
-        fun ofState(at: Int, field: FieldReference): Boolean {
-            if (field.definingClass == state) return true
-            val part = code.getOrNull(at - 1) ?: return false
-            val held = (part as? ReferenceInstruction)?.reference as? FieldReference ?: return false
-            return part.opcode == Opcode.IGET_OBJECT && held.definingClass == state && held.type == field.definingClass &&
-                (part as TwoRegisterInstruction).registerA == (code[at] as TwoRegisterInstruction).registerB
-        }
-        // The two-boolean subscription state (LX/06tS on 386513489), never a flag of the whole header
-        // state: 459's arm64 header makes the shared click first for another button, gated by the
-        // state's own A0P, whose false answer only rejoins before the click.
-        fun subscription(field: FieldReference) =
-            classDefByOrNull(field.definingClass)?.fields?.count { it.type == "Z" && !AccessFlags.STATIC.isSet(it.accessFlags) } == 2
-        // The nearest such branch whose false answer leaves the click out. Subscribe's state is read
-        // twice there, and a false second boolean only styles the button and rejoins before it.
-        fun shareCheck(create: Int): FeedSubscribeSite? {
-            for (at in create - 1 downTo maxOf(0, create - 40)) {
-                val branch = code[at]
-                if (branch.opcode != Opcode.IF_EQZ) continue
-                val read = code.getOrNull(at - 1) ?: continue
-                val field = (read as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                if (read.opcode != Opcode.IGET_BOOLEAN || field.type != "Z" || !ofState(at - 1, field) ||
-                    (read as TwoRegisterInstruction).registerA != (branch as OneRegisterInstruction).registerA) continue
-                if (!subscription(field) || !omits(at, create)) continue
-                return FeedSubscribeSite(header, at, (branch as OneRegisterInstruction).registerA, field.toString())
-            }
-            return null
-        }
-        // 459's 32-bit builds make the click and its button in a static helper of the header's class
-        // (LX/00T6;->A05 on 386513438), which the header calls right after the eligibility branch.
-        val makers = classDefByOrNull(header.definingClass)?.methods?.filter { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.code().any { it.opcode == Opcode.NEW_INSTANCE && it.reference()?.toString() == click }
-        }?.map { it.toString() }?.toSet() ?: emptySet()
-        return code.indices.filter { at -> code[at].opcode == Opcode.NEW_INSTANCE && code[at].reference()?.toString() == click ||
-                code[at].opcode in STATIC_CALLS && code[at].reference()?.toString() in makers }
-            .firstNotNullOfOrNull(::shareCheck)
-            ?: refuse("expected one native eligibility branch omitting only Subscribe")
-    }
-    fun writes(step: Instruction, register: Int): Boolean {
-        val target = (step as? OneRegisterInstruction)?.registerA ?: return false
-        return step.opcode.setsRegister() && (target == register || (step.opcode.setsWideRegister() && target + 1 == register))
-    }
-    fun writesZero(step: Instruction) = step.opcode in ZERO_CONSTANTS && (step as NarrowLiteralInstruction).narrowLiteral == 0
-    val predecessors by lazy {
-        val into = Array(code.size) { mutableListOf<Int>() }
-        for (from in code.indices) for (to in flow.normal[from] + flow.exceptional[from]) into[to] += from
-        into
-    }
-    // A register holds null at [at] when every write reaching it back along the header's flow is a
-    // zero constant and no way back reaches the start without one, where it'd be a parameter. 456's
-    // armeabi-v7a build only ever wrote zero to it; 456.1's arm64 builds reuse it further down.
-    fun holdsNullAt(register: Int, at: Int): Boolean {
-        val seen = BooleanArray(code.size)
-        val pending = ArrayDeque(listOf(at))
-        seen[at] = true
-        while (pending.isNotEmpty()) {
-            val index = pending.removeFirst()
-            if (index == 0) return false
-            for (from in predecessors[index]) {
-                if (seen[from]) continue
-                seen[from] = true
-                if (writes(code[from], register)) {
-                    if (!writesZero(code[from])) return false
-                } else {
-                    pending += from
-                }
-            }
-        }
-        return true
-    }
-    // The branch skipping Subscribe leaves its button null: a zero constant, or on 456's armeabi-v7a
-    // build (386214562's LX/01x5;->A0q) a copy of a register holding null.
+    // The branch skipping Subscribe leaves its button null with a zero constant (const/16 on every 460 build).
     fun leavesNull(at: Int, result: Int): Boolean {
         val step = code[at]
-        return when (step.opcode) {
-            in ZERO_CONSTANTS -> (step as OneRegisterInstruction).registerA == result && writesZero(step)
-            Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16 ->
-                (step as TwoRegisterInstruction).registerA == result && holdsNullAt(step.registerB, at)
-            else -> false
-        }
+        return step.opcode in ZERO_CONSTANTS && (step as OneRegisterInstruction).registerA == result &&
+            (step as NarrowLiteralInstruction).narrowLiteral == 0
     }
-    // 453's 32-bit builds build the shared click twice, for Subscribe and another header button, so
+    // Two of the 460 builds build the shared click twice, for Subscribe and another header button, so
     // each one is tried and only the one gated as Subscribe is gated counts.
     fun classicAt(create: Int): FeedSubscribeSite? {
         val constructors = (create + 1 until minOf(code.size, create + 22)).filter { at ->
@@ -227,7 +125,7 @@ internal fun findFeedSubscribe(): FeedSubscribeSite? {
     }
     val classic = code.indices.filter { code[it].opcode == Opcode.NEW_INSTANCE && code[it].reference()?.toString() == click }
         .mapNotNull { create -> runCatching { classicAt(create) }.getOrNull() }.singleOrNull()
-    val site = classic ?: sharedFeedSubscribe()
+    val site = classic ?: refuse("expected one native eligibility branch omitting only Subscribe")
     val hookOwner = classDefByOrNull(FEED_SUBSCRIBE.substringBefore("->")) ?: refuse("missing Subscribe extension")
     if (hookOwner.methods.none {
         it.toString() == FEED_SUBSCRIBE && AccessFlags.PUBLIC.isSet(it.accessFlags) && AccessFlags.STATIC.isSet(it.accessFlags)

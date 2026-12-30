@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T19:20:10",
-  "description": "Vetra v0.3.1 (Release) for Instagram 459.1.0.56.68 (Morphe Patcher 2.8.2)\n\n- Fixed **Instagram Plus** switches being ignored: a feature that was turned off (such as message preview) stayed available while any other switch was on",
-  "download_url": "https://github.com/K1at3s/vetra-instagram-patches/releases/download/v0.3.1/patches-0.3.1.mpp",
+  "created_at": "2026-12-29T19:10:30",
+  "description": "Vetra v0.3.3 (Release) for Instagram 459.1.0.56.68 (Morphe Patcher 2.8.2)\n\n- Added **Open Instagram links in this app** in **Vetra settings > Links** (Android 12+). Links from WhatsApp, Telegram and other apps open in the browser until you allow them once: tap it, then **Add link**, and select the instagram.com addresses\n- **Open links externally** no longer sends Instagram's own links to the browser",
+  "download_url": "https://github.com/K1at3s/vetra-instagram-patches/releases/download/v0.3.3/patches-0.3.3.mpp",
   "signature_download_url": "",
-  "version": "0.3.1"
+  "version": "0.3.3"
 }

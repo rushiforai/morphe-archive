@@ -24,7 +24,7 @@ internal val OPEN_ARTICLES_IN_BROWSER = HevalFeature(
     default = false,
 )
 
-// A Patch settings feature (2026-11-29, 242), opt-in (off in Manager and in Patch settings). The
+// A Patch settings feature (2026-11-29, 242), selected in Manager, off in Patch settings. The
 // helper that opens the in-app article viewer (HtmlWrapperActivity) calls Context.startActivity once;
 // that call becomes ExternalArticles.start(context, intent): while the switch is on and the intent's
 // "url" is an external http(s) link it goes to the browser (ACTION_VIEW), otherwise (and with no browser)
@@ -35,7 +35,7 @@ internal val OPEN_ARTICLES_IN_BROWSER = HevalFeature(
 @Suppress("unused")
 val openArticlesInBrowserPatch = fotMobControls.featurePatch(
     OPEN_ARTICLES_IN_BROWSER,
-    default = false,
+    default = true,
 ) {
     // Loud failure when extensions/fotmob.mpe lacks the class.
     classDefBy(EXTERNAL_ARTICLES)

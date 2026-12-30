@@ -225,6 +225,12 @@ public final class ScreenColors {
                 text.setPadding(0, 0, 0, 0);
                 text.setMinimumHeight(0);
             }
+            // Across the row, so a switch's "?" sits in a column by the switch, as HushGram draws it
+            // (#970), instead of trailing each name at a different place. Reset to defaults centres
+            // its name again after this, so a row reused from it starts at the reading start.
+            ViewGroup.LayoutParams size = title.getLayoutParams();
+            if (size != null && size.width != ViewGroup.LayoutParams.MATCH_PARENT) fillWidth(title);
+            title.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
@@ -664,7 +670,16 @@ public final class ScreenColors {
      */
     void paintGroupLabel(View row) {
         TextView title = row.findViewById(android.R.id.title);
-        if (title != null) paintLabelText(title, summary);
+        if (title != null) {
+            paintLabelText(title, summary);
+            // Android's row keeps 16 dp over and under the text in its own box: left there, it
+            // doubled the 14 and 4 dp around the label and set each group far off from its card.
+            if (title.getParent() instanceof View && title.getParent() != row) {
+                View text = (View) title.getParent();
+                text.setPadding(0, 0, 0, 0);
+                text.setMinimumHeight(0);
+            }
+        }
         row.setBackground(null);
         row.setForeground(null);
         row.setPaddingRelative(dp(row, LABEL_SIDE_DP), dp(row, LABEL_ABOVE_DP), dp(row, LABEL_SIDE_DP),
@@ -694,6 +709,22 @@ public final class ScreenColors {
     public RippleDrawable interactive(View view, int fill, int radius) {
         return new RippleDrawable(ColorStateList.valueOf(half(accent)),
                 states(view, fill, corners(view, radius), outline, accent), null);
+    }
+
+    /**
+     * A bare icon button's feedback, like the bar's Back: nothing behind the icon at rest, the
+     * accent ring under a key's focus, a selection or a pointer, and the press ripple.
+     */
+    RippleDrawable bare(View view, int radius) {
+        float[] corners = corners(view, radius);
+        StateListDrawable states = new StateListDrawable();
+        for (int state : new int[]{android.R.attr.state_focused, android.R.attr.state_selected,
+                android.R.attr.state_hovered}) {
+            states.addState(new int[]{android.R.attr.state_enabled, state}, shape(view, Color.TRANSPARENT, corners, accent, 2));
+        }
+        states.addState(new int[]{}, shape(view, Color.TRANSPARENT, corners, Color.TRANSPARENT, 0));
+        return new RippleDrawable(ColorStateList.valueOf(half(accent)), states,
+                shape(view, Color.WHITE, corners, Color.WHITE, 0));
     }
 
     RippleDrawable insetInteractive(View view, int fill, int radius, int side, int gap) {

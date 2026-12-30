@@ -27,8 +27,8 @@ import java.util.logging.Logger
 @Suppress("unused")
 val randomDeviceIdentityPatch = bytecodePatch(
     name = "Randomize device identity",
-    description = "Gives each clone a random device identity." +
-        "each time the patch is applied. Useful so every clone has a different identity.",
+    description = "Gives each clone a random device identity " +
+        "each time the patch is applied, so every clone has a different identity.",
     default = false,
 ) {
     execute {

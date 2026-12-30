@@ -22,7 +22,10 @@ package app.hxreborn.extension.deepseek;
 
 import java.io.File;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -98,6 +101,8 @@ public final class PatchSettings {
 
     public static final String SAVE_CHAT_AS_MARKDOWN = "save_chat_as_markdown";
 
+    public static final String CONTINUE_IN_NEW_CHAT = "continue_in_new_chat";
+
     public static final String CHAT_WALLPAPER = "chat_wallpaper";
 
     public static final String CHAT_WALLPAPER_PICTURE = "chat_wallpaper_picture";
@@ -147,6 +152,9 @@ public final class PatchSettings {
     private static final List<String> KEPT_AFTER_RESET = Arrays.asList(PERSONAL_SETTINGS_OWNER, PERSONAL_FILES_FOLDER,
             LOCAL_API_KEY, LOCAL_API_OWNED_SESSIONS);
 
+    private static final Set<String> OFF_BY_DEFAULT = Collections
+        .unmodifiableSet(new HashSet<>(Arrays.asList(SPIN_HOME_WHALE, TEXT_WAVE, BACKGROUND_REPLIES)));
+
     private static volatile SharedPreferences preferences;
 
     private static volatile Context applicationContext;
@@ -159,7 +167,8 @@ public final class PatchSettings {
         Context application = context.getApplicationContext();
         applicationContext = (application != null) ? application : context;
         if (AppliedPatches.isApplied(AppliedPatches.MESSAGE_DETAILS)
-                || AppliedPatches.isApplied(AppliedPatches.SAVE_CHAT_AS_MARKDOWN)) {
+                || AppliedPatches.isApplied(AppliedPatches.SAVE_CHAT_AS_MARKDOWN)
+                || AppliedPatches.isApplied(AppliedPatches.CONTINUE_IN_NEW_CHAT)) {
             ForegroundActivity.register(applicationContext);
         }
     }
@@ -178,7 +187,7 @@ public final class PatchSettings {
     }
 
     public static boolean isEnabled(String key) {
-        return isEnabled(key, true);
+        return isEnabled(key, !OFF_BY_DEFAULT.contains(key));
     }
 
     public static boolean isEnabled(String key, boolean fallback) {
@@ -283,6 +292,10 @@ public final class PatchSettings {
         return AppliedPatches.isApplied(AppliedPatches.CUSTOM_ACCENT_COLOR) ? text(ACCENT_COLOR) : "";
     }
 
+    public static String customInstructions() {
+        return AppliedPatches.isApplied(AppliedPatches.CUSTOM_INSTRUCTIONS) ? text(CUSTOM_INSTRUCTIONS) : "";
+    }
+
     public static boolean autoContinue() {
         return AppliedPatches.isApplied(AppliedPatches.AUTO_CONTINUE) && isEnabled(AUTO_CONTINUE);
     }
@@ -334,6 +347,10 @@ public final class PatchSettings {
 
     public static boolean saveChatAsMarkdown() {
         return AppliedPatches.isApplied(AppliedPatches.SAVE_CHAT_AS_MARKDOWN) && isEnabled(SAVE_CHAT_AS_MARKDOWN);
+    }
+
+    public static boolean continueInNewChat() {
+        return AppliedPatches.isApplied(AppliedPatches.CONTINUE_IN_NEW_CHAT) && isEnabled(CONTINUE_IN_NEW_CHAT);
     }
 
     public static boolean chatWallpaper() {

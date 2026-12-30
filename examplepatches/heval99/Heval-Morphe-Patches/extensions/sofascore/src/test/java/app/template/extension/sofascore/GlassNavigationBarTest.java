@@ -53,6 +53,15 @@ public class GlassNavigationBarTest {
     }
 
     @Test
+    public void tintedMaterialYouBarsAreGlassToo() {
+        // Tone 30 of the neutral2 palette: 35 (vibrant) and 46 (fruit salad) between the channels.
+        for (int[] c : new int[][] {{0x2f, 0x49, 0x52}, {0x24, 0x4b, 0x52}}) {
+            assertEquals(230, alpha(GlassNavigationBar.glass(srgb(255, c[0], c[1], c[2]))));
+            assertEquals(89, alpha(GlassNavigationBar.frosted(srgb(255, c[0], c[1], c[2]))));
+        }
+    }
+
+    @Test
     public void nonSrgbIsUnchanged() {
         long p3 = srgb(255, 0x14, 0x14, 0x14) | 0x2L;
         assertEquals(p3, GlassNavigationBar.glass(p3));

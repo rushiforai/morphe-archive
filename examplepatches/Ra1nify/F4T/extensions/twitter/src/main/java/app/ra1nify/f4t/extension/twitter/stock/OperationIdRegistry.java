@@ -36,10 +36,12 @@ public final class OperationIdRegistry {
     private OperationIdRegistry() {
     }
 
-    /** Registers a single operation class (e.g. CreatePost). */
-    public static void registerClass(String key, Class<?> cls) {
-        if (key == null || key.isEmpty() || cls == null) return;
-        KEY_TO_CLASS.put(key, cls.getName());
+    /** Registers a single operation class by FQCN (e.g. CreatePost). */
+    public static void registerClassName(String key, String className) {
+        if (key == null || key.isEmpty() || className == null) return;
+        String trimmed = className.trim();
+        if (trimmed.isEmpty()) return;
+        KEY_TO_CLASS.put(key.trim(), trimmed);
     }
 
     /** Registers packed "key=fqcn|key2=fqcn2" spec produced at patch time. */

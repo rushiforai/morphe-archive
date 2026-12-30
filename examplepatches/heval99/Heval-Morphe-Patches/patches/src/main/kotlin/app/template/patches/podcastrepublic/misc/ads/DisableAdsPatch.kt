@@ -11,7 +11,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_PODCASTREPUBLIC
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads."
+    description = "Removes ads."
 ) {
     compatibleWith(COMPATIBILITY_PODCASTREPUBLIC)
 

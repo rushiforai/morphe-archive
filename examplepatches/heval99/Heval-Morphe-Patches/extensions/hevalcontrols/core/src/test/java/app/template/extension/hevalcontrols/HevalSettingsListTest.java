@@ -264,6 +264,49 @@ public class HevalSettingsListTest {
         int commits = store.commits;
         HevalSettings.reportOptionsSeen("countries", "brand.new", "New");
         assertEquals(commits, store.commits);
+        // What the user picked keeps its name.
+        assertTrue(HevalSettings.setHidden("countries", "brand.new", true));
+        HevalSettings.reportOptionsSeen("countries", "brand.new", "New");
+        assertEquals("New", HevalSettings.options("countries").get("brand.new"));
+        assertTrue(((Set<?>) store.values.get("o.countries")).contains("brand.new\tNew"));
+    }
+
+    @Test
+    public void groupsAreSavedBesideTheOptions() {
+        HevalSettings.initForTests(store);
+        HevalSettings.reportOptionsSeen("countries", "ES", "Spain");
+        HevalSettings.reportOptionGroup("countries", "ES", "europe/south");
+        HevalSettings.reportOptionGroup("countries", "IT", null);
+        HevalSettings.reportOptionGroup("gate", "x", "europe");
+        assertEquals(set("ES\teurope/south"), store.values.get("g.countries"));
+        assertNull(store.values.get("g.gate"));
+        assertEquals("the options keep their format", set("ES\tSpain"), store.values.get("o.countries"));
+        int commits = store.commits;
+        HevalSettings.reportOptionGroup("countries", "ES", "europe/south");
+        assertEquals("a known group costs no write", commits, store.commits);
+
+        // The next process reads them back.
+        HevalSettings.resetForTests();
+        Registry.install(REGISTRY);
+        HevalSettings.synchronousOptionsFlush = true;
+        HevalSettings.initForTests(store);
+        assertEquals("europe/south", HevalSettings.optionGroup("countries", "ES"));
+        assertNull(HevalSettings.optionGroup("countries", "IT"));
+        assertNull(HevalSettings.optionGroup(null, "ES"));
+        HevalSettings.reportOptionGroup("countries", "ES", "europe");
+        assertEquals("europe", HevalSettings.optionGroup("countries", "ES"));
+    }
+
+    @Test
+    public void aPickedGroupIsAPickLikeAnyOther() {
+        HevalSettings.initForTests(store);
+        String key = HevalSettings.groupKey("europe/south");
+        assertEquals("@europe/south", key);
+        assertTrue(HevalSettings.setHidden("countries", key, true));
+        assertTrue(HevalSettings.isHidden("countries", key));
+        assertEquals("Europe \u00b7 south", HevalSettings.options("countries").get(key));
+        assertTrue(HevalSettings.clearHidden("countries"));
+        assertFalse(HevalSettings.isHidden("countries", key));
     }
 
     @Test

@@ -25,6 +25,7 @@ public final class RamblerDynamicConfig {
     public static boolean FEATURE_CLIPBOARD_REORDER = false;
     public static boolean FEATURE_MINIMIZE_KEYBOARD_BUTTON = false;
     public static boolean FEATURE_ROTATION_GRACE = false;
+    public static boolean FEATURE_LIVE_PREVIEW = false;
     public static boolean FEATURE_WRITING_TOOLS = false;
     public static boolean FEATURE_PAUSE_RESUME = false;
     public static boolean FEATURE_FULL_TRANSCRIPT_CHIP = false;

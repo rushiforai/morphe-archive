@@ -6,7 +6,7 @@ environment setup and authoritative upstream links.
 
 ## Repository identity
 
-- Repository: `AW3090/Nich87-and-AW3090-patches`; product name: `AW3090 Patches`.
+- Repository: `AW3090/AW3090-patches`; product name: `AW3090 Patches`.
 - Base namespace and Maven group: `app.voidhack` (user-selected).
 - Kotlin patches: `app.voidhack.patches`.
 - Extension namespace and Java package: `app.voidhack.extension`.

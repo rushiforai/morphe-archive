@@ -83,9 +83,10 @@ internal val inlineCommentMediaSettingsPatch = resourcePatch(
                 CHECK_BOX,
                 mapOf(
                     "android:key" to "sync_up_inline_comment_media",
-                    "android:title" to "Show media in comments where it sits",
+                    "android:title" to "Show pictures and videos inline in comments",
                     "android:summary" to
-                        "Draw every picture and video linked in a comment rather than a chip",
+                        "Draw each picture and video linked in a comment where the link is, rather " +
+                            "than a chip. Links to websites are Preview cards under links",
                     "android:defaultValue" to "false",
                 ),
             )

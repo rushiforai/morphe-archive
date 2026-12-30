@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-15T08:15:51",
-  "description": "## [1.52.3](https://github.com/REP-Julian/Morphe-Patches/compare/v1.52.2...v1.52.3) (2026-12-15)\n\n### 🐛 Bug Fixes\n\n* **growcastle:** guard il2cpp_domain_get() in 120 FPS flag to fix onCreate startup SIGSEGV ([9c94c0a](https://github.com/REP-Julian/Morphe-Patches/commit/9c94c0ab360173df328124bc3ffbda62e8fb85da))",
-  "download_url": "https://github.com/REP-Julian/Morphe-Patches/releases/download/v1.52.3/patches-1.52.3.mpp",
+  "created_at": "2026-12-30T01:06:55",
+  "description": "## [1.53.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.52.3...v1.53.0) (2026-12-30)\n\n### ✨ New Features\n\n* **xp-hero:** add support for v29.1.0 (ARM64) ([49ee977](https://github.com/REP-Julian/Morphe-Patches/commit/49ee977fec17a989584afd9114f8ddedb24c1fca))",
+  "download_url": "https://github.com/REP-Julian/Morphe-Patches/releases/download/v1.53.0/patches-1.53.0.mpp",
   "signature_download_url": "",
-  "version": "1.52.3"
+  "version": "1.53.0"
 }

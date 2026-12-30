@@ -32,8 +32,8 @@ export interface Flag {
 }
 
 export interface Continuity {
-  /** The story finished the reply to the turn. Checks it when the room asks for that. */
-  replied(chatId: string, messageId: string, reply: string, turnId?: string): void;
+  /** The story finished a reply. Checks it when the room asks for that. */
+  replied(chatId: string, messageId: string, reply: string): void;
   /** The player sent a message, as typed. */
   sent(chatId: string, message: string): void;
   /** The player edited a stored message. */
@@ -51,8 +51,6 @@ export interface ContinuityDeps {
   credential(chatId: string): string | undefined;
   /** The room's prepared view, when it is in memory. */
   view(chatId: string): RoomView | undefined;
-  /** The texts of the chat's messages nothing was learned from yet, less the reply to the turn, which the one being checked replaces. */
-  tail(chatId: string, turnId: string | undefined): ReadonlyArray<string>;
   /**
    * For each text, the entries semantically close to it, nearest first, by the room's encoder, a
    * cloud one included. Null when the texts cannot be encoded.
@@ -149,19 +147,17 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
     held: Room,
     messageId: string,
     reply: string,
-    turnId: string | undefined,
     credential: string,
     view: RoomView,
     signal: AbortSignalLike,
   ): Promise<void> {
     // Read through a function, since the chat can move on during each wait.
     const stopped = () => signal.aborted;
-    const tail = deps.tail(chatId, turnId).filter((text) => text !== reply);
     const near = await nearOf(view, reply);
     if (stopped()) {
       return;
     }
-    const pairs = candidates(view, reply, tail, near);
+    const pairs = candidates(view, reply, near);
     if (!pairs.length) {
       held.cancel = undefined;
       return;
@@ -202,7 +198,7 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
   }
 
   return {
-    replied(chatId, messageId, reply, turnId) {
+    replied(chatId, messageId, reply) {
       const held = room(chatId);
       reset(held);
       held.messageId = messageId;
@@ -213,7 +209,7 @@ export function createContinuity(deps: ContinuityDeps): Continuity {
       }
       const controller = new AbortController();
       held.cancel = () => controller.abort();
-      void check(chatId, held, messageId, reply, turnId, credential, view, controller.signal);
+      void check(chatId, held, messageId, reply, credential, view, controller.signal);
     },
     sent(chatId, message) {
       const held = room(chatId);

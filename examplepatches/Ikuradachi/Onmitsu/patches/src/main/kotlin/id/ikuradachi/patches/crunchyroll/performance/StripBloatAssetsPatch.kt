@@ -38,13 +38,13 @@ val stripBloatAssetsPatch = rawResourcePatch(
 
     val stripArialUnicodeSubFont = booleanOption(
         key = "stripArialUnicodeSubFont",
-        default = false,
+        default = true,
         title = "Strip Arial Unicode MS subtitle font",
         description = "Removes arialuni.woff2 (10.8 MiB) from bundled ASS subtitle fonts and remaps Arial Unicode MS to default.woff2. May cause missing glyphs for CJK typesetting.",
     )
     val stripRegionalSubFonts = booleanOption(
         key = "stripRegionalSubFonts",
-        default = false,
+        default = true,
         title = "Strip regional non-Latin subtitle fonts",
         description = "Removes NotoSansKR-Bold.woff2 and 9 regional non-Latin ASS subtitle fonts (3.0 MiB) and remaps them to default.woff2.",
     )

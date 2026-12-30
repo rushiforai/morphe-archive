@@ -11,6 +11,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.community.Reports;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.RestartSplash;
@@ -18,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.youtubemusic.compat.Compatibility;
 
 /** The menu's first page: the logo, search, the included patches, Compatibility and the App card. */
@@ -52,7 +54,7 @@ final class MenuHome {
 
         // southstar21.dev's logo as a banner: the mark in its glass, "Made with love by southstar21.dev" under it.
         LogoArt logo = new LogoArt(activity, p.accent);
-        logo.setContentDescription("southstar21.dev");
+        logo.setContentDescription(Tr.t("southstar21.dev"));
         list.addView(logo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LogoArt.HEIGHT_DP)));
         String version = app.southstar21.extension.youtubemusic.BuildConfig.PATCHES_VERSION;
         TextView versionLine = Fluid.text(activity, version.startsWith("v") ? version : "v" + version, 12, p.sub,
@@ -65,11 +67,17 @@ final class MenuHome {
 
         int searchable = MenuSearch.settingCount(MenuSearch.searchIndex());
         if (searchable > 0) {
-            View search = searchPill("Search " + searchable + " settings");
+            View search = searchPill(Tr.n(searchable, "Search 1 setting", "Search %s settings"));
             LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
             searchLp.topMargin = dp(14);
             list.addView(search, searchLp);
         }
+
+        // The menu's language first, so it's found without reading the rest.
+        list.addView(homeHeading(null));
+        LinearLayout language = homeCard();
+        language.addView(languageRow());
+        list.addView(language);
 
         List<PatchSettings> patches = Patches.included();
         if (patches.isEmpty()) {
@@ -93,8 +101,9 @@ final class MenuHome {
                         null, patch.statusText(), p.text, true, () -> openPatch(patch)));
             }
             list.addView(patchCard);
-            list.addView(homeFootnote(on + " of " + patches.size() + (patches.size() == 1 ? " patch" : " patches")
-                    + " on. Patches not selected in Morphe Manager aren't listed."));
+            list.addView(homeFootnote(Tr.f(patches.size() == 1
+                    ? "%1$s of %2$s patch on. Patches not selected in Morphe Manager aren't listed."
+                    : "%1$s of %2$s patches on. Patches not selected in Morphe Manager aren't listed.", on, patches.size())));
         }
 
         // Morphe Patches' settings that break these patches: always here, green while none is on.
@@ -108,6 +117,8 @@ final class MenuHome {
         compat.addView(compatRow);
         list.addView(compat);
 
+        addCommunity(list);
+
         list.addView(homeHeading("App"));
         LinearLayout app = homeCard();
         View buttonRow = menu.rows.switchRow(Patches.MENU_BUTTON_SETTING);
@@ -116,18 +127,15 @@ final class MenuHome {
         app.addView(homeDivider(false));
         View performance = homeRow(PatchIcons.line("bolt", p.icon, density, 22), false, "Performance",
                 Performance.LINE, null, p.text, true, () -> menu.push(this::buildPerformancePage, true));
-        // Its line in full, on two lines.
-        View rowWords = ((ViewGroup) performance).getChildAt(1);
-        if (rowWords instanceof ViewGroup && ((ViewGroup) rowWords).getChildCount() > 1
-                && ((ViewGroup) rowWords).getChildAt(1) instanceof TextView) {
-            TextView line = (TextView) ((ViewGroup) rowWords).getChildAt(1);
-            line.setSingleLine(false);
-            line.setMaxLines(2);
-        }
-        app.addView(performance);
+        app.addView(wholeLine(performance));
+        app.addView(homeDivider(false));
+        View about = homeRow(PatchIcons.line("info", p.icon, density, 22), false, AboutPage.TITLE, AboutPage.LINE, null,
+                p.text, true, () -> menu.push(() -> AboutPage.build(menu), true));
+        about.setTag("setting:" + MenuSearch.ABOUT_KEY);
+        app.addView(about);
         app.addView(homeDivider(false));
         View restart = homeRow(PatchIcons.line("restart", p.icon, density, 22), false, MenuSearch.RESTART_TITLE, null, null,
-                p.text, false, () -> menu.sheets.confirm(MenuSearch.RESTART_TITLE + "?",
+                p.text, false, () -> menu.sheets.confirm(Tr.t("Restart YouTube Music?"),
                         "YouTube Music closes and opens again, and whatever is playing stops. "
                                 + "Changes that were waiting for a restart take effect.",
                         "Restart", false,
@@ -147,6 +155,47 @@ final class MenuHome {
         list.addView(app);
 
         return menu.shell(null, true, "Patches", list, null);
+    }
+
+    static final String COMMUNITY = "Community", BUG = "Report a bug", SUGGEST = "Suggest a feature",
+            BUG_LINE = "No account needed. You can follow it here once it's on GitHub.",
+            THEMES = "Glass themes from other people.",
+            SUGGEST_LINE = "Something these patches should do.";
+
+    /** Themes from other people, and reports from the app, where the build has the patch for them. */
+    private void addCommunity(LinearLayout list) {
+        Reports reports = menu.reports();
+        if (reports == null) return;
+        list.addView(homeHeading(COMMUNITY));
+        LinearLayout card = homeCard();
+        if (menu.community().hasThemes()) {
+            addReportRow(card, MenuSearch.COMMUNITY_KEY, "people", COMMUNITY, THEMES, menu.community()::open);
+            card.addView(homeDivider(false));
+        }
+        addReportRow(card, MenuSearch.BUG_KEY, "bug", BUG, BUG_LINE, () -> reports.reportBug(null));
+        card.addView(homeDivider(false));
+        addReportRow(card, MenuSearch.SUGGEST_KEY, "light", SUGGEST, SUGGEST_LINE, reports::suggest);
+        card.addView(homeDivider(false));
+        addReportRow(card, MenuSearch.REPORTS_KEY, "message", Reports.TITLE, Reports.LINE, reports::open);
+        list.addView(card);
+    }
+
+    private void addReportRow(LinearLayout card, String key, String icon, String title, String line, Runnable open) {
+        View row = wholeLine(actionRow(icon, title, line, open));
+        row.setTag("setting:" + key);
+        card.addView(row);
+    }
+
+    /** {@code row} with its line in full, on two lines. */
+    static View wholeLine(View row) {
+        View words = ((ViewGroup) row).getChildAt(1);
+        if (words instanceof ViewGroup && ((ViewGroup) words).getChildCount() > 1
+                && ((ViewGroup) words).getChildAt(1) instanceof TextView) {
+            TextView line = (TextView) ((ViewGroup) words).getChildAt(1);
+            line.setSingleLine(false);
+            line.setMaxLines(2);
+        }
+        return row;
     }
 
     /** Performance: switches for older phones, to turn off what costs the most to draw. */
@@ -171,9 +220,12 @@ final class MenuHome {
         List<Setting> all = new ArrayList<>();
         for (PatchSettings patch : Patches.included()) all.addAll(patch.settings());
         all.add(Patches.MENU_BUTTON_SETTING);
+        all.add(Performance.LIGHTER_MENU);
         Map<Setting, Object> before = MenuRestart.restartValues(all);
         for (PatchSettings patch : Patches.included()) patch.reset(activity);
         Patches.MENU_BUTTON_SETTING.reset(activity);
+        Performance.LIGHTER_MENU.reset(activity);
+        Art.refreshAll();
         for (Map.Entry<Setting, Object> e : before.entrySet()) menu.restart.trackChange(e.getKey(), e.getValue(), e.getKey().value());
         menu.replaceTop();
     }
@@ -227,6 +279,20 @@ final class MenuHome {
      * name in plain words, a grey line under it or its value in the accent. Its tile flies into the
      * page it opens.
      */
+    /** The Language row at the top of Home: the menu's language, picked in a sheet. YouTube Music keeps its own. */
+    View languageRow() {
+        Fluid.Palette p = pal();
+        return homeRow(PatchIcons.line("globe", p.icon, density, 22), false, "Language", null,
+                menu.sheets.languageLabelWithFlag(Settings.menuLanguage()), p.text, true,
+                () -> menu.sheets.showLanguages(menu::languageChanged));
+    }
+
+    /** A row that does something at once: its icon, its name and a grey line. */
+    View actionRow(String icon, String title, String line, Runnable onClick) {
+        Fluid.Palette p = pal();
+        return homeRow(PatchIcons.line(icon, p.icon, density, 22), false, title, line, null, p.text, false, onClick);
+    }
+
     private View homeRow(android.graphics.drawable.Drawable iconDrawable, boolean tile, String title, String sub,
                          String value, int titleColor, boolean chevron, Runnable onClick) {
         Fluid.Palette p = pal();
@@ -298,7 +364,7 @@ final class MenuHome {
         LinearLayout.LayoutParams wordsLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         wordsLp.setMarginStart(dp(10));
         pill.addView(words, wordsLp);
-        pill.setContentDescription(hint);
+        pill.setContentDescription(Tr.t(hint));
         pill.setClickable(true);
         pill.setOnClickListener(v -> {
             if (!menu.animating) menu.push(menu.search::buildSearchPage, true);

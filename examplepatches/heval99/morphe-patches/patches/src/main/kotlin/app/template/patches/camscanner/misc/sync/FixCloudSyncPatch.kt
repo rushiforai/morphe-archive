@@ -3,6 +3,7 @@ package app.template.patches.camscanner.misc.sync
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.camscanner.SyncSignatureGuardFingerprint
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 
 /**
@@ -16,6 +17,7 @@ val fixCloudSyncPatch = bytecodePatch(
     description = "Lets the file list sync in a re-signed app.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
+    dependsOn(resignedBuildPatch)
 
     execute {
         SyncSignatureGuardFingerprint.method.returnEarly(false)

@@ -21,6 +21,7 @@ public final class PromptQueue {
      */
     static final String[] ONBOARDING_TAGS = {
         "WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer",
+        "pass-map-intro", // "Pass network", on a match page (added 2026-12-24; in the app since 245 or earlier)
     };
 
     private static final String TAG = "Morphe-FotMob";

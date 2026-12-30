@@ -91,7 +91,7 @@ final class ForkSiteSupport {
             MonkeyUi.toast(activity, "Only https userscript links (.user.js / .user.css) or Greasy Fork / Sleazy Fork script pages");
             return;
         }
-        activity.startActivity(new Intent(activity, UserscriptInstallActivity.class)
+        activity.startActivity(ScreenHost.intent(activity, UserscriptInstallActivity.class)
                 .putExtra(EXTRA_URL, url));
     }
 

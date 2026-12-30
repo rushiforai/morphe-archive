@@ -76,19 +76,6 @@ public final class Playback {
         return duration > 0 ? duration : -1;
     }
 
-    /** Skips by {@code deltaMs} (back if negative), kept inside the song. False without a session. */
-    public static boolean seekBy(Activity activity, long deltaMs) {
-        MediaController c = controller(activity);
-        long position = position(c);
-        if (position < 0) return false;
-        long target = Math.max(0, position + deltaMs);
-        long duration = duration(c);
-        // Not past the end: that would end the song instead of skipping into it.
-        if (duration > 0) target = Math.min(target, Math.max(0, duration - 1000));
-        c.getTransportControls().seekTo(target);
-        return true;
-    }
-
     /** "1:05", "12:40" or "1:02:03". */
     public static String format(long ms) {
         long seconds = Math.max(0, ms) / 1000;

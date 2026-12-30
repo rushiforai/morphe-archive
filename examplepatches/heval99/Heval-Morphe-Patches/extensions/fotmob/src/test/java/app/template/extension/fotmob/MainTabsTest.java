@@ -77,7 +77,8 @@ public class MainTabsTest {
 
     @Test
     public void onlyTheOnboardingTagsAreDropped() {
-        for (String tag : new String[] {"WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer"}) {
+        for (String tag : new String[] {"WearOnboardingBottomSheet", "video-onboarding", "onboarding-dialog", "card-offer",
+                "pass-map-intro"}) {
             assertTrue(tag, PromptQueue.isOnboardingTag(tag));
         }
         for (String tag : new String[] {"age-gate", "plus-promo-bottom-sheet", "resubscribe-bottom-sheet", "", null}) {

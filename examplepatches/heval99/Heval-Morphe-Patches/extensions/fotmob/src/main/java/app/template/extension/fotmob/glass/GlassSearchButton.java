@@ -1,6 +1,5 @@
 package app.template.extension.fotmob.glass;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -12,7 +11,6 @@ import android.view.View;
  * returns with Hide on scroll and with the stock bar. This view only draws the magnifier icon and
  * takes the touch; the click opens the search screen named in GlassConfig.
  */
-@TargetApi(32) // only the glass bar creates it, and FloatingNavigationBar.install returns below 32
 final class GlassSearchButton extends View {
 
     static final String DESCRIPTION = "Search";

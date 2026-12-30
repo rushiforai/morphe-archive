@@ -1,6 +1,11 @@
 package app.template.patches.aquamail.links
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.fieldAccess
+import app.morphe.patcher.methodCall
+import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -24,4 +29,36 @@ internal object LinkDispatcherFingerprint : Fingerprint(
                 ?.definingClass?.startsWith(CHROME_TABS_PACKAGE) == true
         } == true
     },
+)
+
+private const val MENU_ITEM = "Landroid/view/MenuItem;"
+
+// The two text items of the message's long-press menu (2.8.3: view.w0$c and view.w0$g, R8-renamed) keep the
+// link, address or text in a String field. Copy hands it to the kept ClipboardCompat.putText; the other callers
+// of putText are no menu items.
+internal object CopyLinkFingerprint : Fingerprint(
+    name = "onMenuItemClick",
+    returnType = "Z",
+    parameters = listOf(MENU_ITEM),
+    filters = listOf(
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "Ljava/lang/String;"),
+        methodCall(
+            definingClass = "Lorg/kman/Compat/core/ClipboardCompat;",
+            name = "putText",
+            location = MatchAfterImmediately(),
+        ),
+    ),
+)
+
+// Share puts the text into a send intent, whose chooser is titled webview_context_menu_send (a kept R field).
+internal object ShareLinkFingerprint : Fingerprint(
+    name = "onMenuItemClick",
+    returnType = "Z",
+    parameters = listOf(MENU_ITEM),
+    filters = listOf(
+        string("android.intent.extra.TEXT"),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, type = "Ljava/lang/String;", location = MatchAfterImmediately()),
+        methodCall(definingClass = "Landroid/content/Intent;", name = "putExtra", location = MatchAfterImmediately()),
+        fieldAccess(definingClass = "Lorg/kman/AquaMail/common/R\$string;", name = "webview_context_menu_send"),
+    ),
 )

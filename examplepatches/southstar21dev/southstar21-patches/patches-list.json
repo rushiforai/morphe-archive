@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.8.0",
+  "version": "1.9.1",
   "patches": [
     {
       "name": "Bypass signature check",
@@ -18,7 +18,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -38,7 +38,7 @@
     },
     {
       "name": "Community",
-      "description": "Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "description": "Beta. Adds Community, Liquid Glass bar themes shared by other people, and Bug reports, to report a bug or suggest a feature from the app without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Instagram account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -52,7 +52,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -60,6 +60,169 @@
             },
             {
               "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Community",
+      "description": "Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Pinterest account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pinterest",
+          "name": "Pinterest",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E60023",
+          "signatures": [
+            "341d6881b1ecf38361fbf8c8fbae0aa516b45375c39ef5e78b161869acc1bcfa"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Community",
+      "description": "Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your Reddit account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Community",
+      "description": "Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your X account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Community",
+      "description": "Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your YouTube account is never used. It needs the Liquid Glass navigation bar patch and brings it in. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0033",
+          "signatures": [
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.40.166",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.35.448",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Community",
+      "description": "Beta. Adds Community to the southstar21 Patches menu: Liquid Glass bar themes shared by other people, and bug reports and suggestions without a GitHub account. It talks to the southstar21 Patches server, but only after you open one of them and agree. Your YouTube Music account is never used. The themes need the Liquid Glass navigation bar patch. Privacy policy: github.com/southstar21dev/southstar21-patches-community/blob/main/PRIVACY.md",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0033",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -86,7 +249,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -94,6 +257,47 @@
             },
             {
               "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Custom logo",
+      "description": "Changes the logo at the top of Home: another color, name or size, without the name, or hidden. Set it up in the southstar21 Patches menu, which a long press on the logo's spot still opens. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF0033",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.40.51",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -120,7 +324,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -140,7 +344,7 @@
     },
     {
       "name": "Disable dynamic player color",
-      "description": "Keeps the full player's background one neutral color instead of changing with each song's album art, and the Up next sheet and the lyrics too if you like. Switch it on and pick the color (YouTube Music's default, black, dark grey or your own) in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Keeps the full player's background one neutral color instead of changing with each song's album art, and the Up next sheet and the lyrics too if you like. Switch it on and pick the color (YouTube Music's default, black, dark grey or your own) in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -148,15 +352,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -167,7 +385,7 @@
     },
     {
       "name": "Hide Ask Music button",
-      "description": "Removes the Ask Music AI assistant button (the sparkle) from the top bar, the full player, the mini player, the video's fullscreen controls and the search bar, with its banner. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Removes the Ask Music AI assistant button (the sparkle) from the top bar, the full player, the mini player, the video's fullscreen controls and the search bar, with its banner. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -175,15 +393,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -194,7 +426,7 @@
     },
     {
       "name": "Hide Home background",
-      "description": "Removes the colored picture behind the top of Home, so it's plain black like the rest of the app. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Removes the colored picture behind the top of Home, so it's plain black like the rest of the app. It can be switched off again in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -202,15 +434,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -221,7 +467,7 @@
     },
     {
       "name": "Hide Home shelves",
-      "description": "Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Only Home is touched, and the titles are in the app's language, so changing the language lists them again. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Hides the Home shelves you pick by their title, like Forgotten favorites or Music videos for you, the speed dial if you like, and Premium's smart downloads prompts. Only Home is touched, and the titles are in the app's language, so changing the language lists them again. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -229,15 +475,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -262,7 +522,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -296,7 +556,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -316,7 +576,7 @@
     },
     {
       "name": "Library tweaks",
-      "description": "Adds a Downloads tab to search, to find songs, albums and playlists among your downloads, offline too, and makes the Library open with the filter you last picked. Both can be switched off in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Adds a Downloads tab to search, to find songs, albums and playlists among your downloads, offline too, and makes the Library open with the filter you last picked. It can also hide your past searches and Liked songs. Each has its switch in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -324,15 +584,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -357,7 +631,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -414,7 +688,129 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Turns the bottom tab bar into floating iOS 26 style Liquid Glass with live background blur and edge refraction, with the mini player docked beside it as round album art with a progress ring, a glass playback bar above, and the content scrolling on behind them. Lightweight glass (the default, switchable to the full effect in the southstar21 Patches menu in the top bar) blurs on Android 14+ and gets a solid pill before that; the full effect adds refraction on Android 13+ and blur on Android 12+. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Turns the bottom tab bar into a floating bar in one of three styles: Liquid Glass, Solid or Material 3 Expressive. Hold Home, or open southstar21 Patches in Pinterest's settings, to change it.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.pinterest",
+          "name": "Pinterest",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#E60023",
+          "signatures": [
+            "341d6881b1ecf38361fbf8c8fbae0aa516b45375c39ef5e78b161869acc1bcfa"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "14.47.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass navigation bar",
+      "description": "Reddit's navigation bar as a floating bar: Liquid Glass, Material 3 Expressive or Solid, each with a garage to tune it. Set it up under southstar21 Patches in Reddit's settings.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF4500",
+          "signatures": [
+            "970b91143813b4c9d5f3634f672c9fcaa5621b4efaaedafd6c235cbbb869736f"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2026.40.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass navigation bar",
+      "description": "Replaces X's bottom navigation bar with a floating one: Liquid Glass, Solid or Material 3 Expressive.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.twitter.android",
+          "name": "X",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "12.53.0-prod.01",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass navigation bar",
+      "description": "Turns the bottom tab bar into a floating bar the pages scroll behind: Solid, iOS 26 style Liquid Glass or Material 3 Expressive, picked in southstar21 Patches at the top of YouTube's settings. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.youtube",
+          "name": "YouTube",
+          "description": null,
+          "apkFileType": "APK_REQUIRED",
+          "appIconColor": "#FF0033",
+          "signatures": [
+            "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
+            "3d7a1223019aa39d9ea0e3436ab7c0896bfb4fb679f4de5fe7c23f326c8f994a"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "21.40.166",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "21.35.448",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass navigation bar",
+      "description": "Turns the bottom tab bar into floating iOS 26 style Liquid Glass with live background blur and edge refraction, with the mini player docked beside it as round album art with a progress ring, a glass playback bar above, and the content scrolling on behind them. Lightweight glass (the default, switchable to the full effect in the southstar21 Patches menu in the top bar) blurs on Android 14+ and gets a solid pill before that; the full effect adds refraction on Android 13+ and blur on Android 12+. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -422,15 +818,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -478,7 +888,7 @@
     },
     {
       "name": "List cover size",
-      "description": "Makes the covers on the left of songs in playlists bigger, and in the other lists built the same way, like the library's. Pick the size in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Makes the covers on the left of songs in playlists bigger, and in the other lists built the same way, like the library's. Pick the size in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -486,15 +896,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -519,7 +943,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -553,7 +977,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -573,7 +997,7 @@
     },
     {
       "name": "Notification tweaks",
-      "description": "Puts the repeat button in the playback notification where the like button was (Android 13 and up), can leave the album art out of the notification and the lock screen, with a plain color in its place, and adds a live wallpaper that shows the album art on the lock screen. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Puts the repeat button in the playback notification where the like button was (Android 13 and up), can leave the album art out of the notification and the lock screen, with a plain color in its place, and adds a live wallpaper that shows the album art on the lock screen. Pick them in the southstar21 Patches menu in the top bar. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -581,15 +1005,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -600,7 +1038,7 @@
     },
     {
       "name": "Player tweaks",
-      "description": "Adds player options to the southstar21 Patches menu in the top bar: the buttons under the song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, a thicker seek bar with bigger or bold times under it, fading songs in and out, the player staying open when you start a mix from it, and seeking from the mini player. Requires Morphe Patches with GmsCore support, applied together in Expert mode.",
+      "description": "Adds player options to the southstar21 Patches menu in the top bar: the buttons under the song with only their icons, without dislike or in your own order, hiding or resizing the album art in the player and the mini player, the square album art where YouTube Music shows it full screen, a thicker or colored seek bar with bigger or bold times under it, playback speed, fading songs in and out, playing the last song when headphones connect or the app opens, the player staying open when you start a mix from it, and seeking from the mini player. Requires Morphe Patches with MicroG support, applied together in Expert mode.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -608,15 +1046,29 @@
           "packageName": "com.google.android.apps.youtube.music",
           "name": "YouTube Music",
           "description": null,
-          "apkFileType": "APKM",
+          "apkFileType": "APK",
           "appIconColor": "#FF0033",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.46.51",
+              "version": "9.40.51",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "9.51.51",
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -641,7 +1093,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -675,7 +1127,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "459.0.0.47.68",
+              "version": "460.0.0.45.74",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

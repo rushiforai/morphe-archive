@@ -27,11 +27,11 @@ enum SettingSection implements SettingsSection {
 
     NAVIGATION("Navigation", "Start page and bottom tabs", "hx_terabox_ic_start_page"),
 
-    HOME("Home", "Home shortcuts and recent panel", "hx_terabox_ic_shortcuts"),
+    HOME("Home", "Shortcuts, video feed and recent panel", "hx_terabox_ic_shortcuts"),
 
-    BACKUP("Backup", "Remaining backup files", "hx_terabox_ic_backup"),
+    BACKUP("Backup", "Remaining files and pending backup card", "hx_terabox_ic_backup"),
 
-    FILES("Files", "Sorting by original date", "hx_terabox_ic_sort"),
+    FILES("Files", "Long file names and original dates", "hx_terabox_ic_sort"),
 
     VIDEOS("Videos", "Video recommendations and Premium Plus", "hx_terabox_ic_video"),
 

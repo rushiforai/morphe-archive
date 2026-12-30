@@ -1,3 +1,9 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// extensions/brave/src/main/java/dev/brave/extension/tools/ForceCopyPasteJs.java,
+// extensions/brave/src/main/java/dev/brave/extension/tools/ForcePictureInPictureJs.java.
+// Modified for Heval's Morphe Patches on 2026-11-27: the idea of both page scripts, reimplemented on our own
+// page-loaded hook.
+
 package app.template.extension.brave;
 
 import android.os.Handler;

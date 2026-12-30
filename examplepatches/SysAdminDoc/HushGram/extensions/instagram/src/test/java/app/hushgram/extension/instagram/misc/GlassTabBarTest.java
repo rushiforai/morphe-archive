@@ -1116,6 +1116,73 @@ public class GlassTabBarTest {
         }
     }
 
+    /**
+     * #1024: a docked Tall pill on Instagram's older bar, to Reels and back. Instagram gives its bar and the screens'
+     * container a new height on Reels, then puts its bar back on Home. The container stops at the bar's top all the
+     * way: on Reels it is measured against Instagram's latest height, as the screens in it are, not the first one, and
+     * back on Home the margin the glass gave it follows the bar down, so no band is left over the pill.
+     */
+    @Test
+    @Config(sdk = 29, qualifiers = "en-rUS-w411dp-h891dp-xhdpi")
+    public void aDockedBarsScreensFollowItToReelsAndBack() {
+        GlassTabBar.resetForTests();
+        int contentId = 0x7f0b0131;
+        Map<String, Integer> ids = ReflectionHelpers.getStaticField(GlassTabBar.class, "IDS");
+        Integer previous;
+        synchronized (ids) { previous = ids.put(GlassTabBar.CONTENT, contentId); }
+        try (GlassHost host = new GlassHost(Color.BLACK, false, GlassHeight.TALL, false, false)) {
+            int home = host.dp(52);
+            int reels = host.dp(64);
+            FrameLayout content = new FrameLayout(host.activity);
+            content.setId(contentId);
+            FrameLayout.LayoutParams laid = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT);
+            laid.bottomMargin = home;
+            host.root.addView(content, 0, laid);
+            host.controller.pause().resume();
+            host.frame();
+            host.frame();
+            int tallOnHome = GlassTabBar.barHeightPx(GlassHeight.TALL, home, host.density);
+            assertEquals("Home: the Tall bar", tallOnHome, host.bar.getLayoutParams().height);
+            assertEquals("Home: the screens stop at its top", tallOnHome, margin(content));
+
+            // Reels: Instagram lays its bar and the screens out again for a taller bar.
+            setHeight(host.bar, reels);
+            content.setLayoutParams(withBottom(content, reels));
+            host.frame();
+            host.frame();
+            int tallOnReels = GlassTabBar.barHeightPx(GlassHeight.TALL, reels, host.density);
+            assertEquals("Reels: the Tall bar over Instagram's", tallOnReels, host.bar.getLayoutParams().height);
+            assertEquals("Reels: the screens stop at its top, not under it", tallOnReels, margin(content));
+
+            // Home again: Instagram puts its bar back and leaves the screens as they were.
+            setHeight(host.bar, home);
+            host.frame();
+            host.frame();
+            assertEquals("Home again: the bar as it was", tallOnHome, host.bar.getLayoutParams().height);
+            assertEquals("Home again: no band between the screens and the bar", tallOnHome, margin(content));
+        } finally {
+            synchronized (ids) {
+                if (previous == null) ids.remove(GlassTabBar.CONTENT);
+                else ids.put(GlassTabBar.CONTENT, previous);
+            }
+        }
+    }
+
+    /** Gives [bar] a height of [px], as Instagram does laying it out again. */
+    private static void setHeight(View bar, int px) {
+        ViewGroup.LayoutParams params = bar.getLayoutParams();
+        params.height = px;
+        bar.setLayoutParams(params);
+    }
+
+    /** [view]'s layout params with a bottom margin of [px]. */
+    private static ViewGroup.MarginLayoutParams withBottom(View view, int px) {
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+        params.bottomMargin = px;
+        return params;
+    }
+
     /** FullScreenBars starts and ends with nothing offered, taken or kept, telling the patch's listeners. */
     private static void resetFullScreenHeights() throws Exception {
         Class<?> teller = Class.forName("app.hushgram.extension.instagram.reels.FullScreenBars$Teller");
@@ -6078,6 +6145,134 @@ public class GlassTabBarTest {
             GlassTabBar.idForTests(GlassTabBar.REEL_INFO, null);
             GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
             GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
+        }
+    }
+
+    /**
+     * #1063: a footer laid over a reel that runs behind the bar, such as the comment box under a reel opened
+     * from a Home post, sat on the bar's slot and the pill drew over it. It's raised clear of the slot, and the
+     * caption goes on above it with the gap. A reel kept above the slot leaves the footer where it lies, and
+     * letting go puts it back.
+     */
+    @Test
+    public void aFooterOverAReelBehindTheBarIsRaisedClearOfIt() {
+        int mediaId = 0x7f0b0050, infoId = 0x7f0b0051, footersId = 0x7f0b0052;
+        GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, mediaId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_INFO, infoId);
+        GlassTabBar.idForTests(GlassTabBar.SCRUBBER, 0);
+        GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, footersId);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            Activity activity = controller.get();
+            int full = ViewGroup.LayoutParams.MATCH_PARENT;
+            FrameLayout viewer = new FrameLayout(activity);
+            LinearLayout column = new LinearLayout(activity);
+            column.setOrientation(LinearLayout.VERTICAL);
+            viewer.addView(column, new FrameLayout.LayoutParams(full, full));
+            FrameLayout reel = new FrameLayout(activity);
+            column.addView(reel, new LinearLayout.LayoutParams(full, 0, 1f));
+            swipeToANewReel(reel, mediaId, infoId);
+            FrameLayout footer = new FrameLayout(activity);
+            footer.setId(footersId);
+            column.addView(footer, new LinearLayout.LayoutParams(full, 158));
+            activity.setContentView(viewer);
+            ShadowLooper.idleMainLooper();
+            View band = (View) ((View) viewer.findViewById(infoId).getParent()).getParent();
+            ReelLift lift = new ReelLift();
+            java.util.List<View> viewers = java.util.Collections.singletonList(viewer);
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            assertEquals("laid over the reel", -158, ((ViewGroup.MarginLayoutParams) footer.getLayoutParams()).topMargin);
+            assertEquals("the footer clears the slot", -200f, footer.getTranslationY(), 0f);
+            assertEquals("the caption goes on above it", 158 + 200 + 20, raisedBy(band));
+
+            lift.raise(activity, viewers, true, false, view -> 200, 20, 0f);
+            assertEquals("a reel kept above the slot", 0f, footer.getTranslationY(), 0f);
+            assertEquals(158 + 20, raisedBy(band));
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            lift.release();
+            assertEquals("put back", 0f, footer.getTranslationY(), 0f);
+            assertEquals(0, ((ViewGroup.MarginLayoutParams) footer.getLayoutParams()).topMargin);
+        } finally {
+            controller.pause().stop().destroy();
+            GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_INFO, null);
+            GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
+        }
+    }
+
+    /**
+     * #1063: a page of the Reels pager that isn't a reel, such as Suggested for you's accounts card, has no caption
+     * band, so with the reel run behind the bar its title and buttons sat on the page's foot under the pill. Its
+     * content is raised clear of the slot with the gap, as a reel's caption is, while the reel's own page and a
+     * background the card paints stay. A reel kept above the slot leaves the card as it lies, and letting go puts
+     * it back.
+     */
+    @Test
+    public void aReelsPageThatIsNotAReelIsRaisedClearOfThePill() {
+        int mediaId = 0x7f0b0050, infoId = 0x7f0b0051, pagerId = 0x7f0b0053;
+        GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, mediaId);
+        GlassTabBar.idForTests(GlassTabBar.REEL_INFO, infoId);
+        GlassTabBar.idForTests(GlassTabBar.SCRUBBER, 0);
+        GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, 0);
+        GlassTabBar.idForTests(GlassTabBar.REELS_PAGER, pagerId);
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        try {
+            Activity activity = controller.get();
+            int full = ViewGroup.LayoutParams.MATCH_PARENT;
+            FrameLayout viewer = new FrameLayout(activity);
+            FrameLayout pager = new FrameLayout(activity);
+            pager.setId(pagerId);
+            viewer.addView(pager, new FrameLayout.LayoutParams(full, full));
+            // The pager's list, mid-swipe: a reel above, the card coming up under it.
+            LinearLayout pages = new LinearLayout(activity);
+            pages.setOrientation(LinearLayout.VERTICAL);
+            pager.addView(pages, new FrameLayout.LayoutParams(full, full));
+            FrameLayout reel = new FrameLayout(activity);
+            pages.addView(reel, new LinearLayout.LayoutParams(full, 0, 1f));
+            swipeToANewReel(reel, mediaId, infoId);
+            FrameLayout card = new FrameLayout(activity);
+            pages.addView(card, new LinearLayout.LayoutParams(full, 0, 1f));
+            View background = new View(activity);
+            card.addView(background, new FrameLayout.LayoutParams(full, full));
+            FrameLayout content = new FrameLayout(activity);
+            card.addView(content, new FrameLayout.LayoutParams(full, full));
+            View title = new View(activity);
+            content.addView(title, new FrameLayout.LayoutParams(full, 100, Gravity.BOTTOM));
+            // A reel's page Instagram hasn't filled yet holds nothing to tell it from a card.
+            FrameLayout unfilledPage = new FrameLayout(activity);
+            pages.addView(unfilledPage, new LinearLayout.LayoutParams(full, 0, 1f));
+            FrameLayout unfilled = new FrameLayout(activity);
+            unfilledPage.addView(unfilled, new FrameLayout.LayoutParams(full, full));
+            activity.setContentView(viewer);
+            ShadowLooper.idleMainLooper();
+            View band = (View) ((View) viewer.findViewById(infoId).getParent()).getParent();
+            View reelPage = reel.getChildAt(0);
+            ReelLift lift = new ReelLift();
+            java.util.List<View> viewers = java.util.Collections.singletonList(viewer);
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            assertEquals("the card clears the slot with the gap", 200 + 20, raisedBy(content));
+            assertEquals("the reel's caption as before", 200 + 20, raisedBy(band));
+            assertEquals("the reel's page stays", 0, raisedBy(reelPage));
+            assertEquals("the card's background stays", 0, raisedBy(background));
+            assertEquals("an unfilled page stays", 0, raisedBy(unfilled));
+
+            lift.raise(activity, viewers, true, false, view -> 200, 20, 0f);
+            assertEquals("a reel kept above the slot", 0, raisedBy(content));
+
+            lift.raise(activity, viewers, true, true, view -> 200, 20, 0f);
+            lift.release();
+            assertEquals("put back", 0, raisedBy(content));
+        } finally {
+            controller.pause().stop().destroy();
+            GlassTabBar.idForTests(GlassTabBar.REEL_MEDIA, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_INFO, null);
+            GlassTabBar.idForTests(GlassTabBar.SCRUBBER, null);
+            GlassTabBar.idForTests(GlassTabBar.REEL_FOOTERS, null);
+            GlassTabBar.idForTests(GlassTabBar.REELS_PAGER, null);
         }
     }
 

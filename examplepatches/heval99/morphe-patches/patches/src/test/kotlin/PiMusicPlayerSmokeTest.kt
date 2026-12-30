@@ -1,3 +1,4 @@
+import app.template.patches.pimusicplayer.update.PI_UPDATE_SWITCH
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.Opcode
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -43,16 +45,34 @@ class PiMusicPlayerSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "3.2.3.0_release_1",
+            version = "3.2.4.0_release_1",
             patchNames = patchNames,
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
     }
 
     @Test
-    fun `Enable Premium forces the purchase-state checks and seeds the flag`() {
-        val classes = loadClasses(setOf("Enable Premium"))
+    fun `all patches of the app work together`() {
+        val classes = loadClasses(
+            setOf(
+                "Enable Premium",
+                "Disable ads",
+                "Disable telemetry",
+                "Disable update prompts",
+            ),
+        )
 
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkPremium(classes) },
+            { checkAds(classes) },
+            { checkTelemetry(classes) },
+            { checkUpdatePrompts(classes) },
+        )
+    }
+
+    /** Enable Premium forces the purchase-state checks and seeds the flag. */
+    private fun checkPremium(classes: List<ClassDef>) {
         // Resolve the flag the same way the patch does: the sget-boolean inside
         // the method reporting "AD_FREE".
         val reporter = classes.firstOrNull { cls: ClassDef ->
@@ -141,10 +161,8 @@ class PiMusicPlayerSmokeTest {
         assertTrue(writes >= 3, "expected >= 3 writes to ${flag.name}, found $writes")
     }
 
-    @Test
-    fun `Disable ads neuters SDK inits, banner, full-screen and rewarded loads`() {
-        val classes = loadClasses(setOf("Disable ads"))
-
+    /** Disable ads neuters SDK inits, banner, full-screen and rewarded loads. */
+    private fun checkAds(classes: List<ClassDef>) {
         val mobileAds = classes.firstOrNull { it.type == "Lcom/google/android/gms/ads/MobileAds;" }
             ?: error("MobileAds not found in emitted dexes")
         assertReturnsEarlyVoid(
@@ -231,10 +249,8 @@ class PiMusicPlayerSmokeTest {
         )
     }
 
-    @Test
-    fun `Disable telemetry sets the Firebase switches and keeps the stock readers intact`() {
-        val classes = loadClasses(setOf("Disable telemetry"))
-
+    /** Disable telemetry sets the Firebase switches and keeps the stock readers intact. */
+    private fun checkTelemetry(classes: List<ClassDef>) {
         // Analytics (deactivated TRUE, ad ID FALSE), Crashlytics getter false, Sessions override and
         // Performance reader Boolean.FALSE, each found by the library key strings like the patch.
         assertFirebaseSwitchesForced(classes, analytics = true, crashlytics = true, sessions = true, performance = true)
@@ -259,6 +275,11 @@ class PiMusicPlayerSmokeTest {
             "methods changed to return Boolean.FALSE: ${falseReturns.map { "${it.definingClass}->${it.name}" }}",
         )
         falseReturns.forEach { assertStockApartFrom(it, setOf(0, 1), "${it.definingClass}->${it.name}") }
+    }
+
+    /** Disable update prompts turns the update switch off. */
+    private fun checkUpdatePrompts(classes: List<ClassDef>) {
+        assertAnswersFalse("update switch", classes.theMethod("update switch") { it.returnType == "Z" && PI_UPDATE_SWITCH in it.strings() })
     }
 }
 

@@ -1,6 +1,6 @@
 # 🧩 Patches Reference
 
-> Automatically generated for **v1.22.0** from `patches-list.json`. Do not edit by hand.
+> Automatically generated for **v1.23.0** from `patches-list.json`. Do not edit by hand.
 
 ## Universal Patches <img src=".github/assets/universal-icon.svg" width="28" height="28" alt="universal" style="vertical-align: middle;">
 
@@ -98,6 +98,40 @@ Patches that apply to any package.
 *Unlocks Clarify premium status and lifetime entitlement across the app and rule engine, and bypasses PairIP integrity and virtualization.*
 
 - **Default**: `True`
+
+## Day Counter (`com.bitsens.daytracker`) <img src="https://play-lh.googleusercontent.com/a7oF0UIO8dRK0emBCQRvqkZd-ZdtJ7OCFoLsZbqJjzcZ3ZlV_5e4KxWReNVB24PTINW03rK8kHAJv_o27bHR5g=s96-rw" width="28" height="28" alt="com.bitsens.daytracker" style="vertical-align: middle;">
+
+**Supported Versions**: `1.45.0`
+
+### Patches
+
+#### MicroG Support
+*Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.*
+
+- **Default**: `True`
+- **Options**: <code>microGVersion</code> (MicroG version) *(required)*
+
+#### Unlock Premium
+*Unlocks Premium features, unlimited widgets, and custom themes in DayCounter by intercepting root billing responses and seeding widget preferences.*
+
+- **Default**: `True`
+
+## DuoCards (`com.duocards.app`) <img src="https://play-lh.googleusercontent.com/PuxWTxvYt1f1mby0yLxFWyHfmxRrRxUrXPaLwQzoTQVlAKU9yTD0rTc_BwShssGamwRkpOzjrUqbVU2iykPB=s96-rw" width="28" height="28" alt="com.duocards.app" style="vertical-align: middle;">
+
+**Supported Versions**: `1.21.3`
+
+### Patches
+
+#### DuoCards Premium
+*Unlocks client-side Premium features by injecting an active subscription into GraphQL viewer responses.*
+
+- **Default**: `True`
+
+#### MicroG Support
+*Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.*
+
+- **Default**: `True`
+- **Options**: <code>microGVersion</code> (MicroG version) *(required)*
 
 ## Duolingo (`com.duolingo`) <img src="https://play-lh.googleusercontent.com/Q-wEiKezZQEspFNNrWfKjcEgAqdWy_b98_tXTAZaXGgm9y1HZ1zi-JSZXA7Tmur9MjcM0xoIA0BdXEN0Bt54=s96-rw" width="28" height="28" alt="com.duolingo" style="vertical-align: middle;">
 

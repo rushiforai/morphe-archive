@@ -6,6 +6,7 @@ import app.template.patches.camscanner.AppInterceptorFingerprint
 import app.template.patches.camscanner.ItemHolderInterceptorFingerprint
 import app.template.patches.camscanner.PositionInterceptorFingerprint
 import app.template.patches.camscanner.SourceInterceptorFingerprint
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 
 /**
@@ -17,9 +18,10 @@ import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Stops every CamScanner ad position from requesting an ad.",
+    description = "Removes all ads.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
+    dependsOn(resignedBuildPatch)
 
     execute {
         AppInterceptorFingerprint.method.returnEarly(true)

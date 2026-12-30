@@ -4,9 +4,10 @@ import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.resourcePatch
 
 internal val voiceManifestPatch = resourcePatch(
-    description = "Register GigaAM-Dev settings/setup activities, receiver, and storage permission.",
+    description = "Register GigaAM-Dev voice setup activity, model receiver, and microphone/network/storage permissions.",
 ) {
     compatibleWith(VoiceConstants.STOCK)
+    compatibleWith(VoiceConstants.PATCHED)
     finalize { applyVoiceManifest(this) }
 }
 
@@ -16,21 +17,9 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
         val application = manifest.childElements("application").firstOrNull()
             ?: error("Could not find application element in AndroidManifest.xml")
 
-        fun ensurePermission(perm: String) {
-            val exists = manifest.childElements("uses-permission").any {
-                it.androidAttribute("name") == perm
-            }
-            if (!exists) {
-                val el = document.createElement("uses-permission")
-                el.setAndroidAttribute("name", perm)
-                manifest.insertBefore(el, application)
-            }
-        }
-        ensurePermission("android.permission.RECORD_AUDIO")
-        ensurePermission("android.permission.INTERNET")
-        ensurePermission("android.permission.MANAGE_EXTERNAL_STORAGE")
-
-        application.setAndroidAttribute("extractNativeLibs", "true")
+        ensureUsesPermission(document, "android.permission.RECORD_AUDIO")
+        ensureUsesPermission(document, "android.permission.INTERNET")
+        ensureUsesPermission(document, "android.permission.MANAGE_EXTERNAL_STORAGE")
 
         val setupActivity = application.childElements("activity").firstOrNull {
             it.androidAttribute("name") == VoiceConstants.SETUP_ACTIVITY_CLASS
@@ -46,16 +35,6 @@ private fun applyVoiceManifest(context: ResourcePatchContext) = with(context) {
             "orientation|screenSize|smallestScreenSize|screenLayout|uiMode",
         )
         setupActivity.setAndroidAttribute("theme", "@android:style/Theme.Translucent.NoTitleBar")
-
-        val settingsActivity = application.childElements("activity").firstOrNull {
-            it.androidAttribute("name") == VoiceConstants.SETTINGS_ACTIVITY_CLASS
-        } ?: document.createElement("activity").also { application.appendChild(it) }
-        settingsActivity.setAndroidAttribute("name", VoiceConstants.SETTINGS_ACTIVITY_CLASS)
-        settingsActivity.setAndroidAttribute("exported", "false")
-        settingsActivity.setAndroidAttribute(
-            "configChanges",
-            "orientation|screenSize|smallestScreenSize|screenLayout|uiMode",
-        )
 
         val receiver = application.childElements("receiver").firstOrNull {
             it.androidAttribute("name") == VoiceConstants.MODEL_RECEIVER_CLASS

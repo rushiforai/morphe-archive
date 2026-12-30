@@ -48,7 +48,7 @@ i.anim { background: var(--m-brand-2); } i.shown { background: var(--m-brand-1);
 pre.json { background: var(--m-c-lowest); border: 1px solid var(--line); border-radius: var(--r-s); padding: 10px; font-family: var(--mono); font-size: calc(11.5px * var(--tx, 1)); color: var(--ink-2); max-height: 180px; overflow: auto; margin: 10px 0 0; white-space: pre-wrap; word-break: break-all; }
 .howto { display: grid; gap: 8px; font-size: calc(13px * var(--tx, 1)); color: var(--ink-2); }
 .howto b { color: var(--ink); font-weight: 500; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } } /* one pass: a looping pulse or spinner stops on its last frame instead of restarting every frame */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } #canvas * { transition-duration: 0s !important; } } /* a comparison measures right after a change: .01ms still gave the size before it; one pass: a looping pulse or spinner stops on its last frame instead of restarting every frame */
 
 /* search */
 .searchbar { position: absolute; left: 48px; right: 10px; top: 6px; height: 40px; display: flex; align-items: center; gap: 4px; padding-left: 14px; border-radius: 999px; background: var(--m-c-high); z-index: 2;
@@ -411,7 +411,7 @@ html .phone.phone.phone:not(.theme-glass) .band:active:not(.touchwait) > .bandbt
 .phone.phone.phone.theme-m3 .gtitle.band { margin: 12px 5px 0; }
 .phone.phone.phone.theme-glass :is(.subhead, .gtitle).band { background-color: var(--g-card); box-shadow: var(--g-card-edge); }
 .phone.phone.phone.theme-m3 :is(.subhead, .gtitle).band.bandshut { border-radius: 22px; margin-bottom: 2px; }
-.phone.phone.phone.theme-m3 :is(:is(.subhead, .gtitle).band:not(.bandshut) + :is(.row, .unit, .zgrid, .shared), .gtitle.band:not(.bandshut) + .group > :is(.row, .unit, .zgrid, .shared, .subhead):first-child), /* (the cards by name: "any first part" had the whole group styled again whenever a heading was drawn, Dec 24) */ /* (by the markup too: a card drawn after the band never shows round for a frame) */
+.phone.phone.phone.theme-m3 :is(:is(.subhead, .gtitle).band:not(.bandshut) + :is(.row, .unit, .shared), .gtitle.band:not(.bandshut) + .group > :is(.row, .unit, .shared, .subhead):first-child), /* (the cards by name: "any first part" had the whole group styled again whenever a heading was drawn, Dec 24) */ /* (by the markup too: a card drawn after the band never shows round for a frame) */
 .phone.phone.phone.theme-m3 .bandjoin { border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; margin-top: 0 !important; }
 /* an area box's name is its card's top already */
 .phone.phone.phone.theme-m3 .shared > .band:first-child { margin-top: 0; border-top-color: transparent; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

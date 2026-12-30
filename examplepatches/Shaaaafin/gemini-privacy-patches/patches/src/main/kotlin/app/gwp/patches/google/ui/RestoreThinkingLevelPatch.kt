@@ -1,6 +1,7 @@
 package app.gwp.patches.google.ui
 
 import app.gwp.patches.shared.Constants.COMPATIBILITY_GOOGLE
+import app.gwp.patches.shared.Constants.GOOGLE_17_86_SA
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -24,7 +25,7 @@ import java.util.logging.Logger
 private const val THINKING_LEVEL_FLAG = "45774744"
 private const val GEMINI_NAMESPACE = "com.google.android.apps.search.assistant.mobile.user"
 private const val MODE_SELECTOR = "Lcom/google/android/apps/search/assistant/surfaces/voice/robin/ui/chat/ModeSelectorViewModel;"
-private val nativeThinkingLevelVersions = setOf("17.84.16.ve.arm64", "17.85.20.ve.arm64")
+private val nativeThinkingLevelVersions = setOf("17.84.16.ve.arm64", "17.85.20.ve.arm64", GOOGLE_17_86_SA)
 
 private fun verifyNativeThinkingLevels() {
     val model = classDefByStrings("ThinkingLevelUiModel(selectedLevel=", StringComparisonType.EQUALS).singleOrNull()

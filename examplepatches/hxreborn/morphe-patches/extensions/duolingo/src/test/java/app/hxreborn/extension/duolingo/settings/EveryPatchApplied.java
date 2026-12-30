@@ -49,6 +49,8 @@ public final class EveryPatchApplied {
         PATCHES.put("enableDebugMode", new String[] { "Enable debug mode", "Injected enableDebugMode description." });
         PATCHES.put("hideNavigationButtons",
                 new String[] { "Hide navigation buttons", "Injected hideNavigationButtons description." });
+        PATCHES.put("hideSuggestedFeedPosts",
+                new String[] { "Hide suggested feed posts", "Injected hideSuggestedFeedPosts description." });
         PATCHES.put("linearLessonProgress",
                 new String[] { "Linear lesson progress", "Injected linearLessonProgress description." });
         PATCHES.put("muteCharacterVoices",
@@ -62,8 +64,8 @@ public final class EveryPatchApplied {
                 new String[] { "Skip after-lesson prompts", "Injected skipAfterLessonPrompts description." });
         PATCHES.put("skipCollectedPuzzlePieces",
                 new String[] { "Skip collected puzzle pieces", "Injected skipCollectedPuzzlePieces description." });
-        PATCHES.put("unlimitedRampUpTime",
-                new String[] { "Unlimited RampUp time", "Holds the RampUp timer at one hour." });
+        PATCHES.put("unlimitedRampUpTime", new String[] { "Unlimited RampUp time",
+                "Holds the RampUp timer at one hour. Turn it on in the patches menu." });
     }
 
     @Implementation

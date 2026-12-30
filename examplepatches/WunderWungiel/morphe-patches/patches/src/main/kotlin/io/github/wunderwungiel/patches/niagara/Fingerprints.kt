@@ -180,3 +180,30 @@ internal object SendIconPositionFingerprint : Fingerprint(
         string("gesture_nav_contract_icon_position"),
     ),
 )
+
+private const val SHOW_KEYBOARD =
+    "Landroid/view/inputmethod/InputMethodManager;->showSoftInput(Landroid/view/View;I)Z"
+
+/** Asks for the keyboard when the search page opens, but only if the search field does not have the focus yet. */
+internal object OpenSearchKeyboardFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(smali = "Landroid/view/View;->setEnabled(Z)V"),
+        methodCall(smali = "Landroid/view/View;->hasFocus()Z", location = MatchAfterWithin(4)),
+        methodCall(smali = "Landroid/view/View;->requestFocus()Z", location = MatchAfterWithin(4)),
+        methodCall(smali = SHOW_KEYBOARD, location = MatchAfterWithin(8)),
+    ),
+)
+
+/** Asks for the keyboard when Niagara's search page is already open. One of several events in the same method. */
+internal object ShowSearchKeyboardFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        // The search page and its field.
+        fieldAccess(opcode = Opcode.IGET_OBJECT, definingClass = HOME_ACTIVITY_TYPE),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterWithin(5)),
+        methodCall(smali = "Landroid/view/View;->requestFocus()Z", location = MatchAfterImmediately()),
+        methodCall(smali = SHOW_KEYBOARD, location = MatchAfterWithin(8)),
+    ),
+)

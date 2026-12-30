@@ -1,13 +1,19 @@
 package dev.abotmaker.ramblerenhancements;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.inputmethodservice.InputMethodService;
@@ -25,6 +31,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -57,6 +64,7 @@ final class RamblerPostDictationUndoChip {
     private static final long THEME_REFRESH_DELAY_MS = 180L;
     private static final String CHIP_TAG = "rambler_post_ai_undo_chip";
     private static final String INNER_CAPSULE_TAG = "rambler_post_ai_undo_capsule";
+    static final String COUNTDOWN_BAR_TAG = "rambler_post_ai_countdown_bar";
     static final String CUSTOM_PROMPT_BTN_TAG = "rambler_post_ai_custom_prompt_btn";
     static final String PROMPT_INPUT_TAG = "rambler_post_ai_prompt_input";
     static final String PROMPT_BACK_TAG = "rambler_post_ai_prompt_back_btn";
@@ -134,6 +142,14 @@ final class RamblerPostDictationUndoChip {
     private static Runnable dismissRunnable;
     private static Runnable themeRefreshRunnable;
     private static Runnable chipHighlightReleaseRunnable;
+    private static WeakReference<View> activeCountdownTargetRef;
+    private static CountdownHairlineView activeCountdownView;
+    private static CountdownHairlineDrawable activeCountdownDrawable;
+    private static ValueAnimator activeCountdownAnimator;
+    private static long activeCountdownTotalMs;
+    private static long activeCountdownRemainingMs;
+    private static long activeCountdownStartedAtMs;
+    private static boolean activeCountdownPaused;
     private static WeakReference<TextView> activeHighlightedChipRef;
     private static WeakReference<PencilGlyphView> activeHighlightedPencilRef;
     private static long activeHighlightExpireAtUptimeMs;
@@ -337,6 +353,21 @@ final class RamblerPostDictationUndoChip {
 
     static boolean isPromptInputActive() {
         return activePromptInputMode;
+    }
+
+    static boolean isCountdownHairlineActiveForTesting() {
+        return activeCountdownView != null || activeCountdownDrawable != null;
+    }
+
+    static boolean isCountdownPausedForTesting() {
+        return activeCountdownPaused;
+    }
+
+    static float getCountdownProgressForTesting() {
+        if (activeCountdownView != null) {
+            return activeCountdownView.progress;
+        }
+        return activeCountdownDrawable != null ? activeCountdownDrawable.progress : -1f;
     }
 
     static void setInputProviderRouterOverrideForTesting(InputProviderRouter router) {
@@ -812,7 +843,9 @@ final class RamblerPostDictationUndoChip {
             cancelTimer();
         } else {
             if (autoDismiss) {
-                scheduleAutoDismiss(RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutMs(uiCtx));
+                long timeoutMs = RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutMs(uiCtx);
+                scheduleAutoDismiss(timeoutMs);
+                attachCountdownHairlineIfEnabled(uiCtx, tray, pal, density, timeoutMs);
             } else {
                 cancelTimer();
             }
@@ -874,6 +907,8 @@ final class RamblerPostDictationUndoChip {
             if (inner instanceof LinearLayout innerLl) {
                 wrapper = (LinearLayout) existingChip;
                 capsule = innerLl;
+                wrapper.setOrientation(LinearLayout.VERTICAL);
+                wrapper.setGravity(Gravity.CENTER_HORIZONTAL);
                 wrapper.animate().cancel();
                 wrapper.setAlpha(1f);
                 wrapper.setPadding(
@@ -898,8 +933,8 @@ final class RamblerPostDictationUndoChip {
             }
             wrapper = new LinearLayout(uiCtx);
             wrapper.setTag(CHIP_TAG);
-            wrapper.setOrientation(LinearLayout.HORIZONTAL);
-            wrapper.setGravity(Gravity.CENTER_VERTICAL);
+            wrapper.setOrientation(LinearLayout.VERTICAL);
+            wrapper.setGravity(Gravity.CENTER_HORIZONTAL);
             wrapper.setPadding(
                     sideInset,
                     Math.round(4f * density),
@@ -948,7 +983,9 @@ final class RamblerPostDictationUndoChip {
             cancelTimer();
         } else {
             if (autoDismiss) {
-                scheduleAutoDismiss(RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutMs(uiCtx));
+                long timeoutMs = RamblerEnhancementsSettings.readPostActionChipsAutoTimeoutMs(uiCtx);
+                scheduleAutoDismiss(timeoutMs);
+                attachStackedCountdownViewIfEnabled(uiCtx, wrapper, pal, density, timeoutMs);
             } else {
                 cancelTimer();
             }
@@ -1227,6 +1264,9 @@ final class RamblerPostDictationUndoChip {
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setFillViewport(true);
+        if (RamblerEnhancementsSettings.readPostActionBarCountdown(uiCtx)) {
+            attachTouchPauseAndSwipeDismiss(scroll, density);
+        }
 
         LinearLayout itemsRow = new LinearLayout(uiCtx);
         itemsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1634,6 +1674,7 @@ final class RamblerPostDictationUndoChip {
                         capsule, uiCtx, density, fresh,
                         chips, activeId, null, showOriginal, autoResumeLabel,
                         callback, onDismiss, isStacked, remainingMs, customPromptCallback);
+                updateActiveCountdownColors(uiCtx, fresh);
             }
         };
         MAIN.postDelayed(themeRefreshRunnable, THEME_REFRESH_DELAY_MS);
@@ -1696,18 +1737,443 @@ final class RamblerPostDictationUndoChip {
     }
 
     private static void scheduleAutoDismiss(long delayMs) {
-        cancelTimer();
+        cancelDismissRunnableOnly();
         long timeoutMs = delayMs > 0L ? delayMs : AUTO_DISMISS_MS;
+        activeCountdownTotalMs = timeoutMs;
+        activeCountdownRemainingMs = timeoutMs;
+        activeCountdownStartedAtMs = SystemClock.uptimeMillis();
+        activeCountdownPaused = false;
         dismissRunnable = () -> dismissOnMain(true, true);
         MAIN.postDelayed(dismissRunnable, timeoutMs);
     }
 
-    private static void cancelTimer() {
+    private static void cancelDismissRunnableOnly() {
         if (dismissRunnable != null) {
             MAIN.removeCallbacks(dismissRunnable);
             dismissRunnable = null;
         }
+    }
+
+    private static void cancelTimer() {
+        cancelDismissRunnableOnly();
+        clearCountdownHairline();
         cancelThemeRefresh();
+    }
+
+    /**
+     * Picks a high-contrast theme-native color for the countdown hairline across all Gboard
+     * themes (Material You Dark/Light, AMOLED, Frosted Glass translucent dark/light, custom color
+     * or photo themes, and mismatched System-vs-Gboard dark modes).
+     */
+    static int resolveCountdownColor(
+            Context uiCtx, RamblerWidgetThemeHelper.ToolbarChipPalette pal) {
+        boolean dark = pal != null ? pal.darkTheme : true;
+        int effBg = pal != null ? (pal.barBg | 0xFF000000) : 0xFF121212;
+        int polarityBg = dark ? 0xFF121212 : 0xFFF2F4F8;
+        final double minContrast = 3.2;
+
+        if (pal != null) {
+            int selBg = pal.selectedChipBg | 0xFF000000;
+            if (isAccentedColor(selBg)
+                    && contrastRatio(selBg, effBg) >= minContrast
+                    && contrastRatio(selBg, polarityBg) >= minContrast) {
+                return selBg;
+            }
+        }
+        if (uiCtx != null) {
+            try {
+                int themeAccent = RamblerWaveformDialogs.paletteForMode(uiCtx, dark).accent | 0xFF000000;
+                if (contrastRatio(themeAccent, effBg) >= minContrast
+                        && contrastRatio(themeAccent, polarityBg) >= minContrast) {
+                    return themeAccent;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (pal != null) {
+            int fg = pal.chipFg | 0xFF000000;
+            if (contrastRatio(fg, effBg) >= minContrast) {
+                return fg;
+            }
+        }
+        return dark ? 0xFFE8EAED : 0xFF1F1F1F;
+    }
+
+    private static boolean isAccentedColor(int opaqueColor) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(opaqueColor, hsv);
+        return hsv[1] >= 0.15f;
+    }
+
+    private static int resolveCountdownTrackColor(int accentColor) {
+        return (accentColor & 0x00FFFFFF) | 0x38000000;
+    }
+
+    private static void updateActiveCountdownColors(
+            Context uiCtx, RamblerWidgetThemeHelper.ToolbarChipPalette pal) {
+        if (activeCountdownView == null && activeCountdownDrawable == null) {
+            return;
+        }
+        int accent = resolveCountdownColor(uiCtx, pal);
+        int track = resolveCountdownTrackColor(accent);
+        if (activeCountdownView != null) {
+            activeCountdownView.updateColors(accent, track);
+        }
+        if (activeCountdownDrawable != null) {
+            activeCountdownDrawable.updateColors(accent, track);
+            View target = activeCountdownTargetRef != null ? activeCountdownTargetRef.get() : null;
+            if (target != null) {
+                target.invalidate();
+            }
+        }
+    }
+
+    private static double contrastRatio(int c1, int c2) {
+        double l1 = relativeLuminance(c1);
+        double l2 = relativeLuminance(c2);
+        double hi = Math.max(l1, l2);
+        double lo = Math.min(l1, l2);
+        return (hi + 0.05) / (lo + 0.05);
+    }
+
+    private static double relativeLuminance(int color) {
+        double r = Color.red(color) / 255.0;
+        double g = Color.green(color) / 255.0;
+        double b = Color.blue(color) / 255.0;
+        r = r <= 0.03928 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
+        g = g <= 0.03928 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
+        b = b <= 0.03928 ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    private static void attachStackedCountdownViewIfEnabled(
+            Context uiCtx,
+            LinearLayout wrapper,
+            RamblerWidgetThemeHelper.ToolbarChipPalette pal,
+            float density,
+            long timeoutMs) {
+        clearCountdownHairline();
+        if (uiCtx == null || wrapper == null
+                || !RamblerEnhancementsSettings.readPostActionBarCountdown(uiCtx)) {
+            return;
+        }
+        View staleBar = wrapper.findViewWithTag(COUNTDOWN_BAR_TAG);
+        if (staleBar != null) {
+            wrapper.removeView(staleBar);
+        }
+        long durMs = timeoutMs > 0L ? timeoutMs : AUTO_DISMISS_MS;
+        int accentColor = resolveCountdownColor(uiCtx, pal);
+        int trackColor = resolveCountdownTrackColor(accentColor);
+        CountdownHairlineView barView = new CountdownHairlineView(uiCtx, accentColor, trackColor);
+        barView.setTag(COUNTDOWN_BAR_TAG);
+        int h = Math.max(3, Math.round(2.5f * density));
+        int inset = Math.round(18f * density);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, h);
+        lp.leftMargin = inset;
+        lp.rightMargin = inset;
+        lp.topMargin = Math.max(1, Math.round(2f * density));
+        wrapper.addView(barView, lp);
+        activeCountdownTargetRef = new WeakReference<View>(wrapper);
+        activeCountdownView = barView;
+        startCountdownAnimator(1.0f, durMs);
+    }
+
+    private static void attachCountdownHairlineIfEnabled(
+            Context uiCtx,
+            View targetView,
+            RamblerWidgetThemeHelper.ToolbarChipPalette pal,
+            float density,
+            long timeoutMs) {
+        clearCountdownHairline();
+        if (uiCtx == null || targetView == null
+                || !RamblerEnhancementsSettings.readPostActionBarCountdown(uiCtx)) {
+            return;
+        }
+        long durMs = timeoutMs > 0L ? timeoutMs : AUTO_DISMISS_MS;
+        int accentColor = resolveCountdownColor(uiCtx, pal);
+        int trackColor = resolveCountdownTrackColor(accentColor);
+        CountdownHairlineDrawable drawable = new CountdownHairlineDrawable(
+                density, accentColor, trackColor);
+        targetView.setWillNotDraw(false);
+        activeCountdownTargetRef = new WeakReference<View>(targetView);
+        activeCountdownDrawable = drawable;
+        targetView.getOverlay().add(drawable);
+        syncCountdownBounds(targetView, drawable);
+        targetView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (activeCountdownDrawable == drawable) {
+                syncCountdownBounds(v, drawable);
+            }
+        });
+        startCountdownAnimator(1.0f, durMs);
+    }
+
+    private static void syncCountdownBounds(View target, CountdownHairlineDrawable drawable) {
+        if (target == null || drawable == null) {
+            return;
+        }
+        int w = target.getWidth();
+        int h = target.getHeight();
+        if (w > 0 && h > 0) {
+            drawable.setBounds(0, 0, w, h);
+            target.invalidate();
+        }
+    }
+
+    private static void startCountdownAnimator(float startProgress, long durationMs) {
+        if (activeCountdownAnimator != null) {
+            activeCountdownAnimator.cancel();
+            activeCountdownAnimator = null;
+        }
+        if ((activeCountdownView == null && activeCountdownDrawable == null) || durationMs <= 0L) {
+            return;
+        }
+        setCountdownVisualState(startProgress, false);
+        ValueAnimator anim = ValueAnimator.ofFloat(startProgress, 0f);
+        anim.setDuration(durationMs);
+        anim.setInterpolator(new LinearInterpolator());
+        anim.addUpdateListener(a -> setCountdownVisualState((Float) a.getAnimatedValue(), false));
+        anim.start();
+        activeCountdownAnimator = anim;
+    }
+
+    private static void setCountdownVisualState(float progress, boolean paused) {
+        if (activeCountdownView != null) {
+            activeCountdownView.setState(progress, paused);
+        }
+        if (activeCountdownDrawable != null) {
+            activeCountdownDrawable.setPaused(paused);
+            activeCountdownDrawable.setProgress(progress);
+            View target = activeCountdownTargetRef != null ? activeCountdownTargetRef.get() : null;
+            if (target != null) {
+                target.invalidate();
+            }
+        }
+    }
+
+    static void pauseCountdownForInteraction() {
+        if (activeCountdownPaused || dismissRunnable == null) {
+            return;
+        }
+        long elapsed = Math.max(0L, SystemClock.uptimeMillis() - activeCountdownStartedAtMs);
+        activeCountdownRemainingMs = Math.max(1500L, activeCountdownRemainingMs - elapsed);
+        activeCountdownPaused = true;
+        cancelDismissRunnableOnly();
+        if (activeCountdownAnimator != null) {
+            activeCountdownAnimator.cancel();
+            activeCountdownAnimator = null;
+        }
+        float cur = getCountdownProgressForTesting();
+        setCountdownVisualState(cur >= 0f ? cur : 0.5f, true);
+    }
+
+    static void resumeCountdownAfterInteraction() {
+        if (!activeCountdownPaused || activeBusyId != null || activeStickyMode || activePromptInputMode) {
+            return;
+        }
+        long resumeMs = Math.max(2500L, activeCountdownRemainingMs);
+        activeCountdownPaused = false;
+        activeCountdownRemainingMs = resumeMs;
+        activeCountdownStartedAtMs = SystemClock.uptimeMillis();
+        cancelDismissRunnableOnly();
+        dismissRunnable = () -> dismissOnMain(true, true);
+        MAIN.postDelayed(dismissRunnable, resumeMs);
+        if (activeCountdownView != null || activeCountdownDrawable != null) {
+            float startFrac = activeCountdownTotalMs > 0L
+                    ? Math.max(0.05f, Math.min(1f, (float) resumeMs / (float) activeCountdownTotalMs))
+                    : 0.5f;
+            startCountdownAnimator(startFrac, resumeMs);
+        }
+    }
+
+    private static void clearCountdownHairline() {
+        activeCountdownPaused = false;
+        activeCountdownRemainingMs = 0L;
+        activeCountdownStartedAtMs = 0L;
+        if (activeCountdownAnimator != null) {
+            try {
+                activeCountdownAnimator.cancel();
+            } catch (Throwable ignored) {
+            }
+            activeCountdownAnimator = null;
+        }
+        View target = activeCountdownTargetRef != null ? activeCountdownTargetRef.get() : null;
+        CountdownHairlineView barView = activeCountdownView;
+        CountdownHairlineDrawable drawable = activeCountdownDrawable;
+        activeCountdownTargetRef = null;
+        activeCountdownView = null;
+        activeCountdownDrawable = null;
+        if (barView != null) {
+            try {
+                ViewParent parent = barView.getParent();
+                if (parent instanceof ViewGroup vg) {
+                    vg.removeView(barView);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (target != null && drawable != null) {
+            try {
+                target.getOverlay().remove(drawable);
+                target.invalidate();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static final class CountdownHairlineView extends View {
+        private int activeColor;
+        private int pausedColor;
+        private int trackColor;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        float progress = 1.0f;
+        private boolean paused;
+
+        CountdownHairlineView(Context context, int activeColor, int trackColor) {
+            super(context);
+            paint.setStyle(Paint.Style.FILL);
+            updateColors(activeColor, trackColor);
+        }
+
+        void updateColors(int activeColor, int trackColor) {
+            this.activeColor = activeColor;
+            this.pausedColor = (activeColor & 0x00FFFFFF) | 0x80000000;
+            this.trackColor = trackColor;
+            invalidate();
+        }
+
+        void setState(float value, boolean isPaused) {
+            this.progress = Math.max(0f, Math.min(1f, value));
+            this.paused = isPaused;
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) {
+                return;
+            }
+            float r = h * 0.5f;
+            paint.setColor(trackColor);
+            rect.set(0f, 0f, w, h);
+            canvas.drawRoundRect(rect, r, r, paint);
+            if (progress > 0.005f) {
+                paint.setColor(paused ? pausedColor : activeColor);
+                rect.set(0f, 0f, w * progress, h);
+                canvas.drawRoundRect(rect, r, r, paint);
+            }
+        }
+    }
+
+    private static void attachTouchPauseAndSwipeDismiss(View scrollView, float density) {
+        final float swipeThresholdPx = 26f * density;
+        final float[] startPos = {0f, 0f};
+        final boolean[] tracking = {false};
+        scrollView.setOnTouchListener((v, event) -> {
+            if (event == null) {
+                return false;
+            }
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                startPos[0] = event.getRawX();
+                startPos[1] = event.getRawY();
+                tracking[0] = true;
+                pauseCountdownForInteraction();
+            } else if (action == MotionEvent.ACTION_MOVE && tracking[0]) {
+                float dx = Math.abs(event.getRawX() - startPos[0]);
+                float dy = event.getRawY() - startPos[1];
+                if (dy >= swipeThresholdPx && dy > dx * 1.4f) {
+                    tracking[0] = false;
+                    performTick(v);
+                    dismissOnMain(true, true);
+                    return true;
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                tracking[0] = false;
+                resumeCountdownAfterInteraction();
+            }
+            return false;
+        });
+    }
+
+    private static final class CountdownHairlineDrawable extends Drawable {
+        private final float density;
+        private int activeColor;
+        private int pausedColor;
+        private int trackColor;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        float progress = 1.0f;
+        private boolean paused;
+
+        CountdownHairlineDrawable(float density, int activeColor, int trackColor) {
+            this.density = density;
+            paint.setStyle(Paint.Style.FILL);
+            updateColors(activeColor, trackColor);
+        }
+
+        void updateColors(int activeColor, int trackColor) {
+            this.activeColor = activeColor;
+            this.pausedColor = (activeColor & 0x00FFFFFF) | 0x80000000;
+            this.trackColor = trackColor;
+            invalidateSelf();
+        }
+
+        void setProgress(float value) {
+            this.progress = Math.max(0f, Math.min(1f, value));
+            invalidateSelf();
+        }
+
+        void setPaused(boolean paused) {
+            this.paused = paused;
+            invalidateSelf();
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) {
+                return;
+            }
+            float inset = Math.min(b.width() * 0.12f, 16f * density);
+            float trackW = b.width() - 2f * inset;
+            if (trackW <= 4f) {
+                return;
+            }
+            float barH = Math.max(2f, 2f * density);
+            float bottom = b.bottom - Math.max(1f, 1f * density);
+            float top = bottom - barH;
+            float r = barH * 0.5f;
+
+            paint.setColor(trackColor);
+            rect.set(b.left + inset, top, b.right - inset, bottom);
+            canvas.drawRoundRect(rect, r, r, paint);
+
+            if (progress > 0.005f) {
+                paint.setColor(paused ? pausedColor : activeColor);
+                rect.set(b.left + inset, top, b.left + inset + trackW * progress, bottom);
+                canvas.drawRoundRect(rect, r, r, paint);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     private static void dismissOnMain(boolean animate, boolean notifyCallback) {

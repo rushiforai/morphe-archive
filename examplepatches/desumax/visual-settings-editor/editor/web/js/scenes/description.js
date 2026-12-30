@@ -2,7 +2,7 @@
 // The description sheet.
 import "./sections.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, C } from "../core.js";
+import { ART, C, I, VIDEOS, av, esc, thumb } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, videoFrame } from "./shared.js";
 

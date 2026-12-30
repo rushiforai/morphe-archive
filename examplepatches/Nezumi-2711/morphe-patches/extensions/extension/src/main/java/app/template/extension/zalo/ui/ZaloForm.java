@@ -6,16 +6,21 @@ import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.text.InputType;
 import android.util.TypedValue;
+import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.ScrollView;
 import android.widget.TextView;
+
+import java.util.Locale;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
@@ -290,6 +295,80 @@ public final class ZaloForm {
             int width = Math.min(context.getResources().getDisplayMetrics().widthPixels - px(context, 48), px(context, 360));
             window.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
+    }
+
+    /** A sheet that rises from the bottom of the screen, for {@link #showSheet}: a drag handle, 20 dp side padding. */
+    public static LinearLayout sheet(Context context, boolean dark) {
+        LinearLayout sheet = new LinearLayout(context);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(sheetColor(context, dark));
+        float radius = px(context, 20);
+        background.setCornerRadii(new float[] { radius, radius, radius, radius, 0, 0, 0, 0 });
+        sheet.setBackground(background);
+        int side = px(context, 20);
+        sheet.setPadding(side, px(context, 8), side, px(context, 16));
+        sheet.setOnApplyWindowInsetsListener((view, insets) -> {
+            view.setPadding(side, px(context, 8), side, px(context, 16) + insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        View handle = new View(context);
+        GradientDrawable bar = new GradientDrawable();
+        bar.setColor(dark ? 0xFF4A4D52 : 0xFFD6DAE0);
+        bar.setCornerRadius(px(context, 2));
+        handle.setBackground(bar);
+        LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(px(context, 36), px(context, 4));
+        handleParams.gravity = Gravity.CENTER_HORIZONTAL;
+        handleParams.bottomMargin = px(context, 12);
+        sheet.addView(handle, handleParams);
+        return sheet;
+    }
+
+    public static int sheetColor(Context context, boolean dark) {
+        return ZaloUi.dialogColor(context, dark);
+    }
+
+    /** Shows a {@link #sheet} at the bottom of the screen, scrolling when it is higher than that. */
+    public static void showSheet(Dialog dialog, View sheet, Context context) {
+        ScrollView scroll = new ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(sheet);
+        dialog.setContentView(scroll);
+        Window window = dialog.getWindow();
+        window.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        window.setGravity(Gravity.BOTTOM);
+        window.setWindowAnimations(android.R.style.Animation_InputMethod);
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        dialog.show();
+        window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    /** A wheel of 00, 01, ... below {@code count}, turning round and round. */
+    public static NumberPicker wheel(Context context, boolean dark, String name, int count) {
+        String[] values = new String[count];
+        for (int value = 0; value < count; value++) values[value] = String.format(Locale.ROOT, "%02d", value);
+        NumberPicker wheel = wheel(context, dark, name, values);
+        wheel.setWrapSelectorWheel(true);
+        return wheel;
+    }
+
+    /** A wheel over {@code values}, from the first to the last; its value is the index. */
+    public static NumberPicker wheel(Context context, boolean dark, String name, String[] values) {
+        NumberPicker wheel = new NumberPicker(new ContextThemeWrapper(context, dark
+            ? android.R.style.Theme_DeviceDefault : android.R.style.Theme_DeviceDefault_Light));
+        wheel.setMinValue(0);
+        wheel.setMaxValue(values.length - 1);
+        wheel.setDisplayedValues(values);
+        wheel.setWrapSelectorWheel(false);
+        // Wheels only: no keyboard over the dialog.
+        wheel.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        wheel.setContentDescription(name);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            wheel.setTextColor(ZaloUi.primaryText(context, dark));
+            wheel.setTextSize(px(context, 20));
+            wheel.setSelectionDividerHeight(0);
+        }
+        return wheel;
     }
 
     private static int px(Context context, float dp) {

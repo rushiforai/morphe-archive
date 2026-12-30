@@ -45,10 +45,14 @@ private val Method.isStatic get() = AccessFlags.STATIC.isSet(accessFlags)
  * for an empty list of its own. Returns the descriptors of the builder and of its
  * default-argument wrappers.
  */
-internal fun BytecodePatchContext.hookBadgeBuilder(userType: String, rowClass: ClassDef, listType: String, toImmutableList: MethodReference): Set<String> {
-    val makers = rowClass.methods.filter { it.isStatic && it.returnType == listType && it.types.firstOrNull() == userType }
+internal fun BytecodePatchContext.hookBadgeBuilder(userType: String, listType: String, toImmutableList: MethodReference): Set<String> {
+    val makers = Fingerprint(
+        isStatic = true,
+        returnType = listType,
+        custom = { method, _ -> method.types.firstOrNull() == userType },
+    ).matchAll().map { it.originalMethod }
     val builder = makers.filter { method -> method.instructionList.any { it.methodRef?.descriptor == toImmutableList.descriptor } }
-        .single("badge list builder in ${rowClass.type}")
+        .single("badge list builder")
     val wrappers = makers.filter { method -> method !== builder && method.instructionList.any { it.methodRef?.descriptor == builder.descriptor } }
 
     val instructions = builder.instructionList
@@ -76,15 +80,23 @@ internal fun BytecodePatchContext.hookBadgeBuilder(userType: String, rowClass: C
 }
 
 /**
- * Post headers: the name rows that take the author and the post's time. Just before one builds
- * the author's badge list, it reports the time, by which the extension finds the post.
+ * Post headers: the composables that take the author and the post's time and call one of
+ * [nameRows]. Just before one builds the author's badge list, it reports the time, by which the
+ * extension finds the post. Returns the descriptors of the headers.
  */
-internal fun BytecodePatchContext.hookPostHeaders(userType: String, rowClass: ClassDef, builders: Set<String>) {
+internal fun BytecodePatchContext.hookPostHeaders(userType: String, nameRows: List<Method>, builders: Set<String>): Set<String> {
+    val rows = nameRows.map { it.descriptor }.toSet()
     var sites = 0
-    rowClass.methods.filter { method ->
-        method.isStatic && method.types.firstOrNull() == userType && INSTANT in method.types &&
-            method.instructionList.any { it.methodRef?.descriptor in builders }
-    }.forEach { header ->
+    val headers = Fingerprint(
+        isStatic = true,
+        returnType = "V",
+        custom = { method, _ ->
+            method.types.firstOrNull() == userType && INSTANT in method.types &&
+                method.instructionList.any { it.methodRef?.descriptor in builders } &&
+                method.instructionList.any { it.methodRef?.descriptor in rows }
+        },
+    ).matchAll().map { it.originalMethod }
+    headers.forEach { header ->
         val time = Abstract.Parameter(header.types.indexOf(INSTANT))
         val flow = RegisterFlow(header)
         val registerCount = header.implementation!!.registerCount
@@ -101,6 +113,7 @@ internal fun BytecodePatchContext.hookPostHeaders(userType: String, rowClass: Cl
         sites += inserts.size
     }
     if (sites == 0) throw PatchException("No post header builds its author's badge list with the post's time at hand")
+    return headers.map { it.descriptor }.toSet()
 }
 
 /**

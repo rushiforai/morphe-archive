@@ -54,7 +54,7 @@ class ViaSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "7.6.1",
+            version = "7.7.0",
             patchNames = setOf("Disable telemetry"),
             allPatches = allPatches,
             onPatchedApk = { patchedApk = it },

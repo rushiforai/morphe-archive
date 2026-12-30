@@ -320,18 +320,9 @@ public final class SettingsUi {
         } else if (view instanceof CheckedTextView) {
             CheckedTextView checkedTextView = (CheckedTextView) view;
             checkedTextView.setTextColor(textPrimary());
-            // Samsung's single-choice row already presents a radio at the start.
-            // Adding a second mark to the end looks like a separate checkbox.
-            android.view.ViewParent parent = view.getParent();
-            while (parent instanceof View && !(parent instanceof ListView)) parent = parent.getParent();
-            if (parent instanceof ListView
-                    && ((ListView) parent).getChoiceMode() == ListView.CHOICE_MODE_SINGLE) {
-                checkedTextView.setCheckMarkTintList(new ColorStateList(
-                        new int[][] { {android.R.attr.state_checked}, {} },
-                        new int[] {accent(), textSecondary()}));
-            } else if (!(checkedTextView.getCheckMarkDrawable() instanceof DialogCheckMarkDrawable)) {
-                checkedTextView.setCheckMarkDrawable(new DialogCheckMarkDrawable(checkedTextView.getContext()));
-            }
+            styleChoiceMark(checkedTextView, new ColorStateList(
+                    new int[][] { {android.R.attr.state_checked}, {} },
+                    new int[] {accent(), textSecondary()}));
         } else if (view instanceof Button) {
             ((Button) view).setTextColor(accent());
         } else if (view instanceof TextView) {
@@ -344,6 +335,60 @@ public final class SettingsUi {
                 styleDialogText(group.getChildAt(i));
             }
         }
+    }
+
+    static void styleChoiceMark(CheckedTextView row, ColorStateList tint) {
+        View item = row;
+        while (item.getParent() instanceof View && !(item.getParent() instanceof ListView)) {
+            item = (View) item.getParent();
+        }
+        ListView list = item.getParent() instanceof ListView ? (ListView) item.getParent() : null;
+        Drawable mark = row.getCheckMarkDrawable();
+        boolean fallback = mark instanceof DialogCheckMarkDrawable;
+        // Never install a checkbox on a radio row or replace a native check mark.
+        if ((list != null && list.getChoiceMode() == ListView.CHOICE_MODE_SINGLE)
+                || (!fallback && hasSize(mark))) {
+            row.setCheckMarkTintList(tint);
+            return;
+        }
+
+        // Samsung may use a stateful start drawable instead of android:checkMark.
+        // Tint only the indicator, leaving unrelated icons and row padding intact.
+        Drawable indicator = choiceIndicator(row.getCompoundDrawablesRelative());
+        if (indicator == null) indicator = choiceIndicator(row.getCompoundDrawables());
+        if (indicator != null || (list != null && hasChoiceButton(item))) {
+            if (fallback) row.setCheckMarkDrawable(null);
+            if (indicator != null) {
+                indicator.mutate().setTintList(tint);
+                indicator.setState(row.getDrawableState());
+            }
+        } else if (!fallback) {
+            row.setCheckMarkDrawable(new DialogCheckMarkDrawable(row.getContext()));
+        }
+    }
+
+    private static boolean hasSize(Drawable drawable) {
+        return drawable != null && (!drawable.getBounds().isEmpty()
+                || (drawable.getIntrinsicWidth() > 0 && drawable.getIntrinsicHeight() > 0));
+    }
+
+    private static Drawable choiceIndicator(Drawable[] sides) {
+        for (int i = 0; i <= 2; i += 2) {
+            if (hasSize(sides[i]) && sides[i].isStateful()) return sides[i];
+        }
+        return null;
+    }
+
+    private static boolean hasChoiceButton(View item) {
+        if (item.getVisibility() != View.VISIBLE) return false;
+        if (item instanceof CompoundButton) return true;
+        if (item instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) item;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasChoiceButton(group.getChildAt(i))) return true;
+            }
+        }
+        return false;
     }
 
     public static void styleActionButton(Button button, boolean primary) {

@@ -1,8 +1,8 @@
 import app.morphe.patcher.util.findFreeRegister
-import app.template.patches.shared.findFreeRegisterChecked
-import app.template.patches.shared.liveRegistersAt
+import app.morphe.patcher.util.getFreeRegisterProvider
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableExceptionHandler
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -21,11 +21,15 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * shared/FreeRegisters.kt: a register overwritten on the normal path but read by a covering catch
- * handler is live at the insertion point. morphe-patcher 2.3.0's findFreeRegister ignores
- * exception edges (2026-12-18), so it may hand that register out.
+ * What our patches rely on in morphe-patcher's findFreeRegister and getFreeRegisterProvider: a register that a catch
+ * handler still reads is not free, although the normal path overwrites it. 2.3.0 ignored handlers and we had our own
+ * check; 2.9.0 follows them (2026-12-22: 0 unsafe picks in six apps, judged by a separate path walk). These tests fail
+ * if a patcher update loses that.
  */
 class FreeRegistersTest {
+    /** The registers morphe-patcher says code inserted at [index] must not overwrite. */
+    private fun Method.liveRegistersAt(index: Int) = getFreeRegisterProvider(index, 1).getUsedAndUnAvailableRegisters()
+
     private val m = ImmutableMethodReference("Lprobe/X;", "m", emptyList(), "V")
     private val use = ImmutableMethodReference("Lprobe/X;", "use", listOf("I"), "V")
 
@@ -68,13 +72,9 @@ class FreeRegistersTest {
     }
 
     @Test
-    fun `checked pick avoids the handler-live register`() {
-        val method = method()
-        val plain = method.findFreeRegister(1)
-        val checked = method.findFreeRegisterChecked(1)
-        println("[free-register] patcher=v$plain checked=v$checked")
-        assertFalse(checked in method.liveRegistersAt(1))
-        if (plain != 0) println("[free-register] note: patcher no longer picks the handler-live v0")
+    fun `the pick avoids the handler-live register`() {
+        assertTrue(method().findFreeRegister(1) != 0)
+        assertEquals(0, method(withTry = false).findFreeRegister(1), "without the try v0 is the first choice")
     }
 
     @Test
@@ -111,41 +111,5 @@ class FreeRegistersTest {
         val m = returnThenRead()
         assertFalse(2 in m.liveRegistersAt(1), "after the branch, #1..#2 return: v2 is dead there")
         assertTrue(2 in m.liveRegistersAt(0), "the if-eqz branch reaches the read of v2")
-        assertEquals(m.findFreeRegister(1), m.findFreeRegisterChecked(1))
-    }
-
-    // 2000 blocks of `const/4 vK; invoke-static {vK}` each under its own try, every handler reading v0 and
-    // looping back: a worst case for the fixpoint. Logs the cost of one pass (patch time, once per checked site).
-    @Test
-    fun `liveness stays fast on a large method with many try blocks`() {
-        val blocks = 2000
-        val insns = ArrayList<Instruction>()
-        val tries = ArrayList<ImmutableTryBlock>()
-        repeat(blocks) { b ->
-            insns += ImmutableInstruction11n(Opcode.CONST_4, 1 + b % 14, 1)
-            tries += ImmutableTryBlock(b * 4 + 1, 3, listOf(ImmutableExceptionHandler(null, blocks * 4 + 1)))
-            insns += ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 1 + b % 14, 0, 0, 0, 0, use)
-        }
-        insns += ImmutableInstruction10x(Opcode.RETURN_VOID)
-        insns += ImmutableInstruction11x(Opcode.MOVE_EXCEPTION, 15)
-        insns += ImmutableInstruction35c(Opcode.INVOKE_STATIC, 1, 0, 0, 0, 0, 0, use)
-        insns += ImmutableInstruction10x(Opcode.RETURN_VOID)
-        val m = ImmutableMethod(
-            "Lprobe/X;", "big", emptyList<ImmutableMethodParameter>(), "V", AccessFlags.STATIC.value, null, null,
-            ImmutableMethodImplementation(16, insns, tries, null),
-        )
-        m.liveRegistersAt(blocks) // warm-up
-        val started = System.nanoTime()
-        val live = m.liveRegistersAt(blocks * 2 - 1)
-        val millis = (System.nanoTime() - started) / 1e6
-        println("[free-register] liveness over ${insns.size} instructions, $blocks try blocks: %.1f ms".format(millis))
-        assertTrue(0 in live, "the handler reads v0")
-        assertTrue(millis < 2000, "liveness took $millis ms")
-    }
-
-    @Test
-    fun `safe picks are unchanged`() {
-        val method = method(withTry = false)
-        assertEquals(method.findFreeRegister(1), method.findFreeRegisterChecked(1))
     }
 }

@@ -80,5 +80,7 @@
   "paint_brush": "paint-brush-02",
   "calendar": "calendar-03",
   "mobile_data": "cellular-network",
-  "wifi_off": "wifi-off-01"
+  "wifi_off": "wifi-off-01",
+  "attach": "attachment-01",
+  "close": "cancel-01"
 }

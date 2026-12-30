@@ -112,6 +112,10 @@ private val animationSpeedHookPatch = bytecodePatch(
 // Both are Patch settings features (2026-11-03), opt-in in Manager and on in Patch settings once
 // selected. With both selected, Turn off animations wins. Restart required: Compose reads the
 // scale when a screen's recomposer starts.
+//
+// The settings row shows the first registered option that is on, and the patcher runs patches by name: "Faster
+// animations" came first and was shown while animations were off (2026-12-26). It registers in `finalize`, which runs
+// after every `execute` and before the host writes the registry, so the row shows the option that acts.
 @Suppress("unused")
 val turnOffAnimationsPatch = fotMobControls.featurePatch(
     DISABLE_ANIMATIONS,
@@ -120,8 +124,14 @@ val turnOffAnimationsPatch = fotMobControls.featurePatch(
 ) {}
 
 @Suppress("unused")
-val fasterAnimationsPatch = fotMobControls.featurePatch(
-    FASTER_ANIMATIONS,
+val fasterAnimationsPatch = bytecodePatch(
+    name = FASTER_ANIMATIONS.name,
+    description = FASTER_ANIMATIONS.description,
     default = false,
-    dependencies = setOf(animationSpeedHookPatch),
-) {}
+) {
+    compatibleWith(COMPATIBILITY_FOTMOB)
+
+    dependsOn(fotMobControls.patch, animationSpeedHookPatch)
+
+    finalize { fotMobControls.register(FASTER_ANIMATIONS) }
+}

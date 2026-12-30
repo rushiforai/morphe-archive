@@ -136,6 +136,18 @@ final class HushGram {
         }
     }
 
+    static int integer(String key, int defaultValue) {
+        SharedPreferences prefs = preferences();
+        if (prefs == null) return defaultValue;
+        try {
+            // Its whole numbers may be stored as text, like the ones it had before.
+            Object value = prefs.getAll().get(key);
+            return value == null ? defaultValue : Integer.parseInt(value.toString());
+        } catch (Throwable t) {
+            return defaultValue;
+        }
+    }
+
     static SharedPreferences preferences() {
         Context context = Settings.applicationOrNull();
         return context == null ? null : context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);

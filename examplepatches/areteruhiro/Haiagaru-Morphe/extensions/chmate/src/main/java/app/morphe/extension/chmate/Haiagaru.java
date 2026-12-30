@@ -475,6 +475,7 @@ public final class Haiagaru {
                             resumedActivity = new WeakReference<>(activity);
                             NativeThemeSync.resumed(activity);
                             scheduleStartupAfterDraw(activity, application);
+                            if (startupJobsStarted.get()) FavoriteRecovery.schedule(application);
                             if (startupJobsStarted.get()) AppTrafficUsage.sampleSoon(activity);
                             MediaUploadHosts.resumed(activity);
                             View decor=activity.getWindow().peekDecorView();
@@ -547,6 +548,7 @@ public final class Haiagaru {
             });
             runStartupJob("F9 rules update", () -> F9NgUpdates.maybeUpdate(application));
             runStartupJob("thread monitoring", () -> ThreadWatch.schedule(application));
+            runStartupJob("favorites recovery snapshot", () -> FavoriteRecovery.schedule(application));
         }, "Haiagaru-startup-jobs").start();
     }
 
@@ -4010,6 +4012,7 @@ public final class Haiagaru {
         TextView threadTextLimitHelp=new TextView(activity);
         threadTextLimitHelp.setText(text("本文とヘッダーの文字サイズを最大50まで選択できます。OFFではChMate標準の上限を使用します。", "Choose body and header text sizes up to 50. When off, use the ChMate default limit."));
         appearance.addView(threadTextLimitHelp);
+        ThreadHeaderSize.addSettings(appearance, activity);
         Switch noteIndicators=addSwitch(lists,activity,"メモ済みレスの右下にアイコンを表示（タップで編集）",SettingsProfiles.prefs(activity).getBoolean(ResponseNoteIndicator.KEY,true));
         settingsLive.toggle(noteIndicators, ResponseNoteIndicator.KEY);
         Switch inheritDisplay=addSwitch(lists,activity,"レス順／ツリーを次に開くスレへ引き継ぐ",FeatureSwitches.enabled(ThreadDisplayInheritance.KEY,false));
@@ -4897,17 +4900,18 @@ public final class Haiagaru {
             }
         } catch (Exception error) { Log.w(LOG_TAG, "Rotation setting version check failed", error); }
         final Switch imageRotationButtonSetting = imageRotationButton;
-        Switch videoViewer = addSwitch(layout, activity,
+        Switch videoViewer = VideoPlaybackDestination.supported(activity) ? null : addSwitch(layout, activity,
                 text("動画を専用ビューアで開く（オフなら従来の動作）", "Open videos in dedicated viewer (off: original behavior)"),
                 SettingsProfiles.rowValue(preferences, "videoViewerEnabled", true));
+        if (VideoPlaybackDestination.supported(activity)) VideoPlaybackDestination.addSettings(layout, activity);
         Switch externalVideoCache=addSwitch(layout,activity,"外部プレイヤー用にimgpile動画を一時取得",SettingsProfiles.rowValue(preferences, ExternalVideoCache.KEY, true));
         live.toggle(externalVideoCache,ExternalVideoCache.KEY);
         TextView externalVideoHelp=new TextView(activity);externalVideoHelp.setText("専用ビューアを使わないとき、動画を取得してから端末の動画アプリへ渡します。最大128MB・60秒。一時ファイルは次回取得時に24時間経過分を整理します。");layout.addView(externalVideoHelp);
-        if (!VideoViewerActivity.installed(activity)) {
+        if (videoViewer != null && !VideoViewerActivity.installed(activity)) {
             videoViewer.setChecked(false);
             videoViewer.setEnabled(false);
-            videoViewer.setText(text("動画専用ビューア（パッチ適用時に選択してください）",
-                    "Dedicated video viewer (select the patch when patching)"));
+            videoViewer.setText(text("動画専用ビューア（利用できません）",
+                    "Dedicated video viewer (unavailable)"));
         }
         LinearLayout safety=SettingsSection.add(layout,"セーフティ","Image NG、画像の検出、モノクロ・モザイク",true);
         addImageSafetySettings(safety, activity, preferences, live, chMateVersion);
@@ -4990,8 +4994,10 @@ public final class Haiagaru {
 
         live.toggle(imageVpnEnabledSetting,"imageVpnEnabled",()->ImageVpnController.setEnabled(imageVpnEnabledSetting.isChecked()));
         live.toggle(imageRotationButtonSetting,"imageViewerRotationButton");
-        if (VideoViewerActivity.installed(activity)) live.toggle(videoViewer,"videoViewerEnabled");
-        else videoViewer.setTag(SettingsProfiles.CHANGE_MARKER_TAG,Boolean.FALSE);
+        if (videoViewer != null) {
+            if (VideoViewerActivity.installed(activity)) live.toggle(videoViewer,"videoViewerEnabled");
+            else videoViewer.setTag(SettingsProfiles.CHANGE_MARKER_TAG,Boolean.FALSE);
+        }
         live.choice(mediaAutoFetch,"urlVideoFetchMode");
         gifAutoFetch.setTag(SettingLinkEntry.KEY_TAG, GifAutoFetchPolicy.KEY);
         live.choice(gifAutoFetch,()->{
@@ -5213,7 +5219,7 @@ public final class Haiagaru {
         Switch autoNgRedIds = addSwitch(layout, activity, "全スレで赤いIDのレスを自動であぼーん表示にする",
                 SettingsProfiles.rowValue(preferences, RedIdAutoNg.KEY, false));
         TextView autoNgRedIdsDescription = new TextView(activity);
-        autoNgRedIdsDescription.setText("オンにすると、開くすべてのスレで動作します。投稿数は各スレ内で判定し、ChMateで赤色（8件以上）のIDのレスを自動NGにします。自分の書き込みマークがあるレスはこの機能の対象外です。あるスレで赤くなったIDも、別のスレで8件未満ならこの機能では隠しません。初期OFF。通常のNGIDには登録しません。除外IDは全スレ共通で、スレ単位の除外も指定できます。変更後はスレを開き直してください。");
+        autoNgRedIdsDescription.setText("オンにすると、開くすべてのスレで動作します。投稿数は各スレ内で判定し、ChMateで赤色（8件以上）のIDのレスを自動NGにします。自分の書き込みマークがあるレスはこの機能の対象外です。あるスレで赤くなったIDも、別のスレで8件未満ならこの機能では隠しません。初期OFF。通常のNGIDには登録しません。除外IDは全スレ共通で、スレ単位の除外も指定できます。設定を保存すると開いているスレにも反映します。");
         autoNgRedIdsDescription.setTextSize(13);
         layout.addView(autoNgRedIdsDescription, rowParams(activity));
         live.toggle(autoNgRedIds, RedIdAutoNg.KEY);
@@ -5551,6 +5557,7 @@ public final class Haiagaru {
         syncBoards.setOnClickListener(view -> Sync2chBoards.show(activity));
         layout.addView(syncBoards, rowParams(activity));
         RestoredThreadCache.addSettings(layout, activity);
+        FavoriteRecovery.addSettings(layout, activity);
 
 
         return layout;
@@ -6496,8 +6503,15 @@ public final class Haiagaru {
     }
 
     public static boolean videoViewerEnabled() {
+        Context context=applicationContext;
+        return mediaViewerAvailable() && (VideoPlaybackDestination.supported(context)
+                ? VideoPlaybackDestination.mode(context) == VideoPlaybackDestination.DEDICATED
+                : preferences(context).getBoolean("videoViewerEnabled",true));
+    }
+
+    public static boolean mediaViewerAvailable() {
         Context context = applicationContext;
-        if (!VideoViewerActivity.installed(context) || !preferences(context).getBoolean("videoViewerEnabled", true)) return false;
+        if (!VideoViewerActivity.installed(context)) return false;
         try {
             String version = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
             return "0.8.10.191 dev".equals(version) || "0.8.10.226 dev".equals(version)

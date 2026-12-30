@@ -11,7 +11,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -27,18 +26,13 @@ private val MFP_PATCHES = setOf(
     "Disable ads",
 )
 
-private fun Instruction.stringValue(): String? =
-    ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
 private fun List<ClassDef>.methodsWithString(matches: (String) -> Boolean): List<Method> =
-    flatMap { it.methods }.filter { method -> method.instructions().any { it.stringValue()?.let(matches) == true } }
+    flatMap { it.methods }.filter { method -> method.instructions().any { it.stringRef()?.let(matches) == true } }
 
 class MyFitnessPalSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
 
     private fun ReferenceInstruction?.field(): FieldReference? = this?.reference as? FieldReference
 
@@ -71,10 +65,6 @@ class MyFitnessPalSmokeTest {
                     it.params() == listOf("Ljava/lang/String;")
             }
             .singleOrNull() ?: error("no single (String) -> $enumType companion parser")
-
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** Index of the instruction a branch at [index] jumps to (offsets are in code units). */
     private fun List<Instruction>.branchTarget(index: Int): Int {

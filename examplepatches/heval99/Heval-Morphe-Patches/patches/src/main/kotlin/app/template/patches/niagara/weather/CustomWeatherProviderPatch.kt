@@ -1,3 +1,7 @@
+// Based on d0nj/morphe-patches (GPL-3.0), https://github.com/d0nj/morphe-patches:
+// patches/src/main/kotlin/app/d0nj/patches/niagara/WeatherProviderPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored, Open-Meteo only.
+
 package app.template.patches.niagara.weather
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -7,7 +11,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_NIAGARA
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.shared.liveRegistersAt
+import app.morphe.patcher.util.getFreeRegisterProvider
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -42,7 +46,7 @@ private const val WEATHER_RESPONSE = "Lbitpit/launcher/backend/weather/model/Wea
 @Suppress("unused")
 val customWeatherProviderPatch = bytecodePatch(
     name = "Custom weather provider",
-    description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account.",
+    description = "Gets the weather tile's forecast from Open-Meteo.com, so it works without a Niagara account. The tile needs Niagara Pro or Enable Premium.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_NIAGARA)
@@ -134,7 +138,7 @@ val customWeatherProviderPatch = bytecodePatch(
         // 4. Four consecutive scratch registers (4-bit, for the invoke) that are dead where the
         // stock code continues, including in catch handlers.
         if (repositoryRegister > 15) throw PatchException("$label: the repository is in v$repositoryRegister, above v15")
-        val live = fetch.liveRegistersAt(insertAt)
+        val live = fetch.getFreeRegisterProvider(insertAt, 1).getUsedAndUnAvailableRegisters()
         val registerCount = fetch.implementation!!.registerCount
         val base = (0..12).firstOrNull { b ->
             b + 3 < registerCount - 2 && (b..b + 3).none { it in live || it == repositoryRegister }

@@ -31,6 +31,10 @@
  * 2026-12-18: the Search button switch and its side, where the app has a search screen (#279), with
  * a hint when the live bar had no room for the button.
  * 2026-12-19: slider rows offset by the setting's smallest position.
+ * 2026-12-23: takes the colours of the Patch settings screen (create with a colour array) and draws its
+ * switches, sliders and rows like that screen; without them it keeps the app theme's colours.
+ * 2026-12-25: where the bar is drawn solid (GlassUnits.drawsSolid, #278) Style is greyed out on Tinted and the
+ * Preset dialog lists only the presets that work without blur.
  */
 package app.template.extension.truecaller.glass;
 
@@ -43,10 +47,18 @@ import java.util.Map;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.TypedArray;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -90,7 +102,10 @@ public final class NavigationBarPage {
 
     private final int cardColor;
 
-    /** Null below Android 12L, where the floating bar is never installed. */
+    /** The Patch settings screen's colours (see {@link #create(Activity, Runnable, Runnable, int[])}), or null. */
+    private final int[] hostColors;
+
+    /** Null below FloatingNavigationBar.MIN_SDK, where the floating bar is never installed. */
     private final GlassPreview preview;
 
     private final LinearLayout settingsColumn;
@@ -120,22 +135,29 @@ public final class NavigationBarPage {
         }
     }
 
-    private NavigationBarPage(Activity activity, Runnable close, Runnable restart) {
+    private NavigationBarPage(Activity activity, Runnable close, Runnable restart, int[] hostColors) {
         this.activity = activity;
         this.close = close;
         this.restart = restart;
+        this.hostColors = hostColors != null && hostColors.length >= HOST_COLORS ? hostColors : null;
         final TypedArray colors = activity.obtainStyledAttributes(new int[] { android.R.attr.textColorPrimary,
                 android.R.attr.textColorSecondary, android.R.attr.colorAccent, android.R.attr.colorBackground });
         try {
-            this.textColor = colors.getColor(0, Color.BLACK);
-            this.secondaryColor = colors.getColor(1, Color.DKGRAY);
-            this.accentColor = colors.getColor(2, 0xFF1A73E8);
-            final int background = colors.getColor(3, Color.WHITE);
-            this.cardColor = blend(background, this.textColor, 0.06f);
+            if (this.hostColors != null) {
+                this.textColor = this.hostColors[TEXT];
+                this.secondaryColor = this.hostColors[SECONDARY];
+                this.accentColor = this.hostColors[ACCENT];
+                this.cardColor = this.hostColors[SURFACE];
+            } else {
+                this.textColor = colors.getColor(0, Color.BLACK);
+                this.secondaryColor = colors.getColor(1, Color.DKGRAY);
+                this.accentColor = colors.getColor(2, 0xFF1A73E8);
+                this.cardColor = blend(colors.getColor(3, Color.WHITE), this.textColor, 0.06f);
+            }
         } finally {
             colors.recycle();
         }
-        this.preview = Build.VERSION.SDK_INT >= 32 ? new GlassPreview(activity, this.cardColor, this.textColor) : null;
+        this.preview = Build.VERSION.SDK_INT >= FloatingNavigationBar.MIN_SDK ? new GlassPreview(activity, this.cardColor, this.textColor) : null;
         this.settingsColumn = column();
     }
 
@@ -146,7 +168,16 @@ public final class NavigationBarPage {
      * @param restart restarts the app
      */
     public static View create(Activity activity, Runnable close, Runnable restart) {
-        return new NavigationBarPage(activity, close, restart).build();
+        return create(activity, close, restart, null);
+    }
+
+    /** Positions in the colour array, the order HevalControlsActivity.pageColors writes. */
+    private static final int BACKGROUND = 0, SURFACE = 1, SURFACE_VARIANT = 2, TEXT = 3, SECONDARY = 4, ACCENT = 5,
+            ON_ACCENT = 6, OUTLINE = 7, HOST_COLORS = 8;
+
+    /** The same page in the colours of the Patch settings screen; null keeps the app theme's colours. */
+    public static View create(Activity activity, Runnable close, Runnable restart, int[] hostColors) {
+        return new NavigationBarPage(activity, close, restart, hostColors).build();
     }
 
     private View build() {
@@ -159,7 +190,7 @@ public final class NavigationBarPage {
         if (this.preview != null) {
             page.addView(this.preview, previewParams);
         } else {
-            page.addView(text("The floating navigation bar needs Android 12L or later.", 14, this.secondaryColor,
+            page.addView(text("The floating navigation bar needs Android " + FloatingNavigationBar.MIN_ANDROID + " or later.", 14, this.secondaryColor,
                     false), previewParams);
         }
         this.settingsColumn.setPadding(inset, 0, inset, dp(24));
@@ -184,7 +215,7 @@ public final class NavigationBarPage {
         back.setFocusable(true);
         back.setOnClickListener((view) -> this.close.run());
         bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        final TextView title = text(TITLE, 20, this.textColor, true);
+        final TextView title = text(TITLE, 20, this.textColor, this.hostColors == null);
         heading(title);
         final LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -203,7 +234,11 @@ public final class NavigationBarPage {
         this.settingsColumn.addView(look);
 
         final LinearLayout glass = card();
-        addChoice(glass, GlassChoice.STYLE);
+        if (GlassUnits.drawsSolid()) {
+            solidStyleRow(glass);
+        } else {
+            addChoice(glass, GlassChoice.STYLE);
+        }
         addChoice(glass, GlassChoice.TINT);
         for (GlassSetting slider : Arrays.asList(GlassSetting.BLUR_RADIUS, GlassSetting.OPACITY,
                 GlassSetting.REFRACTION)) {
@@ -262,7 +297,7 @@ public final class NavigationBarPage {
 
     private String behaviourDescription(BehaviourSetting behaviour) {
         if (behaviour == BehaviourSetting.SEARCH_BUTTON && behaviour.isEnabled(this.activity)
-                && Build.VERSION.SDK_INT >= 32 && FloatingNavigationView.searchButtonHasNoRoom()) {
+                && Build.VERSION.SDK_INT >= FloatingNavigationBar.MIN_SDK && FloatingNavigationView.searchButtonHasNoRoom()) {
             return SEARCH_NO_ROOM;
         }
         return behaviour.description();
@@ -380,6 +415,16 @@ public final class NavigationBarPage {
                 }));
     }
 
+    /** The Style row where Android has no blur: always Tinted, greyed out, with the reason. */
+    private void solidStyleRow(LinearLayout group) {
+        final TextView value = choiceRow(group, GlassChoice.STYLE.title(), GlassChoice.SOLID_REQUIREMENT,
+                GlassChoice.STYLE.label(GlassChoice.TINTED), null);
+        final View row = (View) value.getParent();
+        row.setClickable(false);
+        row.setEnabled(false);
+        row.setAlpha(0.5f);
+    }
+
     /** A single-choice dialog; picking an entry saves it through the listener and updates the preview. */
     private void pick(String title, String[] entries, int checked, ChoiceListener listener) {
         new AlertDialog.Builder(this.activity)
@@ -399,6 +444,7 @@ public final class NavigationBarPage {
     private void showPresets() {
         final Map<String, String> mine = GlassPreset.myPreset(this.activity);
         final String current = GlassPreset.summary(this.activity);
+        final List<GlassPreset> offered = GlassPreset.offered();
         final List<String> titles = GlassPreset.titles();
         if (mine != null) {
             titles.add(GlassPreset.MY_PRESET_TITLE);
@@ -408,8 +454,8 @@ public final class NavigationBarPage {
                 .setTitle("Preset")
                 .setSingleChoiceItems(titles.toArray(new String[0]), titles.indexOf(current), (shown, which) -> {
                     shown.dismiss();
-                    if (which < GlassPreset.values().length) {
-                        GlassPreset.values()[which].apply(this.activity);
+                    if (which < offered.size()) {
+                        offered.get(which).apply(this.activity);
                     } else if (mine != null) {
                         GlassPreset.apply(this.activity, mine);
                     }
@@ -457,6 +503,11 @@ public final class NavigationBarPage {
         final TextView description = text(slider.description(), 13, this.secondaryColor, false);
         row.addView(description);
         final SeekBar bar = new SeekBar(this.activity);
+        if (this.hostColors != null) {
+            bar.setProgressTintList(ColorStateList.valueOf(this.accentColor));
+            bar.setThumbTintList(ColorStateList.valueOf(this.accentColor));
+            bar.setProgressBackgroundTintList(ColorStateList.valueOf(this.hostColors[OUTLINE]));
+        }
         bar.setMax(slider.max() - slider.min());
         bar.setProgress(start - slider.min());
         bar.setEnabled(slider.isSupported());
@@ -509,6 +560,9 @@ public final class NavigationBarPage {
         labels.addView(text(description, 13, this.secondaryColor, false));
         row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final Switch toggle = new Switch(this.activity);
+        if (this.hostColors != null) {
+            styleSwitch(toggle);
+        }
         toggle.setChecked(checked);
         toggle.setClickable(false);
         toggle.setFocusable(false);
@@ -539,6 +593,98 @@ public final class NavigationBarPage {
         }
         group.addView(row);
         return row;
+    }
+
+    /** The 52 x 32 dp switch with a check mark of the Patch settings screen. */
+    private void styleSwitch(Switch toggle) {
+        final int[] on = { android.R.attr.state_checked };
+        final int[] off = {};
+        final StateListDrawable thumbs = new StateListDrawable();
+        thumbs.addState(on, new SwitchThumb(12, this.hostColors[ON_ACCENT], this.accentColor));
+        thumbs.addState(off, new SwitchThumb(8, this.hostColors[OUTLINE], 0));
+        final StateListDrawable tracks = new StateListDrawable();
+        tracks.addState(on, track(this.accentColor, this.accentColor));
+        tracks.addState(off, track(this.hostColors[SURFACE_VARIANT], this.hostColors[OUTLINE]));
+        toggle.setShowText(false);
+        toggle.setSplitTrack(false);
+        toggle.setSwitchMinWidth(dp(52));
+        toggle.setThumbTintList(null);
+        toggle.setTrackTintList(null);
+        toggle.setThumbDrawable(thumbs);
+        toggle.setTrackDrawable(tracks);
+    }
+
+    private GradientDrawable track(int fill, int border) {
+        final GradientDrawable track = new GradientDrawable();
+        track.setColor(fill);
+        track.setCornerRadius(dp(16));
+        track.setStroke(dp(2), border);
+        track.setSize(dp(52), dp(32));
+        return track;
+    }
+
+    /** A circle in a 32 dp square, with a check mark unless {@code mark} is 0. */
+    private final class SwitchThumb extends Drawable {
+        private final int radiusDp;
+
+        private final int face;
+
+        private final int mark;
+
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        SwitchThumb(int radiusDp, int face, int mark) {
+            this.radiusDp = radiusDp;
+            this.face = face;
+            this.mark = mark;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            final float x = getBounds().exactCenterX();
+            final float y = getBounds().exactCenterY();
+            final float unit = NavigationBarPage.this.activity.getResources().getDisplayMetrics().density;
+            this.paint.setStyle(Paint.Style.FILL);
+            this.paint.setColor(this.face);
+            canvas.drawCircle(x, y, this.radiusDp * unit, this.paint);
+            if (this.mark == 0) {
+                return;
+            }
+            final Path check = new Path();
+            check.moveTo(x - 4.5f * unit, y + 0.2f * unit);
+            check.lineTo(x - 1.5f * unit, y + 3.2f * unit);
+            check.lineTo(x + 4.5f * unit, y - 3.2f * unit);
+            this.paint.setStyle(Paint.Style.STROKE);
+            this.paint.setStrokeWidth(1.5f * unit);
+            this.paint.setStrokeCap(Paint.Cap.ROUND);
+            this.paint.setStrokeJoin(Paint.Join.ROUND);
+            this.paint.setColor(this.mark);
+            canvas.drawPath(check, this.paint);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return dp(32);
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return dp(32);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter filter) {
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     private View resetButton() {
@@ -623,9 +769,17 @@ public final class NavigationBarPage {
     private LinearLayout card() {
         final LinearLayout card = column();
         final GradientDrawable shape = new GradientDrawable();
-        shape.setCornerRadius(dp(16));
+        shape.setCornerRadius(dp(this.hostColors != null ? 22 : 16));
         shape.setColor(this.cardColor);
         card.setBackground(shape);
+        if (this.hostColors != null) {
+            // Rows read as separate tiles, like on the Patch settings screen.
+            final GradientDrawable gap = new GradientDrawable();
+            gap.setColor(this.hostColors[BACKGROUND]);
+            gap.setSize(0, dp(2));
+            card.setDividerDrawable(gap);
+            card.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        }
         card.setClipToOutline(true);
         return card;
     }
@@ -642,7 +796,9 @@ public final class NavigationBarPage {
         text.setTextSize(sizeSp);
         text.setTextColor(color);
         if (bold) {
-            text.setTypeface(Typeface.DEFAULT_BOLD);
+            // Medium by weight, not by family name: named lookups belong to the app's own font patch.
+            text.setTypeface(this.hostColors != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? Typeface.create(Typeface.DEFAULT, 500, false) : Typeface.DEFAULT_BOLD);
         }
         return text;
     }

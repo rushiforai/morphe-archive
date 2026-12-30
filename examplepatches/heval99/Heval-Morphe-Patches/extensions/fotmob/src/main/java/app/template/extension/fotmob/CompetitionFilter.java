@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
+import app.template.extension.hevalcontrols.CompetitionGroups;
 import app.template.extension.hevalcontrols.HevalSettings;
 
 /**
@@ -19,14 +20,14 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * league with a {@code ParentId} (a stage or group of a competition in the match lists, e.g. a
  * qualification round) is keyed by the parent, the way FotMob's own League picks a league's primary
  * id, so all stages of a competition hide together. The label is "country · name", e.g. "England ·
- * Premier League", so the alphabetical picker groups competitions by country; the picker shows
+ * Premier League"; the picker is sorted by kind (FotMobKinds, 2026-12-24) and a whole kind can be picked. It shows
  * FotMob's own league logo ({@value #IMAGE_URL}) and the country's flag (CountryIcons) or a trophy
  * until it loads.
  *
  * <p>Options: the app's bundled leagues file is the in-memory seed (registered at app start, off
- * the main thread); the leagues list and search report only competitions the seed does not already
+ * the main thread); the match lists (each league once per process), the leagues list and search report only competitions the seed does not already
  * name the same way, so the picker's {@link HevalSettings#MAX_OPTIONS} saved options are spent on
- * new ones. Match lists never report (they carry hundreds of competitions a day).
+ * new ones.
  */
 @SuppressWarnings("unused")
 public final class CompetitionFilter {
@@ -51,6 +52,9 @@ public final class CompetitionFilter {
         }
     };
 
+    /** Each competition's kind. */
+    static final CompetitionGroups GROUPS = new CompetitionGroups(LIST_ID);
+
     private CompetitionFilter() {
     }
 
@@ -66,12 +70,15 @@ public final class CompetitionFilter {
     static void init(final Context context) {
         if (!patched()) return;
         HevalSettings.setOptionIconProvider(LIST_ID, CompetitionIcons.INSTANCE);
+        HevalSettings.setOptionGroupProvider(LIST_ID, FotMobKinds.INSTANCE);
         if (context == null) return;
         Thread seeds = new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    HevalSettings.registerOptions(LIST_ID, CountryData.competitionSeeds(context));
+                    Map<String, String> bundled = CountryData.competitionSeeds(context);
+                    HevalSettings.registerOptions(LIST_ID, bundled);
+                    for (String key : bundled.keySet()) GROUPS.report(key);
                 } catch (Throwable failure) {
                     Log.w(TAG, "Competition seeds not registered: " + failure.getClass().getName());
                 }
@@ -138,23 +145,36 @@ public final class CompetitionFilter {
         }
     }
 
+    /** Notes the kind of a league. {@code code} is its country as FotMob wrote it, {@code names} its names in English. */
+    static void learnKind(Context context, int id, int parentId, String code, boolean female, String... names) {
+        String key = parentId > 0 ? key(id, parentId) : key(id, parentOf(id));
+        if (key == null || id == FAVOURITE_LEAGUE_ID || CountryFilter.isPseudoCode(code)) return;
+        boolean raw = CountrySeeds.INTERNATIONAL.equalsIgnoreCase(code);
+        // Only the leagues list tells national teams from clubs.
+        String known = raw || code == null || code.isEmpty() ? CountryData.code(context, id) : code;
+        if (known == null && !raw) return;
+        GROUPS.learn(key, null, FotMobKinds.kind(known == null ? code : known, known != null, female, names));
+    }
+
+    private static int parentOf(int id) {
+        synchronized (parents) {
+            Integer parent = parents.get(id);
+            return parent == null ? 0 : parent;
+        }
+    }
+
     /**
      * Whether league {@code id} (with {@code parentId}, 0 when unknown) is a picked competition: its
-     * competition key, the league itself, or the competition a match list linked it to.
+     * competition key, the league itself, the competition a match list linked it to, or its whole kind.
      */
     static boolean isHidden(Set<String> hidden, int id, int parentId) {
         if (hidden == null || hidden.isEmpty() || id == FAVOURITE_LEAGUE_ID) return false;
         String key = key(id, parentId);
         if (key != null && hidden.contains(key)) return true;
         if (id > 0 && parentId > 0 && hidden.contains(Integer.toString(id))) return true;
-        if (parentId <= 0 && id > 0) {
-            Integer parent;
-            synchronized (parents) {
-                parent = parents.get(id);
-            }
-            return parent != null && hidden.contains(Integer.toString(parent));
-        }
-        return false;
+        if (GROUPS.isPicked(hidden, key)) return true;
+        int parent = parentId > 0 ? 0 : parentOf(id);
+        return parent > 0 && (hidden.contains(Integer.toString(parent)) || GROUPS.isPicked(hidden, Integer.toString(parent)));
     }
 
     /** Reports the competitions the bundled seeds do not already name the same way. */
@@ -163,6 +183,7 @@ public final class CompetitionFilter {
         Map<String, String> seeds = CountryData.competitionSeeds(context);
         for (Map.Entry<String, String> entry : seen.entrySet()) {
             String label = entry.getValue();
+            GROUPS.report(entry.getKey());
             if (label != null && !label.equals(seeds.get(entry.getKey()))) {
                 HevalSettings.reportOptionsSeen(LIST_ID, entry.getKey(), label);
             }

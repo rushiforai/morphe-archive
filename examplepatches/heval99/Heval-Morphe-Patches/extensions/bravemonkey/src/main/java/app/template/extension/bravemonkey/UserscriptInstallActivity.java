@@ -32,8 +32,11 @@ public final class UserscriptInstallActivity extends Activity {
     private TextView sourceView;
     private Userscript parsed;
     private String resolvedUrl;
+    /** Set when the screen is closed: what it was still downloading stops. */
+    private volatile boolean closed;
 
     @Override protected void onCreate(Bundle state) {
+        ScreenHost.prepare(this);
         super.onCreate(state);
         MonkeyUi.window(this);
         render();
@@ -48,6 +51,15 @@ public final class UserscriptInstallActivity extends Activity {
             return;
         }
         load(pageUrl);
+    }
+
+    @Override protected void onDestroy() {
+        closed = true;
+        super.onDestroy();
+    }
+
+    private void stopWhenClosed() throws Exception {
+        if (closed) throw new Exception("cancelled");
     }
 
     private static String requestedUrl(Intent intent) {
@@ -98,20 +110,23 @@ public final class UserscriptInstallActivity extends Activity {
         install.setOnClickListener(view -> install());
         actions.addView(install, params(-2, -2, 8, 0));
         root.addView(actions);
-        setContentView(root);
+        MonkeyUi.content(this, root);
     }
 
     private void load(String pageUrl) {
-        MonkeyStore.runInBackground(() -> {
+        MonkeyStore.runReview(() -> {
             try {
+                stopWhenClosed();
                 String url = ForkSiteSupport.resolveInstallUrl(pageUrl);
-                String source = MonkeyStore.fetch(url);
+                String source = MonkeyStore.fetch(url, this::stopWhenClosed);
                 if (!ViolentmonkeyCompat.looksLikeUserscript(source)) {
                     throw new Exception("The downloaded file is not a valid userscript metadata block");
                 }
                 Userscript script = UserscriptMetadataParser.parse(source, MonkeyStore.fileName(url), url);
+                MonkeyStore.loadRequires(script, this::stopWhenClosed, MonkeyStore::fetch); // shown below the script, and installed as shown
                 onUi(() -> ready(url, script));
             } catch (Throwable error) {
+                if (closed) return;
                 Logger.w("install review failed for " + Logger.redact(pageUrl) + ": " + Logger.describe(error));
                 onUi(() -> fail(MonkeyStore.safe(error)));
             }
@@ -124,6 +139,16 @@ public final class UserscriptInstallActivity extends Activity {
             action.run();
         });
     }
+
+    /** Characters shown of each @require file: a whole minified library in one text view stalls the screen. */
+    private static final int REQUIRE_PREVIEW = 20_000;
+    /** Characters shown of all of them together. */
+    private static final int REQUIRES_PREVIEW = 200_000;
+
+    /** Scripts run in the page's own world without @grant limits (ScriptInjector), so say it before Install (#298). */
+    static final String PAGE_ACCESS_NOTE = "Runs with the page's own access: it can read and change everything on "
+            + "these sites, @grant limits don't apply, and the site can read what the script saves. "
+            + "Only install scripts you trust.";
 
     private void ready(String url, Userscript script) {
         resolvedUrl = url;
@@ -143,13 +168,14 @@ public final class UserscriptInstallActivity extends Activity {
             text.append("\nRuns on: ").append(join(script.allPositiveRules(), 6));
         }
         if (!script.requires.isEmpty()) {
-            text.append("\nAlso downloads (@require): ").append(join(script.requires, 6));
+            text.append("\nAlso runs these files, shown below the script (@require): ").append(join(script.requires, 6));
         }
+        if (!Userscript.KIND_CSS.equals(script.kind)) text.append("\n\n").append(PAGE_ACCESS_NOTE);
         if (script.matches.isEmpty() && script.includes.isEmpty()) {
             text.append("\nNo @match/@include rule: it will be installed disabled.");
         }
         status.setText(text.toString());
-        sourceView.setText(script.source);
+        sourceView.setText(script.reviewText(REQUIRE_PREVIEW, REQUIRES_PREVIEW));
         install.setEnabled(true);
         install.setAlpha(1f);
     }
@@ -166,11 +192,9 @@ public final class UserscriptInstallActivity extends Activity {
         if (parsed == null || resolvedUrl == null) return;
         install.setEnabled(false);
         status.setText("Installing " + parsed.name + "…");
-        MonkeyStore.importText(
+        MonkeyStore.importReviewed(
                 this,
-                parsed.source,
-                MonkeyStore.fileName(resolvedUrl),
-                resolvedUrl,
+                parsed,
                 (ok, message, script) -> onUi(() -> {
                     MonkeyUi.toast(this, message);
                     if (ok) finish();

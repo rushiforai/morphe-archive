@@ -138,6 +138,7 @@ internal object SplashScreenThemeFingerprint : Fingerprint(
             opcode = Opcode.INVOKE_INTERFACE,
         ),
     ),
+    custom = { _, classDef -> !classDef.type.startsWith("Lapp/") },
 )
 
 internal object SplashScreenExitFingerprint : Fingerprint(

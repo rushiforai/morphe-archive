@@ -8,7 +8,6 @@
 package app.morphe.extension.instagram.patches.feed.rounded;
 
 import android.app.Activity;
-import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -22,18 +21,28 @@ public final class StoryCorners {
     static final String FRAME = "reel_viewer_media_container";
     static final int MAX_VIEWS = 12000;
     static final float RADIUS_DP = 16f;
-    private static final long DECOR_SCAN_COOLDOWN_MS = 350L;
 
     private static final RoundedFrames rounded = new RoundedFrames();
     private static volatile int cachedId;
     private static WeakReference<ViewGroup> cachedHost = new WeakReference<>(null);
-    private static long lastDecorScanAt;
 
     private StoryCorners() {
     }
 
     static boolean wanted() {
         return Boolean.TRUE.equals(SharedPref.getBooleanPref(Settings.ROUNDED_STORY_CORNERS));
+    }
+
+    static float radiusDp() {
+        return RoundedFrames.radiusDp(Settings.ROUNDED_STORY_CORNER_RADIUS);
+    }
+
+    public static void refreshRadius() {
+        try {
+            if (!wanted()) return;
+            rounded.updateAll(radiusDp());
+        } catch (Throwable ignored) {
+        }
     }
 
     static boolean isEmpty() {
@@ -72,7 +81,6 @@ public final class StoryCorners {
                 if (!wanted()) {
                     if (!rounded.isEmpty()) rounded.putBack();
                     cachedHost = new WeakReference<>(null);
-                    lastDecorScanAt = 0L;
                     RoundedViewWatcher.leave(activity, this);
                     return false;
                 }
@@ -83,9 +91,6 @@ public final class StoryCorners {
                 if (host != null && host.isAttachedToWindow() && host.isShown()) {
                     if (walk(host, id, new int[]{MAX_VIEWS})) return false;
                 }
-                long now = SystemClock.uptimeMillis();
-                if (now - lastDecorScanAt < DECOR_SCAN_COOLDOWN_MS) return false;
-                lastDecorScanAt = now;
                 walk(activity.getWindow().getDecorView(), id, new int[]{MAX_VIEWS});
             } catch (Throwable ignored) {
             }
@@ -100,9 +105,9 @@ public final class StoryCorners {
         }
 
         private boolean walk(View view, int id, int[] budget) {
-            if (budget[0]-- <= 0 || view.getVisibility() == View.GONE) return false;
+            if (budget[0]-- <= 0) return false;
             if (view.getId() == id) {
-                rounded.round(view, RADIUS_DP * view.getResources().getDisplayMetrics().density);
+                rounded.round(view, radiusDp() * view.getResources().getDisplayMetrics().density);
                 cacheHost(view);
                 return true;
             }
@@ -125,4 +130,14 @@ public final class StoryCorners {
             }
         }
     };
+
+    static void idForTests(int id) {
+        cachedId = id;
+    }
+
+    static void resetForTests() {
+        cachedId = 0;
+        cachedHost = new WeakReference<>(null);
+        rounded.putBack();
+    }
 }

@@ -17,6 +17,9 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSystemClock;
+
+import java.time.Duration;
 
 import app.morphe.extension.crimera.sharedPreference.SharedPref;
 import app.morphe.extension.instagram.settings.Settings;
@@ -36,6 +39,7 @@ public class RoundedCornersWatcherTest {
 
     @After
     public void tearDown() {
+        StoryCorners.resetForTests();
         SharedPref.setBooleanPref(Settings.ROUNDED_POST_CORNERS.key, Settings.ROUNDED_POST_CORNERS.defaultValue);
         SharedPref.setBooleanPref(Settings.ROUNDED_STORY_CORNERS.key, Settings.ROUNDED_STORY_CORNERS.defaultValue);
         SharedPref.setBooleanPref(Settings.CAROUSEL_PEEK.key, Settings.CAROUSEL_PEEK.defaultValue);
@@ -116,6 +120,37 @@ public class RoundedCornersWatcherTest {
         assertFalse(activity.getWindow().getDecorView().getViewTreeObserver().dispatchOnPreDraw());
         assertTrue(calls[0] > 0);
         RoundedViewWatcher.leave(activity, alwaysChanged);
+    }
+
+    @Test
+    public void storyFramesRoundImmediatelyAfterEmptyLayoutAndWhenGone() {
+        final int storyFrameId = 0x7F0A0201;
+        StoryCorners.resetForTests();
+        StoryCorners.idForTests(storyFrameId);
+
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        FrameLayout root = new FrameLayout(activity);
+        activity.setContentView(root);
+        controller.visible();
+
+        SharedPref.setBooleanPref(Settings.ROUNDED_STORY_CORNERS.key, true);
+
+        // Initial empty layout pass (e.g. feed tap transition before story mounts).
+        storyMember().preDraw(activity, true);
+
+        // Story mounts shortly afterward as GONE before its first visible frame.
+        ShadowSystemClock.advanceBy(Duration.ofMillis(50));
+        FrameLayout storyWrapper = new FrameLayout(activity);
+        storyWrapper.setVisibility(View.GONE);
+        View storyFrame = new View(activity);
+        storyFrame.setId(storyFrameId);
+        storyFrame.layout(0, 0, 1080, 1920);
+        storyWrapper.addView(storyFrame);
+        root.addView(storyWrapper);
+
+        storyMember().preDraw(activity, true);
+        assertTrue(storyFrame.getClipToOutline());
     }
 
     private static RoundedViewWatcher.Member storyMember() {

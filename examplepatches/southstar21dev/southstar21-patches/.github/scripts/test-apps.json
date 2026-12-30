@@ -1,0 +1,8 @@
+{
+  "instagram": { "package": "com.instagram.android", "name": "Instagram", "morphe": [""] },
+  "youtubemusic": { "package": "com.google.android.apps.youtube.music", "name": "YouTube Music", "morphe": ["MicroG support", "default"] },
+  "reddit": { "package": "com.reddit.frontpage", "name": "Reddit", "morphe": ["", "default"] },
+  "x": { "package": "com.twitter.android", "name": "X", "morphe": [""] },
+  "youtube": { "package": "com.google.android.youtube", "name": "YouTube", "morphe": ["MicroG support", "default"] },
+  "pinterest": { "package": "com.pinterest", "name": "Pinterest", "morphe": [""] }
+}

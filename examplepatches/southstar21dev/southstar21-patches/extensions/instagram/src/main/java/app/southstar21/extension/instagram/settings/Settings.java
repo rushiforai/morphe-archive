@@ -40,7 +40,9 @@ public final class Settings {
                 android.util.Log.e(app.southstar21.extension.instagram.InstagramHooks.TAG, "Storage migration failed", t);
             }
             appContext = application;
+            app.southstar21.extension.shared.community.CommunityApp.init(new app.southstar21.extension.instagram.community.InstagramCommunity());
             preferences = settings;
+            MenuLanguage.apply(application);
         }
     }
 
@@ -95,6 +97,20 @@ public final class Settings {
         }
         prefs.edit().putBoolean(key, value).apply();
         return value;
+    }
+
+    /**
+     * Whether Instagram was never updated since it was installed: somebody new, for defaults that
+     * only change for them (with {@link #decideOnce}). Throws while that can't be known yet.
+     */
+    public static boolean freshInstall() throws Exception {
+        Context context = applicationOrNull();
+        if (context == null) throw new IllegalStateException("No application yet");
+        return neverUpdated(context.getPackageManager().getPackageInfo(context.getPackageName(), 0));
+    }
+
+    static boolean neverUpdated(android.content.pm.PackageInfo info) {
+        return info.lastUpdateTime - info.firstInstallTime < 1000;
     }
 
     /** A stored set of strings that isn't a setting (reset leaves it alone). Empty if there are no preferences yet. */

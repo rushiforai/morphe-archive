@@ -2,12 +2,13 @@ package app.template.extension.sofascore;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -25,7 +26,9 @@ import app.template.extension.hevalcontrols.HevalSettings;
  * {@value #MATCH_PREFIX} + event id ({@link MatchInfo}). It is written when the match is marked and,
  * for a mark without it (made before 2026-12-15) or with changed data, whenever the app shows that
  * match's Event (match lists, search, widget, match page: {@link #seenIfMarked}). The last status
- * type seen per marked match is kept in memory only.
+ * type seen per marked match is kept in memory only; the full-time alert of a marked match counts as
+ * seen "finished" ({@link #finished}, 2026-12-26), since a list that hides finished matches never
+ * shows it again.
  *
  * <p><b>Rule</b> ({@link #hidesTable}). Every standings table the app reads goes through
  * {@link #standings} (StandingsResponse.getStandings, the only way to the tables), which drops each
@@ -47,13 +50,16 @@ import app.template.extension.hevalcontrols.HevalSettings;
  *
  * <p><b>Knockout trees</b> (same switch, 2026-12-15): CupTreesResponse.getCupTrees goes through
  * {@link #cupTrees}, which drops a whole tree that holds a marked match's tie under the same rule
- * ({@link #hidesTree}); a tree's competition is known from the Events seen in lists.
+ * ({@link #hidesTree}); a tree's competition is known from the Events seen ({@link EventCompetitions}).
  */
 @SuppressWarnings("unused")
 public final class SpoilerStandings {
     static final String STANDINGS = "sofascore.spoiler_standings";
     static final String PREFS = "heval_sofascore_spoiler";
     static final String MATCH_PREFIX = "m.";
+    /** The matches of the marked competitions, in one entry of {@value #PREFS} (2026-12-26). */
+    static final String COMPETITION_MATCHES = "competition_matches";
+    private static final long SAVE_DELAY_MILLIS = 1000;
     /** A live status seen longer ago than this no longer hides a table on its own. */
     static final int LIVE_OBSERVATION_HOURS = 6;
     private static final long LIVE_OBSERVATION_MILLIS = LIVE_OBSERVATION_HOURS * 3600_000L;
@@ -290,6 +296,11 @@ public final class SpoilerStandings {
         }
     }
 
+    /** The full-time alert of the marked match {@code eventId} arrived: it is over, whatever was seen last. */
+    static void finished(String eventId, long nowMillis) {
+        remember(eventId, null, SpoilerFree.FINISHED, nowMillis);
+    }
+
     /** {@link #seen} for an Event that may or may not be marked (the Compose row mapper sees every Event). */
     static void seenIfMarked(Object event) {
         if (event == null) return;
@@ -488,41 +499,67 @@ public final class SpoilerStandings {
     // Knockout trees (2026-12-15)
     // ---------------------------------------------------------------------------------------
 
-    /** Event id -> unique tournament id of the Events seen while a competition is marked (memory, least recently used dropped). */
-    private static final Map<Integer, Integer> eventCompetitions = new LinkedHashMap<Integer, Integer>(256, 0.75f, true) {
+    /** Event id -> unique tournament id of the Events seen; those of a marked competition survive the process. */
+    private static EventCompetitions competitions = new EventCompetitions(new EventCompetitions.Disk() {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, Integer> eldest) {
-            return size() > MAX_EVENT_COMPETITIONS;
+        public String load() {
+            Context context = AppContext.currentApplication();
+            return context == null ? null : context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(COMPETITION_MATCHES, "");
         }
-    };
-    static final int MAX_EVENT_COMPETITIONS = 16384;
 
-    /** Records the competition of an Event (the Compose row mapper sees every Event), only while some competition is marked. */
+        @Override
+        public boolean save(String text) {
+            Context context = AppContext.currentApplication();
+            if (context == null) return false;
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(COMPETITION_MATCHES, text).apply();
+            return true;
+        }
+    }, new EventCompetitions.Later() {
+        @Override
+        public void run(Runnable task) {
+            new Handler(Looper.getMainLooper()).postDelayed(task, SAVE_DELAY_MILLIS);
+        }
+    });
+
+    /**
+     * Records the competition of an Event (the Compose row mapper sees every Event) while the master switch
+     * is on. Also before anything is marked: the user marks a competition on the page that just listed its
+     * matches, and their alerts are to stop at once.
+     */
     static void noteCompetition(Object event) {
         if (event == null) return;
         try {
-            if (HevalSettings.getHidden(SpoilerFree.COMPETITIONS).isEmpty()) return;
+            if (!HevalSettings.isEnabled(SpoilerFree.FEATURE_ID)) return;
             int id = idOf(event);
             if (id == 0) return;
             Object tournament = CountryFilter.call(event, "getTournament");
             int competition = idOf(tournament == null ? null : CountryFilter.call(tournament, "getUniqueTournament"));
             if (competition == 0) return;
-            noteCompetition(id, competition);
+            competitions.note(id, competition, HevalSettings.isHidden(SpoilerFree.COMPETITIONS, Integer.toString(competition)));
         } catch (Throwable failure) {
             SpoilerFailures.report("standings.noteCompetition", STANDINGS, failure);
         }
     }
 
-    static void noteCompetition(int eventId, int competition) {
-        synchronized (eventCompetitions) {
-            eventCompetitions.put(eventId, competition);
+    /** The user marked {@code competition} on its page: the matches seen so far count from now on. */
+    static void keepCompetition(String competition) {
+        try {
+            Integer id = parseId(competition);
+            if (id != null) competitions.keep(id);
+        } catch (Throwable failure) {
+            SpoilerFailures.report("standings.keepCompetition", SpoilerFree.NOTIFICATIONS, failure);
         }
     }
 
-    static Integer competitionOfEvent(int eventId) {
-        synchronized (eventCompetitions) {
-            return eventCompetitions.get(eventId);
-        }
+    /** The unique tournament id (as marked) of a match the app has shown, or null; for an alert, which only names the match. */
+    static String competitionOf(String eventId) {
+        Integer id = parseId(eventId);
+        Integer competition = id == null ? null : competitions.of(id);
+        return competition == null ? null : competition.toString();
+    }
+
+    static void competitionsForTests(EventCompetitions replacement) {
+        competitions = replacement;
     }
 
     /** What the rule reads of one tie (CupTreeBlock): its event ids, its teams and whether a match of it is live. */
@@ -634,10 +671,7 @@ public final class SpoilerStandings {
         if (trees == null || trees.isEmpty()) return trees;
         final Marks marks = marks();
         if (marks == null) return trees;
-        final Map<Integer, Integer> competitionOf;
-        synchronized (eventCompetitions) {
-            competitionOf = new HashMap<>(eventCompetitions);
-        }
+        final Map<Integer, Integer> competitionOf = competitions.all();
         return filter(trees, new TableCheck() {
             @Override
             public boolean hides(Object tree) {

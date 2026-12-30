@@ -49,6 +49,8 @@ public abstract class GlassTouchRouter<L extends GlassTouchRouter.Lens> implemen
 
         void getLocationOnScreen(int[] location);
 
+        int getHeight();
+
         Resources getResources();
     }
 
@@ -212,6 +214,13 @@ public abstract class GlassTouchRouter<L extends GlassTouchRouter.Lens> implemen
                     lens.endDrag(x);
                     return true;
                 }
+                if (leftPill(event)) {
+                    // Slid off the bar before lifting: no tap, as on any button. The app saw none
+                    // of the moves, so it has to be told.
+                    cancelForApp(event);
+                    lens.release();
+                    return true;
+                }
                 if (takeTap(event)) {
                     cancelForApp(event);
                     return true;
@@ -225,6 +234,14 @@ public abstract class GlassTouchRouter<L extends GlassTouchRouter.Lens> implemen
             default:
                 return dragging || original.dispatch(event);
         }
+    }
+
+    /** Whether the finger is above or below the lens, by more than a finger's wobble. */
+    private boolean leftPill(MotionEvent event) {
+        lens.getLocationOnScreen(location);
+        float slop = 8 * lens.getResources().getDisplayMetrics().density;
+        float y = event.getRawY() - location[1];
+        return y < -slop || y > lens.getHeight() + slop;
     }
 
     private void cancelForApp(MotionEvent event) {

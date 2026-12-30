@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.8.0",
+  "version": "3.0.0",
   "patches": [
     {
       "name": "18dp Rounded Posters & Glass Edge Glow",
@@ -18,11 +18,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -45,11 +45,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -72,11 +72,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -99,11 +99,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -126,11 +126,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -153,11 +153,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -180,11 +180,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -207,11 +207,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -234,11 +234,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -261,11 +261,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -288,11 +288,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -315,11 +315,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -342,11 +342,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -369,11 +369,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -396,11 +396,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -423,11 +423,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -450,11 +450,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -477,11 +477,92 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MOD Settings: Poster Border Glow Customizer",
+      "description": "Adds the Poster Border Glow customization menu inside Account → MOD Settings (70% default glow, live sample poster preview, intensity slider, custom hex border color picker, and preset swatches).",
+      "default": true,
+      "category": "Account & Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MOD Settings: Search Border Glow Customizer",
+      "description": "Adds a separate Search Border Glow customization menu inside Account → MOD Settings to customize the glow intensity and hex border color on the Search bar, Clear button, and Recent Search cards.",
+      "default": true,
+      "category": "Account & Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MOD Settings: Show Page Border Glow Customizer",
+      "description": "Adds a separate Show Page Border Glow customization menu inside Account → MOD Settings to customize the glow intensity and hex border color on Show Page buttons, Season Picker, Download All, and bookmark circle.",
+      "default": true,
+      "category": "Account & Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -504,11 +585,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -531,11 +612,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -558,11 +639,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -585,11 +666,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -612,11 +693,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -639,11 +720,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -666,11 +747,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -693,11 +774,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -720,11 +801,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -747,11 +828,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -774,11 +855,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -801,11 +882,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -828,11 +909,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -855,11 +936,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -882,11 +963,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -909,11 +990,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -936,11 +1017,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -963,11 +1044,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -990,11 +1071,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }
@@ -1017,11 +1098,11 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.132.1",
+              "version": "3.132.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+              "description": "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             }
           ]
         }

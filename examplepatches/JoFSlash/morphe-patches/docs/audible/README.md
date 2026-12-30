@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 2 patches. Supported Audible versions: 26.49.03.
+Version 1.19.1, 2 patches. Supported Audible versions: 26.49.03.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>

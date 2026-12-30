@@ -1,0 +1,260 @@
+name: Docs
+
+# Builds the documentation site with every screenshot taken afresh, on an Android emulator, in
+# the made-up Reddit of docs/sample-data. A push to dev publishes it to GitHub Pages; a pull
+# request takes only the shots of the pages it changes and attaches them to the run.
+#
+# Sync's APK is someone else's app, so it is never in this repository: it is a release asset
+# on a private repository named by the SYNC_APK_REPO secret, read through octo-sts, which trades
+# this workflow's own OIDC token for a token that can read that repository's contents and lasts
+# an hour. Nothing long-lived is stored. The trust policy lives in that repository, at
+# .github/chainguard/docs.sts.yaml, and names this file on dev and on pull requests from
+# branches of this repository. A pull request from a fork gets no token, so its shots are taken
+# after it is merged. Never run this on pull_request_target.
+on:
+  workflow_dispatch:
+  push:
+    branches: [dev]
+    paths:
+      - 'docs/**'
+      - 'patches-list.json'
+      - 'README.md'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/workflows/docs.yml'
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    name: Take the shots
+    # A fork's pull request cannot reach the APK. One from dev is skipped: every push to dev
+    # already runs this on the same commit, and the release's pull request is always from dev.
+    if: >-
+      github.event_name != 'pull_request'
+      || (github.event.pull_request.head.repo.full_name == github.repository
+          && github.head_ref != 'dev')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    env:
+      AVD: docs
+      SYSTEM_IMAGE: 'system-images;android-37.0;google_apis;x86_64'
+      GITHUB_ACTOR: ${{ github.actor }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Which pages
+        id: pages
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- 'docs/patches/*.md' 'docs/categories/*.md' \
+              | xargs -r -n1 basename | sed 's/\.md$//' > pages.txt
+          else
+            echo all > pages.txt
+          fi
+          echo "Pages: $(tr '\n' ' ' < pages.txt)"
+          echo "any=$([ -s pages.txt ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Read access to the APK
+        if: steps.pages.outputs.any == 'true'
+        id: octo
+        uses: octo-sts/action@v1.1.1
+        with:
+          scope: ${{ secrets.SYNC_APK_REPO }}
+          identity: docs
+
+      - name: Download the APK
+        if: steps.pages.outputs.any == 'true'
+        env:
+          GH_TOKEN: ${{ steps.octo.outputs.token }}
+          SYNC_APK_REPO: ${{ secrets.SYNC_APK_REPO }}
+        run: |
+          gh release download v23.06.30 --repo "$SYNC_APK_REPO" --pattern '*.apk' --output sync.apk
+          sha256sum --check docs/sample-data/sync-apk.sha256
+
+      - name: Make the proxy's certificate
+        if: steps.pages.outputs.any == 'true'
+        run: |
+          # mitmproxy writes ~/.mitmproxy the first time it runs, and the sample bundle puts
+          # that certificate inside the copy of Sync.
+          timeout 15 uv run --with mitmproxy mitmdump -p 18080 -q || true
+          test -f ~/.mitmproxy/mitmproxy-ca-cert.pem
+
+      - name: Build the bundles
+        if: steps.pages.outputs.any == 'true'
+        run: |
+          ./gradlew buildAndroid --no-daemon
+          (cd docs/sample-data && ./gradlew :patches:build --no-daemon)
+
+      - name: Patch the documentation's copy
+        if: steps.pages.outputs.any == 'true'
+        run: |
+          gh release download --repo MorpheApp/morphe-desktop --pattern '*-all.jar' --output morphe-desktop.jar
+          main=$(ls -t patches/build/libs/patches-*.mpp | grep -v -e sources -e javadoc | head -1)
+          sample=$(ls docs/sample-data/patches/build/libs/patches-*.mpp | grep -v -e sources -e javadoc | head -1)
+          java -jar morphe-desktop.jar options-create -p "$main" -p "$sample" \
+            -f com.laurencedawson.reddit_sync -o options.json
+          uv run docs/sample-data/make_options.py options.json ~/.mitmproxy/mitmproxy-ca-cert.pem
+          # A key made for this run alone: the copy is installed on an emulator that is thrown
+          # away afterwards, so nothing it signs has to match anything.
+          keytool -genkeypair -keystore docs.keystore -storetype PKCS12 -storepass docs-only \
+            -keypass docs-only -alias docs -keyalg RSA -keysize 2048 -validity 30 -dname CN=docs
+          java -jar morphe-desktop.jar patch -p "$main" -p "$sample" --options-file options.json \
+            --keystore=docs.keystore --keystore-password=docs-only --keystore-entry-alias=docs \
+            --keystore-entry-password=docs-only -o sync-docs.apk sync.apk | tee patch.log
+          grep -c '^INFO: Applied' patch.log
+          ! grep -q 'FAILED' patch.log
+
+      - name: Enable KVM
+        if: steps.pages.outputs.any == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install ffmpeg
+        if: steps.pages.outputs.any == 'true'
+        # The recordings are cut and encoded with it, and the runner does not carry it.
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+
+      - name: Start the emulator
+        if: steps.pages.outputs.any == 'true'
+        run: |
+          # The runner's own tools predate this image's metadata, so the newest are fetched first.
+          # sdkmanager will not write over the copy it runs from, so the new one lands in
+          # latest-2 and is moved into place; the old avdmanager cannot read the image at all.
+          cmdline="$ANDROID_HOME/cmdline-tools"
+          yes | "$cmdline/latest/bin/sdkmanager" --install 'cmdline-tools;latest' > /dev/null || true
+          if [ -d "$cmdline/latest-2" ]; then
+            rm -rf "$cmdline/latest"
+            mv "$cmdline/latest-2" "$cmdline/latest"
+          fi
+          tools="$cmdline/latest/bin"
+          yes | "$tools/sdkmanager" --install emulator platform-tools "$SYSTEM_IMAGE" > /dev/null || true
+          # adb is not on the runner's path, and every later step uses it too.
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo no | "$tools/avdmanager" create avd -n "$AVD" -k "$SYSTEM_IMAGE" --force
+          # The same screen as the emulator the shots were first taken on.
+          config="$ANDROID_AVD_HOME/$AVD.avd/config.ini"
+          if [ ! -f "$config" ]; then
+            echo "::error::avdmanager made no AVD at $config"
+            exit 1
+          fi
+          {
+            echo 'hw.lcd.width=1248'
+            echo 'hw.lcd.height=1972'
+            echo 'hw.lcd.density=360'
+            echo 'hw.ramSize=4096'
+            echo 'disk.dataPartition.size=8G'
+            echo 'hw.keyboard=yes'
+          } >> "$config"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd "$AVD" -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none \
+            > emulator.log 2>&1 &
+          adb wait-for-device
+          timeout 600 sh -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          adb shell settings put global window_animation_scale 1
+          adb shell svc power stayon true
+          adb shell input keyevent WAKEUP
+          adb shell wm dismiss-keyguard
+          adb install sync-docs.apk
+
+      - name: Take the shots
+        if: steps.pages.outputs.any == 'true'
+        # Python holds back what it prints when nothing is watching, so without this the
+        # shots taken only appear once the step has ended.
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: |
+          if [ "$(cat pages.txt)" = all ]; then
+            uv run docs/sample-data/capture.py
+          else
+            failed=0
+            for page in $(cat pages.txt); do
+              uv run docs/sample-data/capture.py --page "$page" || failed=1
+            done
+            exit $failed
+          fi
+
+      - name: Keep the shots
+        if: always() && steps.pages.outputs.any == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: shots
+          path: docs/site/shots/
+          if-no-files-found: ignore
+
+      - name: Keep what the screen showed when a shot failed
+        if: always() && steps.pages.outputs.any == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-shots
+          path: docs/site/failed-shots/
+          if-no-files-found: ignore
+
+      - name: Keep the emulator's log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-log
+          path: |
+            emulator.log
+            patch.log
+            docs/sample-data/build/unanswered.log
+          if-no-files-found: ignore
+
+      - name: Build the site
+        if: github.event_name != 'pull_request'
+        run: |
+          uv run docs/site/generate.py
+          uv run --with zensical zensical build -f docs/site/build/mkdocs.yml
+
+      - name: Keep the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/site/build/site
+
+  publish:
+    name: Publish
+    if: github.event_name != 'pull_request'
+    needs: capture
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@v5

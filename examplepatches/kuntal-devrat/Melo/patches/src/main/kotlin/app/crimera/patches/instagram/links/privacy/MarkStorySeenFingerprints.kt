@@ -144,6 +144,64 @@ internal fun consumedStoryFingerprint(pendingSeenClass: String) = Fingerprint(
     ),
 )
 
+/**
+ * IG 459 variant of [consumedStoryFingerprint]: inverted excluded-reel check (`if-eqz`) and
+ * local seen state updated before recording the pending-seen story.
+ */
+internal fun consumedStory459Fingerprint(pendingSeenClass: String) = Fingerprint(
+    returnType = "V",
+    parameters = listOf(REEL_ITEM_CLASS, "L"),
+    filters = listOf(
+        // 0: Excluded item predicate, inverted.
+        methodCall(definingClass = REEL_ITEM_CLASS, parameters = listOf(), returnType = "Z"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        opcode(Opcode.XOR_INT_LIT8, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        // 4: Reel model of the reel.
+        methodCall(parameters = listOf(USER_SESSION_CLASS, REEL_ITEM_CLASS), returnType = "I"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        fieldAccess(opcode = Opcode.IGET_OBJECT, location = MatchAfterImmediately()),
+        // 7: Regular story predicate.
+        methodCall(definingClass = REEL_ITEM_CLASS, parameters = listOf(), returnType = "Z"),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        // 10: Excluded reel predicate.
+        methodCall(parameters = listOf(), returnType = "Z", location = MatchAfterImmediately()),
+        opcode(Opcode.MOVE_RESULT, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        // 13: Local seen state, updated with the item seen timestamp.
+        methodCall(definingClass = REEL_ITEM_CLASS, parameters = listOf(), returnType = "J"),
+        opcode(Opcode.MOVE_RESULT_WIDE, location = MatchAfterImmediately()),
+        methodCall(parameters = listOf(USER_SESSION_CLASS, "J"), returnType = "V", location = MatchAfterImmediately()),
+        // 16: Reel owner id.
+        fieldAccess(type = STRING_CLASS, opcode = Opcode.IGET_OBJECT),
+        // 17: Story media.
+        fieldAccess(
+            definingClass = REEL_ITEM_CLASS,
+            type = MEDIA_CLASS_NAME,
+            opcode = Opcode.IGET_OBJECT,
+            location = MatchAfterImmediately(),
+        ),
+        // 18: Story media conversion with the native caller id.
+        string("itas-android"),
+        opcode(Opcode.CONST, location = MatchAfterImmediately()),
+        methodCall(
+            definingClass = MEDIA_CLASS_NAME,
+            parameters = listOf("I", STRING_CLASS),
+            opcode = Opcode.INVOKE_VIRTUAL,
+            location = MatchAfterImmediately(),
+        ),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        // 22: Adds the story to the pending seen stories.
+        methodCall(
+            definingClass = pendingSeenClass,
+            parameters = listOf("L", USER_SESSION_CLASS, pendingSeenClass, STRING_CLASS),
+            returnType = "V",
+            opcode = Opcode.INVOKE_STATIC,
+        ),
+    ),
+)
+
 // Story header binder parameters.
 internal const val STORY_HEADER_SESSION_PARAMETER = 1
 internal const val STORY_HEADER_ITEM_PARAMETER = 2
@@ -162,6 +220,18 @@ internal fun storyHeaderBindingFingerprint(holderClass: String, reelClass: Strin
             returnType = "V",
             opcode = Opcode.INVOKE_STATIC_RANGE,
         ),
+    ),
+)
+
+internal fun storyHeaderBinding459Fingerprint(holderClass: String, reelClass: String) = Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("L", USER_SESSION_CLASS, REEL_ITEM_CLASS, reelClass, "L", "L", "L", "L", "L", holderClass, "L"),
+    filters = listOf(
+        string("ReelViewerItemBinder.bindToolbarViews"),
+        fieldAccess(definingClass = holderClass, opcode = Opcode.IGET_OBJECT),
+        string("ReelViewerItemToolbarBinder.bindView"),
+        fieldAccess(type = reelClass, opcode = Opcode.IPUT_OBJECT),
     ),
 )
 

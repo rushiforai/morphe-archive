@@ -99,12 +99,13 @@ public final class RecordingFolder extends Fragment {
         return path != null ? path : tree.toString();
     }
 
-    private static String displayName(Context context, Uri document) {
+    /** The name of a document or MediaStore row, null when it is gone or not accessible. */
+    static String displayName(Context context, Uri document) {
         try (Cursor cursor = context.getContentResolver().query(document,
                 new String[] { DocumentsContract.Document.COLUMN_DISPLAY_NAME }, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) return cursor.getString(0);
         } catch (RuntimeException failure) {
-            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "folder name unavailable", failure);
+            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "display name unavailable", failure);
         }
         return null;
     }
@@ -113,7 +114,7 @@ public final class RecordingFolder extends Fragment {
         return DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
     }
 
-    /** Back to Music/ZaloRecordings: forgets the chosen folder and its access grant. */
+    /** Back to Music/ZaloRecordings: forgets the chosen folder and, unless listed recordings are in it, its access grant. */
     public static void reset(Context context) {
         Uri previous = tree(context);
         NezumiPrefs.of(context).edit().remove(NezumiPrefs.CALL_RECORDING_FOLDER).commit();
@@ -123,6 +124,8 @@ public final class RecordingFolder extends Fragment {
     private static void release(Context context, Uri tree) {
         if (tree == null) return;
         try {
+            // Recordings in the old folder stay in the chats' lists.
+            if (RecordingIndex.uses(context, tree)) return;
             context.getContentResolver().releasePersistableUriPermission(tree, PERMISSION_FLAGS);
         } catch (RuntimeException failure) {
             NezumiLog.swallowed(Patch.CALL_RECORDING, TAG, "releasing the folder permission failed", failure);

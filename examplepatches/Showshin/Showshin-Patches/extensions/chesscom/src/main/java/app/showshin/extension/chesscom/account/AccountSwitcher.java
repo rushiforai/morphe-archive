@@ -153,7 +153,7 @@ public final class AccountSwitcher {
         int accent = Accent.current();
         LinearLayout sheet = new LinearLayout(activity);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackground(UiKit.rounded(activity, UiKit.SURFACE, 20, UiKit.LINE));
+        sheet.setBackground(UiKit.rounded(activity, UiKit.surface(), 20, UiKit.line()));
         sheet.setClipToOutline(true);
         sheet.setPadding(UiKit.dp(activity, 18), UiKit.dp(activity, 18), UiKit.dp(activity, 18), UiKit.dp(activity, 16));
 
@@ -179,7 +179,7 @@ public final class AccountSwitcher {
                 TextView pill = UiKit.text(activity, String.valueOf(accounts.size()), 11.5f, UiKit.MUTED);
                 pill.setTypeface(Typeface.DEFAULT_BOLD);
                 pill.setPadding(UiKit.dp(activity, 8), UiKit.dp(activity, 2), UiKit.dp(activity, 8), UiKit.dp(activity, 2));
-                pill.setBackground(UiKit.rounded(activity, UiKit.ELEVATED, 99, UiKit.LINE));
+                pill.setBackground(UiKit.rounded(activity, UiKit.elevated(), 99, UiKit.line()));
                 LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 pp.setMarginStart(UiKit.dp(activity, 8));
@@ -193,7 +193,7 @@ public final class AccountSwitcher {
                 TextView checkBtn = UiKit.text(activity, Strings.t("Check"), 12, UiKit.MUTED);
                 checkBtn.setTypeface(Typeface.DEFAULT_BOLD);
                 checkBtn.setPadding(UiKit.dp(activity, 10), UiKit.dp(activity, 5), UiKit.dp(activity, 10), UiKit.dp(activity, 5));
-                checkBtn.setBackground(UiKit.ripple(activity, UiKit.ELEVATED, 10, UiKit.LINE));
+                checkBtn.setBackground(UiKit.ripple(activity, UiKit.elevated(), 10, UiKit.line()));
                 checkBtn.setOnClickListener(v -> {
                     checkBtn.setEnabled(false);
                     checkBtn.setText(Strings.t("Checking…"));
@@ -274,10 +274,10 @@ public final class AccountSwitcher {
             int padH = UiKit.dp(activity, 12);
             int padV = UiKit.dp(activity, 10);
             row.setPadding(padH, padV, padH, padV);
-            int stroke = isCurrent ? accent : UiKit.LINE;
-            row.setBackground(UiKit.ripple(activity, isCurrent ? UiKit.alpha(accent, 0x1E) : UiKit.ELEVATED, 13, stroke));
+            int stroke = isCurrent ? accent : UiKit.line();
+            row.setBackground(UiKit.ripple(activity, isCurrent ? UiKit.alpha(accent, 0x1E) : UiKit.elevated(), 13, stroke));
 
-            row.addView(buildAvatarView(activity, acc, isCurrent ? accent : UiKit.LINE));
+            row.addView(buildAvatarView(activity, acc, isCurrent ? accent : UiKit.line()));
 
             LinearLayout meta = new LinearLayout(activity);
             meta.setOrientation(LinearLayout.VERTICAL);
@@ -446,7 +446,7 @@ public final class AccountSwitcher {
         ImageView iv = new ImageView(context);
         iv.setLayoutParams(new LinearLayout.LayoutParams(size, size));
         iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        iv.setBackground(UiKit.rounded(context, UiKit.SURFACE, 99, ringColor));
+        iv.setBackground(UiKit.rounded(context, UiKit.surface(), 99, ringColor));
         iv.setImageBitmap(monogramBitmap(acc.username, size));
 
         String url = acc.avatarUrl;
@@ -475,7 +475,7 @@ public final class AccountSwitcher {
         Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(out);
         Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
-        bg.setColor(UiKit.SURFACE);
+        bg.setColor(UiKit.surface());
         c.drawCircle(size / 2f, size / 2f, size / 2f, bg);
 
         String letter = (username != null && !username.isEmpty())

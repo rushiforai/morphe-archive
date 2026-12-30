@@ -20,6 +20,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
@@ -39,6 +40,7 @@ import java.util.function.Consumer;
  */
 public final class RamblerPauseButton extends View implements ViewTreeObserver.OnPreDrawListener {
     private static final String BAR_TAG = "rambler_pause_resume_bar";
+    static final String PAUSE_PEEK_TAG = "rambler_pause_transcript_peek";
     private static final String WIDGET_SOFT_KEYBOARD_VIEW_CLASS =
             "com.google.android.libraries.inputmethod.companionwidget.widget.WidgetSoftKeyboardView";
     private static final long MINIMIZE_FALLBACK_DELAY_MS = 350L;
@@ -63,6 +65,8 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
     private static WeakReference<View> activeFullHeaderAttachRootRef;
     private static View.OnAttachStateChangeListener activeFullHeaderAttachListener;
     private static TextView activeStatusView;
+    private static TextView activePeekView;
+    private static boolean activeBarMinimized;
     private static View activeResumeView;
     private static Runnable pendingModeSwitchFallback;
     private static boolean pauseTransitionInProgress;
@@ -875,7 +879,8 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
         resumeLp.topMargin = Math.max(0, (effectiveH - touchPx) / 2);
         bar.addView(resumeBtn, resumeLp);
 
-        // Centered status label between Cancel and Resume.
+        // Centered status label (and optional opt-in captured-text peek) between Cancel and Resume.
+        boolean enablePeek = !minimized && RamblerEnhancementsSettings.readPauseTranscriptPeek(uiCtx);
         TextView statusView = new TextView(uiCtx);
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         statusView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -883,16 +888,42 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
         statusView.setSingleLine(true);
         statusView.setEllipsize(TextUtils.TruncateAt.END);
         statusView.setGravity(Gravity.CENTER);
+
         FrameLayout.LayoutParams statusLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL);
         statusLp.leftMargin = Math.max(Math.round(52f * d), cancelLeft + touchPx);
         statusLp.rightMargin = Math.max(Math.round(92f * d),
                 (barW - pauseLeft) + Math.round(4f * d));
-        bar.addView(statusView, statusLp);
+
+        TextView peekView = null;
+        if (enablePeek) {
+            LinearLayout statusStack = new LinearLayout(uiCtx);
+            statusStack.setOrientation(LinearLayout.VERTICAL);
+            statusStack.setGravity(Gravity.CENTER);
+            statusStack.addView(statusView, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            peekView = new TextView(uiCtx);
+            peekView.setTag(PAUSE_PEEK_TAG);
+            peekView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+            peekView.setTextColor((neutralFg & 0x00FFFFFF) | 0xB8000000);
+            peekView.setSingleLine(true);
+            peekView.setEllipsize(TextUtils.TruncateAt.START);
+            peekView.setGravity(Gravity.CENTER);
+            peekView.setIncludeFontPadding(false);
+            peekView.setVisibility(View.GONE);
+            statusStack.addView(peekView, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            bar.addView(statusStack, statusLp);
+        } else {
+            bar.addView(statusView, statusLp);
+        }
 
         activeBarHostRef = new WeakReference<ViewGroup>(host);
         activeBarRef = new WeakReference<View>(bar);
         activeStatusView = statusView;
+        activePeekView = peekView;
+        activeBarMinimized = minimized;
         activeResumeView = resumeBtn;
 
         updateBarContent(uiCtx, RamblerPauseResumeRuntime.getState(),
@@ -1107,21 +1138,69 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
     private static void updateBarContent(
             Context ctx, RamblerPauseResumeRuntime.State s, long elapsedMs, boolean finishing) {
         TextView status = activeStatusView;
+        TextView peek = activePeekView;
         View resume = activeResumeView;
         if (status == null || resume == null) {
             return;
         }
         String timer = RamblerPauseResumeRuntime.formatDuration(elapsedMs);
         if (finishing) {
+            status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
             status.setText(RamblerText.get(ctx, R.string.rambler_pause_status_sending));
+            if (peek != null) {
+                peek.setVisibility(View.GONE);
+            }
             resume.setEnabled(false);
             resume.setAlpha(0.45f);
         } else {
             status.setText(RamblerText.format(ctx, R.string.rambler_pause_status_paused, timer));
+            if (peek != null && !activeBarMinimized) {
+                String peekText = formatPausedPeekText(ctx, RamblerPauseResumeRuntime.currentCapturedText());
+                if (peekText.isEmpty()) {
+                    peek.setVisibility(View.GONE);
+                    status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                } else {
+                    peek.setText(peekText);
+                    peek.setVisibility(View.VISIBLE);
+                    status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+                }
+            }
             boolean resumePending = RamblerPauseResumeRuntime.isResumePending();
             resume.setEnabled(!resumePending);
             resume.setAlpha(resumePending ? 0.45f : 1.0f);
         }
+    }
+
+    /**
+     * Formats the paused bar's second line: word count when Live Preview is already showing the
+     * transcript, or the tail snippet of captured words when Live Preview is off.
+     */
+    static String formatPausedPeekText(Context ctx, String captured) {
+        if (captured == null || captured.trim().isEmpty()) {
+            return "";
+        }
+        String clean = captured.trim().replaceAll("\\s+", " ");
+        if (ctx != null && RamblerEnhancementsSettings.readLivePreviewEnabled(ctx)) {
+            int words = RamblerDictationStats.countWords(clean);
+            if (words <= 0) {
+                return "";
+            }
+            return RamblerText.quantity(
+                    ctx,
+                    R.plurals.rambler_stats_word_count,
+                    words,
+                    RamblerDictationStats.formatCount(words));
+        }
+        final int maxChars = 44;
+        if (clean.length() <= maxChars) {
+            return clean;
+        }
+        String tail = clean.substring(clean.length() - maxChars);
+        int firstSpace = tail.indexOf(' ');
+        if (firstSpace > 0 && firstSpace < tail.length() - 6) {
+            tail = tail.substring(firstSpace + 1);
+        }
+        return "\u2026" + tail.trim();
     }
 
     static void dismissPausedBar() {
@@ -1147,6 +1226,8 @@ public final class RamblerPauseButton extends View implements ViewTreeObserver.O
         activeBarHostRef = null;
         activeBarRef = null;
         activeStatusView = null;
+        activePeekView = null;
+        activeBarMinimized = false;
         activeResumeView = null;
         if (host != null && bar != null) {
             try {

@@ -133,6 +133,11 @@ private fun Element.trackHeader(compact: Boolean) {
     row.height("wrap_content")
     row.android("gravity", "center_vertical")
     row.android("paddingTop", if (compact) "2dp" else "16dp")
+    if (!compact) {
+        // SplitControls stretches this row to the ends of the seek bar at runtime.
+        row.android("tag", "voidhack_track_row")
+        android("clipToPadding", "false")
+    }
     appendChild(row)
     details.forEach { row.appendChild(it) }
 }
@@ -877,6 +882,7 @@ val tabletNowPlayingPatch = bytecodePatch(
     name = "Tablet split-view Now Playing",
     description = "Switches navigation and Now Playing with the window shape. Wide windows use tablet navigation and two columns for Now Playing, lyrics and Up Next. Square and tall windows use the phone layout.",
 ) {
+    dependsOn(recordApplied("Tablet split-view Now Playing"))
     category("Now Playing")
 
     dependsOn(tabletNowPlayingResources, lyricsSettingsPatch)

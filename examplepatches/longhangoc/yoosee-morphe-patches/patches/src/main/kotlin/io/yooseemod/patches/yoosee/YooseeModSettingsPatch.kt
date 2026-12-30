@@ -41,5 +41,16 @@ val yooseeModSettingsPatch = patch(
                 invoke-static { v0, v1, v2, p0 }, $EXTENSION_CLASS->injectSettingsEntry(Landroid/content/Context;Landroid/view/View;Landroid/view/View;Landroid/view/View;)V
             """
         )
+
+        // Localize Chinese strings inside ComposeDebugActivity into Vietnamese / English
+        // following the app locale (uses invoke-static/range because Text--4IGK_g has 67 locals).
+        ComposeMaterialTextFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, $EXTENSION_CLASS->translateDebugText(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object p0
+            """
+        )
     }
 }
+

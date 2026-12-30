@@ -50,6 +50,7 @@ public final class QuickHide {
 
     static final String COMPETITION_TITLE = "Hide this competition";
     static final String DONE_TOAST = "Hidden. Refresh or restart to update lists";
+    static final String DONE_LATER_TOAST = "Hidden. It shows until you hide matches again in Patch settings";
     static final String FAILED_TOAST = "Could not save the change";
 
     private QuickHide() {
@@ -120,7 +121,8 @@ public final class QuickHide {
     static Target countryTarget(Object category) throws Exception {
         if (category == null || !CountryFilter.patched() || !switchOn()) return null;
         String key = CountryFilter.key(category);
-        if (key == null || HevalSettings.isHidden(CountryFilter.LIST_ID, key)) return null;
+        // Turned around, the list holds what stays.
+        if (key == null || HevalSettings.isOnly(CountryFilter.LIST_ID) || HevalSettings.isHidden(CountryFilter.LIST_ID, key)) return null;
         String categoryName = text(CountryFilter.call(category, "getName"));
         String label = countryLabel(key, CountryFilter.seedLabel(key), categoryName);
         return new Target(CountryFilter.LIST_ID, key, label, label);
@@ -135,6 +137,7 @@ public final class QuickHide {
         String categoryName = category == null ? null : text(CountryFilter.call(category, "getName"));
         String name = text(CountryFilter.call(competition, "getName"));
         String label = competitionLabel(key, categoryName, name);
+        CompetitionFilter.reportGroup(key, competition, category);
         return new Target(CompetitionFilter.LIST_ID, key, label, name != null ? name : label);
     }
 
@@ -364,7 +367,7 @@ public final class QuickHide {
                 return;
             }
             HevalSettings.reportOptionsSeen(target.listId, target.key, target.label);
-            toast(activity, DONE_TOAST);
+            toast(activity, HevalSettings.isShowingHidden() ? DONE_LATER_TOAST : DONE_TOAST);
             if (closePage) activity.finish();
         } catch (Throwable failure) {
             Log.w(TAG, "Hide failed: " + failure.getClass().getName());

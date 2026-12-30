@@ -181,9 +181,8 @@ val customEmojiFontPatch =
                 """.trimIndent(),
             )
 
-            // Instagram 458.0.0.58.163 has 62 obtain calls across 55 methods, including caption
-            // and comment layouts. matchAll counts the containing methods.
-            val methods = StaticLayoutObtainFingerprint.matchAll(55..55)
+            // Instagram 458 has 55 obtain methods; 459.1 has 59. Allow the range across builds.
+            val methods = StaticLayoutObtainFingerprint.matchAll(55..65)
             methods.forEach { match ->
                 match.method.apply {
                     findInstructionIndicesReversed { isObtainCall() }.forEach { index ->

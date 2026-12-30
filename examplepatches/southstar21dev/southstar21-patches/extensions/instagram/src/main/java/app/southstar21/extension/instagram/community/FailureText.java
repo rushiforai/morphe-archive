@@ -1,6 +1,7 @@
 package app.southstar21.extension.instagram.community;
 
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.shared.community.Diagnostics;
 
 /** A failure as the menu copies it: the same filtered text a bug report carries. */
 public final class FailureText {
@@ -13,7 +14,7 @@ public final class FailureText {
      */
     public static String details(Health.Failure f) {
         try {
-            Diagnostics.Stopped st = Diagnostics.stopped(f);
+            Diagnostics.Stopped st = InstagramCommunity.stopped(f);
             StringBuilder b = new StringBuilder(st.title()).append('\n').append(st.error);
             for (String frame : st.frames) b.append("\n  at ").append(frame);
             if (f.build > 0) b.append("\nInstagram build ").append(f.build);

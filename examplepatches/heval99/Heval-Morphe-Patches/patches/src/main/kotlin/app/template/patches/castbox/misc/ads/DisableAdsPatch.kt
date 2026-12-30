@@ -44,7 +44,7 @@ internal fun BytecodePatchContext.disableCastboxStackAds() {
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads."
+    description = "Removes ads."
 ) {
     compatibleWith(COMPATIBILITY_CASTBOX)
 

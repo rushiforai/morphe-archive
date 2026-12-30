@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.svg" alt="Rambler Bangla v44.4.12 — Voice-first Bangla typing for Gboard" width="100%"></p>
+<p align="center"><img src="docs/banner.svg" alt="Rambler Bangla v44.4.13 — Voice-first Bangla typing for Gboard" width="100%"></p>
 
 <h1 align="center">Bangla typing that feels natural.</h1>
 
@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/muhib-karim/Rambler-Bangla/releases/latest"><img src="docs/badge-release.svg" alt="Latest release"></a>
-  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases"><img src="docs/badge-downloads.svg" alt="Total downloads"></a>
+  <a href="https://github.com/muhib-karim/Rambler-Bangla/releases"><img src="https://badge-service.ai-dev-2024.workers.dev/muhib-karim/Rambler-Bangla.svg" alt="Total downloads"></a>
   <a href="https://github.com/muhib-karim/Rambler-Bangla/stargazers"><img src="docs/badge-stars.svg" alt="GitHub stars"></a>
   <a href="https://github.com/muhib-karim/Rambler-Bangla/network/members"><img src="docs/badge-forks.svg" alt="GitHub forks"></a>
   <a href="LICENSE"><img src="docs/badge-license.svg" alt="License: GPL-3.0"></a>
@@ -23,7 +23,7 @@
   <a href="https://buymeacoffee.com/muhib.karim"><img src="docs/badge-coffee.svg" alt="Buy Me a Coffee"></a>
 </p>
 
-> **v44.4.12** · Gboard 18.5.4 · arm64-v8a · verified on Android 15 · GPL-3.0  
+> **v44.4.13** · Gboard 18.5.4 · arm64-v8a · verified on Android 15 · GPL-3.0
 > Core Bangla typing runs on your phone with no account, no API key, no telemetry, and no required model downloads.
 
 Rambler Bangla installs alongside stock Gboard as its own app. It turns natural Bangla speech into clean, punctuated text, keeps English words and brands where they belong, and adds a floating Voice Orb plus practical keyboard tools that stay out of your way.
@@ -36,8 +36,8 @@ Installs side by side with stock Gboard as **Rambler Bangla** using its own <spa
 
 | Method | Best for | How to install |
 | --- | --- | --- |
-| **Signed APK** | One-tap setup | Download `RamblerBangla-v44.4.12-gboard-18.5.4-arm64-v8a.apk` from **[GitHub Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in **Settings → About → App updates**. |
-| **Morphe Manager** | Patching your own Gboard | **[Add this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, choose Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**. Prebuilt bundle: `patches-44.4.12.mpp` on Releases. |
+| **Signed APK** | One-tap setup | Download `RamblerBangla-v44.4.13-gboard-18.5.4-arm64-v8a.apk` from **[GitHub Releases](https://github.com/muhib-karim/Rambler-Bangla/releases/latest)**. Future updates verify `SHA256SUMS.txt` in **Settings → About → App updates**. |
+| **Morphe Manager** | Patching your own Gboard | **[Add this patch source](https://morphe.software/add-source?github=muhib-karim/Rambler-Bangla&name=Rambler%20Bangla&app=com.google.android.inputmethod.latin&appName=Gboard)**, choose Gboard `18.5.4.993608717-release-arm64-v8a`, and tap **Patch**. Prebuilt bundle: `patches-44.4.13.mpp` on Releases. |
 | **Obtainium** | Automatic updates | **[One-tap add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.aidev2024.ramblerbangla%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmuhib-karim%2FRambler-Bangla%22%2C%22author%22%3A%22muhib-karim%22%2C%22name%22%3A%22Rambler%20Bangla%22%7D)**, or add the repository URL in Obtainium. |
 
 **Compatibility:** Gboard 18.5.4 on `arm64-v8a`, verified on Android 15. After installing, enable Rambler Bangla in Android's keyboard settings and choose **Rambler+** under **Settings → Voice typing**.
@@ -97,8 +97,9 @@ Open **Patches → Layout & Toolbar → Keyboard Layouts → Bangla ZWNJ/ZWJ Key
 
 ## Roadmap
 
-**Current release: [v44.4.12](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.12)** — the latest production release for Gboard 18.5.4.
+**Current release: [v44.4.13](https://github.com/muhib-karim/Rambler-Bangla/releases/tag/v44.4.13)** — the latest production release for Gboard 18.5.4.
 
+- **v44.4.13 — Latest Morphe Manager support:** Self-patching with Morphe Manager 2.14 and Patcher 2.10 now succeeds; helper methods with exception handlers accept Patcher-supplied try/catch metadata while keeping older Morphe Manager compatibility.
 - **v44.4.12 — Theme-matched Bangla keyboards:** The Bangla and Akkhor keyboards now follow your active Gboard theme, matching English instead of falling back to stock teal.
 - **v44.4.11 — A calmer Bangla layout:** The ZWNJ/ZWJ key is hidden by default, giving the Spacebar its full width, with a working toggle in settings.
 - **v44.4.0–v44.4.8 — Better clipboard and toolbar control:** In-keyboard clipboard history search, per-item toolbar visibility, and polished second-row drag-and-drop.

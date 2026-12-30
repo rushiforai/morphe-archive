@@ -70,7 +70,9 @@ internal fun MutableClass.addHelperMethodIfMissing(
     )
 }
 
-private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
+internal fun MutableMethod.retainHelperExceptionMetadata(body: String) {
+    val code = checkNotNull(implementation)
+    if (code.tryBlocks.isNotEmpty()) return
     val lines = body.lineSequence().map { it.substringBefore('#').trim() }.toList()
     val catchLines = lines.filter { it.startsWith(".catch") }
     if (catchLines.isEmpty()) return
@@ -87,9 +89,7 @@ private fun MutableMethod.retainHelperExceptionMetadata(body: String) {
             else -> instructionCount++
         }
     }
-    val code = checkNotNull(implementation)
     check(instructionCount == code.instructions.size) { "Helper catch label/instruction layout drift: $definingClass->$name" }
-    check(code.tryBlocks.isEmpty()) { "Helper assembler already supplied exception metadata" }
     catches.forEach { match ->
         fun idx(g: Int) = checkNotNull(labels[match.groupValues[g]]) { "Undefined helper catch label: ${match.groupValues[g]}" }
         val start = idx(3); val end = idx(4); val handler = idx(5)

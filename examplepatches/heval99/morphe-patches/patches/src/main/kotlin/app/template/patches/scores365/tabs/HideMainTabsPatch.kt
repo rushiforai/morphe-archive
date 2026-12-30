@@ -53,6 +53,15 @@ internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
         id = "scores365.hide_main_tab_$id",
         name = "Hide $title tab",
         description = "Hides the $what from the bottom bar.",
+        checklist = "Hide bottom bar tabs",
+        label = title,
+        icon = when (id) {
+            "news" -> "app:bottom_media_selector"
+            "following" -> "app:bottom_follow_selector"
+            "picks" -> "app:ic_picks_target"
+            "betting" -> "app:ic_betting_bottom_menu"
+            else -> "tag"
+        },
         category = Scores365ControlsCategory.MAIN_TABS,
         default = false,
         restartRequired = true,
@@ -121,7 +130,7 @@ private fun ClassDef.tabIds(): Map<String, Int> {
 val hideMainTabsPatch = bytecodePatch(
     name = "Hide main tabs",
     description = "Adds switches to hide tabs from the bottom bar.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_365SCORES)
 

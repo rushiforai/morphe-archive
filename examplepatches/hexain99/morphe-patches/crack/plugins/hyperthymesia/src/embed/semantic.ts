@@ -191,7 +191,7 @@ export interface Semantic {
   on(): boolean;
   /**
    * The entries semantically nearest the text by the room's pack and close enough to be recalled for
-   * it alone, nearest first, at most eight. Null when the room chose none, or when a newer text was
+   * it alone, nearest first. Null when the room chose none, or when a newer text was
    * asked about meanwhile. Rejects when the text cannot be encoded.
    */
   query(entries: ReadonlyArray<Entry>, text: string): Promise<Array<SemanticMatch> | null>;
@@ -207,7 +207,7 @@ export interface Semantic {
   /**
    * Of the revisions, every one that has a vector of the pack, nearest first by the text it is
    * nearest to, however far: what the learner ranks a room's memories by. Unlike `query` and
-   * `passages` it has no cutoff and no limit, and it reads the vectors as stored, so the room need
+   * `passages` it has no cutoff, and it reads the vectors as stored, so the room need
    * not be open. It encodes nothing but the texts, which a cloud pack is sent. Null when no pack is
    * chosen or the pack cannot encode, and once `signal` aborts, after which no more texts are
    * encoded and a cloud pack's request is cancelled.
@@ -246,7 +246,6 @@ export interface SemanticDeps {
   notice?: ChatNotice;
 }
 
-const NEAREST = 8;
 const PROGRESS_MS = 700;
 /** How long a draft rests before a cloud pack sends it, so typing sends few. */
 export const CLOUD_REST_MS = 800;
@@ -694,8 +693,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
           : [];
       })
       .filter((match) => match.score > pack.cutoffs[state.strictness])
-      .sort((a, b) => b.score - a.score)
-      .slice(0, NEAREST);
+      .sort((a, b) => b.score - a.score);
   }
 
   /** The vectors of the pack the revisions have: those in memory, and the rest as stored. */

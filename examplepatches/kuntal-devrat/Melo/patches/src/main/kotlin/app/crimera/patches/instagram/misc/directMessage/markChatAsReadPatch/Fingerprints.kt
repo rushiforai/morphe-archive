@@ -85,7 +85,6 @@ internal object ThreadLongPressMuteButtonBuilderFingerprint : Fingerprint(
 )
 
 internal object ThreadLongPressButtonActionFingerprint : Fingerprint(
-    isStatic = false,
     returnType = "V",
-    filters = listOf(string("inbox_thread_long_press"), string("thread_mark_unread"), string("thread_unflag")),
+    strings = listOf("inbox_thread_long_press", "thread_mark_unread", "thread_unflag"),
 )

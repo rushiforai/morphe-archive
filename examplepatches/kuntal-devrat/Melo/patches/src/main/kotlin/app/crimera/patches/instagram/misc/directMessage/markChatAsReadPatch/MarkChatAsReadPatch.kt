@@ -19,6 +19,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
@@ -76,7 +77,8 @@ val markChatAsReadPatch =
                 val parameter = parameters.indices.singleOrNull {
                     parameters[it].type == threadInfoClass.type || parameters[it].type in threadInfoClass.interfaces
                 } ?: throw PatchException("Could not resolve the chat menu thread info parameter")
-                chatMenuThreadInfoParameter = parameter + 1
+                val paramOffset = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
+                chatMenuThreadInfoParameter = parameter + paramOffset
                 GetThreadInfoFieldNameExtensionFingerprint.changeFirstString(threadInfoField.name)
             }
 

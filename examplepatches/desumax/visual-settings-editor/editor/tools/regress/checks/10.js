@@ -37,7 +37,7 @@ module.exports = [
     const r = await p.evaluate(async () => { setPicker(false); quickSection("captions"); captionDialog(); await __rt.wait(300);
       const s = document.querySelector("[data-caprange=size]"); s.value = 135; s.dispatchEvent(new Event("input", { bubbles: true })); $("capOk").click(); await __rt.wait(400);
       const o = { v: state.morphe_caption_scale, off: $("btnReset").disabled, text: exportText() }; importText('"morphe_caption_scale":110'); o.after = state.morphe_caption_scale; return o; });
-    ok(!r.off && /morphe_caption_scale/.test(r.text), `Reset and the backup know it: ${JSON.stringify(r)}`); ok(Number(r.after) === 110, `an import restores it: ${r.after}`);
+    ok(!r.off && /"caption_scale"/.test(r.text), `Reset and the backup know it: ${JSON.stringify(r)}`); ok(Number(r.after) === 110, `an import restores it: ${r.after}`);
   }),
   on("a-reset-is-sent-as-one-batch", 5, "a reset sent each value as a tap of its own, so a setting whose parent went first could be refused.", "app/index.html",
     { ...APP, ...fakeApp({ values: { morphe_hide_general_ads: true }, meta: { morphe_hide_general_ads: { type: "boolean", default: true } } }) }, async p => {

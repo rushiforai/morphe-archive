@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Sync's *Use colorful backgrounds*, the same whichever way the viewer is opened.
@@ -70,7 +71,7 @@ public final class ViewerBackground {
                     return true;
                 }
                 for (String name : PICTURES) {
-                    int id = viewer.getResources().getIdentifier(name, "id", viewer.getPackageName());
+                    int id = Ids.id(name);
                     View picture = id == 0 ? null : decor.findViewById(id);
                     if (picture != null && picture.isShown()) {
                         sample(viewer, picture);

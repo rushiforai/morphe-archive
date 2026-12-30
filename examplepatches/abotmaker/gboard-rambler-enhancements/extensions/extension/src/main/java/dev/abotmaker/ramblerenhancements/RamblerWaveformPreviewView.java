@@ -31,9 +31,15 @@ final class RamblerWaveformPreviewView extends View {
     private final RectF cardRect = new RectF();
     private final float density;
 
+    static final String PREVIEW_THEME_AUTO = "auto";
+    static final String PREVIEW_THEME_DARK = "dark";
+    static final String PREVIEW_THEME_AMOLED = "amoled";
+    static final String PREVIEW_THEME_LIGHT = "light";
+
     private RamblerWaveformSettings.SettingsSnapshot snapshot =
             RamblerWaveformSettings.defaultSnapshot();
     private HexDotScopeSimulation.Stage previewStage = HexDotScopeSimulation.Stage.RECORDING;
+    private String previewTheme = PREVIEW_THEME_AUTO;
     private long lastNanos = 0L;
     private float demoTime = 0.0f;
     private float commitCycleTime = 0.0f;
@@ -72,6 +78,21 @@ final class RamblerWaveformPreviewView extends View {
 
     RamblerWaveformSettings.SettingsSnapshot getSnapshot() {
         return snapshot;
+    }
+
+    String getPreviewTheme() {
+        return previewTheme;
+    }
+
+    void setPreviewTheme(String theme) {
+        if (PREVIEW_THEME_DARK.equals(theme)
+                || PREVIEW_THEME_AMOLED.equals(theme)
+                || PREVIEW_THEME_LIGHT.equals(theme)) {
+            this.previewTheme = theme;
+        } else {
+            this.previewTheme = PREVIEW_THEME_AUTO;
+        }
+        invalidate();
     }
 
     void setPreviewState(
@@ -169,14 +190,33 @@ final class RamblerWaveformPreviewView extends View {
             if (w <= 8 || h <= 8) {
                 return;
             }
-            boolean isDark = isDarkMode(getContext());
+            boolean isDark;
+            int cardBg;
+            int borderColor;
+            if (PREVIEW_THEME_AMOLED.equals(previewTheme)) {
+                isDark = true;
+                cardBg = Color.parseColor("#FF000000");
+                borderColor = Color.parseColor("#2EFFFFFF");
+            } else if (PREVIEW_THEME_DARK.equals(previewTheme)) {
+                isDark = true;
+                cardBg = Color.parseColor("#FF111216");
+                borderColor = Color.parseColor("#1FFFFFFF");
+            } else if (PREVIEW_THEME_LIGHT.equals(previewTheme)) {
+                isDark = false;
+                cardBg = Color.parseColor("#FFF4F2EE");
+                borderColor = Color.parseColor("#1A0F172A");
+            } else {
+                isDark = isDarkMode(getContext());
+                cardBg = isDark ? Color.parseColor("#FF111216") : Color.parseColor("#FFF4F2EE");
+                borderColor = isDark ? Color.parseColor("#1FFFFFFF") : Color.parseColor("#1A0F172A");
+            }
             float cornerPx = dp(16);
 
             cardRect.set(0.0f, 0.0f, w, h);
-            cardPaint.setColor(isDark ? Color.parseColor("#FF111216") : Color.parseColor("#FFF4F2EE"));
+            cardPaint.setColor(cardBg);
             canvas.drawRoundRect(cardRect, cornerPx, cornerPx, cardPaint);
 
-            borderPaint.setColor(isDark ? Color.parseColor("#1FFFFFFF") : Color.parseColor("#1A0F172A"));
+            borderPaint.setColor(borderColor);
             canvas.drawRoundRect(cardRect, cornerPx, cornerPx, borderPaint);
 
             long now = SystemClock.elapsedRealtimeNanos();

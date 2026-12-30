@@ -70,7 +70,7 @@ public final class DiscordPresence {
         }
         Activity top = Utils.topActivity();
         if (top != null) details = detailsFor(top.getClass().getName());
-        else if (details.isEmpty()) details = "Browsing chess.com";
+        else if (details.isEmpty()) details = "Browsing Chess.com";
         DiscordGateway current = gateway;
         if (current == null || !current.isRunning()) {
             sessionStart = System.currentTimeMillis();
@@ -178,6 +178,6 @@ public final class DiscordPresence {
         if (name.contains("news") || name.contains("article") || name.contains("video")) {
             return "Reading chess news";
         }
-        return "Browsing chess.com";
+        return "Browsing Chess.com";
     }
 }

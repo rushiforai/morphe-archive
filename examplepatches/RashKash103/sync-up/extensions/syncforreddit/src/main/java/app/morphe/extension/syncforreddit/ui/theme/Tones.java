@@ -79,6 +79,64 @@ public final class Tones {
         if (android.os.Build.VERSION.SDK_INT < 31) return 0;
         Context context = Utils.getContext();
         if (context == null) return 0;
+        // The styles ask for these on every frame, and each is two colors read and mixed.
+        freshen(context);
+        int key = palette * 1000 + Math.round(tone * 2);
+        Integer known;
+        synchronized (tones) {
+            known = tones.get(key);
+        }
+        if (known != null) return known;
+        int color = mixed(context, palette, tone);
+        synchronized (tones) {
+            tones.put(key, color);
+        }
+        return color;
+    }
+
+    /** Every tone worked out so far, by palette and tone. */
+    private static final java.util.Map<Integer, Integer> tones = new java.util.HashMap<>();
+
+    /** Two of the wallpaper's colors as last read, and when, to notice another wallpaper. */
+    private static volatile long readAt;
+    private static volatile int accentWas, neutralWas;
+
+    /** Forgets every tone where the wallpaper's colors have changed, asked twice a second. */
+    private static void freshen(Context context) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - readAt < 500) return;
+        readAt = now;
+        try {
+            int accent = context.getColor(android.R.color.system_accent1_500);
+            int neutral = context.getColor(android.R.color.system_neutral1_500);
+            if (accent == accentWas && neutral == neutralWas) return;
+            accentWas = accent;
+            neutralWas = neutral;
+        } catch (Throwable ignored) {
+            // No palette to read.
+        }
+        synchronized (tones) {
+            tones.clear();
+        }
+    }
+
+    /** @return One of the wallpaper's own colors, by Android's id for it, from Android 12. */
+    static int wallpaper(int id) {
+        Context context = Utils.getContext();
+        freshen(context);
+        synchronized (tones) {
+            // An id of Android's is far past any palette's key.
+            Integer known = tones.get(id);
+            if (known != null) return known;
+        }
+        int color = context.getColor(id);
+        synchronized (tones) {
+            tones.put(id, color);
+        }
+        return color;
+    }
+
+    private static int mixed(Context context, int palette, float tone) {
         try {
             int[] steps = ids()[palette];
             for (int at = 0; at < TONES.length - 1; at++) {
@@ -206,6 +264,9 @@ public final class Tones {
     /** Forgets every answer, as the wallpaper's colors or the mode may have changed. */
     public static void forget() {
         held = null;
+        synchronized (tones) {
+            tones.clear();
+        }
     }
 
     private static int work(int role, boolean dark) {

@@ -33,12 +33,12 @@ model's reply. Tests: `node --test .github/scripts/issue-triage/`.
 
 ## Modes
 
-It runs as a **dry run by default**: it only writes what it would do to the run summary
+It runs as a **dry run by default** (this repository has been `live` since 13 December 2026): it only writes what it would do to the run summary
 (Actions > Issue triage > a run > Summary). Nothing on the issue changes.
 
 | Repository variable | Value | Effect |
 |---|---|---|
-| `ISSUE_TRIAGE_MODE` | `live` | Renames, comments, closes and reopens. Any other value or unset: dry run. |
+| `ISSUE_TRIAGE_MODE` | `live` | Renames, labels and comments. Never closes or reopens. Any other value or unset: dry run. |
 | `OPENROUTER_MODEL` | `model-a,model-b` | Replaces the default free models (tried in order). |
 | `ISSUE_TRIAGE_INCLUDE_MAINTAINERS` | `true` | Also triages issues of maintainers. |
 

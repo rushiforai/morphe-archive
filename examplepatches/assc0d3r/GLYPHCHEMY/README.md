@@ -35,10 +35,10 @@
     <img src="https://img.shields.io/badge/LIVE%20SITE-CATALOGUE-FF658C?style=for-the-badge&logo=googlechrome&logoColor=FFF5EB&labelColor=140E24" alt="Open GLYPHCHEMY website" />
   </a>
   <!-- PATCH-STATS:START -->
-  <img src="https://img.shields.io/badge/MANIFEST-1.8.1-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
-  <img src="https://img.shields.io/badge/PATCHES-174-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
-  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-168-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
-  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-6-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
+  <img src="https://img.shields.io/badge/MANIFEST-1.9.0-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
+  <img src="https://img.shields.io/badge/PATCHES-176-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-165-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-11-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
 <!-- PATCH-STATS:END -->
 </p>
 
@@ -48,7 +48,7 @@
   <a href="#quick-run-install">Install</a> &nbsp;·&nbsp;
   <a href="#compatibility-check">Compatibility</a> &nbsp;·&nbsp;
   <a href="#patch-features">123 Patches</a> &nbsp;·&nbsp;
-  <a href="#patch-roadmap-36-ideas">Roadmap</a> &nbsp;·&nbsp;
+  <a href="#patch-roadmap-81-ideas">Roadmap</a> &nbsp;·&nbsp;
   <a href="#build-from-source">Build</a>
 </p>
 
@@ -97,12 +97,12 @@ Patch names, ON/OFF defaults, summary badges, and compatibility counts are recon
 <!-- PATCH-COMPAT:START -->
 | Package | Gboard build | Manifest coverage |
 | --- | --- | :---: |
-| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 174 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **142 / 174 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 174 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **83 / 174 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 174 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **174 / 174 patches** |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 176 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **143 / 176 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 176 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **84 / 176 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 176 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **176 / 176 patches** |
 <!-- PATCH-COMPAT:END -->
 
 > [!NOTE]
@@ -245,7 +245,7 @@ Generated from every package/build pair in `compatiblePackages`; coverage counts
 ## Patch Features
 
 <!-- PATCH-FEATURES:START -->
-**Manifest:** `1.8.1` · **174 patches** · **168 ON by default** · **6 OFF by default**
+**Manifest:** `1.9.0` · **176 patches** · **165 ON by default** · **11 OFF by default**
 
 > 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
@@ -279,6 +279,7 @@ Theme creation, key styling, blur, transparency, animated feedback and keyboard 
 | **Material 3 Expressive Look** | 🟢 **ON** | M3 Expressive sunburst/4-leaf clover toolbar + spring physics. Styles header keys, companion widget, key press scale, and popup entrance. |
 | **Z-Board UI & Glass** | 🟢 **ON** | Z-Board frosted glass backdrop blur, luminous top/bottom contour glow, rounded top corners, seamless gesture bar, dynamic Monet Enter accent, Z-Board outline icons, minimal monochrome key popups, full sub-panel styling, glitch fixes, and the Z-Board Tweaks settings page. If stacking with jasonwu1994/Gboard-patches, disable its Frosted Glass & Rounded Panel patches. |
 | **Z-Board OnePlus Motion & Haptics** | 🟢 **ON** | Cancel-safe analytical damped spring animations (OnePlus Snappy, Z-Board Liquid, Classic Flat), panel slide/fade morph, AGSL nearby-key spotlight pulse (API 33+), and optional O-Haptics (EFFECT_TICK). Reuses verified SoftKeyView & InputView hooks. **Options:** 1 configurable option in Morphe. |
+| **Panta Science Theme** | 🟢 **ON** | Add a built-in deep blue color theme to Gboard. |
 
 ### ⌨️ Typing, editing & suggestions
 
@@ -329,7 +330,7 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Smart Space Commit Hook** | 🟢 **ON** | Calls SmartSpaceRuntime.onPunctuationCommitted from Gboard's commit path. **Requires:** `Toolbar Text Action Service Capture`. |
 | **Shift + Backspace Forward Delete** | 🟢 **ON** | Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard. |
 | **Suggestion Strip Slots** | 🟢 **ON** | Lets the suggestion strip above the keys show 5 words instead of 3 (3 by default). |
-| **Typing & Layout Flags (18.8.3)** | 🟢 **ON** | Typing and layout flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: Manual capitals are protected, physical-keyboard auto-capitalization is on, and Emoji Kitchen suggestions stay out of the typing strip. |
+| **Typing & Layout Flags (18.8.3)** | 🟠 **OFF** | Typing and layout flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: Manual capitals are protected, physical-keyboard auto-capitalization is on, and Emoji Kitchen suggestions stay out of the typing strip. |
 
 ### 🎙️ Voice typing & dictation
 
@@ -354,7 +355,7 @@ Rambler integration, voice dictionaries, spoken editing, custom endpoints and mi
 | **Full Transcript Chip** | 🟢 **ON** | Shows the undoable Full transcript chip whenever Gboard AI rewrites dictated text, suppressing dead chips on lone trailing periods. |
 | **Verbatim Mode** | 🟢 **ON** | Commits spoken ASR transcripts verbatim while keeping an undoable 'Cleaned up' chip for the AI-edited text and bypassing on-device Lite cleanup when enabled. **Requires:** `Full Transcript Chip`. |
 | **GigaAM-Dev & Cloud Voice** | 🟢 **ON** | Lightweight offline GigaAM-Dev (transcribe.cpp), cloud ASR (ElevenLabs, Deepgram, Groq), dynamic dictation modal with pause/resume, and external offline YDIC dictionary for Gboard. **Options:** 2 configurable options in Morphe. |
-| **Voice & Rambler Flags (18.8.3)** | 🟢 **ON** | Voice and Rambler flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: Calmer Rambler animations, no Rambler promos or survey, voice auto-punctuation and end beep, and an Enter key on the voice toolbar. |
+| **Voice & Rambler Flags (18.8.3)** | 🟠 **OFF** | Voice and Rambler flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: Calmer Rambler animations, no Rambler promos or survey, voice auto-punctuation and end beep, and an Enter key on the voice toolbar. |
 
 ### ✍️ Writing, language & text tools
 
@@ -387,7 +388,6 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Clipboard Custom Character Limit** | 🟢 **ON** | Customizes the maximum character count for each text clipboard item. |
 | **FTP Server** | 🟢 **ON** | Adds a LAN FTP server with file browsing, transfers, and download resume. |
 | **Floating Web Search** | 🟢 **ON** | Opens a floating web page directly from Gboard to quickly search for the information you need. |
-| **Quick Insert** | 🟢 **ON** | Enable the Quick Insert panel and toolbar access point. |
 | **Snippets & Scripts** | 🟢 **ON** | Adds a toolbar floating panel for inserting saved text snippets or running JavaScript scripts. |
 | **Second Toolbar Row** | 🟢 **ON** | Keeps a persistent second row of Gboard toolbar buttons visible even while typing. |
 | **Top Toolbar Item Count** | 🟢 **ON** | Customizes the Gboard top toolbar item count. |
@@ -407,7 +407,7 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Toolbar Text Action Service Capture** | 🟢 **ON** | Bind Gboard's InputMethodService instance to the extension so toolbar text actions can operate on the current input connection, and release it when the service is destroyed. |
 | **Autofill Toolbar Button** | 🟢 **ON** | Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill. |
 | **Z-Board Inline Calculator** | 🟢 **ON** | 100% offline BigDecimal recursive-descent calculator engine (ZBoardCalculatorEngine) for the suggestion strip. Note: suggestion-strip bytecode hook target is PENDING verification against a clean Gboard 18.8.3 XAPK. **Options:** 1 configurable option in Morphe. |
-| **Paste, Privacy & Promo Flags (18.8.3)** | 🟢 **ON** | Clipboard, privacy and clutter flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: A plain-text paste chip, no Rambler voice clips kept for training, and Gboard tips, promos, banners and tooltips turned off. |
+| **Paste, Privacy & Promo Flags (18.8.3)** | 🟠 **OFF** | Clipboard, privacy and clutter flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: A plain-text paste chip, no Rambler voice clips kept for training, and Gboard tips, promos, banners and tooltips turned off. |
 
 ### 🌐 Layouts, languages & emoji
 
@@ -429,7 +429,8 @@ Keyboard layouts, accessibility, language-specific controls and emoji-panel arra
 | **Per-app keyboard language** | 🟢 **ON** | Adds an "App keyboard language" screen (under "LW patch" in Gboard settings): pick, for each installed app, which of your Gboard languages the keyboard switches to when it opens there (or Default to leave it). Apps set to Default get the previous language back. |
 | **Zhuyin Slide Input Pointer Anchor** | 🟢 **ON** | 18.0.3 pvi reset key **Requires:** `Gboard Pointer Owner Composer`. |
 | **Swipe Space to Switch Language** | 🟠 **OFF** | Swipe left or right on the space bar to switch keyboard language instead of moving the cursor. |
-| **Full keyboard option (18.8.3)** | 🟢 **ON** | Gboard's own option for a full keyboard with Esc, Tab, Ctrl and arrow keys, which it hides behind the enable_pk_simulator flag. Ported from bin0culars/bin0culars-patches. |
+| **Full keyboard option (18.8.3)** | 🟠 **OFF** | Gboard's own option for a full keyboard with Esc, Tab, Ctrl and arrow keys, which it hides behind the enable_pk_simulator flag. Ported from bin0culars/bin0culars-patches. |
+| **Mozkey Japanese Engine** | 🟢 **ON** | Replace Gboard's Japanese IME engine with Mozkey + Zenz neural conversion, SoftCommit, SegmentStrip, and built-in Mozkey Settings (dictionary & Zenz model downloadable in-app). **Options:** 2 configurable options in Morphe. |
 | **Emoji Frequent Enhancements** | 🟢 **ON** | Improves the frequent emoji panel in Gboard's emoji picker with better rendering, ordering, and loading of frequently used emojis. |
 | **Emoji Search Fallback** | 🟢 **ON** | Provides fallback suggestions (recent emojis, popular emojis) when emoji search returns no results, ensuring users always have emoji options available. |
 | **Hide Long-Press Accents** | 🟢 **ON** | Hide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged. |
@@ -448,7 +449,7 @@ Package identity, branding, app profiles, settings access, system integration an
 | --- | :---: | --- |
 | **Change package name** | 🟢 **ON** | Installs Gboard under its own package name, alongside stock Gboard. Enabling it requires uninstalling the built-in Gboard first because the patched copy is not signed with Google's key. **Options:** 1 configurable option in Morphe. |
 | **Custom branding** | 🟢 **ON** | Changes Gboard's app name and launcher icon. Choose the Parakeet icon, Gboard's original icon or one of five other designs. **Options:** 2 configurable options in Morphe. |
-| **Access Points menu style** | 🟢 **ON** | Switch between the new and legacy Access Points menu styles. |
+| **Panta Branding** | 🟢 **ON** | Apply Panta launcher icon and labels across settings and keyboard UI. |
 | **Crash reporter (debug)** | 🟢 **ON** | For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default. |
 | **Developer options** | 🟢 **ON** | Enables Developer options and the Flag Editor, allowing you to modify flag values. |
 | **Patch Conflict & Synergy Advisor** | 🟢 **ON** | Adds an in-settings diagnostics page that reports missing companion patches, conflicting settings, overlapping gestures, and recommended pairings. |
@@ -461,6 +462,7 @@ Package identity, branding, app profiles, settings access, system integration an
 | **Remove Google components** | 🟢 **ON** | Remove Google components feature description from current manifest. |
 | **Key Mapper Watchdog** | 🟢 **ON** | Uses Shizuku to restart Key Mapper's Expert Mode system bridge when it stops. Lets Gboard run shell commands, so only use it if you want this. |
 | **Per-app profiles** | 🟢 **ON** | Applies per-app keyboard profiles, including incognito and no-suggestions rules, toolbar order, theme or keyboard height, and temporary session overrides. |
+| **Panta Offline Mode** | 🟠 **OFF** | Remove the INTERNET permission: the keyboard cannot connect to any server. Online voice typing, GIF and sticker search, language pack downloads and in-app dictionary/model downloads stop working (import those files from storage instead). |
 | **Hidden Flags Override** | 🟢 **ON** | Applies curated Gboard 18.5.4 hidden flags (direct quick-paste chip, Rambler toolbar overflow, preserve rewritten on revert, auto parallel retry, toolbar entry, UI persistence, emoji skin-tone replacement, email provider completion) through Gboard's own OVERRIDE flag store with live toggles inside Settings. Ported from nl-morphe-patches for Gboard 18.5.4. |
 | **Suggested Settings** | 🟢 **ON** | Seeds Gboard's suggested defaults once: flick keys for symbols, touch & hold keys for numbers, the suggestion strip, grammar check and smart replies on, blocking offensive words and word suggestions off. Each value is written only while it is unset, so changing one in Gboard's own settings sticks. |
 | **Install a Copy** | 🟢 **ON** | Installs this Gboard next to the original one. **Options:** 2 configurable options in Morphe. |
@@ -475,9 +477,11 @@ Package identity, branding, app profiles, settings access, system integration an
 
 ---
 
-## 🧭 Patch Roadmap (59 Ideas)
+## 🧭 Patch Roadmap (81 Ideas)
 
-Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's existing hooks. Status labels are **Planned**, **Prototyping**, **Exploring** and **Idea Backlog**; effort labels are **Quick win**, **Medium** and **Deep hook**. Round one fills sections 1–6; round two is ideas #37–#60 in sections 7–10, where each entry names the shipped patch or round-one idea it extends instead of repeating it. The **Bus** tag is the core hook bus from the brainstorm that the idea attaches to. The same roadmap is interactive inside the app's **Roadmap** section.
+Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's existing hooks. Status labels are **Planned**, **Prototyping**, **Exploring** and **Idea Backlog**; effort labels are **Quick win**, **Medium** and **Deep hook**. Round one fills sections 1–6; round two is ideas #37–#60 in sections 7–10, where each entry names the shipped patch or round-one idea it extends instead of repeating it; round three adds the 16 remaining wmkeyboard ideas (W01–W18) in section 11; round four adds the 6 remaining GboardSamsung v4.22.0 ideas (GS01–GS06) in section 12. The **Bus** tag is the core hook bus from the brainstorm that the idea attaches to. The same roadmap is interactive inside the app's **Roadmap** section.
+
+Round three comes from [wasi-master/wmkeyboard](https://github.com/wasi-master/wmkeyboard) (MIT). Duplicates were folded into existing entries instead of repeated: **W11 Clipboard Entity Sub-Chips** is part of **Clipboard Auto-Categorization & Filter Tabs**, and **W16 Two-Pass Sensitive Clip Hygiene** is part of **Sensitive Clipboard Masking (Blur-Until-Tap)**. Source features already shipped or in earlier rounds (Simple Calculator, Web Clipboard, Snippets & Scripts, Learn typed words, At-mention suggestions, Clean clipboard links, Clipboard history, Per-app profiles, Inline autofill, Grammar Checker, Spell Checker Chips, Enable OCR / Scan Text, Smart Pair Auto-Close & Wrap Selection, Long-Press Editing Shortcuts, Toolbar Editing Buttons, Backup & Restore, Manual Incognito Mode, Enter Key Tasker Event and others) were skipped instead of listed again.
 
 ### 1. ⌨️ Typing, gestures & cursor precision
 
@@ -500,11 +504,11 @@ Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's exi
 
 ### 3. 📋 Clipboard & productivity
 
-- **Clipboard Auto-Categorization & Filter Tabs** — *Planned · Quick win.* Local regex filter row above the clipboard grid (All, Links, OTP / Codes, Images, Pinned, Long). **Builds on:** Clipboard history, Clear Unpinned Clipboard Button.
+- **Clipboard Auto-Categorization & Filter Tabs** — *Planned · Quick win.* Local regex filter row above the clipboard grid (All, Links, OTP / Codes, Images, Pinned, Long). Also extracts entity sub-chips (W11): on copied text like `Your code is 482910. Call +91 98765 43210`, OTP, phone, URL and email appear as separate one-tap paste chips. **Builds on:** Clipboard history, Clear Unpinned Clipboard Button, Smart OTP Auto-Expire.
 - **Smart OTP Auto-Expire** — *Planned · Quick win.* Detects 4–8 digit verification codes, pins them to the first suggestion slot for 2 minutes, then auto-purges after paste or expiry. **Builds on:** Clipboard history, Hidden Flags Override.
 - **Paste-With-Transform Long-Press Menu** — *Exploring · Medium.* Long-pressing a clipboard card offers plain single-line text, case changes, Markdown link, quote (`> `) or a custom QuickJS script before pasting. **Builds on:** Clipboard Drag-to-Reorder, Snippets & Scripts.
 - **Custom Link Cleaner Rules & Preview Diff** — *Exploring · Quick win.* User-editable regex/domain rules (e.g. `x.com → fxtwitter.com`, trim Amazon URLs to `/dp/ID`, strip `amp`) with a subtle diff note and "paste raw" fallback. **Builds on:** Clean clipboard links.
-- **Sensitive Clipboard Masking (Blur-Until-Tap)** — *Planned · Quick win.* Blurs clipboard grid previews matching API keys, card numbers or passwords until tapped. **Builds on:** Clipboard history.
+- **Sensitive Clipboard Masking (Blur-Until-Tap)** — *Planned · Quick win.* Blurs clipboard grid previews matching API keys, card numbers or passwords until tapped. Also checks at paste time (W16): a clip marked sensitive asks for a second tap within 4 seconds before it pastes into a non-password field. **Builds on:** Clipboard history, Field adaptation.
 - **Multi-Item Batch Paste** — *Idea Backlog · Quick win.* Adds a "Paste combined" action in clipboard multi-select mode with selectable separators (newline, comma, space, bullet list). **Builds on:** Clipboard history, Toolbar Editing Buttons.
 - **Inline Clipboard Search Bar** — *Idea Backlog · Medium.* Compact filter input inside the clipboard header to locate older clips in long or permanent histories. **Builds on:** Clipboard history, Web Clipboard.
 
@@ -567,6 +571,40 @@ Brainstormed, non-overlapping Gboard patch concepts grounded in GLYPHCHEMY's exi
 - **#58 Battery-Aware Effects Throttler** — *Planned · Quick win.* **Bus A1.** Turns off blur, animated gradients, glide trails and release haptics while Android Battery Saver is on or the battery drops below 15%, with no manual toggling. **Builds on:** Frosted Glass, Glide Trail Customization, Key Press Visual Effects, Keypress Vibration Intensity Control.
 - **#59 Typing Speed & Flow Pulse Strip** — *Idea Backlog · Quick win.* **Bus A2.** A 2 px hairline above the suggestion strip whose colour and width follow live WPM cadence and fade out during pauses. **Builds on:** Smooth Suggestion Animations, Thicc Top Bar.
 - **#60 Incognito Panic Wipe Gesture** — *Exploring · Medium.* **Bus A2 + A4.** A three-finger tap or toolbar long-press that clears unpinned clipboard items, empties the scratchpad (#38) and flips to incognito mode in one move. **Builds on:** Clear Unpinned Clipboard Button, Clipboard history, Per-app profiles.
+
+Round four comes from [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) v4.22.0 (GPL-3.0). Most of its 44 patches already ship in GLYPHCHEMY, including AI Writing Tools, Autofill Toolbar Button, Typing Statistics & Typo Analyze, Key Press Visual Effects, Custom Key Sounds, Smooth Suggestion Animations, Toolbar Round Chips, Samsung Spacebar Gestures, Custom branding, AMOLED dark keyboard, Clear Unpinned Clipboard Button, Disable One-Handed Mode on Long-Press Enter, the What's New sheet and the 20-language settings. Those shipped items and their duplicates were skipped instead of listed again; the 6 net-new ideas are in section 12.
+
+### 11. 🧩 Round three — wmkeyboard port suite (W01–W18)
+
+Ported ideas from [wasi-master/wmkeyboard](https://github.com/wasi-master/wmkeyboard) (MIT), target Gboard `18.8.3.1022711984-release-arm64-v8a`. W11 and W16 are deduped into section 3 above, so 16 entries appear here.
+
+- **W01 Autocorrect Preview on Spacebar** — *Planned · Medium.* Shows the exact word that pressing Space is about to commit right on the spacebar label; clears on declined fixes, selections, modifiers or sensitive fields. **Builds on:** Toolbar Text Action Service Capture, Learn typed words.
+- **W02 Remember Standalone Numbers** — *Planned · Quick win.* Learns standalone 3–20 digit runs you type (phone, tracking ID, zip) and offers completions from the first two digits; skips passwords, incognito, dates, decimals and Luhn card numbers, LRU cap 100. **Builds on:** Learn typed words, Suggestion Strip Slots.
+- **W03 Numbers From Letter Keys** — *Idea Backlog · Quick win.* Typing purely on digit-hinted top-row keys (`qwertyuiop` → `1234567890`) offers the spelled number in the last strip slot; needs 2+ letters and is never auto-committed. **Builds on:** Hide Top Row Number Hints, Suggestion Strip Slots.
+- **W04 Typing-Rhythm Autocorrect Guard** — *Exploring · Medium.* Tracks mean inter-key gap, ignoring pauses over 2 seconds; fast bursts keep autocorrect, while slow deliberate typing keeps the typed word for names, slang and Hinglish. **Builds on:** Smart Backspace Un-Autocorrect Lock, Learn typed words.
+- **W05 Tremor Debounce (Accessibility)** — *Idea Backlog · Quick win.* Drops accidental repeat taps of the same key within N ms (0–300 ms); scoped per key so fast alternating two-thumb typing is not delayed. **Builds on:** Keypress Vibration Intensity Control.
+- **W06 Volume Keys as Cursor Arrows** — *Planned · Quick win.* While Gboard is visible, Volume Down and Volume Up move the caret left and right, with an optional swap; off by default and can skip while media plays. **Builds on:** Enable cursor trackpad mode.
+- **W07 Back Closes Keyboard First (Android 13+)** — *Planned · Quick win.* Registers a priority overlay Back callback while the keyboard shows, so the first Back closes an open panel or the keyboard instead of the app behind. **Builds on:** Swipe Down to Dismiss Keyboard.
+- **W08 Sticky Selection-Mode Toggle** — *Idea Backlog · Quick win.* A toolbar toggle arms selection mode so every caret move and arrow key extends the selection until tapped again or text is typed. **Builds on:** Samsung Spacebar Gestures, Toolbar Editing Buttons.
+- **W09 Left-Growing Selection Direction Fix** — *Exploring · Quick win.* Keeps anchor and focus direction when Chromium or Jetpack Compose normalise a left-growing selection, so extending the left edge no longer collapses. **Builds on:** Shift + Spacebar Drag to Select Text, Selection Caps Cycling.
+- **W10 Context-Aware Selection Macros** — *Idea Backlog · Medium.* Shows a compact action bar for the selected text: phone → Call / SMS / WhatsApp, link → Open / Clean / QR, email → Mail, prose → case, format and Read Back. **Builds on:** Toolbar Text Action Buttons, Toolbar Text Action Service Capture.
+- **W12 Indic Script Converter (Devanagari ↔ Gujarati ↔ Roman)** — *Planned · Quick win.* One-tap offline conversion of selected text between Devanagari, Gujarati, IAST and ITRANS; pairs with Hindi, Hinglish and Gujarati typing. **Builds on:** Rambler custom instructions, Toolbar Text Action Buttons.
+- **W13 Read Back (Offline TTS Proofread)** — *Idea Backlog · Quick win.* A toolbar action that reads selected text or the whole field aloud through Android TextToSpeech so you can hear typos before sending; tap again to stop. **Builds on:** Toolbar Text Action Buttons.
+- **W14 In-Keyboard QR Generator / Scanner** — *Idea Backlog · Medium.* Shows a QR code popup for a selected or copied link, or starts a QR/barcode scan straight into the text field. **Builds on:** Enable OCR / Scan Text, Clean clipboard links.
+- **W15 Broadcast / Tasker Macro Keys** — *Exploring · Quick win.* User-authored toolbar keys that send a custom Android broadcast Intent for Tasker, MacroDroid or Home Assistant without typing text. **Builds on:** Enter Key Tasker Event, Toolbar Editing Buttons.
+- **W17 Passphrase-Encrypted & Scheduled Backups** — *Exploring · Medium.* Upgrades Backup & Restore with optional AES-256-GCM passphrase-encrypted `.glyphbak` files and scheduled unattended exports to a chosen folder. **Builds on:** Backup & Restore, Scheduled & Focus-Mode Profiles.
+- **W18 Biometric Settings App Lock** — *Exploring · Quick win.* Optional biometric or device-PIN gate in front of the GLYPHCHEMY settings screen and destructive reset/backup actions, with a short grace window. **Builds on:** Backup & Restore.
+
+### 12. 🧩 Round four — GboardSamsung v4.22.0 port suite (GS01–GS06)
+
+Net-new ideas from [vortexnode/GboardSamsung](https://github.com/vortexnode/GboardSamsung) v4.22.0 (GPL-3.0) that are not already shipped or listed above.
+
+- **GS01 Samsung-Style Case-Sensitive Text Shortcuts** — *Planned · Quick win.* Case-sensitive shortcuts (for example `omw` → `On my way`) expand on Space, show a one-tap pill above the suggestion strip, and have a toolbar tile. Backspace right after expansion undoes it. **Builds on:** Snippets & Scripts, At-Mention & Email Strip Suggestions, Toolbar Round Chips.
+- **GS02 Play Store Update Lock** — *Exploring · Quick win.* Optional patch option that sets the patched app's `versionCode` to the maximum value (2147483647), so the Play Store stops offering updates when you keep the official Gboard package name. **Builds on:** Change package name, Install a Copy.
+- **GS03 Silence Rambler Voice Start/Stop Beep** — *Planned · Quick win.* Mutes the start and stop beep of the Rambler voice microphone at any volume or ringer mode, with one toggle. **Builds on:** Advanced Voice Typing, Voice & Rambler Flags (18.8.3).
+- **GS04 Whole-Block Clipboard & Floating Backspace** — *Exploring · Medium.* Keeps each copied text as one clipboard card instead of splitting it into URL, date, phone and address cards, and adds a floating hold-to-repeat Backspace button inside the clipboard panel. **Builds on:** Clipboard Enhancements, Clear Unpinned Clipboard Button, Clipboard Drag-to-Reorder.
+- **GS05 Samsung Spacebar 2D Cursor & Swipe Modes** — *Exploring · Medium.* Adds three language-swipe modes (fixed One UI 1→2→3→4 cycle, Gboard recent order, free direction with 5-second rollback), hybrid 2D cursor control on long-press and optional `< Language >` chevrons. **Builds on:** Samsung Spacebar Gestures, Swipe Space to Switch Language.
+- **GS06 Full-Bottom Cursor Veil & Translate Cursor Routing** — *Planned · Medium.* Dims the keyboard and navigation bar area to the bottom during cursor control with a small One UI-style veil, and sends spacebar slides inside Gboard Translate straight to the translation box without dimming. **Builds on:** Samsung Spacebar Gestures, Frosted Glass, Remove Translate Limit.
 
 ---
 

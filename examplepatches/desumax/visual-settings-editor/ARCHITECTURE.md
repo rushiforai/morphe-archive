@@ -15,11 +15,11 @@ This file covers the web editor and the tooling around it.
   (`keys` still New, `reviewed`, `added` dates). Hand placements are patched in; don't replace it wholesale.
 - `js/core.js`: state, catalogue helpers, parent/availability rules, New tab logic, `REDESIGN_OMITS`.
 - `js/boot.js`: loads the catalogue, adapts it (in the app: `app/app-pre.js adaptCatalogue`), builds `PREF`.
-- `js/list-*.js`, `select.js`, `press.js`, `interactions.js`: the settings list (render, fit, glide, locks, dialogs,
+- `js/list-*.js`, `select.js`, `press.js`, `keyboard.js`, `interactions.js`: the settings list (render, fit, glide, locks, dialogs,
   search, selection and the "Take me there" way back).
 - `js/scenes/*.js`: the live preview screens (live UI icons, `def(section, kind, keys)` adapters).
 - `js/stories/*.js`: the Off / On comparison stories (`scen(section, key, fn)`), shared kit in `kit.js` / `kit-more.js`,
-  round timing in `section-order.js` (`SC_TOTAL`, `SCN_HOLD`, `loopRuns`), framing in `plan-framing.js` (generated).
+  round timing in `section-order.js` (`SC_TOTAL`, `SCN_HOLD`, `loopRuns`), framing in `plan-framing.js` (generated: only the entries the editor draws).
 - `js/morpheglass.js`: Morphe's liquid glass shader (WebGL 2) and its bend for the SVG lenses.
 - `js/motion.js`, `liquid.js`: shared motion and the Glass press (`MOVE_PROPS` / `isMove` decide which transitions count).
 - ES modules; `tools/esm/convert.js` writes imports/exports and the `expose(...)` window access the checks use.

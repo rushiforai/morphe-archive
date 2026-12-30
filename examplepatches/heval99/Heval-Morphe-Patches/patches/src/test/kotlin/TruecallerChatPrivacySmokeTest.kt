@@ -1,6 +1,5 @@
 import app.template.patches.shared.hevalcontrols.HEVAL_SETTINGS_CLASS
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -34,8 +33,6 @@ class TruecallerChatPrivacySmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
 
     private fun Instruction.shape(): String = buildString {
         append(opcode.name)

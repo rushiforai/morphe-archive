@@ -50,6 +50,7 @@ val classicReplayReelPatch = bytecodePatch(
     description = "Renders Apple Music Replay 2026 (and newer) highlight reels in the classic 2025, 2024, or 2023 format—or the original 2026 format—via an in-Replay switcher with accurate year branding, localized strings, image/video sharing, and an optional toggle to apply the chosen format to earlier years (2022–2025).",
     default = false,
 ) {
+    dependsOn(recordApplied("Classic Replay highlight reel"))
     category("Appearance")
 
     compatibleWith(appleMusicCompatibility)

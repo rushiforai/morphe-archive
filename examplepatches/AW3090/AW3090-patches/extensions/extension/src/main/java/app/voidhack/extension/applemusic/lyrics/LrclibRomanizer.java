@@ -1,8 +1,8 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.icu.text.Transliterator;
 import android.os.Build;
-import android.util.Log;
 
 import com.atilika.kuromoji.ipadic.Token;
 import com.atilika.kuromoji.ipadic.Tokenizer;
@@ -37,7 +37,7 @@ final class LrclibRomanizer {
             return (TimedPronunciation.Romanizer) (line, spans) ->
                     romanizeLine(line, japanese, tokenizer, transliterator, spans);
         } catch (RuntimeException e) {
-            Log.w(TAG, "Could not initialize lyric romanization", e);
+            PatchLog.w(TAG, "Could not initialize lyric romanization", e);
             return null;
         }
     }
@@ -71,7 +71,7 @@ final class LrclibRomanizer {
                     : TimedPronunciation.align(line, parts, spans, transliterator::transliterate, romanized);
             return new TimedPronunciation.Reading(romanized, words);
         } catch (RuntimeException e) {
-            Log.w(TAG, "Could not romanize a lyric line", e);
+            PatchLog.w(TAG, "Could not romanize a lyric line", e);
             return null;
         }
     }

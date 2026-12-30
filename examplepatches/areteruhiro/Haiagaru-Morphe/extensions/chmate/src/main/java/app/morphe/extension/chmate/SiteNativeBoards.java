@@ -48,6 +48,7 @@ public final class SiteNativeBoards {
  static String copiedText(String text){
   text=LocalImageArchive.copiedText(text);
   if(text==null)return null;
+  text=MissingThreadHost.repairClipboard(Haiagaru.applicationContextForExtension(),text);
   if(text.contains("die-or.work")||text.contains("2chan.net/test/read.cgi/")){
    java.util.regex.Matcher external=Pattern.compile("https?://(?:die-or\\.work/|(?:img|may)\\.2chan\\.net/test/read\\.cgi/)[^\\s<>\"')）】]+").matcher(text);
    StringBuffer rewritten=new StringBuffer();

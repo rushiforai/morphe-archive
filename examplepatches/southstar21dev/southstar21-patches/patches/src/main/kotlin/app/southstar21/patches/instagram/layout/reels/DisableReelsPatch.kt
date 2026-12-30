@@ -1,9 +1,11 @@
 package app.southstar21.patches.instagram.layout.reels
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.ExternalLabel
 import app.southstar21.patches.instagram.misc.extension.callThrough
 import app.southstar21.patches.instagram.misc.extension.extensionStub
 import app.southstar21.patches.instagram.misc.extension.hookReturnedObjects
@@ -17,11 +19,13 @@ import app.southstar21.patches.instagram.shared.feedItemMediaGetter
 import app.southstar21.patches.instagram.shared.mediaClass
 import app.southstar21.util.extensionMethod
 import app.southstar21.util.markExtensionIncluded
+import app.southstar21.util.optionalHook
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private fun stub(name: String) = extensionStub(EXTENSION_CLASS, name)
 
@@ -40,6 +44,52 @@ private fun MutableMethod.userInputStore(): Int {
             (instruction as TwoRegisterInstruction).registerA == enabled && instruction.registerB == self
     }
     return stores.singleOrNull()?.index ?: -1
+}
+
+/**
+ * Asks the extension about each push once Instagram has checked its own rules for it. One of them
+ * marks a push as silent, in the only field of a push this method sets to true or false, and the
+ * extension's answer goes into the same field.
+ */
+private fun hookQuietPushes() {
+    val toString = PushToStringFingerprint.method
+    val push = PushToStringFingerprint.originalClassDef.type
+    val named = toString.instructions.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "mPushCategory"
+    }
+    val category = toString.instructions.drop(named).firstNotNullOf { instruction ->
+        (instruction as? ReferenceInstruction)?.reference as? FieldReference
+    }
+    check(category.definingClass == push && category.type == "Ljava/lang/String;") { "no push category" }
+
+    ShowPushFingerprint.method.apply {
+        val marked = instructions.indices.single { index ->
+            val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
+            instructions[index].opcode == Opcode.IPUT_BOOLEAN && field?.definingClass == push
+        }
+        val silent = instructions[marked] as TwoRegisterInstruction
+        val field = (silent as ReferenceInstruction).reference as FieldReference
+        val checked = instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "suppression_checked"
+        }
+        val rule = (checked until instructions.size).first { instructions[it].opcode == Opcode.IGET_BOOLEAN }
+        check(rule < marked) { "rules in another order" }
+        // Written by the instruction the hook goes before, so it holds nothing that's still needed.
+        val free = (instructions[rule] as TwoRegisterInstruction).registerA
+        val pushRegister = silent.registerB
+        check(free != pushRegister && free < 16 && pushRegister < 16) { "no free register" }
+        addInstructionsWithLabels(
+            rule,
+            """
+                iget-object v$free, v$pushRegister, ${category.definingClass}->${category.name}:${category.type}
+                invoke-static/range { v$free .. v$free }, $EXTENSION_CLASS->showsQuietly(Ljava/lang/String;)Z
+                move-result v$free
+                if-eqz v$free, :as_before
+                iput-boolean v$free, v$pushRegister, ${field.definingClass}->${field.name}:Z
+            """,
+            ExternalLabel("as_before", instructions[rule]),
+        )
+    }
 }
 
 @Suppress("unused")
@@ -123,6 +173,9 @@ val disableReelsPatch = bytecodePatch(
                 )
             }
         }
+
+        // Optional: without it shared reels notify as before.
+        optionalHook("Disable Reels", "quiet shared reels") { hookQuietPushes() }
 
         markExtensionIncluded(EXTENSION_CLASS)
     }

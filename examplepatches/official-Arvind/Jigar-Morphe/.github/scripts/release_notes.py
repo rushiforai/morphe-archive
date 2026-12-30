@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Lokesh Sparrow
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Modified for Jigar Morphe, 2026-12-18 (see NOTICE).
 
 """Release notes in the Jigar Morphe format, printed to stdout for semantic-release.
 

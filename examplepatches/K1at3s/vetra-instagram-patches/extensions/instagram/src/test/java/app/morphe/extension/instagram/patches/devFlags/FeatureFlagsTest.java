@@ -98,6 +98,30 @@ public class FeatureFlagsTest {
     }
 
     @Test
+    public void disabledFlagsAreAppliedInTurkish() throws Exception {
+        java.util.Locale previous = java.util.Locale.getDefault();
+        java.util.Locale.setDefault(new java.util.Locale("tr", "TR"));
+        try {
+            Host host = createHost("459.1.0.56.68");
+            host.getSharedPreferences(Constants.REC_FLAGS, 0).edit().putString("1::0", "disable").commit();
+            assertEquals(Map.of("1::0", false), FlagsSharedPref.getAll());
+        } finally {
+            java.util.Locale.setDefault(previous);
+        }
+    }
+
+    @Test
+    public void on459FlagsRemovedIn458And459AreHidden() throws Exception {
+        Host host = createHost("459.1.0.56.68");
+        Path cache = host.getFilesDir().toPath().resolve(Constants.REC_FLAGS + ".json");
+        Files.write(cache, ("[{\"code\":\"93316\"},{\"code\":\"125481::2\"},{\"code\":\"105130\"},"
+                + "{\"code\":\"117613::0\"}]").getBytes(StandardCharsets.UTF_8));
+
+        assertEquals(List.of("117613::0"), RecommendedFlags.getFlags(false).stream()
+                .map(flag -> flag.getCode().key).collect(Collectors.toList()));
+    }
+
+    @Test
     public void refreshingCatalogChangesCategoriesAndKeepsSavedChoices() throws Exception {
         Host host = create456Host();
         Path cache = host.getFilesDir().toPath().resolve(Constants.REC_FLAGS + ".json");

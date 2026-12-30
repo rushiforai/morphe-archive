@@ -13,44 +13,10 @@ import java.util.List;
 /**
  * Waze's own classes that theme packs are made of, and the calls to its Kotlin suspend functions.
  *
- * Reflection is used because these names are minified and differ between Waze versions.
- * The names below are for Waze 5.29.5.0.
+ * Reflection is used because these names are minified and differ between Waze versions. The patches
+ * write the ones of the patched version into {@link WazeNames}.
  */
 final class WazeTypes {
-    /** Kotlin's Continuation. Its methods are not minified. */
-    private static final String CONTINUATION = "g.d.e";
-    /** Kotlin's COROUTINE_SUSPENDED is the field a. */
-    private static final String SUSPENDED = "g.d.a.a";
-    /** Kotlin's Result. d(Object) boxes, b() unboxes. */
-    private static final String RESULT = "g.m";
-    /** Kotlin's Result.Failure. */
-    private static final String FAILURE = "g.l";
-    /** Kotlin's Unit is the field a. */
-    private static final String UNIT = "g.ab";
-    /** e(Class) returns an instance from Waze's dependency injection. */
-    private static final String INJECTION = "d.c.a.d";
-
-    private static final String DATA = "com.waze.copilot.data.";
-    private static final String CAR = DATA + "c";
-    private static final String CAR_INFO = DATA + "ac";
-    private static final String CAR_LIGHT = DATA + "ad";
-    private static final String MOOD = DATA + "ae";
-    private static final String VOICE = DATA + "af";
-    private static final String VOICE_TYPE = DATA + "ag";
-    private static final String DOWNLOADABLE = DATA + "a";
-    private static final String PREVIEW = DATA + "b";
-    /** Results for a car, a mood and a voice: a(), b() and c(). */
-    private static final String DESCRIPTIONS = DATA + "a.g";
-    /** a(car, mood, voice, continuation) describes items. */
-    private static final String REPOSITORY = DATA + "b.h";
-    private static final String SELECTION = DATA + "b.o";
-    private static final String SELECTION_TYPE = DATA + "b.p";
-    private static final String SELECTION_OPERATION = DATA + "b.g";
-    /** a(List, campaign ID, continuation) downloads and uses items. */
-    private static final String SELECT_ITEMS = "com.waze.copilot.a.au";
-    /** a(boolean) returns the IDs of the items in use: a(), b() and c(). */
-    private static final String ITEMS_IN_USE = "com.waze.copilot.a.al";
-
     private WazeTypes() {
     }
 
@@ -66,7 +32,7 @@ final class WazeTypes {
 
     /** The callback gets the result, or a failure. */
     static Object continuation(Object context, Callback callback) throws Exception {
-        Class<?> type = Class.forName(CONTINUATION);
+        Class<?> type = WazeNames.type("Continuation");
         return Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
             switch (method.getName()) {
                 case "getContext":
@@ -87,12 +53,12 @@ final class WazeTypes {
     }
 
     static Object contextOf(Object continuation) throws Exception {
-        return Class.forName(CONTINUATION).getMethod("getContext").invoke(continuation);
+        return WazeNames.type("Continuation").getMethod("getContext").invoke(continuation);
     }
 
     static void resume(Object continuation, Object result) {
         try {
-            Class.forName(CONTINUATION).getMethod("resumeWith", Object.class).invoke(continuation, result);
+            WazeNames.type("Continuation").getMethod("resumeWith", Object.class).invoke(continuation, result);
         } catch (InvocationTargetException e) {
             // Not caught by Waze either, if it continues the call itself.
             if (e.getCause() instanceof RuntimeException) throw (RuntimeException) e.getCause();
@@ -110,16 +76,16 @@ final class WazeTypes {
     }
 
     private static boolean isSuspended(Object result) throws Exception {
-        return result == staticField(SUSPENDED);
+        return result == staticField("Suspended");
     }
 
     static Object unit() throws Exception {
-        return staticField(UNIT);
+        return staticField("Unit");
     }
 
     static Object box(Object result) {
         try {
-            return Class.forName(RESULT).getMethod("d", Object.class).invoke(null, result);
+            return WazeNames.type("Result").getMethod(WazeNames.get("Result.box"), Object.class).invoke(null, result);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -127,19 +93,20 @@ final class WazeTypes {
 
     /** Returns anything that is not boxed as it is. */
     static Object unbox(Object result) throws Exception {
-        if (result == null || !result.getClass().getName().equals(RESULT)) return result;
-        return call(result, "b");
+        if (result == null || !result.getClass().getName().equals(WazeNames.get("Result"))) return result;
+        return call(result, WazeNames.get("Result.unbox"));
     }
 
     static boolean isFailure(Object result) {
-        return result != null && result.getClass().getName().equals(FAILURE);
+        return result != null && result.getClass().getName().equals(WazeNames.get("Failure"));
     }
 
     /** Null if the call succeeded. */
     static Throwable failure(Object result) {
         if (!isFailure(result)) return null;
         try {
-            return (Throwable) Class.forName(RESULT).getMethod("c", Object.class).invoke(null, result);
+            return (Throwable) WazeNames.type("Result")
+                    .getMethod(WazeNames.get("Result.failure"), Object.class).invoke(null, result);
         } catch (ReflectiveOperationException e) {
             return e;
         }
@@ -153,41 +120,50 @@ final class WazeTypes {
     static Object describe(Object source, String[] keys, Object continuation, Mapper mapper)
             throws Exception {
         Object result = source.getClass()
-                .getMethod("a", String.class, String.class, String.class, Class.forName(CONTINUATION))
+                .getMethod(WazeNames.get("Source.describe"), String.class, String.class, String.class,
+                        WazeNames.type("Continuation"))
                 .invoke(source, keys[0], keys[1], keys[2], continuation);
         return isSuspended(result) ? result : mapper.apply(unbox(result));
     }
 
     /** Must be called on the main thread. */
     static void describeForSaving(String[] keys, Callback callback) throws Exception {
-        Object result = Class.forName(REPOSITORY)
-                .getMethod("a", String.class, String.class, String.class, Class.forName(CONTINUATION))
-                .invoke(injected(REPOSITORY), keys[0], keys[1], keys[2],
+        Object result = WazeNames.type("Repository")
+                .getMethod(WazeNames.get("Repository.describe"), String.class, String.class, String.class,
+                        WazeNames.type("Continuation"))
+                .invoke(injected(WazeNames.get("Repository")), keys[0], keys[1], keys[2],
                         continuation(mainContext(), callback));
         if (!isSuspended(result)) callback.accept(unbox(result));
     }
 
     /** Must be called on the main thread. */
     static void select(String[] keys, Callback callback) throws Exception {
-        Object[] types = enumValues(SELECTION_TYPE);
-        Object select = enumValues(SELECTION_OPERATION)[0];
-        Constructor<?> constructor = Class.forName(SELECTION).getConstructor(
-                Class.forName(SELECTION_TYPE), Class.forName(SELECTION_OPERATION), String.class);
+        // In the order of ThemePacks.TYPES.
+        Object[] types = {enumValue("SelectionType", "CAR"), enumValue("SelectionType", "MOOD"),
+                enumValue("SelectionType", "VOICE")};
+        Object select = enumValue("SelectionOperation", "SELECT");
+        Constructor<?> constructor = WazeNames.type("CopilotSelection").getConstructor(
+                WazeNames.type("SelectionType"), WazeNames.type("SelectionOperation"), String.class);
         List<Object> selections = new ArrayList<>();
         for (int i = 0; i < keys.length; i++) {
             if (keys[i] != null) selections.add(constructor.newInstance(types[i], select, keys[i]));
         }
-        Object result = Class.forName(SELECT_ITEMS)
-                .getMethod("a", List.class, String.class, Class.forName(CONTINUATION))
-                .invoke(injected(SELECT_ITEMS), selections, null, continuation(mainContext(), callback));
+        Object result = WazeNames.type("SelectItems")
+                .getMethod(WazeNames.get("SelectItems.run"), List.class, String.class,
+                        WazeNames.type("Continuation"))
+                .invoke(injected(WazeNames.get("SelectItems")), selections, null,
+                        continuation(mainContext(), callback));
         if (!isSuspended(result)) callback.accept(unbox(result));
     }
 
     /** The items in use, without the ones that every Waze has. */
     static String[] keysInUse() throws Exception {
-        Object inUse = Class.forName(ITEMS_IN_USE).getMethod("a", boolean.class)
-                .invoke(injected(ITEMS_IN_USE), true);
-        String[] keys = {(String) call(inUse, "a"), (String) call(inUse, "b"), (String) call(inUse, "c")};
+        Object inUse = WazeNames.type("ItemsInUse")
+                .getMethod(WazeNames.get("ItemsInUse.get"), boolean.class)
+                .invoke(injected(WazeNames.get("ItemsInUse")), true);
+        String[] keys = {(String) property(inUse, "CopilotUserSelections.carId"),
+                (String) property(inUse, "CopilotUserSelections.moodId"),
+                (String) property(inUse, "CopilotUserSelections.voiceId")};
         if (keys[0] != null && keys[0].endsWith("Arrow")) keys[0] = null;
         for (int i = 0; i < keys.length; i++) {
             if (keys[i] != null && (keys[i].isEmpty() || keys[i].equals("EMPTY"))) keys[i] = null;
@@ -195,8 +171,10 @@ final class WazeTypes {
         return keys;
     }
 
+    /** The class must have its real name. */
     static Object injected(String type) throws Exception {
-        return Class.forName(INJECTION).getMethod("e", Class.class).invoke(null, Class.forName(type));
+        return WazeNames.type("Injection").getMethod(WazeNames.get("Injection.get"), Class.class)
+                .invoke(null, Class.forName(type));
     }
 
     // endregion
@@ -205,31 +183,33 @@ final class WazeTypes {
 
     /** The boxed results for the items, in the order of ThemePacks.TYPES. */
     static Object[] items(Object descriptions) throws Exception {
-        return new Object[]{call(descriptions, "a"), call(descriptions, "b"), call(descriptions, "c")};
+        return new Object[]{property(descriptions, "CopilotAssetsMetaData.carResult"),
+                property(descriptions, "CopilotAssetsMetaData.moodResult"),
+                property(descriptions, "CopilotAssetsMetaData.voiceResult")};
     }
 
     static Object descriptions(Object[] boxedItems) throws Exception {
-        Class<?> result = Class.forName(RESULT);
-        return Class.forName(DESCRIPTIONS).getConstructor(result, result, result).newInstance(boxedItems);
+        Class<?> result = WazeNames.type("Result");
+        return WazeNames.type("CopilotAssetsMetaData").getConstructor(result, result, result).newInstance(boxedItems);
     }
 
     static JSONObject toJson(String type, Object item) throws Exception {
         JSONObject json = new JSONObject();
         switch (type) {
             case "car": {
-                json.put("id", String.valueOf(call(item, "a"))).put("name", call(item, "e"));
-                putPreview(json, call(item, "c"));
-                Object info = call(item, "d");
+                json.put("id", String.valueOf(property(item, "CarAsset.id"))).put("name", property(item, "CarAsset.name"));
+                putPreview(json, property(item, "CarAsset.preview"));
+                Object info = property(item, "CarAsset.car3DInfo");
                 if (info != null) {
                     JSONObject model = new JSONObject()
-                            .put("normal", call(info, "c"))
-                            .put("taxi", call(info, "e"))
-                            .put("share", call(info, "d"))
-                            .put("scale", ((Float) call(info, "a")).doubleValue());
-                    Object light = call(info, "b");
+                            .put("normal", property(info, "MapCar3DInfo.hasNormalTexture"))
+                            .put("taxi", property(info, "MapCar3DInfo.hasTaxiTexture"))
+                            .put("share", property(info, "MapCar3DInfo.hasShareTexture"))
+                            .put("scale", ((Float) property(info, "MapCar3DInfo.scale")).doubleValue());
+                    Object light = property(info, "MapCar3DInfo.lighting");
                     if (light != null) {
-                        model.put("ambient", ((Float) call(light, "a")).doubleValue());
-                        Float diffuse = (Float) call(light, "b");
+                        model.put("ambient", ((Float) property(light, "MapCar3DLighting.ambientIntensity")).doubleValue());
+                        Float diffuse = (Float) property(light, "MapCar3DLighting.diffuseIntensity");
                         if (diffuse != null) model.put("diffuse", diffuse.doubleValue());
                     }
                     json.put("model", model);
@@ -237,46 +217,48 @@ final class WazeTypes {
                 break;
             }
             case "mood": {
-                json.put("id", String.valueOf(call(item, "a")))
-                        .put("name", call(item, "c"))
-                        .put("ads", call(item, "d"))
-                        .put("hidden", call(item, "e"));
-                // Has no method that returns the preview.
-                java.lang.reflect.Field preview = item.getClass().getDeclaredField("d");
-                preview.setAccessible(true);
-                putPreview(json, preview.get(item));
+                json.put("id", String.valueOf(property(item, "MoodAsset.id")))
+                        .put("name", property(item, "MoodAsset.name"))
+                        .put("ads", property(item, "MoodAsset.isAds"))
+                        .put("hidden", property(item, "MoodAsset.isHidden"));
+                putPreview(json, property(item, "MoodAsset.preview"));
                 break;
             }
             default: {
-                json.put("id", call(item, "f"))
-                        .put("version", call(item, "a"))
-                        .put("name", call(item, "i"))
-                        .put("description", call(item, "e"))
-                        .put("lang", call(item, "g"))
-                        .put("locale", call(item, "h"))
-                        .put("type", ((Enum<?>) call(item, "d")).ordinal())
-                        .put("fallback", call(item, "j"));
-                putPreview(json, call(item, "c"));
+                json.put("id", property(item, "VoiceAsset.id"))
+                        .put("version", property(item, "VoiceAsset.version"))
+                        .put("name", property(item, "VoiceAsset.name"))
+                        .put("description", property(item, "VoiceAsset.description"))
+                        .put("lang", property(item, "VoiceAsset.lang"))
+                        .put("locale", property(item, "VoiceAsset.locale"))
+                        .put("type", ((Enum<?>) property(item, "VoiceAsset.voiceType")).ordinal())
+                        .put("fallback", property(item, "VoiceAsset.isFallback"));
+                putPreview(json, property(item, "VoiceAsset.preview"));
             }
         }
-        Object files = call(item, "b");
-        return json.put("changed", call(files, "a")).put("zip", call(files, "b"));
+        Object files = property(item, dataClass(type) + ".downloadable");
+        return json.put("changed", property(files, "AssetDownloadable.lastChangedTimeStampSec"))
+                .put("zip", property(files, "AssetDownloadable.assetZipUrl"));
+    }
+
+    private static String dataClass(String type) {
+        return type.equals("car") ? "CarAsset" : type.equals("mood") ? "MoodAsset" : "VoiceAsset";
     }
 
     static Object fromJson(String type, JSONObject json) throws Exception {
-        Class<?> filesType = Class.forName(DOWNLOADABLE);
+        Class<?> filesType = WazeNames.type("AssetDownloadable");
         Object files = filesType.getConstructor(long.class, String.class)
                 .newInstance(json.getLong("changed"), json.getString("zip"));
-        Class<?> previewType = Class.forName(PREVIEW);
+        Class<?> previewType = WazeNames.type("AssetPreview");
         Object preview = previewType.getConstructor(String.class)
                 .newInstance(json.has("preview") ? json.getString("preview") : null);
         switch (type) {
             case "car": {
-                Class<?> infoType = Class.forName(CAR_INFO);
+                Class<?> infoType = WazeNames.type("MapCar3DInfo");
                 Object info = null;
                 JSONObject model = json.optJSONObject("model");
                 if (model != null) {
-                    Class<?> lightType = Class.forName(CAR_LIGHT);
+                    Class<?> lightType = WazeNames.type("MapCar3DLighting");
                     Object light = null;
                     if (model.has("ambient")) {
                         light = lightType.getConstructor(float.class, Float.class).newInstance(
@@ -288,27 +270,27 @@ final class WazeTypes {
                             .newInstance(model.getBoolean("normal"), model.getBoolean("taxi"),
                                     model.getBoolean("share"), number(model, "scale"), light);
                 }
-                return Class.forName(CAR)
+                return WazeNames.type("CarAsset")
                         .getConstructor(long.class, String.class, infoType, filesType, previewType)
                         .newInstance(Long.parseLong(json.getString("id")), json.getString("name"),
                                 info, files, preview);
             }
             case "mood":
-                return Class.forName(MOOD)
+                return WazeNames.type("MoodAsset")
                         .getConstructor(int.class, String.class, filesType, previewType,
                                 boolean.class, boolean.class)
                         .newInstance(Integer.parseInt(json.getString("id")), json.getString("name"),
                                 files, preview, json.getBoolean("hidden"), json.getBoolean("ads"));
             default: {
-                Class<?> voiceType = Class.forName(VOICE_TYPE);
-                return Class.forName(VOICE)
+                Class<?> voiceType = WazeNames.type("VoiceType");
+                return WazeNames.type("VoiceAsset")
                         .getConstructor(String.class, int.class, String.class, String.class,
                                 String.class, String.class, filesType, previewType, voiceType,
                                 boolean.class)
                         .newInstance(json.getString("id"), json.getInt("version"),
                                 json.getString("name"), json.getString("description"),
                                 json.getString("lang"), json.getString("locale"), files, preview,
-                                enumValues(VOICE_TYPE)[json.getInt("type")],
+                                enumValues("VoiceType")[json.getInt("type")],
                                 json.getBoolean("fallback"));
             }
         }
@@ -319,7 +301,7 @@ final class WazeTypes {
     }
 
     private static void putPreview(JSONObject json, Object preview) throws Exception {
-        Object url = preview == null ? null : call(preview, "a");
+        Object url = preview == null ? null : property(preview, "AssetPreview.previewImageUrl");
         if (url != null) json.put("preview", url);
     }
 
@@ -331,9 +313,21 @@ final class WazeTypes {
         return found.invoke(target);
     }
 
+    /** A property of one of Waze's data classes, such as "CarAsset.id". */
+    static Object property(Object target, String key) throws Exception {
+        // A subclass can have another field with the same name.
+        String owner = key.substring(0, key.indexOf('.'));
+        Class<?> type = WazeNames.has(owner) ? WazeNames.type(owner) : target.getClass();
+        return field(target, type, WazeNames.get(key));
+    }
+
     /** Also reads private fields, and those of a superclass. */
     static Object field(Object target, String name) throws Exception {
-        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
+        return field(target, target.getClass(), name);
+    }
+
+    private static Object field(Object target, Class<?> start, String name) throws Exception {
+        for (Class<?> type = start; type != null; type = type.getSuperclass()) {
             try {
                 java.lang.reflect.Field field = type.getDeclaredField(name);
                 field.setAccessible(true);
@@ -346,10 +340,18 @@ final class WazeTypes {
     }
 
     private static Object staticField(String type) throws Exception {
-        return Class.forName(type).getField("a").get(null);
+        return WazeNames.type(type).getField(WazeNames.get(type + ".INSTANCE")).get(null);
     }
 
     private static Object[] enumValues(String type) throws Exception {
-        return (Object[]) Class.forName(type).getMethod("values").invoke(null);
+        return (Object[]) WazeNames.type(type).getMethod("values").invoke(null);
+    }
+
+    /** The names of constants are not minified. */
+    static Object enumValue(String type, String name) throws Exception {
+        for (Object value : enumValues(type)) {
+            if (((Enum<?>) value).name().equals(name)) return value;
+        }
+        throw new NoSuchFieldException(type + "." + name);
     }
 }

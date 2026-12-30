@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "patches": [
     {
       "name": "1080p download quality",
@@ -65,11 +65,11 @@
           "description": "Multiplier applied to ASS subtitle font sizes (0.25 to 4.0).",
           "required": false,
           "type": "kotlin.String",
-          "default": "1.0",
+          "default": "0.85",
           "values": {
             "0.75x": "0.75",
-            "0.85x": "0.85",
-            "1.0x (default)": "1.0",
+            "0.85x (default)": "0.85",
+            "1.0x": "1.0",
             "1.15x": "1.15",
             "1.25x": "1.25",
             "1.5x": "1.5",
@@ -109,7 +109,7 @@
           "description": "Overrides ASS style Outline thickness (0.0 to 10.0), or 'default' to keep script values.",
           "required": false,
           "type": "kotlin.String",
-          "default": "default",
+          "default": "1.5",
           "values": {
             "Script default": "default",
             "None (0.0)": "0.0",
@@ -125,7 +125,7 @@
           "description": "Overrides ASS style Shadow depth (0.0 to 10.0), or 'default' to keep script values.",
           "required": false,
           "type": "kotlin.String",
-          "default": "default",
+          "default": "0.0",
           "values": {
             "Script default": "default",
             "None (0.0)": "0.0",
@@ -140,7 +140,7 @@
           "description": "Overrides ASS PrimaryColour (#RRGGBB, #AARRGGBB, or ASS &HAABBGGRR), or 'default' to keep script values.",
           "required": false,
           "type": "kotlin.String",
-          "default": "default",
+          "default": "#FFF066",
           "values": {
             "Script default": "default",
             "White (#FFFFFF)": "#FFFFFF",
@@ -154,7 +154,7 @@
           "description": "Overrides ASS OutlineColour (#RRGGBB, #AARRGGBB, or ASS &HAABBGGRR), or 'default' to keep script values.",
           "required": false,
           "type": "kotlin.String",
-          "default": "default",
+          "default": "#202020",
           "values": {
             "Script default": "default",
             "Black (#000000)": "#000000",
@@ -203,7 +203,7 @@
     },
     {
       "name": "AniList sync",
-      "description": "Experimental. Updates your AniList progress when you have watched 80% of an episode. Connect your account in Account > Connected Apps. Sends series titles and progress to AniList, and AniList IDs to ani.zip.",
+      "description": "Updates your AniList progress when you watch 80% of an episode or mark an episode, season, or series as watched. Connect your account in Account > Connected Apps. Sends series titles and progress to AniList, and AniList IDs to ani.zip.",
       "default": false,
       "category": "Player",
       "compatiblePackages": [
@@ -316,7 +316,7 @@
           "description": "Automatically skip opening/intro segments.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": true,
+          "default": false,
           "values": null
         },
         {
@@ -352,7 +352,7 @@
           "description": "Automatically skip promotional segments.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         }
       ]
@@ -360,7 +360,7 @@
     {
       "name": "Controls auto-hide timeout",
       "description": "Customizes the delay before player controls automatically hide, or disables auto-hiding.",
-      "default": false,
+      "default": true,
       "category": "Player",
       "compatiblePackages": [
         {
@@ -391,7 +391,7 @@
           "description": "Delay in milliseconds before player controls auto-hide. Set to 0 or less to keep controls visible until toggled.",
           "required": false,
           "type": "kotlin.Int",
-          "default": 4000,
+          "default": 3000,
           "values": null
         }
       ]
@@ -486,7 +486,7 @@
     {
       "name": "Hide Cast",
       "description": "Hides Google Cast / Chromecast buttons, player overlays, and mini-controller UI.",
-      "default": false,
+      "default": true,
       "category": "UI",
       "compatiblePackages": [
         {
@@ -644,7 +644,7 @@
     {
       "name": "Hide maturity rating overlay",
       "description": "Hides the maturity rating overlay when starting or resuming playback.",
-      "default": false,
+      "default": true,
       "category": "Player",
       "compatiblePackages": [
         {
@@ -1184,7 +1184,7 @@
     {
       "name": "Seek interval",
       "description": "Customizes the double-tap and rewind/fast-forward seek interval in the video player.",
-      "default": false,
+      "default": true,
       "category": "Player",
       "compatiblePackages": [
         {
@@ -1215,7 +1215,7 @@
           "description": "Number of seconds to rewind or fast-forward when double-tapping or pressing skip buttons.",
           "required": false,
           "type": "kotlin.Int",
-          "default": 10,
+          "default": 5,
           "values": null
         }
       ]
@@ -1397,7 +1397,7 @@
           "description": "Removes arialuni.woff2 (10.8 MiB) from bundled ASS subtitle fonts and remaps Arial Unicode MS to default.woff2. May cause missing glyphs for CJK typesetting.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         },
         {
@@ -1406,7 +1406,7 @@
           "description": "Removes NotoSansKR-Bold.woff2 and 9 regional non-Latin ASS subtitle fonts (3.0 MiB) and remaps them to default.woff2.",
           "required": false,
           "type": "kotlin.Boolean",
-          "default": false,
+          "default": true,
           "values": null
         }
       ]
@@ -1509,7 +1509,7 @@
     {
       "name": "Up Next banner window",
       "description": "Customizes how many seconds before the end of an episode the Up Next banner appears.",
-      "default": false,
+      "default": true,
       "category": "Player",
       "compatiblePackages": [
         {
@@ -1540,7 +1540,7 @@
           "description": "Seconds before the end of playback when the Up Next banner appears. Set to 0 to suppress early appearance.",
           "required": false,
           "type": "kotlin.Int",
-          "default": 10,
+          "default": 0,
           "values": null
         }
       ]

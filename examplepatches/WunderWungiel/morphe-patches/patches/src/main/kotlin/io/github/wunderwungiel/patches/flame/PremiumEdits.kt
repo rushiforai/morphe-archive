@@ -11,20 +11,20 @@ internal object PremiumEdits {
     // Hermes v99: LoadConstTrue = 0x95, Ret = 0x76, Unreachable = 0x00.
     // The first selector body is intentionally shared by 13 function headers.
     val edits = listOf(
-        Edit(0x4db342, hex("45000000f9b0"), hex("950095009500")),
-        Edit(0x4e73ad, hex("45010100f9b0"), hex("950195019501")),
+        Edit(0x4db29e, hex("45000000fcb0"), hex("950095009500")),
+        Edit(0x4e7309, hex("45010100fcb0"), hex("950195019501")),
         // Inverse strict selector and lifetime-offer gating used by non-premium upsell.
-        Edit(0x4f2c23, hex("45010100f9b0"), hex("950195019501")),
-        Edit(0x4dcf18, hex("45020300f9b0"), hex("950295029502")),
+        Edit(0x4f2b7f, hex("45010100fcb0"), hex("950195019501")),
+        Edit(0x4dce74, hex("45020300fcb0"), hex("950295029502")),
         // Lifetime-offer selectors reading the store directly.
-        Edit(0x3e4e7a, hex("45050400f9b0"), hex("950595059505")),
-        Edit(0x3e4f5e, hex("45070602f9b0"), hex("950795079507")),
-        Edit(0x3e4f6d, hex("45080602f9b0"), hex("950895089508")),
+        Edit(0x3e4dce, hex("45050400fcb0"), hex("950595059505")),
+        Edit(0x3e4eb2, hex("45070602fcb0"), hex("950795079507")),
+        Edit(0x3e4ec1, hex("45080602fcb0"), hex("950895089508")),
         // Only force the status value; retain React hooks and async refresh completion.
-        Edit(0x3d61ef, hex("9309"), hex("9509")),
-        Edit(0x3d61f4, hex("10090a"), hex("100909")),
-        Edit(0x3e4dd5, hex(
-            "89030145040300288b440404013097001c010400b12c0145030302e083450303030257450403040a729402160204029303b1090245030405935e1302031301027601",
+        Edit(0x3d615f, hex("9309"), hex("9509")),
+        Edit(0x3d6164, hex("10090a"), hex("100909")),
+        Edit(0x3e4d29, hex(
+            "890301450403002a8b440404013097001c010400b12c0145030302ea8345030303ff5645040304f2719402160204029303b10902450304057e5e1302031301027601",
         ), hex("95007600") + ByteArray(62)),
     )
 

@@ -8,22 +8,22 @@
 // Character chats are left alone.
 //
 // In Crack:
-//   - useGetEpisodeChatMessageList(chatId, sortOrder) (module 8131) is the react-query hook behind a
+//   - useGetEpisodeChatMessageList(chatId, sortOrder) (module 8098) is the react-query hook behind a
 //     story chat's message list. Its data is the loaded messages, flattened from pages of 10. A Plot
 //     event's direction message (kind "eventDirection") has the story's role, "assistant", like a
 //     reply, and its entry message has kind "eventEntry".
 //   - getChatMessageList (module 4986) fetches one page of /v3/chats/<chatId>/messages:
 //     { chatId, cursor, limit, sortOrder }, answering { messages, nextCursor }, newest first for "desc".
-//   - Footer (module 8177) is the bottom row of every message, in both the novel and bubble layouts.
-//     It holds the latest reply's action buttons and draws nothing for older replies. Module 7167's
+//   - Footer (module 8144) is the bottom row of every message, in both the novel and bubble layouts.
+//     It holds the latest reply's action buttons and draws nothing for older replies. Module 7165's
 //     default export, KeyboardAvoidingView, also has a Footer: a layout slot, not a message's.
 //   - While a direction message follows the latest reply, or the player is offered to enter an event,
 //     the reply's own Footer is deferred (isFooterDeferred): it draws the continue button at most.
-//     EpisodeChatMessageFooter (module 8142) then draws a second Footer for the same reply apart
+//     EpisodeChatMessageFooter (module 8109) then draws a second Footer for the same reply apart
 //     from it, below the direction message or the offer, in a message context of its own with
 //     isMostRecentMessage and either isFollowedByDirection or hostsEntryChoice set. A direction
-//     message's own row (PlotDirectionMessage, module 8143) has no Footer.
-//   - useEpisodeChatMessageState (module 8144) gives the message being drawn, as `message`, and those
+//     message's own row (PlotDirectionMessage, module 8110) has no Footer.
+//   - useEpisodeChatMessageState (module 8111) gives the message being drawn, as `message`, and those
 //     flags.
 //
 // A chat opens on its newest messages, and the API gives no turn count, so the plugin reads the whole
@@ -522,7 +522,7 @@ palace.plugin({
     // Crack draws apart from its reply gets none: the reply's own, deferred footer has it. Wraps the
     // footer component itself, so its hooks and these run as one component. Only a module's own export
     // matches: finders also try default exports, and compound components such as KeyboardAvoidingView
-    // (module 7167), the default export there, carry a Footer slot that draws outside any message.
+    // (module 7165), the default export there, carry a Footer slot that draws outside any message.
     const definesFooter = defines<{ Footer: (...args: Array<unknown>) => Node }>({
       Footer: isFunction,
     });

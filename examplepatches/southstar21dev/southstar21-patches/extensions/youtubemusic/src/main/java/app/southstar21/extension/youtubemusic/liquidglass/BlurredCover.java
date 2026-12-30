@@ -10,7 +10,14 @@ import android.hardware.HardwareBuffer;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
+
+import java.util.concurrent.Executor;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Turns a small recorded cover into a finished bitmap, once. The full player's glass and its page
@@ -20,6 +27,21 @@ import android.util.Log;
 @SuppressLint("NewApi")
 final class BlurredCover {
     private static final String TAG = LiquidGlassNavBarPatch.TAG;
+
+    /** Gets the finished picture and how bright each of its rows is, on the UI thread; nulls if it failed. */
+    interface Done {
+        void picture(Bitmap bitmap, float[] rows);
+    }
+
+    private static final Handler UI = new Handler(Looper.getMainLooper());
+    private static final Executor WORKER = worker();
+
+    private static Executor worker() {
+        ThreadPoolExecutor one = new ThreadPoolExecutor(1, 1, 10, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
+                job -> new Thread(job, "FullPlayerCover"));
+        one.allowCoreThreadTimeOut(true);
+        return one;
+    }
 
     private BlurredCover() {
     }
@@ -31,12 +53,40 @@ final class BlurredCover {
 
     /**
      * Renders {@code blurred} (a node of {@code w} x {@code h} with its blur effect set) into a
-     * bitmap of that size. The picture is tiny (an eighth of the screen on each side), so this
-     * takes a moment on the GPU, not long enough to hold up the UI thread. Null if anything
-     * fails, so the caller can draw the node itself.
+     * bitmap of that size, on a thread of its own: starting a renderer, waiting for its picture and
+     * reading it back held up a frame when the UI thread did it. {@code blurred} belongs to this
+     * until it's done; it must not be recorded again, nor be on screen. Its rows are as bright
+     * as what's in them without {@code beside} pixels on each side.
      */
-    static Bitmap render(RenderNode blurred, int w, int h) {
-        if (!supported()) return null;
+    static void render(RenderNode blurred, int w, int h, int beside, Done done) {
+        WORKER.execute(() -> {
+            Bitmap bitmap = null;
+            float[] rows = null;
+            try {
+                bitmap = render(blurred, w, h);
+                if (bitmap != null) {
+                    int[] pixels = new int[w * h];
+                    bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
+                    rows = CoverBlend.rows(pixels, w, beside);
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "Rendering the cover failed", t);
+                bitmap = null;
+            }
+            Bitmap picture = bitmap;
+            float[] brightness = rows;
+            UI.post(() -> {
+                try {
+                    done.picture(picture, brightness);
+                } catch (Throwable t) {
+                    Log.e(TAG, "Showing the cover failed", t);
+                }
+            });
+        });
+    }
+
+    /** Null if anything fails, so the caller can draw the node itself. */
+    private static Bitmap render(RenderNode blurred, int w, int h) {
         ImageReader reader = null;
         HardwareRenderer renderer = null;
         RenderNode root = null;

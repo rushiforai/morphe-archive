@@ -1,0 +1,1 @@
+package android.content; public class Context { public Context createPackageContext(String p,int f) throws android.content.pm.PackageManager.NameNotFoundException {return null;} public android.content.pm.PackageManager getPackageManager(){return null;} public ClassLoader getClassLoader(){return null;} }

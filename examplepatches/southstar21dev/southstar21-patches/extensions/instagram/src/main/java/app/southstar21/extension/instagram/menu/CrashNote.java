@@ -24,13 +24,14 @@ import java.util.List;
 import app.southstar21.extension.instagram.Crashes;
 import app.southstar21.extension.instagram.Health;
 import app.southstar21.extension.instagram.InstagramHooks;
-import app.southstar21.extension.instagram.community.Community;
 import app.southstar21.extension.instagram.community.FailureText;
 import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.ui.StoppedNote;
+import app.southstar21.extension.shared.community.Community;
 import app.southstar21.extension.shared.settings.Dims;
 import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.shared.settings.Motion;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * After Instagram crashed: a banner at the top the next time it opens, with Report and Copy
@@ -69,10 +70,11 @@ public final class CrashNote {
     private static String suspect(Health.Failure f) {
         return Crashes.UNKNOWN_PATCH_TITLE.equals(f.patch)
                 ? "Nothing points at a patch, but a report still helps."
-                : "It looks like " + f.patch + " was involved.";
+                : Tr.f("It looks like %s was involved.", Tr.t(f.patch));
     }
 
     static void showBanner(Activity activity, Health.Failure crash, int count) {
+        app.southstar21.extension.instagram.settings.MenuLanguage.apply(activity);
         if (!(activity.getWindow().getDecorView() instanceof ViewGroup)) return;
         ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
         Fluid.Palette p = Fluid.Palette.of(activity);
@@ -92,7 +94,7 @@ public final class CrashNote {
         LinearLayout names = new LinearLayout(activity);
         names.setOrientation(LinearLayout.VERTICAL);
         names.setPaddingRelative(dp(activity, 12), 0, dp(activity, 8), 0);
-        TextView title = Fluid.text(activity, count > 1 ? "Instagram closed " + count + " times" : "Instagram closed unexpectedly",
+        TextView title = Fluid.text(activity, count > 1 ? Tr.f("Instagram closed %s times", count) : "Instagram closed unexpectedly",
                 16, p.text, Fluid.BOLD);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -101,7 +103,7 @@ public final class CrashNote {
         // "Today, 10:53": the line starts with it.
         String when = StoppedNote.when(crash.time, System.currentTimeMillis(), clock24);
         when = when.isEmpty() ? when : Character.toUpperCase(when.charAt(0)) + when.substring(1);
-        TextView sub = Fluid.text(activity, when + ". " + suspect(crash), 13, p.sub, Typeface.DEFAULT);
+        TextView sub = Fluid.text(activity, when + ". " + Tr.t(suspect(crash)), 13, p.sub, Typeface.DEFAULT);
         sub.setPadding(0, dp(activity, 3), 0, 0);
         names.addView(sub);
         head.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -110,7 +112,7 @@ public final class CrashNote {
         closeX.setImageDrawable(PatchIcons.line("close", p.sub, activity.getResources().getDisplayMetrics().density, 16));
         close.addView(closeX, new FrameLayout.LayoutParams(dp(activity, 16), dp(activity, 16), Gravity.CENTER));
         close.setBackground(Fluid.pill(p.idle));
-        close.setContentDescription("Close");
+        close.setContentDescription(Tr.t("Close"));
         close.setClickable(true);
         head.addView(close, new LinearLayout.LayoutParams(dp(activity, 32), dp(activity, 32)));
         Fluid.reach(close);
@@ -173,7 +175,7 @@ public final class CrashNote {
             String patch = Crashes.UNKNOWN_PATCH_TITLE.equals(crash.patch) ? null : crash.patch;
             if (!Community.canReport()) {
                 copy(activity, details(crash));
-                Toast.makeText(activity, "Crash details copied. Paste them under Logs.", Toast.LENGTH_LONG).show();
+                Toast.makeText(activity, Tr.t("Crash details copied. Paste them under Logs."), Toast.LENGTH_LONG).show();
                 Community.openNewIssue(activity);
                 return;
             }
@@ -192,7 +194,7 @@ public final class CrashNote {
 
     private static void copyDetails(Activity activity, Health.Failure crash) {
         copy(activity, details(crash));
-        Toast.makeText(activity, "Copied", Toast.LENGTH_SHORT).show();
+        Toast.makeText(activity, Tr.t("Copied"), Toast.LENGTH_SHORT).show();
     }
 
     private static void copy(Activity activity, String text) {

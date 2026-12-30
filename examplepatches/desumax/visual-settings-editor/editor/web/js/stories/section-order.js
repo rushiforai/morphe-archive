@@ -3,16 +3,58 @@
 import "./misc.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
 import { $ } from "../dom.js";
-import { esc, SECTIONS, hintOk, hintFailed, PREF, selected, section, defaults, V, design, cleanOf, shownTitle, NEG_WORD,
-  clock } from "../core.js";
+import {
+  NEG_WORD,
+  PREF,
+  SECTIONS,
+  V,
+  cleanOf,
+  clock,
+  defaults,
+  design,
+  esc,
+  hintFailed,
+  hintOk,
+  section,
+  selected,
+  shownTitle,
+} from "../core.js";
 import { SCENES } from "../scenes/shared.js";
-import { SC_HOLD, SC_FADE, SCN_HOLD, SCN, labAttr, cropCut, ENGINE, autoCrop, setScKey, cropOf, setScDrawing, fitDev,
-  scSide, setScStretch, setScSide, setScAgain, scTold, setScTold, scTurns, setScTurns, setScPlaying, turnsPhone,
-  SCN_TURNS, toldInside, setLiveRedraw, scCollect, setScCollect, startCollected } from "./kit.js";
+import {
+  ENGINE,
+  SCN,
+  SCN_HOLD,
+  SCN_TURNS,
+  SC_FADE,
+  SC_HOLD,
+  autoCrop,
+  cropCut,
+  cropOf,
+  fitDev,
+  labAttr,
+  scCollect,
+  scSide,
+  scTold,
+  scTurns,
+  setLiveRedraw,
+  setScAgain,
+  setScCollect,
+  setScDrawing,
+  setScKey,
+  setScPlaying,
+  setScSide,
+  setScStretch,
+  setScTold,
+  setScTurns,
+  startCollected,
+  toldInside,
+  turnsPhone,
+} from "./kit.js";
 import { TEMPLATE_CUSTOM, entriesFor } from "./version.js";
 import { diffFlash } from "./fullscreen.js";
-import { stageStale, renderStage } from "../list-menu.js";
-import { sameVal } from "../list-controls.js";
+import { hgListed } from "./playback-ghost.js";
+import { renderStage, stageStale } from "../list-menu.js";
+import { rangeLabel, sameVal } from "../list-controls.js";
 import { stageEase, stageShut } from "../select.js";
 
 // ------------------------------------------------------------------ section order with the new ones
@@ -26,11 +68,9 @@ import { stageEase, stageShut } from "../select.js";
 // A short story is slowed down (up to 1.6x) and played again if there is time; a list setting
 // compares its default with the chosen value (or the first other value when it is on the default).
 const SC_TOTAL = 11000;
-// The white line under the phones is a scenario's return value or setFoot. It is hidden when the story
+// The white line under the phones is a scenario's return value. It is hidden when the story
 // is told by a message inside the phones (toldInside) and for every key in FOOT_OFF: the one list of
-// lines taken out as redundant. tools/captions.js writes every line each comparison renders (blue line,
-// white lines per side, messages in the phones) with the ones that look like repeats flagged, so a
-// redundant line is found from that list and its key added here, instead of a blanket rule.
+// lines taken out as redundant.
 const FOOT_OFF = new Set([
   "morphe_fullscreen_video_scale_button_fullscreen_only", // the button is there or not, in each turn of the phone: drawn (no white sentences)
   "morphe_auto_translate_additional_languages", // "More languages in the auto-translate list": the list is drawn
@@ -49,7 +89,7 @@ const FOOT_OFF = new Set([
 ]);
 let askOnly = false; // drawing only the default side while the other waits for a choice
 const SCN_NO_FLASH = new Set(["morphe_disable_drc_audio_stream", "morphe_post_buttons_layout", "morphe_enhanced_ambient_mode_smoothing", "morphe_enhanced_ambient_mode_dim_duration"]); // its differences are the whole text card: no blue flash
-const SCN_SELF_DUO = new Set(["morphe_video_bookmarks_library", "morphe_shorts_like_photo_file", "morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_channel_tab_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words", "morphe_series_tracker_completion", "morphe_ghost_play_view_history", "morphe_ghost_play_manage_channels", "morphe_video_effects_custom"]); // one phone that tells all values itself (a text: what it holds now)
+const SCN_SELF_DUO = new Set(["morphe_video_bookmarks_library", "morphe_shorts_like_photo_file", "morphe_disable_player_popup_panels", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_channel_tab_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words", "morphe_series_tracker_completion", "morphe_ghost_play_view_history", "morphe_ghost_play_manage_channels", "morphe_video_effects_custom"]); // one phone that tells all values itself (a text: what it holds now)
 // a picture drawn for both sides at once that still plays its story more than once a round (Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
@@ -60,7 +100,7 @@ const DUO_OTHER = { morphe_hold_gesture_launcher_actions: "SCREENSHOT,TIMESTAMP_
   morphe_discord_rpc_button_label: "Watch with me", morphe_discord_rpc_custom_activity_name: "{video.name} by {channel.name}", morphe_music_playlist_words: "music" };
 const DUO_UNIT = { morphe_seek_notification_media_rewind_length: " s", morphe_seek_notification_media_fast_forward_length: " s", morphe_shorts_seekbar_position_percent: " %", morphe_shorts_seekbar_side_margin: " dp", morphe_shorts_like_photo_size: " %", morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
-const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") { const n = String(v || "").split(",").filter(Boolean).length; return n === 1 ? "1 action" : `${n || "No"} actions`; } const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
+const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") { const n = hgListed(v).length; return n === 1 ? "1 action" : `${n || "No"} actions`; } const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
 // Short words beside the phones where Morphe's option names don't read as a contrast on their own
 // ("Default" next to "Disabled, always show the autoplay countdown"). Only the comparison
 // labels change; the list keeps Morphe's names.
@@ -79,7 +119,7 @@ const DUO_LABEL = {
 // shows it: the whole name was cut off over the phone, Spoof app version target)
 const duoLabel = (k, v, ents = entriesFor(k)) => { const short = l => l && /^\d[\d.]*\d - /.test(l) ? l.split(" - ")[0] : l;
   // (a text of one's own in a list that ends with Custom, Discord's First line: "Custom", as its pill, not the raw placeholders)
-  return DUO_LABEL[k]?.[v] || short(ents.find(e => sameVal(e.value, v))?.label) || (TEMPLATE_CUSTOM.has(k) ? "Custom" : duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""))); };
+  return DUO_LABEL[k]?.[v] || rangeLabel(k, v) || short(ents.find(e => sameVal(e.value, v))?.label) || (TEMPLATE_CUSTOM.has(k) ? "Custom" : duoShown(k, v) + (DUO_UNIT[k] || (/speed/.test(k) ? "×" : ""))); };
 // The room every label of a list setting keeps beside its phone: the default choice's label, which every pair
 // shows under its left phone. Each label keeps that room, unseen (preview.css span[data-sz]), so the pair is drawn
 // at one size whatever choice is compared (Max, Dec 8, Show SponsorBlock chapters: "the second loop changes the
@@ -269,18 +309,50 @@ function stopScenario() {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { DUO_OTHER, DUO_UNIT, duoValues, scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide, glideFresh, glides,
-  liveScenario, playScenario, stopScenario };
-expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askOnly, SCN_NO_FLASH: () => SCN_NO_FLASH,
-  SCN_SELF_DUO: () => SCN_SELF_DUO, SCN_RUNS: () => SCN_RUNS, DUO_OTHER: () => DUO_OTHER, DUO_UNIT: () => DUO_UNIT,
-  duoShown: () => duoShown, DUO_LABEL: () => DUO_LABEL, duoLabel: () => duoLabel, DUO_SIZER_MAX: () => DUO_SIZER_MAX,
-  duoSizer: () => duoSizer, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
-  liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
-  LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, glideFresh: () => glideFresh,
-  glides: () => glides, liveScenario: () => liveScenario, loopRuns: () => loopRuns, drawOver: () => drawOver,
-  MIDDLE: () => MIDDLE, middleIcons: () => middleIcons, playScenario: () => playScenario, scClose: () => scClose,
-  stopScenario: () => stopScenario },
-  { askOnly: v => (askOnly = v), duoSizer: v => (duoSizer = v), duoValues: v => (duoValues = v),
-  scLive: v => (scLive = v), liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v),
-  liveScenario: v => (liveScenario = v), drawOver: v => (drawOver = v), playScenario: v => (playScenario = v),
-  scClose: v => (scClose = v), stopScenario: v => (stopScenario = v) });
+export {
+  DUO_OTHER,
+  DUO_UNIT,
+  LIVE_GLIDE_EASE,
+  LIVE_GLIDE_MS,
+  duoValues,
+  glideFresh,
+  glides,
+  liveGlide,
+  liveScenario,
+  playScenario,
+  scLive,
+  stopScenario,
+};
+expose({
+  DUO_LABEL: () => DUO_LABEL,
+  DUO_OTHER: () => DUO_OTHER,
+  DUO_SIZER_MAX: () => DUO_SIZER_MAX,
+  DUO_UNIT: () => DUO_UNIT,
+  FOOT_OFF: () => FOOT_OFF,
+  LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE,
+  LIVE_GLIDE_MS: () => LIVE_GLIDE_MS,
+  MIDDLE: () => MIDDLE,
+  SCN_NO_FLASH: () => SCN_NO_FLASH,
+  SCN_RUNS: () => SCN_RUNS,
+  SCN_SELF_DUO: () => SCN_SELF_DUO,
+  SC_TOTAL: () => SC_TOTAL,
+  askOnly: () => askOnly,
+  drawOver: () => drawOver,
+  duoLabel: () => duoLabel,
+  duoShown: () => duoShown,
+  duoSizer: () => duoSizer,
+  duoValues: () => duoValues,
+  glideFresh: () => glideFresh,
+  glides: () => glides,
+  liveEase: () => liveEase,
+  liveGlide: () => liveGlide,
+  liveGlides: () => liveGlides,
+  liveRaf: () => liveRaf,
+  liveScenario: () => liveScenario,
+  loopRuns: () => loopRuns,
+  middleIcons: () => middleIcons,
+  playScenario: () => playScenario,
+  scClose: () => scClose,
+  scLive: () => scLive,
+  stopScenario: () => stopScenario,
+}, { askOnly: v => (askOnly = v), liveRaf: v => (liveRaf = v), scClose: v => (scClose = v), scLive: v => (scLive = v) });

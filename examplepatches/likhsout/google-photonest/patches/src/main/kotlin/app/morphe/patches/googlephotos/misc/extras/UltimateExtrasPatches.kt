@@ -38,7 +38,8 @@ val backupHealthPatch = bytecodePatch(
     name = "Backup Health & Pipeline Ledger",
     description = "Adds a Backup Health console for failed uploads, a list of local items that have no cloud copy " +
         "with the likely reason and a retry through Photos' own Back up now scheduler (retry needs the Toolkit patch), " +
-        "plus a local pipeline & storage ledger self-check (spoofed profile, GmsCore binding, local/cloud counts, Doze status).",
+        "a local pipeline & storage ledger self-check (spoofed profile, GmsCore binding, local/cloud counts, Doze status), " +
+        "and the dry-run Storage Rescue Planner with keep-recent-days and RAW/HEIC/video skip rules.",
     default = false,
 ) {
     compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
@@ -48,29 +49,15 @@ val backupHealthPatch = bytecodePatch(
         setExtensionIsPatchIncluded(
             "Lapp/morphe/extension/shared/patches/backup/health/BackupHealth;",
         )
+        setExtensionIsPatchIncluded(
+            "Lapp/morphe/extension/shared/patches/storage/StorageRescueManager;",
+        )
         // Backup history: one read-only count while Photos is open. The hook returns at once
         // while Backup Health is off, and reuses the home-screen fingerprint other patches bind.
         HomeActivityOnCreateFingerprint.method.addInstructions(
             0,
             "invoke-static/range { p0 .. p0 }, " +
                 "Lapp/morphe/extension/shared/patches/backup/health/BackupHistoryStore;->onAppOpened(Landroid/app/Activity;)V",
-        )
-    }
-}
-
-@Suppress("unused")
-val storageRescuePatch = bytecodePatch(
-    name = "Storage Rescue Planner",
-    description = "Dry-run quota and verified free-space audit of on-device photos with keep-recent-days, " +
-        "RAW/HEIC and video skip rules. Never deletes anything without explicit confirmation.",
-    default = false,
-) {
-    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
-    dependsOn(sharedExtensionPatch, settingsPatch)
-
-    execute {
-        setExtensionIsPatchIncluded(
-            "Lapp/morphe/extension/shared/patches/storage/StorageRescueManager;",
         )
     }
 }
@@ -88,40 +75,6 @@ val libraryPowerPatch = bytecodePatch(
     execute {
         setExtensionIsPatchIncluded(
             "Lapp/morphe/extension/shared/patches/library/LibraryPowerManager;",
-        )
-    }
-}
-
-@Suppress("unused")
-val comfortCleanupPatch = bytecodePatch(
-    name = "Comfort & Cleanup",
-    description = "Quiet Google Photos: per-card declutter toggles for Explore/Memories promos, photo puzzles, " +
-        "hero banners, suggestion chips, and Google One upsell rings.",
-    default = false,
-) {
-    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
-    dependsOn(sharedExtensionPatch, settingsPatch)
-
-    execute {
-        setExtensionIsPatchIncluded(
-            "Lapp/morphe/extension/shared/patches/comfort/ComfortCleanup;",
-        )
-    }
-}
-
-@Suppress("unused")
-val flagSnapshotsPatch = bytecodePatch(
-    name = "Flag Snapshots & Diff",
-    description = "Save, diff with risk labels, import/export JSON, and roll back Phenotype flag experiments " +
-        "in one tap. Keeps up to 15 local snapshots.",
-    default = false,
-) {
-    compatibleWith(AppCompatibilities.GOOGLE_PHOTOS)
-    dependsOn(sharedExtensionPatch, settingsPatch)
-
-    execute {
-        setExtensionIsPatchIncluded(
-            "Lapp/morphe/extension/shared/patches/developer/FlagSnapshotManager;",
         )
     }
 }

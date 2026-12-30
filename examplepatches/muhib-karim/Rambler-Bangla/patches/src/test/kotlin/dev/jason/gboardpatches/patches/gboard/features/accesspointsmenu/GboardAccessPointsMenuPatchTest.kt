@@ -100,4 +100,28 @@ class GboardAccessPointsMenuPatchTest {
         assertTrue("morpheRefreshMenuBody must sync bar style before skipping full-screen keyboard mode", syncIdx in 1 until rReadIdx)
         assertEquals(1, refresh.implementation!!.tryBlocks.size)
     }
+
+    @Test
+    fun `helper metadata accepts exception blocks already supplied by newer patcher`() {
+        val body = """
+            :start
+            const/4 v0, 0x0
+            :end
+            return-void
+            .catch Ljava/lang/Throwable; {:start .. :end} :failed
+            :failed
+            move-exception v0
+            throw v0
+        """.trimIndent()
+        val method = testMethod("Lcom/example/Host;", "safeRefresh", emptyList(), "V", publicFinal, 2, body)
+        val impl = method.implementation!!
+        if (impl.tryBlocks.isEmpty()) {
+            impl.addCatch("Ljava/lang/Throwable;", impl.newLabelForIndex(0), impl.newLabelForIndex(1), impl.newLabelForIndex(2))
+        }
+        assertEquals(1, impl.tryBlocks.size)
+
+        method.retainHelperExceptionMetadata(body)
+
+        assertEquals(1, impl.tryBlocks.size)
+    }
 }

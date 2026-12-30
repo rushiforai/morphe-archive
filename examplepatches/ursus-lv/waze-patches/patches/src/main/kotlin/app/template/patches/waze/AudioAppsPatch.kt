@@ -3,89 +3,100 @@ package app.template.patches.waze
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import org.w3c.dom.Element
 
 private const val APPS_CLASS = "Lapp/template/extension/waze/AudioApps;"
 private const val FOLDERS_CLASS = "Lapp/template/extension/waze/AudioFolders;"
 private const val ACTIVITY = "app.template.extension.waze.AudioAppsActivity"
 
-private const val OBJECT = "Ljava/lang/Object;"
-private const val STRING = "Ljava/lang/String;"
-private const val LIST = "Ljava/util/List;"
-private const val VIEW = "Landroid/view/View;"
+private const val AUDIO_ENABLED_CONFIG =
+    "$CONFIG_VALUES->CONFIG_VALUE_AUDIO_EXTENSION_SDK_FEATURE_ENABLED:"
 
-/** An audio app that Waze can control. The field a is its package. */
-private const val PARTNER = "Lcom/waze/sdk/av;"
-/** All audio apps, by package in the field d. */
-private const val PARTNERS = "Lcom/waze/sdk/aw;"
-private const val PARTNERS_MAP = "$PARTNERS->d:Ljava/util/Map;"
-/** Asks audio apps to connect. */
-private const val CONNECTOR = "Lcom/waze/sdk/aq;"
-/** An app in the audio player. The field d is its package. */
-private const val APP_BUTTON = "Lcom/waze/sdk/u;"
-/** The connection to the media browser service of an app. */
-private const val CONNECTION = "Lcom/waze/sdk/a/i;"
-private const val CONNECTION_CALLBACK = "Lcom/waze/sdk/a/b;"
-
-private const val AUDIO_ENABLED_CONFIG = "Lcom/waze/config/ConfigValues;->" +
-    "CONFIG_VALUE_AUDIO_EXTENSION_SDK_FEATURE_ENABLED:Lcom/waze/config/b;"
-
-private val COMPATIBILITY_WAZE = Compatibility(
-    name = "Waze",
-    packageName = "com.waze",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x34CCFF,
-    // The class names used here are minified, so other versions need to be checked first.
-    targets = listOf(AppTarget(version = "5.29.5.0"))
-)
+private const val CONTEXT = "Landroid/content/Context;"
+private const val BUNDLE = "Landroid/os/Bundle;"
+private const val TAP_LISTENER = "Landroid/view/View\$OnClickListener;"
+private const val MEDIA_ITEM = "Landroid/support/v4/media/MediaBrowserCompat\$MediaItem;"
+private const val TRANSPORT_CONTROLS = "Landroid/media/session/MediaController\$TransportControls;"
 
 /**
  * Makes the map of audio apps from the list of Waze's server, and saves their rights.
  */
 internal object MakePartnersFingerprint : Fingerprint(
-    definingClass = PARTNERS,
-    name = "q",
     returnType = "V",
     parameters = listOf(),
-    strings = listOf("com.waze.sdk.scopes"),
+    strings = listOf(
+        "com.waze.sdk.scopes",
+        "updateAppList: at least one of the sdkConfigs is not initialized",
+    ),
 )
+
+/** The class with the list of all audio apps. */
+private fun partners() = MakePartnersFingerprint.originalClassDef
+
+/** All audio apps, by package. */
+private fun partnersMap() = MakePartnersFingerprint.originalMethod.instructions
+    .filter { it.opcode == Opcode.SPUT_OBJECT && it.fieldReference!!.type == "Ljava/util/Map;" }
+    .map { it.fieldReference.toString() }.distinct().only("the map of audio apps")
+
+/** An audio app that Waze can control. The list returns the one with a package. */
+private fun partner() = classDefBy(
+    partners().methods.filter {
+        it.isStatic && it.typeList == listOf(STRING) && it.returnType.startsWith("L") &&
+            !it.returnType.startsWith("Ljava/")
+    }.only("the method that returns an audio app").returnType
+)
+
+/** The constructor with the package, name, rights and link of an app. It needs one that is not private. */
+private fun partnerConstructor() = partner().methods.filter {
+    it.name == "<init>" && it.typeList == listOf(STRING, STRING, "I", STRING)
+}.only("the constructor of an audio app")
+
+private fun partnerPackage() = partnerConstructor().parameterFields().getValue(0)
 
 /**
  * Returns the audio apps to show.
  */
 internal object ShownPartnersFingerprint : Fingerprint(
-    definingClass = PARTNERS,
-    name = "h",
+    definingClass = { partners().type },
+    isStatic = true,
     returnType = LIST,
-    parameters = listOf("Landroid/content/Context;", "Z"),
+    parameters = listOf(CONTEXT, "Z"),
 )
 
 /**
  * Downloads the icon of an audio app from Waze's server.
  */
 internal object PartnerIconFingerprint : Fingerprint(
-    definingClass = PARTNER,
-    name = "h",
+    definingClass = { partner().type },
+    isStatic = false,
     returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
+    parameters = listOf(CONTEXT),
+)
+
+/** Makes the intent that asks an app to connect. */
+private object ConnectorFingerprint : Fingerprint(
+    returnType = "Landroid/content/Intent;",
+    parameters = listOf(STRING, STRING),
+    strings = listOf("com.waze.sdk.audio.ACTION_INIT"),
 )
 
 /**
  * Checks if an app contains Waze's SDK.
  */
 internal object HasSdkFingerprint : Fingerprint(
-    definingClass = CONNECTOR,
-    name = "d",
+    definingClass = { ConnectorFingerprint.originalClassDef.type },
+    isStatic = false,
     returnType = "Z",
     parameters = listOf(STRING),
 )
@@ -94,46 +105,94 @@ internal object HasSdkFingerprint : Fingerprint(
  * Asks an app to connect, and waits 15 seconds for that.
  */
 internal object ConnectFingerprint : Fingerprint(
-    definingClass = CONNECTOR,
-    name = "e",
+    definingClass = { ConnectorFingerprint.originalClassDef.type },
     returnType = "Z",
     parameters = listOf(STRING, STRING, "Ljava/lang/Runnable;"),
     strings = listOf("com.spotify.music"),
 )
 
 /**
- * The adapter for the apps in the audio player.
- */
-internal object AppButtonsFingerprint : Fingerprint(
-    definingClass = "Lcom/waze/sdk/v;",
-    name = "<init>",
-    returnType = "V",
-    parameters = listOf("Lcom/waze/sdk/ae;", LIST),
-)
-
-internal object AppButtonTapFingerprint : Fingerprint(
-    definingClass = APP_BUTTON,
-    name = "onClick",
-    returnType = "V",
-    parameters = listOf(VIEW),
-)
-
-/**
  * A tap on an item in the list of an app.
  */
 internal object ItemTapFingerprint : Fingerprint(
-    definingClass = "Lcom/waze/sdk/aa;",
+    interfaces = listOf(TAP_LISTENER),
     name = "onClick",
     returnType = "V",
     parameters = listOf(VIEW),
+    filters = listOf(methodCall(definingClass = MEDIA_ITEM, name = "getMediaId")),
+)
+
+/** The fields that lead from a tapped item to its connection. */
+private class ItemPath {
+    private val listener = ItemTapFingerprint.originalClassDef
+    val item = listener.fieldOfType(MEDIA_ITEM)
+
+    /** The view of the item, its list, the player and the connection. */
+    val steps: List<FieldReference>
+
+    init {
+        val found = mutableListOf<FieldReference>()
+        val connection = connection().interfaces.only("the interface of a connection")
+        ItemTapFingerprint.originalMethod.instructions.mapNotNull { it.fieldReference }.forEach {
+            val owner = found.lastOrNull()?.type ?: listener.type
+            if (it.definingClass == owner && it.type != MEDIA_ITEM && found.size < 3) found += it
+        }
+        found += classDefBy(found.last().type).fieldOfType(connection)
+        steps = found
+        if (steps.size != 4) throw PatchException("Could not find the connection of a tapped item")
+    }
+
+    val player get() = steps[2].type
+}
+
+/**
+ * The adapter for the apps in the audio player.
+ */
+internal object AppButtonsFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = { listOf(ItemPath().player, LIST) },
+)
+
+/** A tap on an app in the audio player. */
+internal object AppButtonTapFingerprint : Fingerprint(
+    interfaces = listOf(TAP_LISTENER),
+    name = "onClick",
+    returnType = "V",
+    parameters = listOf(VIEW),
+    filters = listOf(methodCall(reference = { ConnectFingerprint.originalMethod })),
+)
+
+/** The field with the package of the tapped app, which is the first argument of the call to connect. */
+private fun tappedPackage(): FieldReference {
+    val fields = mutableListOf<FieldReference>()
+    AppButtonTapFingerprint.originalMethod.trace { instruction, values ->
+        if (instruction.methodReference?.toString() == ConnectFingerprint.originalMethod.smali) {
+            (values[instruction.argumentRegisters()[1]] as? FieldReference)?.let { fields += it }
+        }
+    }
+    return fields.only("the package of a tapped audio app")
+}
+
+/** Waze's log text for an error, in the class that gets the top of an app. */
+private object TopItemsErrorFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(STRING),
+    strings = listOf("WazeSdk: rootSubscriptionCallback.onError for parentId: "),
+)
+
+/** As above, for what is in a folder. */
+private object FolderItemsErrorFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(STRING),
+    strings = listOf("WazeSdk: subscriptionCallback.onError for parentId: "),
 )
 
 /**
  * Gets the top of an app.
  */
 internal object TopItemsFingerprint : Fingerprint(
-    definingClass = "Lcom/waze/sdk/a/d;",
-    name = "b",
+    definingClass = { TopItemsErrorFingerprint.originalClassDef.type },
     returnType = "V",
     parameters = listOf(LIST),
 )
@@ -142,47 +201,158 @@ internal object TopItemsFingerprint : Fingerprint(
  * Gets what is in a folder of an app.
  */
 internal object FolderItemsFingerprint : Fingerprint(
-    definingClass = "Lcom/waze/sdk/a/f;",
-    name = "b",
+    definingClass = { FolderItemsErrorFingerprint.originalClassDef.type },
     returnType = "V",
     parameters = listOf(LIST),
 )
 
 internal object ConnectedFingerprint : Fingerprint(
-    definingClass = CONNECTION_CALLBACK,
     name = "onConnected",
     returnType = "V",
     parameters = listOf(),
+    strings = listOf("WazeSdk: Connected to media browser service: "),
 )
 
 internal object ConnectionFailedFingerprint : Fingerprint(
-    definingClass = CONNECTION_CALLBACK,
     name = "onConnectionFailed",
     returnType = "V",
     parameters = listOf(),
+    strings = listOf("WazeSdk: Cannot connect to media browser service: "),
 )
+
+/** The connection to the media browser service of an app. The callback has it in its only field. */
+private fun connection() =
+    classDefBy(ConnectedFingerprint.originalClassDef.fields.only("the connection of a callback").type)
 
 internal object PlayItemFingerprint : Fingerprint(
-    definingClass = CONNECTION,
-    name = "d",
+    definingClass = { connection().type },
     returnType = "V",
-    parameters = listOf(STRING, "Landroid/os/Bundle;"),
+    parameters = listOf(STRING, BUNDLE),
 )
 
-/** A button of the player, without parameters. */
-internal open class PlayerButtonFingerprint(name: String) : Fingerprint(
-    definingClass = CONNECTION,
-    name = name,
+/** The field with the media controls, which play an item. */
+private fun controls() = PlayItemFingerprint.originalMethod.instructions
+    .mapNotNull { it.fieldReference }.filter { it.definingClass == connection().type }
+    .distinctBy { it.name }.only("the media controls of a connection")
+
+/** The method of the media controls that calls the one of Android with this name. */
+private class MediaControlFingerprint(name: String) : Fingerprint(
+    superclass = { controls().type },
     returnType = "V",
     parameters = listOf(),
+    filters = listOf(methodCall(definingClass = TRANSPORT_CONTROLS, name = name)),
 )
 
-internal object PauseFingerprint : PlayerButtonFingerprint("g")
-internal object PlayFingerprint : PlayerButtonFingerprint("h")
-internal object NextFingerprint : PlayerButtonFingerprint("j")
-internal object PreviousFingerprint : PlayerButtonFingerprint("k")
+/** A button of the player, which passes a tap on to the media controls. */
+internal open class PlayerButtonFingerprint(control: Fingerprint) : Fingerprint(
+    definingClass = { connection().type },
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(
+        methodCall(
+            reference = {
+                ImmutableMethodReference(
+                    controls().type, control.originalMethod.name, listOf<String>(), "V"
+                )
+            }
+        )
+    ),
+)
 
-private fun Method.references() = implementation!!.instructions.map {
+internal object PauseFingerprint : PlayerButtonFingerprint(MediaControlFingerprint("pause"))
+internal object PlayFingerprint : PlayerButtonFingerprint(MediaControlFingerprint("play"))
+internal object NextFingerprint : PlayerButtonFingerprint(MediaControlFingerprint("skipToNext"))
+internal object PreviousFingerprint : PlayerButtonFingerprint(MediaControlFingerprint("skipToPrevious"))
+
+/** Closes the connection, and clears the media controls. */
+private object DisconnectFingerprint : Fingerprint(
+    definingClass = { connection().type },
+    isStatic = false,
+    returnType = "V",
+    parameters = listOf(),
+    custom = { method, _ ->
+        method.instructions.any {
+            it.opcode == Opcode.IPUT_OBJECT && it.fieldReference?.toString() == controls().toString()
+        }
+    },
+)
+
+/** Opens the connection, on the main thread. */
+private object OpenConnectionFingerprint : Fingerprint(
+    definingClass = { connection().type },
+    isStatic = false,
+    returnType = "V",
+    parameters = listOf(),
+    filters = listOf(methodCall(definingClass = "Landroid/os/Handler;", name = "post")),
+)
+
+/** Waze's manager of the connected apps. */
+private object ManagerFingerprint : Fingerprint(
+    strings = listOf("WazeSdk: On new app bound: "),
+)
+
+/** Hears that an audio app was installed or removed, and lets the manager show the list again. */
+private object PackageReceiverFingerprint : Fingerprint(
+    superclass = "Landroid/content/BroadcastReceiver;",
+    name = "onReceive",
+    filters = listOf(
+        methodCall(definingClass = { ManagerFingerprint.originalClassDef.type }, returnType = "V"),
+    ),
+)
+
+/** The names that the extension needs for the audio apps. */
+internal fun audioNames(): Map<String, String> {
+    val partner = partner()
+    val partnerFields = partnerConstructor().parameterFields()
+    val manager = ManagerFingerprint.originalClassDef
+    val connection = connection()
+    val top = TopItemsFingerprint.originalClassDef
+    val folder = classDefBy(FolderItemsFingerprint.originalClassDef.fields.only("the folder of a callback").type)
+    val path = ItemPath()
+
+    return mapOf(
+        "Partner" to partner.type.className,
+        "Partner.package" to partnerFields.getValue(0).name,
+        "Partner.rights" to partnerFields.getValue(2).name,
+        "Partner.icon" to partner.fieldOfType("Landroid/graphics/drawable/Drawable;").name,
+        "Partner.isInstalled" to partner.method("Z", CONTEXT).name,
+        "Partner.disconnect" to partner.method("V").name,
+        "Partners" to partners().type.className,
+        "Partners.isShown" to partners().method("Z", "I", STRING, isStatic = true).name,
+        "Partners.get" to partners().method(partner.type, STRING, isStatic = true).name,
+        "Manager" to manager.type.className,
+        "Manager.instance" to manager.method(manager.type, isStatic = true).name,
+        "Manager.connect" to manager.method(
+            "Z", "Landroid/content/res/Resources;", STRING, STRING, BUNDLE, "Landroid/os/Messenger;"
+        ).name,
+        "Manager.refresh" to PackageReceiverFingerprint.instructionMatches.single()
+            .instruction.methodReference!!.name,
+        "Connection.package" to connection.fieldOfType(STRING).name,
+        "Connection.browser" to DisconnectFingerprint.originalMethod.instructions
+            .first { it.opcode == Opcode.IGET_OBJECT }.fieldReference!!.name,
+        "Connection.controls" to controls().name,
+        "Connection.topCallback" to connection.methods.filter { it.name == "<init>" }
+            .only("the constructor of a connection").fieldOfNew(top.type).name,
+        "Connection.open" to OpenConnectionFingerprint.originalMethod.name,
+        "Connection.close" to DisconnectFingerprint.originalMethod.name,
+        "Connection.play" to PlayFingerprint.originalMethod.name,
+        "Connection.next" to NextFingerprint.originalMethod.name,
+        "Connection.previous" to PreviousFingerprint.originalMethod.name,
+        "Connection.playItem" to PlayItemFingerprint.originalMethod.name,
+        "ConnectionCallback.connection" to ConnectedFingerprint.originalClassDef.fieldOfType(connection.type).name,
+        "TopCallback.connection" to top.fieldOfType(connection.type).name,
+        "TopCallback.onItems" to TopItemsFingerprint.originalMethod.name,
+        "FolderCallback.folder" to FolderItemsFingerprint.originalClassDef.fieldOfType(folder.type).name,
+        "Folder.connection" to folder.fieldOfType(connection.type).name,
+        "ItemTap.item" to path.item.name,
+        "ItemTap.view" to path.steps[0].name,
+        "ItemView.list" to path.steps[1].name,
+        "ItemList.player" to path.steps[2].name,
+        "Player.connection" to path.steps[3].name,
+    )
+}
+
+private fun Method.references() = instructions.map {
     (it as? ReferenceInstruction)?.reference?.toString()
 }
 
@@ -239,6 +409,11 @@ val audioAppsPatch = patch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        addNames(audioNames())
+        val partnersMap = partnersMap()
+        val partnerPackage = partnerPackage()
+        val tappedPackage = tappedPackage()
+
         // region List of apps
 
         MakePartnersFingerprint.method.apply {
@@ -249,7 +424,7 @@ val audioAppsPatch = patch(
             addInstructions(
                 index,
                 """
-                    sget-object v$free, $PARTNERS_MAP
+                    sget-object v$free, $partnersMap
                     invoke-static { v$free }, $APPS_CLASS->addTo(Ljava/util/Map;)V
                 """
             )
@@ -257,11 +432,11 @@ val audioAppsPatch = patch(
 
         ShownPartnersFingerprint.method.apply {
             val instructions = implementation!!.instructions.toList()
-            val configIndex = references().indexOf(AUDIO_ENABLED_CONFIG)
+            val configIndex = references().indexOfFirst { it?.startsWith(AUDIO_ENABLED_CONFIG) == true }
             val valueIndex = configIndex + instructions.drop(configIndex.coerceAtLeast(0))
                 .indexOfFirst { it.opcode == Opcode.MOVE_RESULT }
             // Waze holds the lock for the map from the start of the method.
-            val mapIndex = references().indexOf(PARTNERS_MAP)
+            val mapIndex = references().indexOf(partnersMap)
             if (mapIndex < 0 || configIndex < mapIndex || valueIndex < configIndex) {
                 throw PatchException("Could not find where Waze reads the audio apps")
             }
@@ -274,7 +449,7 @@ val audioAppsPatch = patch(
             addInstructions(
                 mapIndex,
                 """
-                    sget-object v$free, $PARTNERS_MAP
+                    sget-object v$free, $partnersMap
                     invoke-static { v$free }, $APPS_CLASS->addTo(Ljava/util/Map;)V
                 """
             )
@@ -283,7 +458,7 @@ val audioAppsPatch = patch(
         PartnerIconFingerprint.method.addInstructions(
             0,
             """
-                iget-object v0, p0, $PARTNER->a:$STRING
+                iget-object v0, p0, $partnerPackage
                 invoke-static { v0 }, $APPS_CLASS->isActive($STRING)Z
                 move-result v0
                 if-eqz v0, :original
@@ -301,7 +476,7 @@ val audioAppsPatch = patch(
         AppButtonTapFingerprint.method.addInstructions(
             0,
             """
-                iget-object v0, p0, $APP_BUTTON->d:$STRING
+                iget-object v0, p0, $tappedPackage
                 invoke-static { p1, v0 }, $APPS_CLASS->openPage($VIEW$STRING)Z
                 move-result v0
                 if-eqz v0, :original
@@ -355,7 +530,7 @@ val audioAppsPatch = patch(
 
         PlayItemFingerprint.method.addInstruction(
             0,
-            "invoke-static { p0, p1, p2 }, $APPS_CLASS->onPlayItem($OBJECT${STRING}Landroid/os/Bundle;)V"
+            "invoke-static { p0, p1, p2 }, $APPS_CLASS->onPlayItem($OBJECT$STRING$BUNDLE)V"
         )
 
         // endregion

@@ -18,7 +18,7 @@ import app.template.patches.shared.misc.ads.neuterAdHooks
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load.",
+    description = "Removes ads.",
 ) {
     compatibleWith(COMPATIBILITY_BOLD)
 

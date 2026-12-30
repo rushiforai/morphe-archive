@@ -107,6 +107,9 @@ public final class RamblerFlagRuntime {
     public static final String WRITING_TOOLS_FALLBACK_PROMPT_TEMPLATE_VERSION_FLAG =
             "writing_tools_v2_fallback_prompt_template_version";
     public static final String WRITING_TOOLS_PROMPT_TEMPLATE_V10 = "v10";
+    /** The most text that fits in "Describe your edit", where saved prompts can be loaded too. */
+    static final String WRITING_TOOLS_MAX_COMMAND_LENGTH_FLAG =
+            "writing_tools_v2_max_user_command_length";
 
     private static final Object FLAG_CACHE_LOCK = new Object();
     private static final WeakHashMap<Object, String> LIVE_TOGGLE_FLAGS =
@@ -756,6 +759,12 @@ public final class RamblerFlagRuntime {
                     return WRITING_TOOLS_PROMPT_TEMPLATE_V10;
                 }
                 return rawValue;
+
+            case WRITING_TOOLS_MAX_COMMAND_LENGTH_FLAG:
+                return RamblerDynamicConfig.FEATURE_WRITING_TOOLS && rawValue instanceof Long limit
+                        ? Long.valueOf(Math.max(
+                                limit, RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH))
+                        : rawValue;
 
             case AUTO_PARALLEL_RETRY_FLAG:
             case PCM_AUDIO_CACHING_FLAG:

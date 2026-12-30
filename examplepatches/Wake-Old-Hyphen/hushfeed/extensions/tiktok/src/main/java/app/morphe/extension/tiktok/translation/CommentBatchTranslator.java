@@ -156,9 +156,15 @@ public final class CommentBatchTranslator {
         return Settings.COMMENT_BATCH_TRANSLATION.get() && !Settings.COMMENT_TRANSLATION_TURNED_OFF.get();
     }
 
+    /**
+     * Called from every comment row's bind. Asks for the loaded comments' translations while Auto
+     * translate comments translates, and while the header's translate button has turned
+     * translation on (#815): the rows bound after that tap came in untranslated, since the
+     * per-comment controller ask alone didn't reach them on 48.4.2.
+     */
     public static void registerCommentCell(View itemView, Object manager) {
         if (itemView == null || manager == null) return;
-        if (disabledForSession || !translatesComments()) return;
+        if (disabledForSession || !translatesAttached()) return;
 
         try {
             AnchorParts parts = resolveAnchorParts(manager);
@@ -455,9 +461,56 @@ public final class CommentBatchTranslator {
      * <p>Not once the header's translate toggle is turned off either ({@link #translatesComments}).
      * Turning it off puts every cell on screen back to no override, and the cells that attach
      * after it carry none, so the override alone can't tell those from comments nobody flipped.
+     *
+     * <p>The header's translate button, with its switch on, turns translation on here as well
+     * (#815): on this path TikTok's toggle by itself translated nothing.
      */
     public static void onTranslationControllerAttached(Object controller) {
-        if (controller == null || !translatesComments()) return;
+        if (controller == null) return;
+        if (CommentTranslateButton.isOn()) remember(controller);
+        if (translatesAttached()) translateIfDue(controller);
+    }
+
+    /**
+     * Whether comments are asked to translate as they load, bind and attach: Auto translate
+     * comments translates, or the header's translate button has turned translation on (#815).
+     */
+    static boolean translatesAttached() {
+        return translatesComments() || CommentTranslateButton.headerTranslates();
+    }
+
+    /** The controllers attached lately, newest last, so a header tap reaches the comments on screen. */
+    private static final java.util.ArrayDeque<WeakReference<Object>> ATTACHED = new java.util.ArrayDeque<>();
+    private static final int ATTACHED_KEPT = 48;
+
+    private static void remember(Object controller) {
+        synchronized (ATTACHED) {
+            for (Iterator<WeakReference<Object>> kept = ATTACHED.iterator(); kept.hasNext(); ) {
+                Object held = kept.next().get();
+                if (held == null || held == controller) kept.remove();
+            }
+            ATTACHED.addLast(new WeakReference<>(controller));
+            while (ATTACHED.size() > ATTACHED_KEPT) ATTACHED.removeFirst();
+        }
+    }
+
+    /**
+     * The header's button just turned translation on (#815): the comments already attached never
+     * see it on TikTok's newer path, so each is asked now, by the same rules as one attaching.
+     */
+    static void translateAttachedNow() {
+        if (!translatesAttached()) return;
+        List<Object> controllers = new ArrayList<>();
+        synchronized (ATTACHED) {
+            for (WeakReference<Object> kept : ATTACHED) {
+                Object held = kept.get();
+                if (held != null) controllers.add(held);
+            }
+        }
+        for (Object controller : controllers) translateIfDue(controller);
+    }
+
+    private static void translateIfDue(Object controller) {
         try {
             ControllerMembers members = controllerMembers(controller.getClass());
             if (members == NO_CONTROLLER_MEMBERS) return;
@@ -466,17 +519,104 @@ public final class CommentBatchTranslator {
             Object comment = members.comment.get(controller);
             if (comment == null || isTranslated(comment)) return;
             Object override = members.override.invoke(controller);
-            if (!(override instanceof Enum) || !NOT_OVERRIDDEN.equals(((Enum<?>) override).name())) return;
-            if (isBlank(invokeStringQuiet(comment, "getCommentLanguage")) || shouldSkipTranslation(comment)) return;
+            String mark = override instanceof Enum ? ((Enum<?>) override).name() : null;
+            String cid = invokeStringQuiet(comment, "getCid");
+            boolean stale = TO_TRANSLATED.equals(mark) && !askedSinceToggle(cid);
+            if (TO_TRANSLATED.equals(mark) && !stale) {
+                noteLeftAlone(comment, "it was asked already and its translation hasn't landed");
+                return;
+            }
+            if (!stale && !NOT_OVERRIDDEN.equals(mark)) {
+                // OVERRIDE_TO_ORIGINAL: See original.
+                noteLeftAlone(comment, "it already carries an override (" + override + ")");
+                return;
+            }
+            if (isBlank(invokeStringQuiet(comment, "getCommentLanguage"))) {
+                noteLeftAlone(comment, "TikTok gave it no language");
+                return;
+            }
+            if (shouldSkipTranslation(comment)) {
+                noteLeftAlone(comment, "its language is the one comments translate to or one not to translate");
+                return;
+            }
 
+            if (stale) {
+                Logger.printDebug(() -> "[Morphe CommentBatchTranslator] row asked again: its translate mark"
+                        + " was left from before translation was last turned off or on");
+            }
+            noteAsked(cid);
             members.translate.invoke(controller);
         } catch (Throwable ex) {
             Logger.printDebug(() -> "[Morphe CommentBatchTranslator] controller translate failed", asException(ex));
         }
     }
 
+    /** Each comment and reason a row left alone already said, oldest first, so a row scrolling back in says it once. */
+    private static final LinkedHashSet<String> LEFT_ALONE = new LinkedHashSet<>();
+    private static final int LEFT_ALONE_KEPT = 200;
+
+    /**
+     * With Debug logging on, says once per comment why its row wasn't asked to translate (#815:
+     * one Spanish row stayed as written among translated ones, and nothing in the log said why).
+     */
+    private static void noteLeftAlone(Object comment, String why) {
+        if (!BaseSettings.DEBUG.get()) return;
+        String cid = invokeStringQuiet(comment, "getCid");
+        if (isBlank(cid)) return;
+        synchronized (LEFT_ALONE) {
+            if (!LEFT_ALONE.add(cid + " " + why)) return;
+            if (LEFT_ALONE.size() > LEFT_ALONE_KEPT) {
+                Iterator<String> oldest = LEFT_ALONE.iterator();
+                oldest.next();
+                oldest.remove();
+            }
+        }
+        String language = invokeStringQuiet(comment, "getCommentLanguage");
+        Logger.printInfo(() -> "[Morphe CommentBatchTranslator] row left alone: " + why
+                + ", language=" + value(language));
+    }
+
     /** The override TikTok keeps for a comment nobody flipped, by its enum constant's name. */
     private static final String NOT_OVERRIDDEN = "NOT_OVERWRITTEN";
+    /** The override a translate leaves, by its enum constant's name. */
+    private static final String TO_TRANSLATED = "OVERRIDE_TO_TRANSLATED";
+
+    /**
+     * The comments asked to translate since translation was last turned on or off, by cid. TikTok
+     * keeps each comment's override by cid (#815): turned off from the header, it resets only the
+     * rows on screen, so a row asked before and scrolled away came back after the next on still
+     * marked translated, with no translation, and was left as written. Such a mark from before the
+     * last toggle is asked again; one from a request since is still on its way.
+     */
+    private static final LinkedHashSet<String> ASKED = new LinkedHashSet<>();
+    private static final int ASKED_KEPT = 500;
+
+    private static boolean askedSinceToggle(String cid) {
+        if (isBlank(cid)) return true;
+        synchronized (ASKED) {
+            return ASKED.contains(cid);
+        }
+    }
+
+    private static void noteAsked(String cid) {
+        if (isBlank(cid)) return;
+        synchronized (ASKED) {
+            ASKED.remove(cid);
+            ASKED.add(cid);
+            if (ASKED.size() > ASKED_KEPT) {
+                Iterator<String> oldest = ASKED.iterator();
+                oldest.next();
+                oldest.remove();
+            }
+        }
+    }
+
+    /** Comment translation was turned on or off: a translate mark from before it is stale. */
+    static void forgetAsked() {
+        synchronized (ASKED) {
+            ASKED.clear();
+        }
+    }
 
     /** Each controller class's members, or {@link #NO_CONTROLLER_MEMBERS}, so a class is searched once. */
     private static final Map<Class<?>, ControllerMembers> CONTROLLER_MEMBERS = new ConcurrentHashMap<>();
@@ -559,7 +699,7 @@ public final class CommentBatchTranslator {
     }
 
     public static void onCommentListLoaded(Object commentItemList) {
-        if (!translatesComments()) return;
+        if (!translatesAttached()) return;
         if (commentItemList == null) return;
 
         try {
@@ -634,11 +774,16 @@ public final class CommentBatchTranslator {
             if (BaseSettings.DEBUG.get()) {
                 String loadedAid = aid;
                 String firstCid = comments.isEmpty() ? null : invokeStringQuiet(comments.get(0), "getCid");
+                // rowAnchor=none: no row has bound with a manager this path can read, as on
+                // 48.4.2's newer comment rows, so no "requested" line follows and each row asks
+                // its own controller instead (#815).
+                boolean anchored = lastManager.get() != null;
                 Logger.printInfo(() -> "[Morphe CommentBatchTranslator] loaded.batch"
                         + " rawSize=" + items.size()
                         + " eligibleSize=" + comments.size()
                         + " aid=" + value(loadedAid)
-                        + " firstCid=" + value(firstCid));
+                        + " firstCid=" + value(firstCid)
+                        + " rowAnchor=" + (anchored ? "yes" : "none"));
             }
 
             translateLoadedBatchIfReady(lastManager.get(), false);
@@ -651,6 +796,9 @@ public final class CommentBatchTranslator {
         // Above the debug gate: this is the only sign that the patch's call site still exists,
         // and a reader reporting a broken build has debug off.
         HookStatus.bound(FAMILY, "native batch start");
+        // The picked translation service gets the same comments now, so its answers are usually
+        // here by the time TikTok's batch finishes (#852).
+        ServiceTranslations.prefetch(comments);
         if (!BaseSettings.DEBUG.get()) return;
 
         Logger.printInfo(() -> "[Morphe CommentBatchTranslator] native.start"
@@ -753,7 +901,7 @@ public final class CommentBatchTranslator {
 
     private static void translateLoadedBatchIfReady(Object anchor, boolean allowVisibleFallback) {
         if (disabledForSession) return;
-        if (!translatesComments()) return;
+        if (!translatesAttached()) return;
         Batch batch = buildLoadedBatch(anchor, allowVisibleFallback);
         if (batch.comments.isEmpty()) {
             return;
@@ -780,7 +928,7 @@ public final class CommentBatchTranslator {
         }
 
         try {
-            if (!translatesComments()) {
+            if (!translatesAttached()) {
                 removePendingRequest(effectiveRequestKey, pending);
                 return;
             }
@@ -792,7 +940,7 @@ public final class CommentBatchTranslator {
                 );
             }
             method.setAccessible(true);
-            if (!translatesComments()) {
+            if (!translatesAttached()) {
                 removePendingRequest(effectiveRequestKey, pending);
                 return;
             }

@@ -15,6 +15,7 @@ import com.laurencedawson.reddit_sync.ui.views.core.MaterialRow;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Puts the way in to a report where the problem is.
@@ -105,7 +106,7 @@ public final class ProblemRows {
             Resources resources = context.getResources();
             String packageName = context.getPackageName();
 
-            int anchorId = resources.getIdentifier(ANCHOR_ID, "id", packageName);
+            int anchorId = Ids.id(ANCHOR_ID);
             View anchor = anchorId == 0 ? null : root.findViewById(anchorId);
             if (anchor == null || !(anchor.getParent() instanceof ViewGroup)) {
                 Logger.printDebug(() -> "problem: no row to put ours beside");
@@ -113,9 +114,9 @@ public final class ProblemRows {
             }
             ViewGroup parent = (ViewGroup) anchor.getParent();
 
-            int icon = resources.getIdentifier(ICON, "drawable", packageName);
+            int icon = Ids.drawable(ICON);
             if (icon == 0) {
-                icon = resources.getIdentifier(FALLBACK_ICON, "drawable", packageName);
+                icon = Ids.drawable(FALLBACK_ICON);
             }
 
             MaterialRow row = new MaterialRow(context);

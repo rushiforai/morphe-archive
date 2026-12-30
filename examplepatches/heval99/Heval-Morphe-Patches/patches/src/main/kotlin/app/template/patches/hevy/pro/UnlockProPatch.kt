@@ -7,9 +7,6 @@ package app.template.patches.hevy.pro
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.rawResourcePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_HEVY
-import java.security.MessageDigest
-
-internal const val HEVY_BUNDLE = "assets/index.android.bundle"
 
 // HevyProStore's isPro getter reads all three of these (GetById operands): the debug override
 // switch, subscription.is_pro and the offline grace-period flag. No other function reads all three.
@@ -27,7 +24,6 @@ internal val RETURN_TRUE = mapOf(
     96 to byteArrayOf(0x78, 0x00, 0x5C, 0x00),
     99 to byteArrayOf(0x95.toByte(), 0x00, 0x76, 0x00),
 )
-private const val SHA1_FOOTER_SIZE = 20
 
 /**
  * Finds HevyProStore's isPro getter: the one function whose bytecode contains the string id of
@@ -56,10 +52,7 @@ internal fun HermesBytecode.findIsProGetter(): HermesBytecode.Function {
     if (getter.frameSize < 1 || getter.bytecodeSize < returnTrue().size) {
         throw PatchException("isPro getter #${getter.id} is too small to rewrite")
     }
-    // Hermes can share one body between functions; rewriting it would change the others too.
-    if (functions.count { it.offset == getter.offset } != 1) {
-        throw PatchException("isPro getter #${getter.id} shares its bytecode with another function")
-    }
+    requireOwnCode(getter, "isPro getter")
     return getter
 }
 
@@ -86,26 +79,8 @@ val unlockProPatch = rawResourcePatch(
     compatibleWith(COMPATIBILITY_HEVY)
 
     execute {
-        val bundle = get(HEVY_BUNDLE)
-        if (!bundle.exists()) {
-            throw PatchException(
-                "$HEVY_BUNDLE not found. The Hermes bundle lives in the base split: patch a " +
-                    "merged APK (APKEditor m) rather than a single split.",
-            )
-        }
-
-        val bytes = bundle.readBytes()
-        val hbc = HermesBytecode(bytes)
-        val getter = hbc.findIsProGetter()
-
         // isPro returns true before it checks the override, subscription.is_pro or the grace
-        // period. Length-preserving. The last 20 bytes are a SHA-1 of everything before them;
-        // Hermes does not seem to check it at load, but it is recomputed so the bundle stays
-        // self-consistent for anything that does.
-        hbc.returnTrue().copyInto(bytes, destinationOffset = getter.offset)
-        val footer = bytes.size - SHA1_FOOTER_SIZE
-        MessageDigest.getInstance("SHA-1").digest(bytes.copyOfRange(0, footer))
-            .copyInto(bytes, destinationOffset = footer)
-        bundle.writeBytes(bytes)
+        // period. Length-preserving.
+        editHevyBundle { hbc -> mapOf(hbc.findIsProGetter().offset to hbc.returnTrue()) }
     }
 }

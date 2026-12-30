@@ -22,6 +22,7 @@ import android.view.ViewParent;
 import android.widget.SeekBar;
 
 import app.southstar21.extension.shared.liquidglass.BackdropSampler;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.settings.Dims;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -47,7 +48,9 @@ import java.util.WeakHashMap;
  * that copies the video can work. The reel still runs down behind the bar with its caption,
  * buttons and seek bar lifted above it and the zoom filling the page, and the strip is a plain
  * shade, but there is no frost, no video behind the status bar (Full screen) and no backdrop or
- * card above sheets: those are left as Instagram has them.
+ * card above sheets: those are left as Instagram has them. The solid bars have a Full
+ * screen of their own, which brings the TextureView player with it: then only the frost and the
+ * glass seek bar are left out.
  */
 @SuppressLint("NewApi")
 final class ReelsBlur {
@@ -325,7 +328,10 @@ final class ReelsBlur {
             return relaid;
         }
         active = true;
-        boolean fullScreen = !plain && LiquidGlassNavBarPatch.REELS_FULL_SCREEN.get();
+        boolean fullScreen = plain ? LiquidGlassNavBarPatch.solidFullScreen()
+                : LiquidGlassNavBarPatch.REELS_FULL_SCREEN.get();
+        // Whether the video can be copied: the solid bars only have the player for it with Full screen.
+        boolean copies = !plain || fullScreen;
         // Frosted strip off: the reel stays sharp behind the bar, with nothing recorded or blurred.
         boolean frost = plain || LiquidGlassNavBarPatch.REELS_FROSTED_STRIP.get();
         // An opened reel has no bar, but Instagram's own comment bar under it: the reel goes under
@@ -376,13 +382,14 @@ final class ReelsBlur {
         // Instagram's own shrink above the comments is still handed over to; only the card
         // (for sheets it leaves the reel full size under) is left out, a SurfaceView can't be cut
         // to its rounded shape.
-        int cardTop = plain ? -1 : cardSheetTop(sheetTop);
+        int cardTop = copies ? cardSheetTop(sheetTop) : -1;
         View shrunk = null;
         View shrunkPage = null;
         boolean shrunkPhotos = false;
         float shrunkBy = 0f;
         holdNow.clear();
         boolean glassSeek = !plain && LiquidGlassNavBarPatch.REELS_GLASS_SEEK.get();
+        boolean glassButtons = !plain && ReelButtonsGlass.supported() && LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS.get();
         for (int i = 0; i < list.getChildCount(); i++) {
             View page = list.getChildAt(i);
             if (!(page instanceof ViewGroup)) continue;
@@ -422,6 +429,7 @@ final class ReelsBlur {
             int hintRoom = liftHint(page, page.getHeight() - liftHeight);
             lift(page, page.getHeight() - liftHeight, seekRoom(page, hintRoom));
             glassSeek(page, video, glassSeek);
+            glassButtons(page, video, glassButtons);
             fadeReelUi(page, pageShrunkBy);
         }
         if (underBar) alignSeekTouch(list);
@@ -430,10 +438,10 @@ final class ReelsBlur {
         // got, and as the video layout's background, which lies over the photos' pager: the
         // photo Instagram shrinks above the comments was hidden behind a black screen, and the
         // post looked as if it never shrank.
-        View owner = shrunk != null && !plain && !shrunkPhotos ? backdropOwner(shrunk, shrunkPage) : null;
+        View owner = shrunk != null && copies && !shrunkPhotos ? backdropOwner(shrunk, shrunkPage) : null;
         updateSheetBackdrop(pager, owner != null ? shrunk : null, owner, shrunkBy);
         // With no backdrop, the sheet's dimmer and the status bar's stay as Instagram has them.
-        fadeForSheet(shrunkBy, !plain && sheetTop >= 0);
+        fadeForSheet(shrunkBy, copies && sheetTop >= 0);
         smallBy = shrunkBy;
         // While Instagram shows the reel small above a sheet, the screen above the sheet is the
         // backdrop's, behind the clock too.
@@ -1242,6 +1250,21 @@ final class ReelsBlur {
         glass.update(seekBar, page, video);
     }
 
+    /** The glass on each page's play and mute buttons. */
+    private final WeakHashMap<View, ReelButtonsGlass> buttonGlass = new WeakHashMap<>();
+
+    /** Glass on the play and mute buttons in the middle of {@code page} ({@code on}), or Instagram's circles. */
+    private void glassButtons(View page, View video, boolean on) {
+        ReelButtonsGlass glass = buttonGlass.get(page);
+        // Photos have no video to show in the glass.
+        if (!on || video == null) {
+            if (glass != null) glass.release();
+            return;
+        }
+        if (glass == null) buttonGlass.put(page, glass = new ReelButtonsGlass(root, density, PKG));
+        glass.update(page, video);
+    }
+
     /** Turns the seek bars' own drawing back on. */
     private void showSeekBars() {
         if (seekHidden.isEmpty()) return;
@@ -1574,6 +1597,10 @@ final class ReelsBlur {
             }
             seekGlass.clear();
             showSeekBars();
+        });
+        attempt(() -> {
+            for (ReelButtonsGlass glass : buttonGlass.values()) glass.release();
+            buttonGlass.clear();
         });
         attempt(() -> {
             for (View v : shifted.keySet()) {
@@ -2578,6 +2605,8 @@ final class ReelsBlur {
         for (int i = 0; i < layout.getChildCount(); i++) {
             View layer = layout.getChildAt(i);
             if (layer.getVisibility() != View.VISIBLE || layer.getAlpha() == 0f) continue;
+            // A player from before Blur videos was on: its surface can't be recorded (see Siblings).
+            if (Siblings.holdsSurface(layer)) continue;
             RenderLoop.recorded(layer);
             int save = canvas.save();
             canvas.translate(layer.getLeft() + layer.getTranslationX(), layer.getTop() + layer.getTranslationY());

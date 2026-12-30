@@ -6,10 +6,89 @@ package app.ra1nify.f4t.extension.twitter;
  */
 final class BackendInstaller {
 
+    private static final String TAG = "F4THarpy";
+    private static final String HOST_SPEC_ASSET = "harpy_host_spec.txt";
+    private static volatile boolean hostSpecLoaded;
+
     private BackendInstaller() {
     }
 
+    /** Loads patch-emitted host class specs and wires app-scoped stock contexts. */
+    static void bootstrap(android.content.Context context) {
+        android.content.Context appCtx = null;
+        if (context != null) {
+            android.content.Context resolvedApp = context.getApplicationContext();
+            appCtx = resolvedApp != null ? resolvedApp : context;
+        }
+        if (appCtx != null) {
+            ensureHostSpecLoaded(appCtx);
+            app.ra1nify.f4t.extension.twitter.stock.StockMediaUploader.setAppContext(appCtx);
+            app.ra1nify.f4t.extension.twitter.stock.StockLoginAuth.setAppContext(appCtx);
+        }
+        ensureInstalled();
+    }
+
+    static void ensureHostSpecLoaded(android.content.Context context) {
+        if (hostSpecLoaded || context == null) return;
+        synchronized (BackendInstaller.class) {
+            if (hostSpecLoaded) return;
+            android.content.Context resolvedApp = context.getApplicationContext();
+            android.content.Context ctx = resolvedApp != null ? resolvedApp : context;
+            java.io.BufferedReader reader = null;
+            int entries = 0;
+            try {
+                java.io.InputStream is = ctx.getAssets().open(HOST_SPEC_ASSET);
+                reader = new java.io.BufferedReader(new java.io.InputStreamReader(is, "UTF-8"));
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (line.isEmpty()) continue;
+                    int eq = line.indexOf('=');
+                    if (eq <= 0 || eq >= line.length() - 1) continue;
+                    String key = line.substring(0, eq).trim();
+                    String value = line.substring(eq + 1).trim();
+                    if (key.isEmpty() || value.isEmpty()) continue;
+                    if ("createPost".equals(key)) {
+                        app.ra1nify.f4t.extension.twitter.stock.OperationIdRegistry
+                                .registerClassName("createPost", value);
+                        entries++;
+                    } else if ("graphqlRepo".equals(key)) {
+                        app.ra1nify.f4t.extension.twitter.stock.StockUserGraph
+                                .setGraphqlRepoClassName(value);
+                        entries++;
+                    } else if ("graphql".equals(key)) {
+                        app.ra1nify.f4t.extension.twitter.stock.OperationIdRegistry
+                                .registerPackedSpec(value);
+                        entries++;
+                    } else if ("xchat".equals(key)) {
+                        XChatBridge.registerClasses(value);
+                        entries++;
+                    }
+                }
+                if (app.ra1nify.f4t.extension.twitter.stock.OperationIdRegistry
+                        .registeredCount() > 0) {
+                    hostSpecLoaded = true;
+                    android.util.Log.i(TAG, "loaded " + HOST_SPEC_ASSET
+                            + " sections=" + entries
+                            + " ops=" + app.ra1nify.f4t.extension.twitter.stock
+                            .OperationIdRegistry.registeredCount());
+                } else {
+                    android.util.Log.w(TAG, HOST_SPEC_ASSET + " contained no GraphQL ops");
+                }
+            } catch (Throwable t) {
+                android.util.Log.w(TAG, "failed to load " + HOST_SPEC_ASSET, t);
+            } finally {
+                if (reader != null) {
+                    try {
+                        reader.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        }
+    }
+
     static synchronized void ensureInstalled() {
+        ensureHostSpecLoaded(HarpyAccount.getAppContext());
         if (!app.ra1nify.f4t.extension.twitter.backend.HarpyLoginTransport.isReady()) {
             app.ra1nify.f4t.extension.twitter.backend.HarpyLoginTransport.install(
                     new app.ra1nify.f4t.extension.twitter.stock.StockLoginTransport());

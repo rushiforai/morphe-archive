@@ -12,6 +12,7 @@ import java.util.Set;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
 import app.southstar21.extension.instagram.settings.Settings;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * What the Compatibility page asks about: every setting of HushGram or Piko that's on right now
@@ -95,19 +96,24 @@ public final class Overlaps {
 
     static {
         // Clashes: their key is the clash's own.
-        TOPICS.put("clash:glass_tab_bar", new Topic("Tab bar", "tabs", INDIGO, false));
-        TOPICS.put("clash:slide_tabs", new Topic("Sliding across tabs", "touch", INDIGO, false));
-        TOPICS.put("clash:hide_on_scroll", new Topic("Bar while scrolling", "scroll", INDIGO, false));
         TOPICS.put("clash:hide_on_reels", new Topic("Bar on Reels", "reels", PINK, false));
-        TOPICS.put("clash:blur_reel_bars", new Topic("Bars around reels", "reels", PINK, false));
+        TOPICS.put("clash:classic_layout", new Topic("Reels behind the bar", "reels", PINK, false));
+        TOPICS.put("clash:reel_space", new Topic("Space under reels", "reels", PINK, false));
+        TOPICS.put("clash:reels_behind", new Topic("Reel captions", "reels", PINK, false));
         TOPICS.put("clash:fit_reel", new Topic("Reel size", "expand", PINK, false));
         TOPICS.put("clash:match_frame_rate", new Topic("Video frame rate", "video", TEAL, false));
         // Yields.
+        TOPICS.put("yield:glass_tab_bar", new Topic("Tab bar", "tabs", INDIGO, false, "hushgram_glass_tab_bar"));
         TOPICS.put("yield:bar_screen_edges", new Topic("Glass", "frost", RED, true, "hushgram_glass_screen_edges"));
         TOPICS.put("yield:bar_top_bar_band", new Topic("Blur under the bar", "frost", RED, true,
                 "hushgram_see_through_home_top_bar"));
         TOPICS.put("yield:bar_activity_edges", new Topic("Blur under the bar", "frost", RED, true,
                 "hushgram_glass_activity_edges"));
+        TOPICS.put("yield:header_top_bar", new Topic("Home's top bar", "frost", CYAN, false,
+                "hushgram_see_through_home_top_bar"));
+        TOPICS.put("yield:header_buttons", new Topic("Header buttons", "header", CYAN, false,
+                "hushgram_glass_home_buttons"));
+        TOPICS.put("yield:sheets", new Topic("Share menu and comments", "send", BLUE, false, "hushgram_glass_sheets"));
         TOPICS.put("yield:look_accent", new Topic("Colors", "palette", PURPLE, false, "hushgram_accent_color"));
         TOPICS.put("yield:look_black", new Topic("Dark mode", "moon", SLATE, false));
         TOPICS.put("yield:look_font", new Topic("Font", "type", BLUE, false, "hushgram_font"));
@@ -188,8 +194,8 @@ public final class Overlaps {
         String cant = null;
         if (yield != null && topic.keys.length == 0) {
             cant = yield.ignoresPause()
-                    ? "It's a " + yield.source.title + " patch, not a switch. Patch Instagram again without it."
-                    : "Turn it off in " + yield.where() + ".";
+                    ? Tr.f("It's a %s patch, not a switch. Patch Instagram again without it.", yield.source.title)
+                    : Tr.f("Turn it off in %s.", yield.where());
         }
         return new Overlap(clash, yield, topic, cant);
     }
@@ -248,16 +254,14 @@ public final class Overlaps {
     }
 
     /**
-     * Puts their setting back if keeping ours turned it off, and changes our switch for a clash:
-     * off, or on for Reels glass. A yield's side of ours already stands down while theirs is on.
+     * Puts their setting back if keeping ours turned it off, and turns our switch off for a clash. A yield's side of ours already stands down while theirs is on.
      */
     private static boolean keepTheirs(Overlap o) {
         boolean changed = restoreTheirs(o);
         BooleanSetting ours = oursSwitch(o);
-        boolean to = turnsOn(o);
-        if (ours != null && ours.get() != to) {
-            ourBefore.put(o.id, new Object[]{ours, !to});
-            ours.set(to);
+        if (ours != null && ours.get()) {
+            ourBefore.put(o.id, new Object[]{ours, true});
+            ours.set(false);
             changed = true;
         }
         return changed;
@@ -271,23 +275,6 @@ public final class Overlaps {
         if (before == null) return false;
         ((BooleanSetting) before[0]).set((Boolean) before[1]);
         return true;
-    }
-
-    /**
-     * HushGram's Blur the bars around a reel only clashes with Reels glass off, so keeping it
-     * turns Reels glass on, where it can take effect (it needs Blur videos, glass rather than
-     * Solid, and Android 12), instead of the whole Navigation bar off.
-     */
-    private static boolean blurInstead(Overlap o) {
-        if (o.clash == null || !"blur_reel_bars".equals(o.clash.id)) return false;
-        BooleanSetting videos = LiquidGlassNavBarPatch.blurVideosSwitch();
-        return videos != null && videos.get() && !LiquidGlassNavBarPatch.solidChosen()
-                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S;
-    }
-
-    /** Whether keeping theirs turns our switch on (Reels glass) rather than off. */
-    private static boolean turnsOn(Overlap o) {
-        return blurInstead(o);
     }
 
     private static boolean restoreTheirs(Overlap o) {
@@ -328,12 +315,16 @@ public final class Overlaps {
     /** Our switch that keeping theirs changes, for a clash; null for a yield. */
     private static BooleanSetting oursSwitch(Overlap o) {
         if (o.clash == null) return null;
-        if (blurInstead(o)) return LiquidGlassNavBarPatch.reelsBlurSwitch();
+        boolean solid = LiquidGlassNavBarPatch.solidFullScreen();
         switch (o.clash.id) {
             case "fit_reel":
-                return LiquidGlassNavBarPatch.reelsBlurSwitch();
+            case "classic_layout":
+            case "reel_space":
+                return solid ? LiquidGlassNavBarPatch.solidFullScreenSwitch()
+                        : LiquidGlassNavBarPatch.reelsBlurSwitch();
             case "match_frame_rate":
-                return LiquidGlassNavBarPatch.blurVideosSwitch();
+                return solid ? LiquidGlassNavBarPatch.solidFullScreenSwitch()
+                        : LiquidGlassNavBarPatch.blurVideosSwitch();
             default:
                 return LiquidGlassNavBarPatch.SETTINGS.enabled;
         }
@@ -369,7 +360,8 @@ public final class Overlaps {
         for (Compatibility.Note note : Compatibility.notes(source)) {
             String icon = note.theirs.contains("Reels") || note.ours.contains("Reels") ? "reels"
                     : note.theirs.contains("font") ? "type" : "warning";
-            list.add(new Known(note.theirs, note.ours, note.problem + " " + note.handled, icon, SLATE));
+            list.add(new Known(note.theirs, note.ours, Compatibility.noteText(note.problem) + " "
+                    + Compatibility.noteText(note.handled), icon, SLATE));
         }
         return list;
     }
@@ -377,29 +369,12 @@ public final class Overlaps {
     /** What keeping theirs does to ours, e.g. "Your Navigation bar turns off". */
     public static String keepTheirsText(Overlap o) {
         BooleanSetting ours = oursSwitch(o);
-        if (ours == null) return "Your " + o.ours + " pauses";
-        if (turnsOn(o)) return "Your Reels glass turns on";
-        // Reels glass can't take effect here: the bar goes, as for the other clashes.
-        if (o.clash != null && "blur_reel_bars".equals(o.clash.id)) return "Your Navigation bar turns off";
-        return "Your " + o.ours + " turns off";
-    }
-
-    /**
-     * For the banner's Keep it on: keeps theirs where that changes nothing but a switch of ours that
-     * makes the clash go (Reels glass). True when it did, and a restart applies it.
-     */
-    static boolean keepTheirsFromBanner(Compatibility.Clash clash) {
-        Overlap o = overlap(clash, null);
-        return turnsOn(o) && keep(o, Side.THEIRS);
-    }
-
-    /** Whether the banner's Keep it on turns Reels glass on for {@code clash}. */
-    static boolean keepTurnsBlurOn(Compatibility.Clash clash) {
-        return turnsOn(overlap(clash, null));
+        if (ours == null) return Tr.f("Your %s pauses", Tr.path(o.ours));
+        return Tr.f("Your %s turns off", Tr.path(o.ours));
     }
 
     /** What keeping ours does to theirs, e.g. "HushGram's Font turns off". */
     public static String keepOursText(Overlap o) {
-        return o.source.title + "'s " + o.theirs + " turns off";
+        return Tr.f("%1$s's %2$s turns off", o.source.title, o.theirs);
     }
 }

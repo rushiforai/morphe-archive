@@ -1,4 +1,3 @@
-import app.template.patches.shared.liveRegistersAt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -27,8 +26,6 @@ private fun Instruction.calls(owner: String, name: String): Boolean {
     val ref = (this as? ReferenceInstruction)?.reference as? MethodReference
     return ref?.definingClass == owner && ref.name == name
 }
-
-private fun Instruction.string(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 /** Opcode, registers, literal and reference: equal lists mean identical code. */
 private fun Instruction.sig(): String = buildString {
@@ -130,7 +127,7 @@ class BoldSmokeTest {
             m.returnType == "V" && m.parameterTypes.isEmpty() &&
                 m.instructions().any { it.calls(MATCH, "getOdds") } &&
                 m.instructions().any { it.calls(ODDS_ITEM, "getOdds1") } &&
-                m.instructions().any { it.string() == "binding" }
+                m.instructions().any { it.stringRef() == "binding" }
         }
         check(binders.size == 1) { "expected one odds binder, found ${binders.size}" }
         val bind = binders.single()

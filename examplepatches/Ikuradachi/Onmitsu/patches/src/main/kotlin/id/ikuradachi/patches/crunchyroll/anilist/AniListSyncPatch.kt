@@ -43,7 +43,8 @@ private val aniListLoginManifestPatch = resourcePatch {
 @Suppress("unused")
 val aniListSyncPatch = bytecodePatch(
     name = "AniList sync",
-    description = "Experimental. Updates your AniList progress when you have watched 80% of an episode. " +
+    description = "Updates your AniList progress when you watch 80% of an episode " +
+        "or mark an episode, season, or series as watched. " +
         "Connect your account in Account > Connected Apps. Sends series titles and progress to AniList, " +
         "and AniList IDs to ani.zip.",
     default = false,
@@ -72,6 +73,10 @@ val aniListSyncPatch = bytecodePatch(
         GetEpisodesFingerprint.matchAll(1..1).single().method.addInstructions(
             0,
             "invoke-static { p0 }, $SYNC_HELPER_CLASS->onGetEpisodes(Ljava/lang/Object;)V",
+        )
+        MarkAsWatchedFingerprint.matchAll(1..1).single().method.addInstructions(
+            0,
+            "invoke-static { p0, p1 }, $SYNC_HELPER_CLASS->onMarkAsWatched(Ljava/lang/Object;Ljava/lang/String;)V",
         )
         ShowPageSeasonSelectedFingerprint.matchAll(1..1).single().method.addInstructions(
             0,

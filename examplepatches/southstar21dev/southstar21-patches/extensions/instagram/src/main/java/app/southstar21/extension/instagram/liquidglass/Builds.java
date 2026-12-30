@@ -23,6 +23,9 @@ import java.util.Map;
  * on, the saved builds and the garage. Everything else about the glass stays in this package.
  */
 public final class Builds {
+    /** The key of how round the bar is. */
+    public static final String ROUNDNESS = NavbarStyle.ROUNDNESS.key;
+
     private Builds() {
     }
 
@@ -45,15 +48,20 @@ public final class Builds {
         }
     }
 
+    /** What a code says, by setting key, or null if it doesn't read. */
+    public static Map<String, Integer> values(String code) {
+        try {
+            return BuildCode.decode(code);
+        } catch (BuildCode.BadCode e) {
+            return null;
+        }
+    }
+
     /** Whether {@code text} has something that looks like a code in it (SS21-G...). */
     public static boolean looksLikeCode(String text) {
         return BuildCode.find(text) != null;
     }
 
-    /**
-     * How wide the real bar's screen is, in dp. Pictures of a build are laid out this wide, so
-     * margins, insets and the selection look as they will on the bar.
-     */
     /** The garage's starter builds, as codes: real themes to show when none from Community are at hand. */
     public static java.util.List<String> starterCodes() {
         java.util.List<String> out = new java.util.ArrayList<>();
@@ -69,6 +77,10 @@ public final class Builds {
         return out;
     }
 
+    /**
+     * How wide the real bar's screen is, in dp. Pictures of a build are laid out this wide, so
+     * margins, insets and the selection look as they will on the bar.
+     */
     public static float barWidthDp(Activity activity) {
         android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
         return metrics.widthPixels / metrics.density;
@@ -135,7 +147,7 @@ public final class Builds {
     private static final ArrayDeque<Runnable> queue = new ArrayDeque<>();
     private static boolean draining;
 
-    private static void enqueue(Runnable build) {
+    static void enqueue(Runnable build) {
         queue.add(build);
         if (draining) return;
         draining = true;
@@ -203,7 +215,7 @@ public final class Builds {
 
         Runnable build = () -> {
             if (made[0] != null) return;
-            NavbarStyle style = GlassGarage.look(values);
+            NavbarStyle style = GarageKind.GLASS.style(values);
             NavbarPreview preview = NavbarPreview.standalone(activity, () -> style);
             preview.garageTheme(stage.dark);
             if (stage.palette >= 0) preview.garagePoster(stage.palette);
@@ -277,7 +289,7 @@ public final class Builds {
         preview.garageTheme(dark);
         preview.garageBackdrop(backdrop);
         // With Lighter menu on, drawn once and kept.
-        if (!app.southstar21.extension.instagram.preview.Hero.lively()) preview.still();
+        if (!app.southstar21.extension.shared.settings.HeroView.lively()) preview.still();
         preview.setPivotX(0);
         preview.setPivotY(0);
         box.addView(preview, new FrameLayout.LayoutParams(virtualW, Math.round(virtualW * 0.55f)));
@@ -306,69 +318,6 @@ public final class Builds {
         }
     }
 
-    /**
-     * Up to {@code n} of {@code codes} that look as unlike each other as they can: the squarest
-     * first, then each time the one furthest from those picked (corners count most).
-     */
-    public static List<String> mostDifferent(List<String> codes, int n) {
-        List<String> seen = new ArrayList<>();
-        List<Map<String, Integer>> values = new ArrayList<>();
-        for (String code : codes) {
-            if (code == null || seen.contains(code)) continue;
-            try {
-                values.add(BuildCode.decode(code));
-                seen.add(code);
-            } catch (BuildCode.BadCode ignored) {
-                // Not a code: left out.
-            }
-        }
-        List<String> out = new ArrayList<>();
-        if (seen.isEmpty()) return out;
-        String round = NavbarStyle.ROUNDNESS.key;
-        boolean[] taken = new boolean[seen.size()];
-        int first = 0;
-        for (int i = 1; i < seen.size(); i++) {
-            if (value(values.get(i), round) < value(values.get(first), round)) first = i;
-        }
-        taken[first] = true;
-        out.add(seen.get(first));
-        while (out.size() < n && out.size() < seen.size()) {
-            int best = -1;
-            float bestDistance = -1f;
-            for (int i = 0; i < seen.size(); i++) {
-                if (taken[i]) continue;
-                float nearest = Float.MAX_VALUE;
-                for (int j = 0; j < seen.size(); j++) {
-                    if (taken[j]) nearest = Math.min(nearest, distance(values.get(i), values.get(j), round));
-                }
-                if (nearest > bestDistance) {
-                    bestDistance = nearest;
-                    best = i;
-                }
-            }
-            taken[best] = true;
-            out.add(seen.get(best));
-        }
-        return out;
-    }
-
-    private static int value(Map<String, Integer> v, String key) {
-        Integer x = v.get(key);
-        return x == null ? 100 : x;
-    }
-
-    private static float distance(Map<String, Integer> a, Map<String, Integer> b, String round) {
-        float d = 0f;
-        java.util.Set<String> keys = new java.util.HashSet<>(a.keySet());
-        keys.addAll(b.keySet());
-        for (String k : keys) {
-            int x = a.containsKey(k) ? a.get(k) : 0, y = b.containsKey(k) ? b.get(k) : 0;
-            float part = Math.abs(x - y) / (1f + Math.max(Math.abs(x), Math.abs(y)));
-            d += k.equals(round) ? part * 4f : part;
-        }
-        return d;
-    }
-
     /** Whether a build with this code is among the saved ones. */
     public static boolean isSaved(String code) {
         String c = canonical(code);
@@ -389,7 +338,7 @@ public final class Builds {
     /** The saved builds, newest first, as {name, code} pairs. */
     public static List<String[]> saved() {
         List<String[]> out = new ArrayList<>();
-        for (SavedBuilds.Build b : SavedBuilds.all()) {
+        for (SavedBuilds.Build b : SavedBuilds.all(BuildCode.GLASS)) {
             if (canonical(b.code) != null) out.add(new String[]{b.name, b.code});
         }
         return out;
@@ -416,6 +365,6 @@ public final class Builds {
 
     /** Opens the garage with the build in it as the draft: nothing changes until Apply. */
     public static void tryInGarage(Activity activity, String name, String code, Runnable onClose) {
-        GlassGarage.openWithBuild(activity, name, code, onClose);
+        Garage.openWithBuild(activity, name, code, onClose);
     }
 }

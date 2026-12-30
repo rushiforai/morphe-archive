@@ -15,7 +15,7 @@ On the device, Hyperthymesia splits each finished reply into sentences and pairs
 
 - **With semantic search off:** each sentence is paired with entries that hold two of its words, and with the states and open promises one link from those.
 - **With semantic search on:** every sentence is paired by semantic search instead using the shared encoder model (on the device or in the cloud), with no fallback to word matching. Each sentence pairs with the nearest entry above the model's cutoff among those that have a vector, plus the states and open promises one link from it. A reply that cannot be encoded, or a paused model, gets no pairs. A cloud model is therefore sent the reply's sentences, and the switch's note says so (see [Data sent to cloud models](data-sent.md)).
-- Entries that later turns can change are left out while an unlearned message speaks of them. A reply that a reroll replaced no longer counts as one.
+- Messages not learned from yet leave no entry out, so a reply can be flagged against a memory that an earlier, still unlearned message changed. "무시" dismisses it.
 - A reply that already holds an entry's statement as written agrees with it and is skipped.
 - At most three pairs are sent, one per entry, chosen by kind (`rule`, `state`, `promise`, `entity`) then score. A reply with no pairs asks nothing.
 

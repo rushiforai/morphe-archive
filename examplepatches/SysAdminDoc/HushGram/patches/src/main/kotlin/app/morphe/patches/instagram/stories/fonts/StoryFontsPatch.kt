@@ -174,7 +174,7 @@ internal fun addStoryFonts() {
 
     // The import's format takes Instagram's default font's name, so the copy gets the picked
     // file's name in its place: no string ids, and the name as both texts. v3 is still null here.
-    // The mask goes last: v8 up to 457, v9 where 458's copy takes an Integer more.
+    // The mask goes last: v9 on every 460 build, whose copy takes ten parameters (LX/03TW;->A01 on 386614099).
     val last = found.copy.parameterTypes.size - 1
     val nulls = (3 until last).joinToString("\n") { "const/4 v$it, 0x0" }
     replace(
@@ -497,8 +497,9 @@ private fun findFontPremium(controller: ClassDef, format: String, list: MethodRe
         reads.groupBy { it.second.name.toString() to it.second.check.toString() }.values.mapNotNull { group ->
             val badge = group.any { code[it.first + 3].opcode == Opcode.IF_EQZ }
             val boundary = group.any { (at, _) ->
-                // 455 unboxes the index, checks it and adds the header row's offset before boxing it
-                // again, so its field write is 16 instructions past the name's read.
+                // Each 460 build unboxes the index, checks it and adds the header row's offset before
+                // boxing it again, so its field write is 15 or 18 instructions past the name's read
+                // (0Aya.A02 on 386614099).
                 val tail = code.subList(at + 4, minOf(code.size, at + 24))
                 code[at + 3].opcode == Opcode.IF_NEZ && tail.any {
                     it.call()?.toString() == "$INTEGER->valueOf(I)$INTEGER"

@@ -5,6 +5,7 @@ updates:
     directories:
       - /
       - /.github/actions/setup
+      - /.github/actions/setup-node
     target-branch: dev
     schedule:
       interval: monthly
@@ -20,10 +21,18 @@ updates:
       # https://github.com/conventional-changelog/conventional-changelog/issues/1495
       - dependency-name: "conventional-changelog-conventionalcommits"
         versions: [">=10"]
-      # gradle-semantic-release-plugin 1.10.3 only accepts semantic-release 24 and 25 as a peer,
-      # so npm ci fails on 26. Drop this once the plugin supports it.
+      # semantic-release 26 needs Node 26.13, and .github/actions/setup-node has 22. Move both, and
+      # the version in release.yml, together.
       - dependency-name: "semantic-release"
         versions: [">=26"]
+      # These majors need Node 26.13 and semantic-release 26 (@semantic-release/core), so they
+      # move together with semantic-release above.
+      - dependency-name: "@semantic-release/exec"
+        versions: [">=8"]
+      - dependency-name: "@semantic-release/git"
+        versions: [">=12"]
+      - dependency-name: "@semantic-release/release-notes-generator"
+        versions: [">=15"]
 
   - package-ecosystem: gradle
     labels: []

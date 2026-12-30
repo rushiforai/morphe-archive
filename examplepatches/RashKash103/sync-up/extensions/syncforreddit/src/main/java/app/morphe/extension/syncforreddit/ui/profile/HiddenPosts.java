@@ -21,9 +21,8 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.feedback.Problems;
 
 /**
@@ -431,7 +430,7 @@ public final class HiddenPosts {
 
     @Nullable
     private static CheckBox chipIn(ViewGroup group) {
-        int id = ResourceUtils.getIdentifier(ResourceType.ID, "sync_up_pull_hidden");
+        int id = Ids.id("sync_up_pull_hidden");
         if (id == 0) {
             Logger.printInfo(() -> "hidden: the chip is not in this build");
             return null;

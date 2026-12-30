@@ -5,6 +5,7 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.template.patches.flashscore.controls.FLASHSCORE_EXTENSION
 import app.template.patches.shared.Constants.COMPATIBILITY_FLASHSCORE
+import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.addInstructionsChecked
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -111,7 +112,8 @@ val forceEdgeToEdgePatch = bytecodePatch(
                     .reversed()
                     .forEach { (index, call) ->
                         val colour = (call as FiveRegisterInstruction).registerD
-                        method.addInstructionsChecked(index, "const/16 v$colour, 0x0")
+                        // The app picks between two colours and one of them jumps straight to the call.
+                        method.addInstructionsAtControlFlowLabelChecked(index, "const/16 v$colour, 0x0")
                         forced++
                     }
             }

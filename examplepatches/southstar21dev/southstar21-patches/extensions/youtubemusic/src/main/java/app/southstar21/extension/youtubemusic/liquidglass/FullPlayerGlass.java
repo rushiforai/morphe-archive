@@ -21,6 +21,8 @@ import app.southstar21.extension.shared.liquidglass.Spring;
 import java.util.ArrayList;
 
 import app.southstar21.extension.youtubemusic.Res;
+import app.southstar21.extension.youtubemusic.player.PlaybackSpeed;
+import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
 
 /**
  * The full player in glass: the collapse, cast, Ask Music and menu buttons and the previous,
@@ -44,22 +46,24 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
     private final ArrayList<View> sheened = new ArrayList<>();
     private final java.util.HashMap<View, Glass> sheens = new java.util.HashMap<>();
     private final int[] location = new int[2];
+    private final FullScreenCover cover;
     private final JellyGlass topRow, controlsRow, switchGlass;
     private final SwitchThumb thumb;
-    private final int songIconId, videoIconId;
+    private final int songIconId, videoIconId, songTextId, videoTextId;
     /** Found views, looked up again after a layout pass (each lookup walks the page). */
     private View top, controls, toggle, sheet, bar;
     private boolean active;
     private long lastFind;
 
-    FullPlayerGlass(Activity activity, ViewGroup page, JellyGlass.Backdrop backdrop) {
+    FullPlayerGlass(Activity activity, ViewGroup page, JellyGlass.Backdrop backdrop, FullScreenCover cover) {
         this.page = page;
+        this.cover = cover;
         this.density = page.getResources().getDisplayMetrics().density;
         collapseId = Res.id(activity, "player_collapse_button");
         menuId = Res.id(activity, "contextual_menu");
         castId = Res.id(activity, "cast_button_container");
         // Ask Music, the sparkle between cast and the menu (newer versions).
-        askId = Res.id(activity, "ask_music_global_entry_button");
+        askId = Res.firstId(activity, "ask_music_global_entry_button", "ask_music_global_entry_button_container");
         toggleId = Res.id(activity, "audio_video_switch_toggle");
         previousId = Res.id(activity, "player_control_previous_button");
         nextId = Res.id(activity, "player_control_next_button");
@@ -73,13 +77,17 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
                 new JellyGlass.Drop(collapseId, 40 * d, 0.06f),
                 new JellyGlass.Drop(castId, 40 * d, 0.06f),
                 new JellyGlass.Drop(askId, 40 * d, 0.06f),
-                new JellyGlass.Drop(menuId, 40 * d, 0.06f));
+                new JellyGlass.Drop(menuId, 40 * d, 0.06f),
+                new JellyGlass.Drop(PlaybackSpeed.BUTTON_ID, 40 * d, 0.06f));
         controlsRow = new JellyGlass(page, d, backdrop,
                 new JellyGlass.Drop(previousId, 56 * d, 0.06f),
                 new JellyGlass.Drop(playId, 72 * d, 0.12f),
-                new JellyGlass.Drop(nextId, 56 * d, 0.06f));
+                new JellyGlass.Drop(nextId, 56 * d, 0.06f)).melting();
         songIconId = Res.id(activity, "song_icon");
         videoIconId = Res.id(activity, "video_icon");
+        // The switch's words, in place of its icons (some of YouTube Music 9.35.54's players).
+        songTextId = Res.id(activity, "song_text");
+        videoTextId = Res.id(activity, "video_text");
         thumb = new SwitchThumb();
         // The song/video switch: its pill liquid glass in place of YouTube Music's dark one, and
         // a brighter glass thumb under the chosen icon.
@@ -90,6 +98,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
 
     /** The full player is closing: the drops stop listening to touches. */
     void hide() {
+        if (active) page(0f);
         active = false;
         topRow.release();
         controlsRow.release();
@@ -118,6 +127,11 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         switchGlass.backdropChanged();
     }
 
+    /** How far up the player is, 0..1: in Jelly mode its buttons part as it opens. */
+    void page(float progress) {
+        controlsRow.page(progress);
+    }
+
     /** Puts the glass on the full player's parts; cheap when it's all in place already. */
     void apply(boolean relayout, long now) {
         active = true;
@@ -134,6 +148,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
             relayout = true;
         }
         topRow.apply(top instanceof ViewGroup ? (ViewGroup) top : null, relayout);
+        controlsRow.size(PlayerTweaksPatch.buttonScale());
         controlsRow.apply(controls instanceof ViewGroup ? (ViewGroup) controls : null, relayout);
         View play = find(controls, playId);
         if (play instanceof ImageView) {
@@ -145,8 +160,8 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         if (toggle != null) {
             // The rim of earlier versions: the switch is glass itself now.
             if (toggle.getForeground() instanceof Glass) toggle.setForeground(null);
-            thumb.update((ViewGroup) toggle);
             hideOwnThumb(toggle);
+            thumb.update((ViewGroup) toggle);
         }
         sheet(sheet);
         chips(bar);
@@ -206,7 +221,10 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         return parent == null || id == 0 ? null : parent.findViewById(id);
     }
 
-    /** The queue sheet keeps YouTube Music's color, with rounded tops and a glass rim. */
+    /**
+     * The queue sheet keeps YouTube Music's color, with rounded tops and a glass rim; with the album
+     * art across the screen, the page's blurred cover goes on in it.
+     */
     private void sheet(View sheet) {
         if (sheet == null) return;
         Drawable bg = sheet.getBackground();
@@ -218,8 +236,9 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
                     && ((android.graphics.drawable.GradientDrawable) bg).getColor() != null) {
                 color = ((android.graphics.drawable.GradientDrawable) bg).getColor().getDefaultColor();
             }
-            sheet.setBackground(new SheetBackground(color, 28 * density, density));
+            sheet.setBackground(bg = new SheetBackground(color, 28 * density, density, cover));
         }
+        ((SheetBackground) bg).at(Math.round(sheet.getTop() + sheet.getTranslationY()));
         // Its tab strip paints the same color square over the rounded corners.
         if (sheet instanceof ViewGroup) clearTabStrip((ViewGroup) sheet, 0);
     }
@@ -291,8 +310,8 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
     }
 
     /**
-     * The switch's thumb: a brighter glass capsule under the chosen icon (the one YouTube Music
-     * leaves untinted), sliding to the other without overshoot or wobble.
+     * The switch's thumb: a brighter glass capsule under the chosen icon or word (the one YouTube
+     * Music's own thumb is on), sliding to the other without overshoot or wobble.
      */
     private final class SwitchThumb extends Drawable {
         private final Spring x = new Spring(420f, 1f, 0.3f);
@@ -305,11 +324,8 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         /** Follows YouTube Music's choice; moves the spring on a frame. */
         void update(ViewGroup toggle) {
             host = toggle;
-            View song = songIconId == 0 ? null : toggle.findViewById(songIconId);
-            View video = videoIconId == 0 ? null : toggle.findViewById(videoIconId);
-            if (!(song instanceof ImageView) || !(video instanceof ImageView) || song.getWidth() == 0) return;
-            View chosen = ((ImageView) video).getImageTintList() == null
-                    && ((ImageView) song).getImageTintList() != null ? video : song;
+            View chosen = chosen(toggle);
+            if (chosen == null) return;
             float target = chosen.getLeft() + chosen.getWidth() / 2f;
             width = chosen.getWidth();
             height = toggle.getHeight();
@@ -329,6 +345,29 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
             x.step(Math.min(1f / 30f, (now - last) / 1e9f));
             last = now;
             toggle.invalidate();
+        }
+
+        /** The chosen icon or word, or null while that can't be told. */
+        private View chosen(ViewGroup toggle) {
+            View song = find(toggle, songIconId), video = find(toggle, videoIconId);
+            boolean icons = song instanceof ImageView && video instanceof ImageView;
+            if (!icons) {
+                song = find(toggle, songTextId);
+                video = find(toggle, videoTextId);
+            }
+            if (song == null || video == null || song.getWidth() == 0 || video.getWidth() == 0) return null;
+            Drawable own = toggle == ownThumbOf ? ownThumb : null;
+            if (own == null || own.getBounds().isEmpty()) {
+                // The full-screen look tints both: no telling them apart by that.
+                if (!icons) return null;
+                boolean songTinted = ((ImageView) song).getImageTintList() != null;
+                boolean videoTinted = ((ImageView) video).getImageTintList() != null;
+                return songTinted == videoTinted ? null : songTinted ? video : song;
+            }
+            float center = own.getBounds().exactCenterX();
+            float toSong = Math.abs(center - (song.getLeft() + song.getRight()) / 2f);
+            float toVideo = Math.abs(center - (video.getLeft() + video.getRight()) / 2f);
+            return toVideo < toSong ? video : song;
         }
 
         @Override
@@ -372,6 +411,19 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         private final Paint shinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private int shaderTop = Integer.MIN_VALUE, shaderHeight, shaderLeft;
+        /** Bright where the edge faces the light (top left), fainter opposite. */
+        static final int[] RIM_COLORS = {0x99FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x5CFFFFFF};
+        static final float[] RIM_STOPS = {0f, 0.4f, 0.6f, 1f};
+
+        /** The rim's width for glass {@code height} px tall. */
+        static float stroke(float height) {
+            return Math.max(1f, Math.min(2.5f, 0.9f * Math.max(1f, height / 40f)));
+        }
+
+        /** How strong the painted fill is of a button whose full glass has {@code fill}, 0..1. */
+        static float fillOf(float fill) {
+            return (fill > 0.1f ? 0x24 : 0x14) / 255f;
+        }
 
         Glass(int shape, int size, int fill) {
             this.shape = shape;
@@ -391,8 +443,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
             } else {
                 rect.set(b);
             }
-            float density = Math.max(1f, rect.height() / 40f);
-            float stroke = Math.max(1f, Math.min(2.5f, 0.9f * density));
+            float stroke = stroke(rect.height());
             rimPaint.setStrokeWidth(stroke);
             int top = Math.round(rect.top), h = Math.max(1, Math.round(rect.height()));
             int left = Math.round(rect.left);
@@ -400,11 +451,9 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
                 shaderLeft = left;
                 shaderTop = top;
                 shaderHeight = h;
-                // As iOS glass: bright where the edge faces the light (top left), fainter opposite.
                 float span = Math.min(rect.width(), rect.height());
                 rimPaint.setShader(new LinearGradient(rect.left, rect.top, rect.left + span, rect.top + span,
-                        new int[]{0x99FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x5CFFFFFF}, new float[]{0f, 0.4f, 0.6f, 1f},
-                        Shader.TileMode.CLAMP));
+                        RIM_COLORS, RIM_STOPS, Shader.TileMode.CLAMP));
                 shinePaint.setShader(new LinearGradient(0, rect.top, 0, rect.top + rect.height() * 0.55f,
                         0x1FFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
             }
@@ -436,12 +485,23 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         private final float radius;
         private final RectF rect = new RectF();
         private final android.graphics.Path path = new android.graphics.Path();
+        private final FullScreenCover cover;
+        private int top, version = -1;
 
-        SheetBackground(int color, float radius, float density) {
+        SheetBackground(int color, float radius, float density, FullScreenCover cover) {
+            this.cover = cover;
             this.radius = radius;
             fillPaint.setColor(color);
             rimPaint.setStyle(Paint.Style.STROKE);
             rimPaint.setStrokeWidth(Math.max(1f, density));
+        }
+
+        /** The sheet is {@code top} down the page: drawn again if what it shows of the cover changed. */
+        void at(int top) {
+            if (version == cover.sheetVersion() && (this.top == top || !cover.inSheet())) return;
+            this.top = top;
+            version = cover.sheetVersion();
+            invalidateSelf();
         }
 
         @Override
@@ -457,6 +517,7 @@ final class FullPlayerGlass implements TouchRouter.Watcher {
         @Override
         public void draw(Canvas canvas) {
             canvas.drawPath(path, fillPaint);
+            cover.drawSheet(canvas, path, top);
             canvas.drawPath(path, rimPaint);
         }
 

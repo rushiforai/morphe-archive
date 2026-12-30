@@ -1,9 +1,9 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.content.Context;
 import android.text.Html;
-import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -173,7 +173,7 @@ final class LyricsLineEditor {
                 }
             }
         } catch (Exception error) {
-            Log.w(TAG, "Could not apply lyric edits", error);
+            PatchLog.w(TAG, "Could not apply lyric edits", error);
             ttml = generated != null ? generated : original;
             interludes = LyricsFeatures.editor()
                     ? LyricsEditTtml.extractTtmlInterludeRanges(ttml)
@@ -240,7 +240,7 @@ final class LyricsLineEditor {
             if (edits.isEmpty()) return Collections.emptyList();
             return LyricsEditTtml.editedLines(sheet.baseline, sheet.displayed, edits);
         } catch (Exception error) {
-            Log.w(TAG, "Could not list edited lyric lines", error);
+            PatchLog.w(TAG, "Could not list edited lyric lines", error);
             return Collections.emptyList();
         }
     }
@@ -288,7 +288,7 @@ final class LyricsLineEditor {
             }
             return openFromGesture(fragment, anchor, rendered.sheet, matchedPosition, share);
         } catch (Exception error) {
-            Log.w(TAG, "Could not locate the synchronized lyric line", error);
+            PatchLog.w(TAG, "Could not locate the synchronized lyric line", error);
             return openFromGesture(fragment, anchor, rendered.sheet, -1, share);
         }
     }
@@ -330,7 +330,7 @@ final class LyricsLineEditor {
                 }
             }
         } catch (Exception error) {
-            Log.w(TAG, "Could not locate the unsynchronized lyric line", error);
+            PatchLog.w(TAG, "Could not locate the unsynchronized lyric line", error);
         }
         return openFromGesture(fragment, anchor, rendered.sheet, matchedPosition, null);
     }

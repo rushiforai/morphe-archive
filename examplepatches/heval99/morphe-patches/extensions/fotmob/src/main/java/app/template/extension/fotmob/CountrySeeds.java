@@ -190,7 +190,7 @@ final class CountrySeeds {
         m.put("VIN", "Saint Vincent and The Grenadines");
         m.put("SAM", "Samoa");
         m.put("SMR", "San Marino");
-        m.put("STP", "So Tom and Prncipe");
+        m.put("STP", "Sao Tome and Principe");
         m.put("KSA", "Saudi Arabia");
         m.put("SCO", "Scotland");
         m.put("SEN", "Senegal");

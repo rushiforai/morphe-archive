@@ -6,20 +6,20 @@ Every HushGram release, newest first.
 
 ### Features
 
-* Settings got a calmer, denser look. Each page's name and a search button sit in the top bar, categories are plain tabs, and rows sit in borderless groups with larger text, so more fits on a screen.
+* Settings got a calmer, denser look. Each page's name and a search button sit in the top bar, categories are plain tabs, and rows sit in borderless groups with larger text, so more fits on a screen. HushGram's pop-ups lost their outlines too, and a button that isn't the main one is plain text now.
 * A greyed-out switch says which switch to turn on first, and its own explanation moves behind its `?`. When several rest for the same reason, only the first says so, and the sliders and choices under it keep their value.
 * One Back ends a settings search and folds its box away, so the next Back leaves the page.
 * Report a problem, Export, Import and `Settings Meta can see` at the bottom of the settings show just their names now. What each one does is behind its `?`.
 * A line that sat alone in its own box on a settings page, like a note that a patch isn't in your build, is now plain grey text on the page.
 * The `Your account could get banned` notice is down to one short sentence. The whole warning is still under About.
 * Rows Meta can see end in one short red line instead of a long sentence.
-* A choice's pick and a slider's number sit at the right of their row.
+* A choice's pick and a slider's number sit at the right of their row, and the row's name still starts at the left like every other name.
 * `Playback quality` can now stop at 1080p or 1440p, so a phone that stutters on 2.5K videos can keep 1080p at 60 fps. A diagnostic report also says the frame rate each video started at. Asked for in #761.
 * `Fly the heart to the Like button` is new under the like animation rows. After a double tap the heart flies into the Like button, like on iPhone, on Home and Reels. Starts off. Asked for in #1280.
 * `Post priority` is new under Feed. New posts from the accounts on your list move to the top of each page of Home as it arrives, and the rest keeps Instagram's order. Starts off. Asked for in #1279.
 * `Hide badges on tabs` is new under Tab bar. Tick tabs like Home, Reels or Profile and their dot or count stays off. Nothing is picked to start. Restart Instagram to see the change.
 * `Sound button on stories` is new under Stories. A speaker button by Like and Share mutes or unmutes the story playing, and a screen reader says whether the sound is on. Starts off. Asked for in discussion #1278.
-* `Keyboard GIFs and stickers in chats` is new under Messages. A GIF picked in Gboard's GIF search lands in the open chat and plays there, like Instagram's own GIFs. Stickers open Instagram's send screen. Starts off. Asked for in #643.
+* `Keyboard GIFs and stickers in chats` is new under Messages. A GIF picked in Gboard's GIF search plays in the open chat. Stickers and Samsung Keyboard GIFs go as short videos on the chat's own background. Starts off. Asked for in #643.
 * `Inset rounded media` is new under `Corner size`. Rounded posts, reels and stories are drawn a little smaller, with an even gap at each side, so the rounded shape sits centered. Starts off. Asked for in #1003.
 * `Lower the button row` is new under `Reel buttons in a row`. It moves the row of buttons down beside the name, as far as the lines under it. Asked for in #1157.
 * `Shadow behind the reel's name` is new. It puts a soft dark shadow around a reel's author name, so white text stays readable on white reels. Starts off. Asked for in #1113.
@@ -144,9 +144,16 @@ Every HushGram release, newest first.
 * `Show progress on the Download icon` is new under Downloads. A green ring fills around a post's, reel's or story's Download icon as its save runs, then goes. Starts off. Asked for in #792.
 * The Download log under Downloads has a Saving now tab, a download queue listing only the saves running or waiting, each named by its account or file. Tap one to cancel it. Asked for in #792.
 * HushGram now patches the x86_64 build of Instagram 460.0.0.45.74 (build 386614101), the one emulators and x86 Chromebooks install. It's on APKMirror beside the other builds.
+* `Use the system photo picker` is new under Ads and privacy. It adds Photo picker to the new post gallery's album list, even without photo access, so Instagram sees only your pick. Needs Android 13. Starts off. Idea from Dreaming-Codes.
+* `Name size` is new under `iOS look for shared posts` in Stories. It sets the username's size on a post you share to your story, from half to one and a half times the iPhone size. Asked for in #1284.
+* `Glass top bars on Explore, profiles and Messages` is new under Liquid glass. Those top bars turn to frosted glass like Home's and stay put while chats or posts scroll up under them blurred. Starts off. Asked for in #1285.
 
 ### Bug Fixes
 
+* A docked glass pill on Instagram's older tab bar keeps the screen above it after a trip to Reels and back. The screen used to stop under the bar on Reels or leave a band over the pill on Home.
+* The diagnostic report's tab bar section names the bar Instagram says it gave your account, floating or full width, instead of guessing from its size, and the log says when the guess and Instagram disagree.
+* `Mark a chat seen when you reply` works after Instagram restarts. A chat you'd already opened stayed unseen when you replied later, since Instagram never asks to send its Seen twice. Reported in #1287.
+* Instagram no longer crashes or closes when you leave Activity with `Glass tab bar` and `Frosted edges on Activity` on. Reported in #1175 and #1215.
 * The Download and Save all menu on a Home post opens above the Download icon when there's no room between it and the tab bar, so it no longer covers Instagram's floating tab bar.
 * A long press at the top of Home opens HushGram settings on accounts whose header shows the feed's name, like Home or Following, in place of Instagram's logo. It used to open an empty menu there.
 * The glass tab bar's icons stay readable on the Reels tab. Over a bright reel the pill turned light under white icons, so they all but vanished. Now they turn dark, and Profile's `Tab names` label matches the rest.
@@ -161,10 +168,10 @@ Every HushGram release, newest first.
 * `Blur the bars around a reel` changes smoothly instead of in jumps. Reported in #1201.
 * `Ambient light` no longer shows green corners on dark reels. Reported in #1148.
 * `Hide reels with few views` lets at most one reel past your numbers when Instagram sends a batch where none pass, instead of the whole batch. Reported in #921.
-* `Hide promotion buttons on reels` also hides the Ray-Ban Meta glasses and Cutouts labels in the line under a reel's caption. Reported in #1046.
+* `Hide promotion buttons on reels` also hides the Ray-Ban Meta glasses line under a reel's author and the glasses and Cutouts labels in its caption. The Try it button in the comment bar goes too. Reported in #1046.
 * `Start reels with sound` works for the reels friends sent you, opened from the shared reels row in Messages. Reported in #986.
 * `Full screen Reels` hides the status bar on a reel opened from Saved or a profile after you've been on the Reels tab. Reported in discussion #1090.
-* `Find the reel you came from` keeps looking on a profile whose owner rearranged their grid. Reported in #1130.
+* `Find the reel you came from` keeps looking on a grid its owner rearranged, but pinned reels and one or two reels out of date order no longer keep it from saying a reel isn't on the profile. Reported in #1130.
 * With `Move story controls off the story` or `Keep story buttons below the story` on, the first story you open no longer shows its name and progress bar on the story for a moment before they jump into place. Reported in #1076 and #948.
 * `Scrub through stories` stays open as you move through new stories opened straight from a profile, instead of closing at every story. Reported in #1000.
 * With `A story ring opens the story` on, a profile picture that turns between the photo and the avatar opens the story on either side, even before its avatar has loaded. Reported in #823.
@@ -176,11 +183,12 @@ Every HushGram release, newest first.
 * With `Frosted edges on Home and Search` on, the search box at the top of Messages turns to glass too. Reported in #1158.
 * `Tall` and `Extra tall` take again on the newer tab bar with a floating pill, and keep their height after Reels and other screens. Reported in #1062.
 * The tab bar steps aside over a story again when Instagram leaves an empty view behind it. Reported in #1236.
-* Reels reach the bottom again under the floating glass pill with `Run Reels behind the tab bar` on, with no black band under them. Reported in #1063.
+* Reels fill to the bottom again under the floating glass pill with `Run Reels behind the tab bar` on. So does a Home post's reel. Its comment box now sits above the pill, as does the Suggested for you card. Reported in #1063.
 * With `Accent color` on, the profile Follow button keeps your color when pressed or greyed out, and more links on Instagram 460 take it too. Reported in #1238.
 * Chat history tools (Jump, Export chat, Select messages) work again in chats Instagram draws with its newer message list. Reported in #1151.
 * `Glass in chats` and `Blur the chat behind a held message` work in chats Instagram 460 draws with its newer message list. Messages run under the glass top bar again and a held message blurs the rest. Reported in #1210.
 * `Glass in chats` covers chats with the floating header too, its top bar and its message bar. Reported in #1249 and #1205.
+* `Glass in chats` blurs messages behind the whole message bar in chats Instagram 460 draws with its newer message list, where only the bar's top half had any. The newest message still sits above the bar. Reported in #1283.
 * The Seen eye, the check mark and the history button show in the newer centered chat header, left of its three-dot button. Reported in #1214.
 * A chat opened from a chat bubble stays inside the bubble instead of opening in the app. Reported in #1072.
 * A pinned message's bar no longer shows blurred inside a chat's glass top bar. Reported in discussion #900.
@@ -303,12 +311,14 @@ Every HushGram release, newest first.
 * Floating buttons on a long press: where Instagram plays a reel at 2x wherever you hold it, a hold in the middle third of the screen opens the buttons again, and holding a side still plays 2x. Reported in #1267.
 * `Phone layout on big screens` keeps reels across a foldable's whole inner screen again, so `Fill the screen` fills them instead of leaving black bars at the sides on Instagram 460. Reported in #1266.
 * `Keep stories playing while zooming` now keeps a story playing when you spread two fingers slowly or start with them close together. A story you hold still before adding a second finger still stays paused. Reported in #1012.
-* After you swipe through full screen reels opened from a profile's Reels tab on Most viewed, the grid keeps every reel it had loaded instead of losing them to Latest ones. Reported in #1263.
+* Full screen reels opened from a profile's Reels tab on Most viewed now hold every loaded reel and end at the last one instead of hanging on a loading screen. The grid keeps its reels after Back. Reported in #1263.
 * In the light theme, opening Instagram straight into Reels, or switching to the light theme while Reels shows, no longer leaves dark clock and navigation icons on the black bars.
 * With `Accent color` on, the + on Your story at the start of Home's stories row takes the picked color in dark and light mode instead of staying Instagram's blue. Reported in #1238.
-* `Stories priority` puts your listed accounts first as soon as Home opens and when Instagram shows its saved copy of the row. Those first draws used to keep Instagram's order until the row was drawn again. Reported in #1271.
+* `Stories priority` puts your listed accounts first when Home opens and when Instagram shows its saved copy of the row, and later accounts go first once they load. Highlight rewind tiles with a heart keep their place. Reported in #1271.
 * `Stories priority` finds names typed on one line with spaces between them, and names copied with hidden marks or special spaces. Before, only names on their own line or after a comma were found. Reported in #1271.
 * With `Glass tab bar` on, the Instants stack in Messages sits just above the floating tab bar instead of behind it. On accounts with Instagram's own floating bar, it stays right over the glass, where Instagram puts it. Reported in #1274.
+* With `Glass buttons on Home's header` on, the glass disc behind the Menu button scrolls away with Home's header. It used to stay at the top right over your feed. Reported in #1286.
+* The comment box sits above the navigation bar while `See-through status bar` is on, or `Full screen` hides only the status bar. It used to slip under the bar, gestures or buttons alike. Reported in #1281.
 
 ### Improvements
 
@@ -364,7 +374,8 @@ Every HushGram release, newest first.
 * **Tooling:** The release walk stops at once with the reason when its emulator dies, instead of waiting about 50 minutes on a dead ADB call. Every ADB call it makes now has a time limit.
 * **Tooling:** The translation tables are generated as one class per language, split further past 1 MB, instead of one 12.8 MB file. Lint reads every file at its default size limit again.
 * **Tooling:** the extension's unit tests start a fresh test process every 50 test classes, so their memory stays level on long runs instead of running out.
-* **Tooling:** The injected-register check stops with a clear message when the clean APK is another ABI's build than the patched one. A device build carries a raised version code, so before this an armeabi-v7a or x86 build was quietly compared with the arm64 fixture and failed on thousands of "removed" methods.
+* **Tooling:** The injected-register check's `sites returns` rule counts a primitive's `return` and `return-wide` too, so the chat padding getters are held to one return each. The check's own stand-in run builds empty zips again, since the ABI comparison opens both APKs.
+* **Tooling:** The injected-register check stops with a clear message when the clean APK is another ABI's build than the patched one. A device build carries a raised version code, so before this an armeabi-v7a or x86 build was quietly compared with the arm64 fixture and failed on thousands of "removed" methods. It and the split merge now ask for 3 GB of memory instead of 8 and 6, which is enough for every declared build.
 * HushGram's background threads close after ten idle seconds and start again for the next task, instead of staying for the life of the app.
 * Hide shopping now also hides the product labels a tap on a post shows, the View shop bar under the photo and the Shop button on profiles, without leaving a gap.
 * **Tooling:** The README's section for add-on authors lists every HushGram setting key southstar21's patches read, with the default a missing key means and when a change takes effect. A test keeps those names and defaults from changing.
@@ -374,6 +385,7 @@ Every HushGram release, newest first.
 * **Tooling:** Releases can run as one command on the shared Hush release driver. `tools/release_text.py` writes its CHANGELOG cut, notes and index, and the pre-push hook skips the gate for its tag and index pushes once the release facts pass.
 * TalkBack announces the scroll break cover by its title and moves focus to it as it opens. The time left is read in minutes, once a minute, instead of every second.
 * **Tooling:** Code that only matched Instagram builds older than 460 is gone from the patches and the extension, along with the tests that kept it alive. Its notes now describe what 460 does.
+* **Tooling:** The injected-register check accepts Hide badges on tabs on armeabi-v7a and x86 builds. Those builds rename the badge's visibility read, so the check couldn't find the method the patch hooks there and failed a correct build.
 
 ## 0.0.27 (2026-12-24)
 

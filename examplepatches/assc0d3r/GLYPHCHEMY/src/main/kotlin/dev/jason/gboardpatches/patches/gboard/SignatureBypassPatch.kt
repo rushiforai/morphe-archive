@@ -11,8 +11,7 @@ import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSig
  */
 @Suppress("unused")
 val gboardSignatureBypassPatch = resourcePatch(
-    // Not offered on 18.8.1: it does not apply to this build. The code stays for a later port.
-    name = null,
+    name = "Bypass signature verification",
     description = "Bypass Gboard's own APK signature whitelist so a patched, re-signed " +
         "Gboard can use features that verify the signer, such as themes.",
     default = true,

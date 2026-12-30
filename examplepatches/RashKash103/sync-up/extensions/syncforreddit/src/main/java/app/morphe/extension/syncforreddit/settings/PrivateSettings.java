@@ -96,6 +96,10 @@ public final class PrivateSettings {
             register(key, REDIRECTS, true, Kind.REPEATS);
         }
 
+        // The online AI checks' OpenAI key and Google service account, in sync_up_ai_keys.
+        register("sync_up_ai_openai_key", "sync_up_ai_keys", true, Kind.SECRET);
+        register("sync_up_ai_google_account", "sync_up_ai_keys", true, Kind.SECRET);
+
         // The client, in sync_up_client. ClientSettings moves its own.
         for (String key : new String[]{"sync_up_client_id", "sync_up_redirect_uri",
                 "sync_up_user_agent", "sync_up_imgur_client_id"}) {

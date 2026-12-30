@@ -1,0 +1,76 @@
+### Morphe
+# Private key that signs the patches file
+morphe-signing.key
+
+### Signing material / local secrets
+signing/
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.crt
+*.cer
+work/
+*.log
+
+### Java template
+*.class
+*.ctxt
+.mtj.tmp/
+
+### Package files
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+### Virtual machine crash logs
+hs_err_pid*
+
+### JetBrains / Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.idea_modules/
+atlassian-ide-plugin.xml
+com_crashlytics_export_strings.xml
+crashlytics.properties
+crashlytics-build.properties
+fabric.properties
+
+### Gradle
+.gradle
+**/build/
+!src/**/build/
+gradle-app.setting
+.gradletasknamecache
+.kotlin/
+local.properties
+
+### APK / patch artifacts
+*.apk
+*.mpp
+*.dex
+*.so
+
+### Scratch / analysis output
+jadx-out/
+apktool-out/
+smali-out/
+manifest_dump.txt
+manifest_tree.txt
+resources_dump.txt
+new-pill-mockup.png
+
+### Dependency directories
+node_modules/
+
+### VSCode
+.vscode/

@@ -16,6 +16,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
@@ -27,6 +28,7 @@ import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
 
+import app.morphe.extension.instagram.constants.UI;
 import app.morphe.extension.instagram.settings.preference.widgets.InstagramPreferenceStyle;
 
 /**
@@ -46,19 +48,42 @@ public final class DialogGlassStyler {
 
             View decor = window.getDecorView();
             float density = decor.getResources().getDisplayMetrics().density;
-            boolean dark = isNightMode(decor);
+            boolean dark = resolveDarkMode(decor);
 
+            boolean blurBehind = false;
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                WindowManager.LayoutParams lp = window.getAttributes();
-                lp.setBlurBehindRadius(Math.round(32 * density));
-                window.setAttributes(lp);
-                window.setDimAmount(0.24f);
+                WindowManager wm = dialog.getContext().getSystemService(WindowManager.class);
+                blurBehind = wm != null && wm.isCrossWindowBlurEnabled();
+                if (blurBehind) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                    WindowManager.LayoutParams lp = window.getAttributes();
+                    lp.setBlurBehindRadius(Math.round(32 * density));
+                    window.setAttributes(lp);
+                }
             }
-            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setDimAmount(blurBehind ? 0.40f : 0.56f);
 
-            decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> styleWindowTree(decor, density, dark));
-            decor.post(() -> styleWindowTree(decor, density, dark));
+            final boolean useBlurBehind = blurBehind;
+            final Rect origDecorPadding = new Rect(
+                    decor.getPaddingLeft(), decor.getPaddingTop(),
+                    decor.getPaddingRight(), decor.getPaddingBottom());
+            final Drawable origBg = decor.getBackground();
+            if (origBg != null) {
+                Rect bgPad = new Rect();
+                if (origBg.getPadding(bgPad)) {
+                    if (origDecorPadding.left == 0 && origDecorPadding.right == 0
+                            && origDecorPadding.top == 0 && origDecorPadding.bottom == 0) {
+                        origDecorPadding.set(bgPad);
+                    }
+                }
+            }
+            final boolean[] windowCleared = new boolean[1];
+            final Runnable applyStyle = () -> styleWindowTree(
+                    window, decor, density, dark, useBlurBehind, origDecorPadding, windowCleared);
+
+            decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyStyle.run());
+            decor.post(applyStyle);
         } catch (Throwable t) {
             Log.e(LiquidGlassNavBar.TAG, "Failed to apply dialog glass", t);
         }
@@ -67,24 +92,86 @@ public final class DialogGlassStyler {
     /**
      * Styles a single {@link Dialog} surface lazily after it has laid out, turning opaque neutral
      * card containers into translucent glass with a subtle top highlight rim while leaving CTA
-     * buttons untouched.
+     * buttons untouched. Never leaves the dialog window transparent without a styled card surface.
      */
-    private static void styleWindowTree(View decor, float density, boolean dark) {
+    private static void styleWindowTree(
+            Window window,
+            View decor,
+            float density,
+            boolean dark,
+            boolean blurBehind,
+            Rect origDecorPadding,
+            boolean[] windowCleared
+    ) {
         if (decor.getWidth() <= 0 || decor.getHeight() <= 0) return;
         int minCardW = Math.round(decor.getWidth() * 0.55f);
         View card = findDialogCard(decor, minCardW, 0);
+        boolean usedFallback = false;
+        if (card == null) {
+            card = findFallbackDialogCard(decor, minCardW);
+            usedFallback = card != null;
+        }
         if (card == null) return;
 
         Drawable bg = card.getBackground();
-        if (!(bg instanceof GlassCardDrawable)) {
-            float lum = ShareSheetGlass.luminance(bg);
+        if (!hasGlassCard(bg)) {
+            float lum = usedFallback ? -1f : ShareSheetGlass.luminance(bg);
             boolean cardDark = lum >= 0f ? lum < 0.4f : dark;
             float cornerPx = 22f * density;
-            FrostedPillDrawable.setBackgroundKeepingPadding(
-                    card, new GlassCardDrawable(cardDark, cornerPx, density));
-            card.setClipToOutline(true);
+            Drawable glass = new GlassCardDrawable(cardDark, cornerPx, density, blurBehind);
+            if (card == decor && !isRectEmpty(origDecorPadding)) {
+                card.setBackground(new InsetDrawable(
+                        glass,
+                        origDecorPadding.left, origDecorPadding.top,
+                        origDecorPadding.right, origDecorPadding.bottom));
+            } else {
+                FrostedPillDrawable.setBackgroundKeepingPadding(card, glass);
+                card.setClipToOutline(true);
+            }
+        }
+        if (!windowCleared[0]) {
+            windowCleared[0] = true;
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            if (card != decor && !isRectEmpty(origDecorPadding)) {
+                decor.setPadding(
+                        origDecorPadding.left, origDecorPadding.top,
+                        origDecorPadding.right, origDecorPadding.bottom);
+            }
         }
         clearInnerNeutralBackgrounds(card, card.getWidth(), dark, 0);
+    }
+
+    private static boolean hasGlassCard(Drawable bg) {
+        if (bg instanceof GlassCardDrawable) return true;
+        if (bg instanceof InsetDrawable) {
+            return ((InsetDrawable) bg).getDrawable() instanceof GlassCardDrawable;
+        }
+        return false;
+    }
+
+    private static boolean isRectEmpty(Rect r) {
+        return r == null || (r.left == 0 && r.top == 0 && r.right == 0 && r.bottom == 0);
+    }
+
+    private static View findFallbackDialogCard(View decor, int minW) {
+        int parentPanelId = decor.getResources().getIdentifier("parentPanel", "id", "android");
+        if (parentPanelId != 0) {
+            View panel = decor.findViewById(parentPanelId);
+            if (panel != null && panel.getVisibility() == View.VISIBLE && panel.getWidth() >= minW) {
+                return panel;
+            }
+        }
+        View content = decor.findViewById(android.R.id.content);
+        if (content instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) content;
+            for (int i = 0, n = g.getChildCount(); i < n; i++) {
+                View child = g.getChildAt(i);
+                if (child.getVisibility() == View.VISIBLE && child.getWidth() >= minW) {
+                    return child;
+                }
+            }
+        }
+        return decor;
     }
 
     private static View findDialogCard(View v, int minW, int depth) {
@@ -120,6 +207,14 @@ public final class DialogGlassStyler {
         }
     }
 
+    private static boolean resolveDarkMode(View decor) {
+        try {
+            return UI.isDarkMode();
+        } catch (Throwable ignored) {
+            return isNightMode(decor);
+        }
+    }
+
     private static boolean isNightMode(View decor) {
         int mode = decor.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return mode == Configuration.UI_MODE_NIGHT_YES;
@@ -133,6 +228,7 @@ public final class DialogGlassStyler {
         private final float cornerPx;
         private final float density;
         private final boolean dark;
+        private final boolean blurBehind;
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
@@ -140,9 +236,14 @@ public final class DialogGlassStyler {
         private int lastW;
 
         public GlassCardDrawable(boolean dark, float cornerPx, float density) {
+            this(dark, cornerPx, density, true);
+        }
+
+        public GlassCardDrawable(boolean dark, float cornerPx, float density, boolean blurBehind) {
             this.dark = dark;
             this.cornerPx = cornerPx;
             this.density = density;
+            this.blurBehind = blurBehind;
             rimPaint.setStyle(Paint.Style.STROKE);
             rimPaint.setStrokeWidth(Math.max(1f, density * 0.9f));
         }
@@ -154,7 +255,10 @@ public final class DialogGlassStyler {
             int w = b.width();
             rect.set(b.left, b.top, b.right, b.bottom);
 
-            fillPaint.setColor(dark ? 0xC213161E : 0xCCFFFFFF);
+            int fill = blurBehind
+                    ? (dark ? 0xD113161E : 0xDBFFFFFF)
+                    : (dark ? 0xEA161A22 : 0xF0FFFFFF);
+            fillPaint.setColor(fill);
             canvas.drawRoundRect(rect, cornerPx, cornerPx, fillPaint);
 
             if (rimShader == null || lastW != w) {
@@ -242,7 +346,7 @@ public final class DialogGlassStyler {
     @SuppressLint("NewApi")
     public static void attachSettingsPillBlur(FrameLayout page, View body, View pillView) {
         if (page == null || body == null || pillView == null || !LiquidGlassNavBar.effectsActive()) return;
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || LiquidGlassNavBar.solid()) return;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
         if (!(pillView.getBackground() instanceof FrostedPillDrawable)) return;
 
         float density = pillView.getResources().getDisplayMetrics().density;
@@ -325,7 +429,7 @@ public final class DialogGlassStyler {
 
         boolean needsUpdate() {
             if (toolbar.getWidth() <= 0 || toolbar.getHeight() <= 0) return false;
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || LiquidGlassNavBar.solid()) return false;
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false;
             return blurNode == null || !blurNode.hasDisplayList()
                     || lastW != toolbar.getWidth() || lastH != toolbar.getHeight()
                     || body.isDirty();
@@ -378,7 +482,6 @@ public final class DialogGlassStyler {
                 fadePaint.setShader(scrimGrad);
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                    && !LiquidGlassNavBar.solid()
                     && blurNode != null && blurNode.hasDisplayList()
                     && canvas.isHardwareAccelerated()) {
                 int save = canvas.save();

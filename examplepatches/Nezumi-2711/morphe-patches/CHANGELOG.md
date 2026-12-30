@@ -1,3 +1,21 @@
+## [2.2.0-dev.1](https://github.com/Nezumi-2711/morphe-patches/compare/v2.1.0...v2.2.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* **Zalo:** choose the default reaction and double-tap to react ([d7c2257](https://github.com/Nezumi-2711/morphe-patches/commit/d7c2257a8ca843f438edf8f4ccaaa5e136bd83f1)), closes [#119](https://github.com/Nezumi-2711/morphe-patches/issues/119)
+* **Zalo:** give "Schedule message" its own icon in the more menu ([b003f8f](https://github.com/Nezumi-2711/morphe-patches/commit/b003f8f1bacfb7dd3c3792fe319bf4319863daf1)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** install APK files from chats ([5e3855b](https://github.com/Nezumi-2711/morphe-patches/commit/5e3855b85f8c1a38bda2a512c3c56ae417c25fdb)), closes [#115](https://github.com/Nezumi-2711/morphe-patches/issues/115)
+* **Zalo:** listen to call recordings from the chat ([fab6f6c](https://github.com/Nezumi-2711/morphe-patches/commit/fab6f6c6188d98b81aa3e1ad0e556ccc9a25f2df)), closes [#122](https://github.com/Nezumi-2711/morphe-patches/issues/122)
+* **Zalo:** schedule messages ([c3791e1](https://github.com/Nezumi-2711/morphe-patches/commit/c3791e1cde57f6309f9e467d44e5a8a2e0f1f0c5)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** show or hide the avatar in the Modern UI chat header ([fbf647d](https://github.com/Nezumi-2711/morphe-patches/commit/fbf647d96aa267dec2a198469dadd6085e7982b5)), closes [#128](https://github.com/Nezumi-2711/morphe-patches/issues/128)
+* **Zalo:** start the What's new tour of scheduled messages in the chat ([273ae57](https://github.com/Nezumi-2711/morphe-patches/commit/273ae57c1b91f099f2c61c1bf241a316d6eddc00)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+* **Zalo:** tidy up the screens for scheduled messages ([fe5e226](https://github.com/Nezumi-2711/morphe-patches/commit/fe5e226c4c54fe0034a41ead44b531a6f25fad0c)), closes [#117](https://github.com/Nezumi-2711/morphe-patches/issues/117)
+
+### 🐛 Bug Fixes
+
+* **Zalo:** give Nezumi dialogs a dark background in dark mode ([27b2a68](https://github.com/Nezumi-2711/morphe-patches/commit/27b2a687db3cbb602d9ec4468f70755e248939ad)), closes [#122](https://github.com/Nezumi-2711/morphe-patches/issues/122)
+* **Zalo:** put reactions on received messages at the bubble's right corner under Modern UI ([3781282](https://github.com/Nezumi-2711/morphe-patches/commit/3781282f9906e4b3b1db5fdebb89fdfd0160faaa)), closes [#119](https://github.com/Nezumi-2711/morphe-patches/issues/119)
+
 ## [2.1.0](https://github.com/Nezumi-2711/morphe-patches/compare/v2.0.0...v2.1.0) (2026-12-25)
 
 ### ✨ New Features

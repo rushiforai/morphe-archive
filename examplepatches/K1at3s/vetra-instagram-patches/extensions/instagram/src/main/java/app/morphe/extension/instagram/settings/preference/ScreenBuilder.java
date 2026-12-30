@@ -829,6 +829,16 @@ public class ScreenBuilder {
     public void linksSection() {
         if (!(SettingsStatus.linksSection())) return;
 
+        // Older versions of Android ask which app to use instead.
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            addPreference(
+                    helper.buttonPreference(
+                            str("piko_open_instagram_links"),
+                            str("piko_open_instagram_links_desc"),
+                            "piko_open_instagram_links"
+                    )
+            );
+        }
         if (SettingsStatus.openLinksExternally) {
             addPreference(
                     helper.switchPreference(

@@ -57,6 +57,8 @@ public final class EmergencyCallHandler {
 
     private static final long EMERGENCY_CACHE_TTL_MS = 5_000L;
     private static final Map<String, CacheEntry> EMERGENCY_CACHE = new HashMap<>();
+    private static volatile Boolean hasTelephonyFeature;
+    private static volatile boolean telephonyUnavailable;
 
     private static final class CacheEntry {
         final boolean isEmergency;
@@ -153,14 +155,28 @@ public final class EmergencyCallHandler {
     private static boolean computeRealEmergencyNumber(Context context, String cleaned) {
         Context ctx = context != null ? context : appContext;
 
-        if (ctx != null && Build.VERSION.SDK_INT >= 29) {
-            try {
-                TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
-                if (tm != null && tm.isEmergencyNumber(cleaned)) {
-                    return true;
+        if (ctx != null && Build.VERSION.SDK_INT >= 29 && !telephonyUnavailable) {
+            Boolean telephony = hasTelephonyFeature;
+            if (telephony == null) {
+                try {
+                    PackageManager pm = ctx.getPackageManager();
+                    telephony = pm != null && pm.hasSystemFeature(PackageManager.FEATURE_TELEPHONY);
+                } catch (Throwable ignored) {
+                    telephony = Boolean.TRUE;
                 }
-            } catch (Throwable t) {
-                Log.w(TAG, "TelephonyManager.isEmergencyNumber failed: " + t.getMessage());
+                hasTelephonyFeature = telephony;
+            }
+            if (Boolean.TRUE.equals(telephony)) {
+                try {
+                    TelephonyManager tm = (TelephonyManager) ctx.getSystemService(Context.TELEPHONY_SERVICE);
+                    if (tm != null && tm.isEmergencyNumber(cleaned)) {
+                        return true;
+                    }
+                } catch (Throwable t) {
+                    telephonyUnavailable = true;
+                    Log.w(TAG, "TelephonyManager.isEmergencyNumber unavailable (suppressing further warnings): "
+                            + t.getMessage());
+                }
             }
         }
 

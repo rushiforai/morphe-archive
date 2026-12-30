@@ -9,7 +9,7 @@ def main():
     p = argparse.ArgumentParser()
     for name in ("cli", "bundle", "keystore", "apk191", "apk226", "apk242"):
         p.add_argument("--" + name, required=True, type=Path)
-    p.add_argument("--optional", action="store_true", help="Include Imgur, video viewer and MEGA")
+    p.add_argument("--optional", action="store_true", help="Include Imgur and MEGA")
     args = p.parse_args()
     out = Path("build").resolve()
     out.mkdir(exist_ok=True)
@@ -22,7 +22,7 @@ def main():
                    "-O", f"packageName=app.haiagaru.verify.parityaudit{version}",
                    "-O", f"appName=Haiagaru Audit {version}"]
         if args.optional:
-            for patch in ("Imgurログインアップロード（開発中）", "動画専用ビューア", "MEGAバックアップ・同期"):
+            for patch in ("Imgurログインアップロード（開発中）", "MEGAバックアップ・同期"):
                 command.extend(("-e", patch))
         command.extend(("--keystore",
                         str(args.keystore.resolve()), "-o", str(out / f"{prefix}-{version}.apk"), str(source)))

@@ -126,6 +126,17 @@ public class BuildCodeTest {
     }
 
     @Test
+    public void lettersThatGrowInUpperCaseBeforeACodeDontMoveIt() throws Exception {
+        String code = BuildCode.encode(baseBuild());
+        for (String before : new String[]{"S\u00FC\u00DF ", "\u00DF\u00DF\u00DF ", "\uFB01ne ", "\u0149 "}) {
+            assertEquals(code, BuildCode.find(before + code));
+            assertEquals(code, BuildCode.find(before + code + " and more"));
+            assertEquals(baseBuild(), BuildCode.decode(before + code.toLowerCase(Locale.ROOT)));
+        }
+        assertEquals("S\u00FC\u00DF", BuildCode.nameIn("\u201CS\u00FC\u00DF\u201D: " + code));
+    }
+
+    @Test
     public void aCodeWithNothingAfterItsGIsCutShort() {
         try {
             BuildCode.decode("SS21-G");

@@ -27,6 +27,7 @@
  * 2026-12-18: presets, My preset, the look choices and the three labels modes.
  * 2026-12-18: the Hide on scroll switch (#279).
  * 2026-12-18: the Search button switch and side (#279).
+ * 2026-12-25: run as Android 12, and the solid bar before it (#278).
  */
 package app.template.extension.truecaller.glass;
 
@@ -35,6 +36,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -54,11 +56,13 @@ public class NavigationBarSettingsTest {
     public void usePreferences() {
         this.preferences = new MemoryPreferences();
         FloatingBarSetting.testPreferences = this.preferences;
+        GlassUnits.testSdk = 31;
     }
 
     @After
     public void clearPreferences() {
         FloatingBarSetting.testPreferences = null;
+        GlassUnits.testSdk = 0;
     }
 
     @Test
@@ -522,6 +526,58 @@ public class NavigationBarSettingsTest {
 
         assertEquals("Default", GlassPreset.summary(null));
         assertTrue(GlassPreset.myPreset(null) != null);
+    }
+
+    @Test
+    public void beforeAndroid12TheBarStartsSolidWithoutBlur() {
+        for (int sdk : new int[] { 23, 26, 29, 30 }) {
+            GlassUnits.testSdk = sdk;
+            assertTrue(GlassUnits.drawsSolid());
+            // Frosted is still the saved default, but there is nothing to frost with.
+            assertEquals(GlassChoice.FROSTED, GlassChoice.STYLE.read(null));
+            assertFalse(GlassChoice.isFrosted(null));
+            assertEquals(0, GlassSetting.blurStrengthDp(null));
+            assertEquals(255, GlassSetting.tintAlpha(null));
+            assertEquals("Default", GlassPreset.summary(null));
+        }
+        GlassSetting.BLUR_RADIUS.write(null, 25);
+        GlassChoice.STYLE.write(null, GlassChoice.FROSTED);
+        assertEquals("a saved blur is not used either", 0, GlassSetting.blurStrengthDp(null));
+        GlassUnits.testSdk = 31;
+        assertEquals("and works again after an Android update", 25, GlassSetting.blurStrengthDp(null));
+    }
+
+    @Test
+    public void beforeAndroid12BarOpacityStillWorks() {
+        GlassUnits.testSdk = 30;
+        GlassSetting.OPACITY.write(null, 40);
+        assertEquals(102, GlassSetting.tintAlpha(null));
+        NavigationBarPage.resetAll(null);
+        assertEquals(255, GlassSetting.tintAlpha(null));
+    }
+
+    @Test
+    public void beforeAndroid12OnlyPresetsWithoutBlurAreOffered() {
+        GlassUnits.testSdk = 30;
+        assertEquals(Arrays.asList("Default", "Material"), GlassPreset.titles());
+        for (GlassPreset preset : GlassPreset.offered()) {
+            preset.apply(null);
+            assertEquals(preset.title(), GlassPreset.summary(null));
+            assertEquals(255, GlassSetting.tintAlpha(null));
+        }
+    }
+
+    @Test
+    public void fromAndroid12TheGlassLookIsUnchanged() {
+        for (int sdk : new int[] { 31, 32, 33, 36 }) {
+            GlassUnits.testSdk = sdk;
+            assertFalse(GlassUnits.drawsSolid());
+            assertTrue(GlassChoice.isFrosted(null));
+            assertEquals(GlassConfig.BLUR_STRENGTH_DP, GlassSetting.blurStrengthDp(null));
+            assertEquals(GlassConfig.TINT_ALPHA, GlassSetting.tintAlpha(null));
+            assertEquals(Arrays.asList(GlassPreset.values()), GlassPreset.offered());
+            assertEquals(Arrays.asList("Default", "iOS", "Clear", "Solid", "Material"), GlassPreset.titles());
+        }
     }
 
     /** A synchronous in-memory SharedPreferences. */

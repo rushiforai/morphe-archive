@@ -36,7 +36,6 @@ show_as_grid	Pokaż kategorie jako siatkę
 show_as_rows	Pokaż kategorie jako wiersze
 header_version	Wersja %1$s dla Messengera %2$s
 header_version_alone	Wersja %s
-reopen	Niektóre zmiany działają dopiero po Aplikacja > Uruchom Messengera ponownie.
 quick_access	Szybki dostęp
 access_help	Przytrzymaj ikonę Messengera na ekranie głównym, żeby użyć Patch controls albo Restart Messenger. Ustawienia HushMessenger otworzysz też z szuflady aplikacji.
 hide_drawer_icon	Ukryj ikonę w szufladzie aplikacji

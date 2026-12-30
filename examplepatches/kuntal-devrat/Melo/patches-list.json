@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.1.8",
+  "version": "0.2.0",
   "patches": [
     {
       "name": "Add settings",
@@ -18,9 +18,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -47,9 +47,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -76,9 +76,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -141,9 +141,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -170,9 +170,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -188,7 +188,7 @@
           "description": "A new package name for the patched app.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "com.instagram.android.melo",
+          "default": "com.instagram.android.meloneko",
           "values": null
         },
         {
@@ -197,7 +197,7 @@
           "description": "A new app name (label). Entering \"Instagram\" will skip changing the app name.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "Melo Instagram",
+          "default": "Meloneko Instagram",
           "values": null
         }
       ]
@@ -218,9 +218,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -247,9 +247,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -276,9 +276,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -305,9 +305,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -334,9 +334,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -363,9 +363,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -392,9 +392,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -421,9 +421,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -450,9 +450,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -479,9 +479,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -508,9 +508,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -537,9 +537,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -566,9 +566,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -595,9 +595,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -624,9 +624,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -653,9 +653,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -682,9 +682,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -711,9 +711,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -740,9 +740,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -769,9 +769,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -798,9 +798,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -827,9 +827,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -856,9 +856,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -885,9 +885,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -914,9 +914,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -943,9 +943,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -972,9 +972,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1001,9 +1001,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1030,9 +1030,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1059,9 +1059,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1088,9 +1088,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1117,9 +1117,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1146,9 +1146,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1161,7 +1161,7 @@
     },
     {
       "name": "Glass navigation bar",
-      "description": "Turns the bottom tab bar into a floating iOS 26 style Liquid Glass pill with live blur, edge refraction, header blur, Reels frosted strip, and glass sheets. Enable in Melo settings > Appearance.",
+      "description": "Uses unmodified southstar21 Liquid Glass navigation bar, headers, Reels, chats, and Glass Garage/Studio, plus Melo's extra Glass menus and screens. Enable in Meloneko settings > Appearance.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1175,9 +1175,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1204,9 +1204,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1233,9 +1233,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1262,9 +1262,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1291,9 +1291,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1320,9 +1320,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1349,9 +1349,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1378,9 +1378,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1407,9 +1407,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1436,9 +1436,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1465,9 +1465,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1494,9 +1494,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1523,9 +1523,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1552,9 +1552,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1581,9 +1581,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1610,9 +1610,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1639,9 +1639,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1668,9 +1668,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1697,9 +1697,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1726,9 +1726,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1755,9 +1755,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1784,9 +1784,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1799,7 +1799,7 @@
     },
     {
       "name": "Mark as read after reply",
-      "description": "Adds an option to mark chats as read after replying while viewing DMs anonymously.",
+      "description": "Adds an option to mark chats as read after replying or reacting while viewing DMs anonymously.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1813,9 +1813,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1842,9 +1842,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1871,9 +1871,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1900,9 +1900,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1929,9 +1929,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1958,9 +1958,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -1987,9 +1987,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2016,9 +2016,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2045,9 +2045,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2074,9 +2074,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2088,8 +2088,8 @@
       "options": []
     },
     {
-      "name": "Rounded media corners in feed and story",
-      "description": "Rounds the corners of feed post media and stories, and optionally shows the next carousel page peeking in from the right edge. Turn the switches on in Melo settings > Story and > Posts.",
+      "name": "Rounded media corners in feed, story and reels",
+      "description": "Rounds the corners of feed post media, stories and reels, and optionally shows the next carousel page peeking in from the right edge. Turn the switches on in Meloneko settings > Story, > Posts and > Reels.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2103,9 +2103,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2132,9 +2132,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2161,9 +2161,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2190,9 +2190,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2219,9 +2219,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2248,9 +2248,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2277,9 +2277,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2292,7 +2292,7 @@
     },
     {
       "name": "Swipe through a chat's photos and posts",
-      "description": "Open a photo, video, or shared post from a chat and swipe up or down through the chat's other media in chat order. Starts off; enable in Melo Settings > Messages.",
+      "description": "Open a photo, video, or shared post from a chat and swipe up or down through the chat's other media in chat order. Starts off; enable in Meloneko Settings > Messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2306,9 +2306,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2321,7 +2321,7 @@
     },
     {
       "name": "Swipe through a chat's reels",
-      "description": "Swiping up on a reel opened from a chat goes through other reels shared in that chat with working replies, can stop before suggested reels, skip your sent reels, point out messages sent after a reel, or block opening reels from chats. Starts off; enable in Melo Settings > Messages.",
+      "description": "Swiping up on a reel opened from a chat goes through other reels shared in that chat with working replies, can stop before suggested reels, skip your sent reels, point out messages sent after a reel, or block opening reels from chats. Starts off; enable in Meloneko Settings > Messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2335,9 +2335,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2350,7 +2350,7 @@
     },
     {
       "name": "Theme",
-      "description": "On Android 12 and later, use Melo settings to customize Material You colors and toggle AMOLED",
+      "description": "On Android 12 and later, use Meloneko settings to customize Material You colors and toggle AMOLED",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2364,9 +2364,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2403,9 +2403,38 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
+              },
+              "isExperimental": false,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload at full quality",
+      "description": "Raises video and photo upload quality caps for Stories, Instants, and optionally posts and reels (bitrate up to 50 Mbps, resolution up to 2160p, frame rate up to 120 fps, higher JPEG quality and size). All switches start off in Settings > Story and Settings > Instants.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.instagram.android",
+          "name": "Instagram",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FC483C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "459.1.0.56.68",
+              "versionCodes": {
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2432,9 +2461,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2461,9 +2490,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2490,9 +2519,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2519,9 +2548,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,
@@ -2548,9 +2577,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "458.0.0.58.163",
+              "version": "459.1.0.56.68",
               "versionCodes": {
-                "ARM64_V8A": 386421780
+                "ARM64_V8A": 386514750
               },
               "isExperimental": false,
               "minSdk": 28,

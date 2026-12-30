@@ -8,6 +8,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.LinkedHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** A user-selected thread stays in ChMate's store but is omitted from HOME's Unread projection. */
 final class UnreadThreadVisibility {
@@ -16,6 +21,34 @@ final class UnreadThreadVisibility {
     static boolean enabled(){return FeatureSwitches.enabled(ENABLED,true);}
     private static final int UNREAD = 101;
     private static final String PREFS = "haiagaru.unread-thread-visibility";
+    // ChMate identifies 5ch/PINK boards by their board name, independently of the
+    // current server. Older saved keys can include the host or the literal null.
+    private static final String NATIVE_HOST = "(?:(?:[A-Za-z0-9-]+\\.)*(?:5ch\\.(?:io|net)|2ch\\.net|bbspink\\.com)|null)";
+    private static final Pattern BOARD_ALIAS = Pattern.compile("(?i)^" + NATIVE_HOST + "(?:/|%2f)([A-Za-z0-9_]+)(\\n[0-9]+)$");
+    private static final Pattern POST_ALIAS = Pattern.compile("(?i)^(?:https?://)?" + NATIVE_HOST + "/test/read\\.cgi/([A-Za-z0-9_]+)/([0-9]{9,12})(?:/.*)?$");
+
+    private static String canonicalRow(String key) {
+        Matcher alias = BOARD_ALIAS.matcher(key);
+        return alias.matches() ? alias.group(1) + alias.group(2) : key;
+    }
+
+    private static String canonicalPosted(String key) {
+        Matcher alias = POST_ALIAS.matcher(key);
+        return alias.matches() ? "5ch-board/" + alias.group(1) + "/" + alias.group(2) : key;
+    }
+
+    private static String canonicalKey(String key) {
+        if (key.startsWith("posted:")) return "posted:" + canonicalPosted(key.substring(7));
+        for (String prefix : new String[]{"history:", "threads:"})
+            if (key.startsWith(prefix)) return prefix + canonicalRow(key.substring(prefix.length()));
+        return canonicalRow(key);
+    }
+
+    private static Map<String, List<String>> groupedKeys(Map<String, ?> stored) {
+        Map<String, List<String>> groups = new LinkedHashMap<>();
+        for (String key : stored.keySet()) groups.computeIfAbsent(canonicalKey(key), ignored -> new ArrayList<>()).add(key);
+        return groups;
+    }
 
     private static SharedPreferences preferences(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -27,15 +60,16 @@ final class UnreadThreadVisibility {
             String row = threadKey(activity, info);
             if (row == null) return null;
             String post = postedIdentity(url);
-            String[] keys = {row, "history:" + row, "threads:" + row, "posted:" + post};
+            String[] keys = {canonicalRow(row), "history:" + canonicalRow(row), "threads:" + canonicalRow(row), "posted:" + post};
             String[] labels = {"未読", "閲覧履歴", "スレ・スレ板順", "書き込み履歴"};
             int size = post == null ? 3 : keys.length;
             return () -> {
                 SharedPreferences prefs = preferences(activity);
+                Map<String, List<String>> aliases = groupedKeys(prefs.getAll());
                 boolean[] selected = new boolean[size];
                 boolean alreadyHidden = false;
                 for (int i = 0; i < size; i++) {
-                    selected[i] = prefs.contains(keys[i]);
+                    selected[i] = aliases.containsKey(keys[i]);
                     alreadyHidden |= selected[i];
                 }
                 // On the first use this action should hide the thread everywhere
@@ -48,9 +82,10 @@ final class UnreadThreadVisibility {
                         .setNegativeButton(android.R.string.cancel, null)
                         .setPositiveButton(android.R.string.ok, (dialog, button) -> {
                             SharedPreferences.Editor edit = prefs.edit();
+                            Map<String, List<String>> current = groupedKeys(prefs.getAll());
                             for (int i = 0; i < size; i++) {
+                                for (String alias : current.getOrDefault(keys[i], Collections.emptyList())) edit.remove(alias);
                                 if (selected[i]) edit.putString(keys[i], labels[i] + " › " + (title == null || title.trim().isEmpty() ? row.replace('\n', ' ') : title));
-                                else edit.remove(keys[i]);
                             }
                             edit.apply();
                             refresh();
@@ -76,14 +111,15 @@ final class UnreadThreadVisibility {
     private static String postedIdentity(String url) {
         ThreadWatchRules.Target target = ThreadWatchRules.target(url);
         if (target != null && target.shitaraba) return target.url;
-        return HiddenDroppedThreads.threadKey(url);
+        String key = HiddenDroppedThreads.threadKey(url);
+        return key == null ? null : canonicalPosted(key);
     }
 
     private static String scope(int mode) {
         if (HiddenDroppedThreads.historyMode(mode)) return "history:";
         switch (Math.abs(mode)) {
             case UNREAD: return "";
-            case 102: case 108: case 109: return "threads:";
+            case 102: case 105: case 106: case 108: case 109: return "threads:";
             case 104: return "posted:";
             default: return null;
         }
@@ -111,13 +147,15 @@ final class UnreadThreadVisibility {
         boolean posted = "posted:".equals(scope);
         Context context = Haiagaru.applicationContextForExtension();
         if (context == null) return rows;
-        Map<String, ?> hidden = preferences(context).getAll();
-        if (hidden.isEmpty()) return rows;
+        Map<String, ?> stored = preferences(context).getAll();
+        if (stored.isEmpty()) return rows;
+        Set<String> hidden = new HashSet<>();
+        for (String key : stored.keySet()) hidden.add(canonicalKey(key));
         // Unread uses unprefixed legacy keys. Only skip a scan for explicit namespaces.
         if (!scope.isEmpty()) {
             boolean applicable = false;
-            for (String stored : hidden.keySet()) {
-                if (stored != null && stored.startsWith(scope)) {
+            for (String saved : hidden) {
+                if (saved.startsWith(scope)) {
                     applicable = true;
                     break;
                 }
@@ -130,8 +168,8 @@ final class UnreadThreadVisibility {
         for (int i = 0; i < rows.size(); i++) {
             Object row = rows.get(i);
             String rowKey = !posted && isThreadRow(row) ? HomeThreadOrder.key(row) : null;
-            String key = posted ? postedKey(row, context, keys) : rowKey == null ? null : scope + rowKey;
-            if (key != null && hidden.containsKey(key)) {
+            String key = posted ? postedKey(row, context, keys) : rowKey == null ? null : scope + canonicalRow(rowKey);
+            if (key != null && hidden.contains(key)) {
                 if (visible == null) visible = new ArrayList<>(rows.subList(0, i));
             } else if (visible != null) visible.add(row);
         }
@@ -154,17 +192,20 @@ final class UnreadThreadVisibility {
             Toast.makeText(activity, "非表示にしたスレはありません", Toast.LENGTH_SHORT).show();
             return;
         }
-        List<String> keys = new ArrayList<>(hidden.keySet());
+        Map<String, List<String>> aliases = groupedKeys(hidden);
+        List<String> keys = new ArrayList<>(aliases.keySet());
         Collections.sort(keys);
         String[] titles = new String[keys.size()];
-        for (int i = 0; i < keys.size(); i++) titles[i] = String.valueOf(hidden.get(keys.get(i)));
+        for (int i = 0; i < keys.size(); i++) titles[i] = String.valueOf(hidden.get(aliases.get(keys.get(i)).get(0)));
         boolean[] restore = new boolean[keys.size()];
         new HaiagaruDialog.Builder(activity).setTitle("一覧に再表示するスレ")
                 .setMultiChoiceItems(titles, restore, (dialog, index, selected) -> restore[index] = selected)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton("再表示", (dialog, button) -> {
                     SharedPreferences.Editor editor = prefs.edit();
-                    for (int i = 0; i < keys.size(); i++) if (restore[i]) editor.remove(keys.get(i));
+                    Map<String, List<String>> current = groupedKeys(prefs.getAll());
+                    for (int i = 0; i < keys.size(); i++) if (restore[i])
+                        for (String alias : current.getOrDefault(keys.get(i), Collections.emptyList())) editor.remove(alias);
                     editor.apply();
                     refresh();
                 }).show();

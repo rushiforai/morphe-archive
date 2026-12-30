@@ -5,22 +5,47 @@ import { expose } from "./env.js";
 import { hook } from "./hooks.js";
 import { $, paint } from "./dom.js";
 import { motion } from "./motion.js";
-import { I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, PREF, mode, selected, ghosts, store, V,
-  tapFeel } from "./core.js";
+import {
+  GROUPS,
+  I,
+  PREF,
+  SECTIONS,
+  V,
+  esc,
+  ghosts,
+  groupOf,
+  grouped,
+  mode,
+  section,
+  selected,
+  store,
+  tabsOf,
+  tapFeel,
+} from "./core.js";
 import { SCENES } from "./scenes/shared.js";
-import { pickerOpen, fading, setPickerOpen } from "./scenes/sections.js";
+import { fading, pickerOpen, setPickerOpen } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
-import { NEW_TAB, newOrigin } from "./stories/misc.js";
+import { fitRows } from "./stories/nav.js";
+import { stageSection } from "./stories/misc.js";
 import { MEMBERS } from "./demos/more.js";
 import { sectionKeys } from "./stories/members.js";
-import { pickDirty, paintPicker, screenMark } from "./list.js";
+import { paintPicker, pickDirty, screenMark } from "./list.js";
 import { hugComponents } from "./list-words.js";
-import { GLIDE_REDUCED, gRect, glideNow, settledPaint, glideStop, settled, settledBg, settledRim,
-  glideRun } from "./list-glide.js";
+import {
+  GLIDE_REDUCED,
+  gRect,
+  glideNow,
+  glideRun,
+  glideStop,
+  settled,
+  settledBg,
+  settledPaint,
+  settledRim,
+} from "./list-glide.js";
 import { forgetResults } from "./list-search.js";
-import { cardTap, setCardTap, popFrom } from "./list-popups.js";
-import { placeSeg3, flushWarning } from "./list-changes.js";
-import { fitRing, watchRing, wakeRings } from "./interactions.js";
+import { cardTap, popFrom, setCardTap } from "./list-popups.js";
+import { flushWarning, placeSeg3 } from "./list-changes.js";
+import { fitRing, wakeRings, watchRing } from "./interactions.js";
 import { LONG } from "./press.js";
 import { glassSample } from "./layout.js";
 
@@ -354,7 +379,7 @@ function renderStage() {
   // a custom seekbar colour shows on every seekbar, not only on its own screen
   st.style.setProperty("--seek-1", V("morphe_seekbar_custom_color") ? String(V("morphe_seekbar_custom_color_primary") || "") : "");
   // the Player menu: switching between the menu and one of its sheets plays like a user opening it
-  const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
+  const flyFrom = same && stageSection() === "flyout" && st.dataset.flysub !== undefined ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
   const swapFrom = same ? slotParts(st) : null, moveFrom = same ? movable(st) : null;
@@ -364,7 +389,9 @@ function renderStage() {
     const root = stage.firstElementChild;
     if (root && !ownHeight(root)) root.style.height = SCENE_H + "px";
   });
-  if (section === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
+  fitRows(st, same);
+  if (stageSection() === "flyout") { st.dataset.flysub = flySub || ""; if (flyFrom && flyFrom.html && flyFrom.sub !== (flySub || "")) flyTransition(st, flyFrom, flySub || ""); }
+  else delete st.dataset.flysub; // (New draws several screens in one stage: no sheet slides out of another one)
   st.querySelectorAll(".inner-scroll").forEach((e, i) => { if (scrollers[i]) e.scrollTop = scrollers[i]; });
   st.querySelectorAll(".hs7").forEach((e, i) => { e.dataset.hs = ""; if (hscroll[i]) e.scrollLeft = hscroll[i]; });
   hugComponents(st);
@@ -454,7 +481,7 @@ const FIXED_SEL = ".pbtn, .bigbtn, .time, .seek, .chip, svg.ico, .tb, .badge-txt
 const fillFingers = st => st.querySelectorAll(".finger").forEach(f => { if (!f.firstChild) f.innerHTML = I("gesture"); });
 function markFixed(st) {
   // (New shows the preview of the selected setting's own tab: its parts count as they do there)
-  const mine = new Set(sectionKeys(section === NEW_TAB ? newOrigin(selected) : section)), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
+  const mine = new Set(sectionKeys(stageSection())), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
   const lives = e => { const l = e.closest("[data-live]"); return !!l && mine.has(l.dataset.live); }; // (no setting of its own, changed by one of this tab: the player's pause button)
   const cs = [...st.querySelectorAll(".c[data-k]")];
   cs.forEach(c => { if (!ours(c) && !(selected && lives(c) && c.closest("[data-live]").dataset.live === selected) && !c.classList.contains("ghost") && !c.querySelector("[data-k], [data-also]") && !c.closest(".finger")) c.classList.add("fixed7"); });
@@ -469,33 +496,91 @@ function markFixed(st) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { renderTabs, markTab, customOrder, morpheOrder, setCustomOrder, applyOrder, groupOrder, setGroupOrder,
-  orderedGroups, pickSuppress, setPicker, fitMenuSoon, menuSwap, stageHold, setStageHold, renderCount, stageStale,
-  setStageStale, stageTake, renderStage };
-expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () => customOrder,
-  morpheOrder: () => morpheOrder, setCustomOrder: () => setCustomOrder, computeMorpheOrder: () => computeMorpheOrder,
-  applyOrder: () => applyOrder, groupOrder: () => groupOrder, setGroupOrder: () => setGroupOrder,
-  orderedGroups: () => orderedGroups, pickDrag: () => pickDrag, pickSuppress: () => pickSuppress,
-  pickSlot: () => pickSlot, pickMove: () => pickMove, pickFrame: () => pickFrame, endPickDrag: () => endPickDrag,
-  pickFrom: () => pickFrom, setPicker: () => setPicker, MENU_ZOOM: () => MENU_ZOOM, GTS_MAX: () => GTS_MAX,
-  GTS_MIN: () => GTS_MIN, fitMenu: () => fitMenu, FIT_WORDS: () => FIT_WORDS, MENU_ONE_LINE: () => MENU_ONE_LINE,
-  fitCtx: () => fitCtx, fitWords: () => fitWords, fitRaf: () => fitRaf, fitMenuSoon: () => fitMenuSoon,
-  menuSwap: () => menuSwap, stageHold: () => stageHold, setStageHold: () => setStageHold,
-  renderCount: () => renderCount, stageStale: () => stageStale, setStageStale: () => setStageStale,
-  SCENE_H: () => SCENE_H, ownHeight: () => ownHeight, stickFor: () => stickFor, stageTake: () => stageTake,
-  renderStage: () => renderStage, SLOT_MS: () => SLOT_MS, slotParts: () => slotParts, slotSwap: () => slotSwap,
-  BAR_MOVE: () => BAR_MOVE, iconOf: () => iconOf, movable: () => movable, barMove: () => barMove,
-  FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL,
-  fillFingers: () => fillFingers, markFixed: () => markFixed },
-  { renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
-  morpheOrder: v => (morpheOrder = v), setCustomOrder: v => (setCustomOrder = v),
-  computeMorpheOrder: v => (computeMorpheOrder = v), applyOrder: v => (applyOrder = v),
-  groupOrder: v => (groupOrder = v), setGroupOrder: v => (setGroupOrder = v), pickDrag: v => (pickDrag = v),
-  pickSuppress: v => (pickSuppress = v), pickMove: v => (pickMove = v), pickFrame: v => (pickFrame = v),
-  endPickDrag: v => (endPickDrag = v), pickFrom: v => (pickFrom = v), setPicker: v => (setPicker = v),
-  fitMenu: v => (fitMenu = v), fitCtx: v => (fitCtx = v), fitWords: v => (fitWords = v), fitRaf: v => (fitRaf = v),
-  menuSwap: v => (menuSwap = v), stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v),
-  renderCount: v => (renderCount = v), stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v),
-  stageTake: v => (stageTake = v), renderStage: v => (renderStage = v), slotParts: v => (slotParts = v),
-  slotSwap: v => (slotSwap = v), movable: v => (movable = v), barMove: v => (barMove = v),
-  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v) });
+export {
+  applyOrder,
+  customOrder,
+  fitMenuSoon,
+  groupOrder,
+  markTab,
+  menuSwap,
+  morpheOrder,
+  orderedGroups,
+  pickSuppress,
+  renderCount,
+  renderStage,
+  renderTabs,
+  setCustomOrder,
+  setGroupOrder,
+  setPicker,
+  setStageHold,
+  setStageStale,
+  stageHold,
+  stageStale,
+  stageTake,
+};
+expose({
+  BAR_MOVE: () => BAR_MOVE,
+  FIT_WORDS: () => FIT_WORDS,
+  FIXED_SEL: () => FIXED_SEL,
+  FLY_MS: () => FLY_MS,
+  FLY_ROW: () => FLY_ROW,
+  GTS_MAX: () => GTS_MAX,
+  GTS_MIN: () => GTS_MIN,
+  MENU_ONE_LINE: () => MENU_ONE_LINE,
+  MENU_ZOOM: () => MENU_ZOOM,
+  SCENE_H: () => SCENE_H,
+  SLOT_MS: () => SLOT_MS,
+  applyOrder: () => applyOrder,
+  barMove: () => barMove,
+  computeMorpheOrder: () => computeMorpheOrder,
+  customOrder: () => customOrder,
+  endPickDrag: () => endPickDrag,
+  fillFingers: () => fillFingers,
+  fitCtx: () => fitCtx,
+  fitMenu: () => fitMenu,
+  fitMenuSoon: () => fitMenuSoon,
+  fitRaf: () => fitRaf,
+  fitWords: () => fitWords,
+  flyTransition: () => flyTransition,
+  groupOrder: () => groupOrder,
+  iconOf: () => iconOf,
+  markFixed: () => markFixed,
+  markTab: () => markTab,
+  menuSwap: () => menuSwap,
+  morpheOrder: () => morpheOrder,
+  movable: () => movable,
+  orderedGroups: () => orderedGroups,
+  ownHeight: () => ownHeight,
+  pickDrag: () => pickDrag,
+  pickFrame: () => pickFrame,
+  pickFrom: () => pickFrom,
+  pickMove: () => pickMove,
+  pickSlot: () => pickSlot,
+  pickSuppress: () => pickSuppress,
+  renderCount: () => renderCount,
+  renderStage: () => renderStage,
+  renderTabs: () => renderTabs,
+  setCustomOrder: () => setCustomOrder,
+  setGroupOrder: () => setGroupOrder,
+  setPicker: () => setPicker,
+  setStageHold: () => setStageHold,
+  setStageStale: () => setStageStale,
+  slotParts: () => slotParts,
+  slotSwap: () => slotSwap,
+  stageHold: () => stageHold,
+  stageStale: () => stageStale,
+  stageTake: () => stageTake,
+  stickFor: () => stickFor,
+}, {
+  customOrder: v => (customOrder = v),
+  fitCtx: v => (fitCtx = v),
+  fitRaf: v => (fitRaf = v),
+  groupOrder: v => (groupOrder = v),
+  morpheOrder: v => (morpheOrder = v),
+  pickDrag: v => (pickDrag = v),
+  pickFrom: v => (pickFrom = v),
+  pickSuppress: v => (pickSuppress = v),
+  renderCount: v => (renderCount = v),
+  stageHold: v => (stageHold = v),
+  stageStale: v => (stageStale = v),
+});

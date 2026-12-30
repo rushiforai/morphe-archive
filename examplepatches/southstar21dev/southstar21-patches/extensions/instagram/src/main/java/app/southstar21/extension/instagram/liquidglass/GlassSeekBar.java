@@ -17,6 +17,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.SeekBar;
 
+import app.southstar21.extension.shared.liquidglass.JellyFeel;
 import java.lang.ref.WeakReference;
 
 /**
@@ -43,16 +44,24 @@ final class GlassSeekBar extends Drawable {
             // and a constant 1.0 would light the rim up at the display's HDR peak.
             "layout(color) uniform half4 sdrWhite;\n" +
             "uniform float4 box;\n" +       // center x, y, half width, half height
+            "uniform float3 line;\n" +      // Jelly mode's piece of the strip joined to it: half width, half height, flow
             "uniform float bezel;\n" +
             "uniform float strength;\n" +
             "uniform float zoom;\n" +
             "uniform float alpha;\n" +
             "uniform float dp;\n" +
 
-            "float sd(float2 q) {\n" +
-            "  float r = box.w;\n" +
-            "  float2 d = abs(q) - box.zw + r;\n" +
+            "float capsule(float2 q, float2 b) {\n" +
+            "  float r = b.y;\n" +
+            "  float2 d = abs(q) - b + r;\n" +
             "  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;\n" +
+            "}\n" +
+            "float sd(float2 q) {\n" +
+            "  float d = capsule(q, box.zw);\n" +
+            "  if (line.z <= 0.0) return d;\n" +
+            "  float e = capsule(q, line.xy);\n" +
+            "  float h = max(line.z - abs(d - e), 0.0) / line.z;\n" +
+            "  return min(d, e) - h * h * line.z * 0.25;\n" +
             "}\n" +
 
             "half4 main(float2 p) {\n" +
@@ -93,6 +102,9 @@ final class GlassSeekBar extends Drawable {
 
     /** 0 at rest, 1 while dragged: the strip's thickness and the lens's size. */
     private final GlassButtonDrawable.Spring grow = new GlassButtonDrawable.Spring(380f, 0.62f, 0.002f);
+    /** The lens's stretch in Jelly mode, and whether this drag has it. */
+    private final SeekStretch stretch;
+    private boolean jelly;
     private long stepped;
 
     private WeakReference<SeekBar> seek;
@@ -120,6 +132,7 @@ final class GlassSeekBar extends Drawable {
 
     GlassSeekBar(float density) {
         this.density = density;
+        this.stretch = new SeekStretch(density);
         base.setColor(Color.argb(0x4D, 0xFF, 0xFF, 0xFF));
         edge.setStyle(Paint.Style.STROKE);
         edge.setStrokeWidth(Math.max(1f, 0.6f * density));
@@ -177,6 +190,10 @@ final class GlassSeekBar extends Drawable {
         boolean dragged = seekBar.isPressed() && shown > 0f;
         int max = seekBar.getMax() - seekBar.getMin();
         float p = max > 0 ? (seekBar.getProgress() - seekBar.getMin()) / (float) max : 0f;
+        if (dragged && !held) {
+            jelly = LiquidGlassNavBarPatch.jelly(seekBar.getContext());
+            stretch.stop();
+        }
         feel(seekBar, dragged, Math.max(0f, Math.min(1f, p)));
         boolean moving = stepProgress(Math.max(0f, Math.min(1f, p)), now, dt, dragged);
         if (moving) changed = true;
@@ -186,6 +203,14 @@ final class GlassSeekBar extends Drawable {
         if (springing) {
             grow.step(dt);
             changed = true;
+        }
+        if (jelly && (dragged || springing || !stretch.atRest())) {
+            stretch.step(dt, track.left + track.width() * progress, grow.velocity, dragged);
+            // Held still it's the plain lens, and asks for no frames.
+            if (!stretch.atRest()) {
+                changed = true;
+                springing = true;
+            }
         }
         // The lens shows the video, which moves on under it.
         if (grow.value > 0.01f && video != null && video.isDirty()) changed = true;
@@ -303,6 +328,11 @@ final class GlassSeekBar extends Drawable {
     private void drawLens(Canvas canvas, float x, float g) {
         float w = LENS_W_DP * density * (0.4f + 0.6f * g);
         float h = LENS_H_DP * density * (0.4f + 0.6f * g);
+        float joined = jelly ? stretch.joined() : 0f;
+        if (jelly) {
+            w *= stretch.stretchX();
+            h *= stretch.stretchY();
+        }
         // Kept on the strip: at either end the lens would hang off the screen.
         x = Math.max(track.left + w / 2f - h / 2f, Math.min(track.right - w / 2f + h / 2f, x));
         float cy = track.centerY();
@@ -313,7 +343,8 @@ final class GlassSeekBar extends Drawable {
             canvas.drawRoundRect(x - w / 2f, cy - r, x + w / 2f, cy + r, r, r, plainLens);
             return;
         }
-        float pad = LENS_PAD_DP * density;
+        float reach = JellyFeel.Seek.LINE * density * joined;
+        float pad = LENS_PAD_DP * density + reach / 2f;
         int nw = Math.round(w + pad * 2f);
         int nh = Math.round(h + pad * 2f);
         float nodeLeft = x - nw / 2f;
@@ -326,6 +357,8 @@ final class GlassSeekBar extends Drawable {
             shader.setFloatUniform("dp", density);
         }
         shader.setFloatUniform("box", nw / 2f, nh / 2f, w / 2f, h / 2f);
+        // The strip near the lens is part of it while it comes out, goes back in or moves fast.
+        shader.setFloatUniform("line", (w + reach) / 2f, (bar.height() + density) / 2f, JellyFeel.Seek.FLOW * density * joined);
         shader.setFloatUniform("bezel", 6f * density);
         shader.setFloatUniform("strength", 4f * density * g);
         shader.setFloatUniform("zoom", 1f + 0.25f * g);

@@ -8,7 +8,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,10 +27,6 @@ class WsjSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     // The value register is overwritten with Unit.INSTANCE right before the call.
     private fun assertUnitBefore(instructions: List<Instruction>, index: Int, register: Int, label: String) {

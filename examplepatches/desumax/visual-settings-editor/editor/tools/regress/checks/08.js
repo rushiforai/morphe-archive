@@ -2,7 +2,7 @@
 // Regression checks, part 8 (in the order they were written; reports from Dec 2 to Dec 7).
 // See ../regress.js for how they run and ../README.md for how to add one.
 const h = require("../harness.js");
-const { fs, path, VE, sleep, open, ok } = h;
+const { fs, path, VE, sleep, open, ok } = h; const enginePlan = require("../engine-plan.js");
 
 module.exports = [
   {
@@ -178,6 +178,7 @@ module.exports = [
         const out = {};
         await play("morphe_swipe_press_to_engage", 850);
         const vol = i => { const v = side(i).querySelector(".vl7"); return v && +getComputedStyle(v).opacity > .3 ? v.textContent.trim() : ""; };
+        out.steps = [0, .5].map(x => `🔊 ${volAt(x)[1]}`);
         out.plainOff = vol(0); out.plainOn = vol(1);
         await wait(1700); out.heldOn = vol(1);
         await play("morphe_do_not_remember_loop_video", 2600);
@@ -187,8 +188,8 @@ module.exports = [
         out.queueOff = q(0); out.queueOn = q(1);
         stopScenario(); return out;
       });
-      ok(/%/.test(r.plainOff) && !r.plainOn, `press to swipe: a plain swipe changes the volume only on Off: ${JSON.stringify(r)}`);
-      ok(/75%/.test(r.heldOn), `press to swipe: On changes it after a press and hold: ${JSON.stringify(r)}`);
+      ok(r.steps[0] !== r.steps[1] && r.plainOff === r.steps[1] && !r.plainOn, `press to swipe: a plain swipe changes the volume only on Off: ${JSON.stringify(r)}`);
+      ok(r.heldOn === r.steps[1], `press to swipe: On changes it after a press and hold: ${JSON.stringify(r)}`);
       ok(r.loopEnds.every(n => n > 0) && !r.loopSame, `loop video: the end differs, replay on On, loop on Off: ${JSON.stringify(r)}`);
       ok(JSON.stringify(r.queueOn) === JSON.stringify(["Lo-fi", "Building", "Aurora", "Night"]) && JSON.stringify(r.queueOff) === JSON.stringify(["Lo-fi", "Night", "Aurora", "Building"]), `queue actions: the queue shows where each video landed: ${JSON.stringify(r)}`);
       ok(!errors.length, errors.join("; "));
@@ -221,7 +222,7 @@ module.exports = [
     name: "round-5-pills-match-and-the-seekbar-stays-clear",
     report: "Dec 2 (Max, round 5): Autoplay control: \"it would be nice if the box on the right was the same size, even if it has less text\"; Copy timestamp by default: \"the link icon continues to be on the seekbar\"; Swap thumbnail queue actions: \"check morphe code\" (Morphe's snackbar is \"Added to queue\" for both actions).",
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const play = __rt.play;
@@ -253,13 +254,16 @@ module.exports = [
     report: "Dec 3 (Max, round 7.5): most \"after\" films showed nothing moved (the review switch never ran); Don't remember loop video: \"make it the same size as the title of the video\"; Hide comments that would overlap: 2 lines is better than 1 or 3; Show on ended Premieres: \"Premiered 2 days ago\" larger; Disable pinch-to-zoom gesture: the pill overlaps the words under the phone, \"cannot happen\"; Remove viewer discretion dialog: the Off pill grows to two lines as the story plays; Widen playlist drag handles: use the empty faded bottom, with the outline. The engine's record then found more pills over words (Select text of descriptions and posts, Show copy message button, Playback in feeds).",
     limit: 240000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const play = __rt.play;
         const lines = e => new Set([...(() => { const g = document.createRange(); g.selectNodeContents(e); return g.getClientRects(); })()].filter(x => x.width > .5).map(x => Math.round(x.top / 2))).size;
         // every 150 ms for ms: what fn sees
-        const watch = async (k, ms, fn) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = []; for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
+        // (frames: in every frame; Playback in feeds' badge was over a title for 4 to 9 frames, which a look every 150 ms met only now and then)
+        const watch = async (k, ms, fn, frames) => { setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); const seen = [];
+          if (frames) { for (const t0 = performance.now(); performance.now() - t0 < ms * scStretch;) { await new Promise(r => requestAnimationFrame(r)); const v = fn(); if (v) seen.push(v); } return seen; }
+          for (let t = 0; t < ms; t += 150) { await wait(150); const v = fn(); if (v) seen.push(v); } return seen; };
         const under = () => [...document.querySelectorAll("#canvas .duo7.gen .side > .t7u:not([data-probe], .pf7m)")];
         const out = {};
         // the review switch moves every pill (it never ran: only ENGINE.pills opened the way)
@@ -284,10 +288,12 @@ module.exports = [
           const P = pl.getBoundingClientRect(), w = document.createTreeWalker(dev, NodeFilter.SHOW_TEXT);
           for (let n; (n = w.nextNode());) { const el = n.parentElement; if (pl.contains(el) || n.nodeValue.trim().length < 2 || el.closest(".toastin, .check7, .badge7, .t7u, .nc7, .finger")) continue;
             let o = 1; for (let e = el; e && e !== dev; e = e.parentElement) o *= +getComputedStyle(e).opacity; if (o < .3) continue;
-            const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) { const ix = Math.min(r.right, P.right) - Math.max(r.left, P.left), iy = Math.min(r.bottom, P.bottom) - Math.max(r.top, P.top); if (ix > 1 && iy > 1 && ix * iy > r.width * r.height * .2 && !hidBehind(el, (Math.max(r.left, P.left) + Math.min(r.right, P.right)) / 2, (Math.max(r.top, P.top) + Math.min(r.bottom, P.bottom)) / 2, pl)) return true; } }
+            const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) { const ix = Math.min(r.right, P.right) - Math.max(r.left, P.left), iy = Math.min(r.bottom, P.bottom) - Math.max(r.top, P.top); const x = (Math.max(r.left, P.left) + Math.min(r.right, P.right)) / 2, y = (Math.max(r.top, P.top) + Math.min(r.bottom, P.bottom)) / 2;
+              // (only where the phone is drawn: in the first frame the preview can still cut its bottom off)
+              if (ix > 1 && iy > 1 && ix * iy > r.width * r.height * .2 && document.elementsFromPoint(x, y).some(e => dev.contains(e)) && !hidBehind(el, x, y, pl)) return true; } }
           return false; }).map(pl => pl.textContent.trim()));
         out.cover = [];
-        for (const [k, ms] of [["morphe_copy_select_text", 6200], ["morphe_live_chat_translate_copy_button", 1800], ["morphe_playback_in_feeds", 4200]]) out.cover.push(...(await watch(k, ms, () => { const c = covered(); return c.length ? k + ": " + c.join(", ") : null; })));
+        for (const [k, ms] of [["morphe_copy_select_text", 6200], ["morphe_live_chat_translate_copy_button", 1800], ["morphe_playback_in_feeds", 4200]]) out.cover.push(...new Set(await watch(k, ms, () => { const c = covered(); return c.length ? k + ": " + c.join(", ") : null; }, true)));
         ENGINE.pills = false;
         // a story's own pill under its phone never covers the words under the phone
         out.zoom = (await watch("morphe_disable_fullscreen_zoom_gesture", 2600, () => { const u = under()[0]; if (!u) return null; const c = u.closest(".dl7").querySelector(".sf7"); return Math.round(c.getBoundingClientRect().top - u.getBoundingClientRect().bottom); })).reduce((a, b) => Math.min(a, b), 99);
@@ -312,7 +318,7 @@ module.exports = [
     report: "Dec 3 (Max, round 8): Show in picture-in-picture / Show connection error alerts / Search within channel: smaller phones are forbidden; Copy comments, Auto captions style, Docked miniplayer and others: use the bottom black margin; Copy video title: \"title copied\" should have an outline; Disable horizontal drag gesture: single line for the left side; Download post images: \"saved to pictures\" not converted to a pill; Widen playlist drag handles: \"in between\"; Disable layout updates: \"I can't see the pills\"; Autoplay Shorts: \"repeats\" too small and confusing; App icon: 3 columns, less fade; like count / percentage: centring; Voice over translation: as Morphe's code; Spoof app version target: top pills cut off.",
     limit: 300000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
@@ -377,7 +383,7 @@ module.exports = [
     report: "Dec 3 (Max, round 9): Disable layout updates: pill \"further to the top, on the area where the fading ends\", \"weird flashing and some mysterious pills ... in the first frame\"; Translated text color: \"the top pills, the background should be their colour code and text in black/white\"; Widen playlist drag handles: \"in between ... not too high, not too low. adjust the engine for cases where there's so much space\"; Download post images: \"position it the same as the off before\"; Play next in queue type: \"bottom black bar margin empty space can be recovered\"; Autoplay Shorts: \"make the info pills slightly smaller and with outline\"; Voice over translation: \"difficult to see the finger icon ... side to side faded would be better\". Round 10 film: \"Layout stays the same\" smaller and on two lines under \"Server: try layout B\". Round 10, Autoplay Shorts: \"still the issue of the bottom black bar margin empty space not being utilized\"; Autoplay control: found by reading Morphe's code, the button belongs in the player's bottom row.",
     limit: 300000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const go = async (k, ms) => { stopScenario(); pairMemo = null; setPicker(false); goToSetting(k); await new Promise(r => setTimeout(r, 300)); select(k, "list"); await wait(ms); };
@@ -511,7 +517,7 @@ module.exports = [
     report: "Dec 3 (Max, New tab review 3): Show Ghost mode button \"a) the black pill spawns at the top ... should be at the bottom. b) the vibration icon is now gigantic. c) the initial wait and press, then wait and press and hold still doesn't happen\"; Drag sideways to change the speed \"drag to the left animation is shorter than to the right in duration\"",
     limit: 150000,
     async run() {
-      const { p, ctx, errors } = await open("index.html");
+      const { p, ctx, errors } = await open("index.html"); await enginePlan(p);
       const r = await p.evaluate(async () => {
         const wait = __rt.swait;
         const play = __rt.show;

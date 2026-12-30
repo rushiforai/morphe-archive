@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
@@ -87,6 +88,16 @@ public final class AniListSyncHelper {
 
     // Used only on the worker thread.
     private static final Map<String, Object> PANELS = new HashMap<>();
+    private static final Map<String, Exception> CHECKED = new HashMap<>();
+    private static final Runnable RETRY = () -> WORKER.execute(new Job(true, () -> {
+        try {
+            Object service = contentService;
+            if (service == null || STORE.get(AniListStore.TOKEN) == null) return;
+            sync(service);
+        } catch (Throwable t) {
+            Log.w(TAG, "retry failed", t);
+        }
+    }));
 
     private AniListSyncHelper() {}
 
@@ -177,6 +188,99 @@ public final class AniListSyncHelper {
         contentService = service;
     }
 
+    /** Called when an episode, season, or series is marked as watched. */
+    public static void onMarkAsWatched(Object service, String contentIds) {
+        contentService = service;
+        if (contentIds == null || contentIds.isEmpty()) return;
+        WORKER.execute(new Job(true, () -> {
+            try {
+                if (STORE.get(AniListStore.TOKEN) == null) return;
+                // Saved first, so a failed Crunchyroll request or a closed app does not lose the mark.
+                STORE.record(Collections.singletonMap(
+                        AniListStore.MARK + contentIds, Long.toString(System.currentTimeMillis())));
+                QUEUE.clearMarkBackoff(contentIds);
+                sync(service);
+            } catch (Throwable t) {
+                Log.w(TAG, "mark as watched failed", t);
+            }
+        }));
+    }
+
+    /** Saves the marked episodes as pending; throws if some could not be loaded. */
+    private static void onMarked(Object service, String contentIds) throws Exception {
+        List<String> ids = new ArrayList<>();
+        List<?> panels = null;
+        Exception failure = null;
+        try {
+            panels = data(call(service, "getPanels", contentIds, null));
+        } catch (Exception e) {
+            if (contentIds.contains(",")) throw e;
+            Log.w(TAG, "getPanels failed for " + contentIds + ", trying as series", e);
+            failure = e;
+        }
+        if (panels == null || panels.isEmpty()) {
+            if (!contentIds.contains(",")) {
+                Exception skipped = collectSeries(service, contentIds, ids);
+                if (skipped != null || !ids.isEmpty()) failure = skipped;
+            }
+        } else {
+            for (Object panel : panels) {
+                String id = (String) get(panel, "getId");
+                String type = String.valueOf(get(panel, "getResourceType"));
+                if ("episode".equals(type)) {
+                    if (id != null && !id.isEmpty()) {
+                        PANELS.put(id, panel);
+                        ids.add(id);
+                    }
+                } else if ("series".equals(type)) {
+                    if (id != null && !id.isEmpty()) {
+                        Exception skipped = collectSeries(service, id, ids);
+                        if (skipped != null) failure = skipped;
+                    }
+                }
+            }
+        }
+        Map<String, String> newlyPending = new HashMap<>();
+        for (String id : ids) {
+            if (id == null || id.isEmpty() || STORE.isUnmatched(id)
+                    || STORE.get(AniListStore.DONE + id) != null
+                    || STORE.get(AniListStore.PENDING + id) != null) {
+                continue;
+            }
+            newlyPending.put(AniListStore.PENDING + id, "");
+        }
+        if (!newlyPending.isEmpty()) {
+            CHECKED.clear();
+            STORE.record(newlyPending);
+        }
+        if (failure != null) throw failure;
+    }
+
+    /** Returns the failure of a season that could not be loaded, or null. */
+    private static Exception collectSeries(Object service, String seriesId, List<String> ids) throws Exception {
+        Exception failure = null;
+        for (Object season : data(call(service, "getSeasons", seriesId))) {
+            String seasonId = (String) get(season, "getId");
+            if (seasonId == null || seasonId.isEmpty()) continue;
+            try {
+                ids.addAll(loadSeason(service, seasonId).ids);
+            } catch (Exception e) {
+                Log.w(TAG, "could not load season " + seasonId + " of series " + seriesId, e);
+                failure = e;
+            }
+        }
+        return failure;
+    }
+
+    private static void sync(Object service) {
+        CHECKED.values().removeIf(Objects::nonNull);
+        long marksRetryAt = QUEUE.expandMarks(contentIds -> onMarked(service, contentIds));
+        long retryAt = AniListSyncQueue.earliest(
+                QUEUE.syncPending(id -> findMatch(service, id)), marksRetryAt);
+        MAIN.removeCallbacks(RETRY);
+        if (retryAt > 0) MAIN.postDelayed(RETRY, Math.max(1L, retryAt - System.currentTimeMillis()));
+    }
+
     private static void onPositions(Object service, Map<String, Long> seconds) {
         Map<String, String> newlyPending = new HashMap<>();
         for (Map.Entry<String, Long> position : seconds.entrySet()) {
@@ -198,9 +302,12 @@ public final class AniListSyncHelper {
                 Log.w(TAG, "no duration for " + id, e);
             }
         }
-        if (!newlyPending.isEmpty()) STORE.record(newlyPending);
+        if (!newlyPending.isEmpty()) {
+            CHECKED.clear();
+            STORE.record(newlyPending);
+        }
 
-        QUEUE.syncPending(id -> findMatch(service, id));
+        sync(service);
     }
 
     // Matching.
@@ -225,7 +332,18 @@ public final class AniListSyncHelper {
         season = canonicalSeason;
         if (OFF.equals(STORE.get(AniListStore.CHOICE + season))) return null;
         if (STORE.get(AniListStore.MATCH + id) == null && !STORE.isUnmatchedSeason(season)) {
-            matchSeason(loadSeason(service, season));
+            if (CHECKED.containsKey(season)) {
+                Exception failure = CHECKED.get(season);
+                if (failure != null) throw failure;
+            } else {
+                try {
+                    matchSeason(loadSeason(service, season));
+                    CHECKED.put(season, null);
+                } catch (Exception e) {
+                    CHECKED.put(season, e);
+                    throw e;
+                }
+            }
         }
         return STORE.get(AniListStore.MATCH + id);
     }
@@ -255,6 +373,7 @@ public final class AniListSyncHelper {
             for (Object panel : data(call(service, "getPanels", String.join(",", ids), null))) {
                 panels.put((String) get(panel, "getId"), panel);
             }
+            PANELS.putAll(panels);
         }
         for (String id : ids) {
             Object panel = panels.get(id);
@@ -301,6 +420,10 @@ public final class AniListSyncHelper {
             saved.put(key, match);
         }
         Log.i(TAG, "season " + season.id + ": matched " + matched + " of " + season.ids.size());
+        // Without ani.zip a partial match can be shifted by an episode, and saved matches never change.
+        if (matched < season.ids.size() && CLIENT.episodeDataMissing()) {
+            throw new IOException("ani.zip unavailable for season " + season.id);
+        }
         if (!media.isEmpty()) {
             saved.put(AniListStore.SUMMARY + season.id,
                     String.join(",", media) + ":" + matched + ":" + season.ids.size());
@@ -360,6 +483,7 @@ public final class AniListSyncHelper {
     /** Saves the user's choice: media IDs separated by commas, OFF, or null to decide automatically again. */
     static void choose(String seasonId, String choice, Callback<Void> callback) {
         lookUp(callback, () -> {
+            CHECKED.clear();
             if (OFF.equals(choice)) {
                 String target = STORE.offlineOffTarget(seasonId);
                 if (target == null) {
@@ -388,8 +512,8 @@ public final class AniListSyncHelper {
             } else {
                 STORE.record(Collections.singletonMap(AniListStore.CHOICE + season.id, choice));
             }
-            matchSeason(season);
             QUEUE.clearItemBackoffs();
+            matchSeason(season);
             return null;
         });
     }
@@ -452,30 +576,45 @@ public final class AniListSyncHelper {
             return;
         }
         WORKER.execute(new Job(true, () -> {
+            boolean connected = false;
             try {
                 String user = CLIENT.fetchViewer(token);
                 STORE.connect(token, user);
                 CLIENT.reset();
                 QUEUE.resetRetry();
                 toast("AniList connected as " + user);
+                connected = true;
             } catch (Exception e) {
                 Log.w(TAG, "login failed", e);
                 toast("AniList was not connected");
             }
             MAIN.post(AniListLoginActivity::refreshRow);
+            if (connected) {
+                Object service = contentService;
+                if (service != null) {
+                    try {
+                        sync(service);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "post-login sync failed", t);
+                    }
+                }
+            }
         }));
     }
 
     private static void disconnect() {
+        MAIN.removeCallbacks(RETRY);
         STORE.disconnect();
         MAIN.post(AniListLoginActivity::refreshRow);
     }
 
     static void deleteAll() {
+        MAIN.removeCallbacks(RETRY);
         QUEUE.resetRetry();
         STORE.deleteAll();
         WORKER.execute(new Job(true, () -> {
             PANELS.clear();
+            CHECKED.clear();
             CLIENT.reset();
         }));
     }

@@ -61,16 +61,18 @@ public class SpoilerFailuresTest {
 
     @Test
     public void aMarkedGameStaysHiddenWhenItsStatusFails() {
-        assertTrue(SpoilerFree.startedMarkedGame(new GameObj(true, false)));
-        assertTrue(SpoilerFree.startedMarkedGame(new GameObj(true, false)));
-        assertTrue(SpoilerFree.startedMarkedGame("not a game"));
+        assertEquals(SpoilerFree.UNKNOWN, SpoilerFree.state(new GameObj(true, false)));
+        assertEquals(SpoilerFree.UNKNOWN, SpoilerFree.state(new GameObj(true, false)));
+        assertEquals(SpoilerFree.UNKNOWN, SpoilerFree.state("not a game"));
+        assertTrue(SpoilerFree.hidesScore(true, SpoilerFree.UNKNOWN, false));
         assertEquals(Collections.singletonList("hidesGame.marked"), sites);
     }
 
     @Test
-    public void theMarkedDecisionIsUnchangedOnSuccess() {
-        assertTrue(SpoilerFree.startedMarkedGame(new GameObj(false, false)));
-        assertFalse(SpoilerFree.startedMarkedGame(new GameObj(false, true)));
+    public void theStateIsReadFromTheStatus() {
+        assertEquals(SpoilerFree.LIVE, SpoilerFree.state(new GameObj(false, false)));
+        assertEquals(SpoilerFree.NOT_STARTED, SpoilerFree.state(new GameObj(false, true)));
+        assertEquals(SpoilerFree.FINISHED, SpoilerFree.state(new GameObj(false, false, true)));
         assertTrue(sites.isEmpty());
     }
 
@@ -84,7 +86,7 @@ public class SpoilerFailuresTest {
 
     @Test
     public void anUnreadableGameOrNotificationShowsTheScoreAndIsLoggedOnce() {
-        SpoilerFree.useMarks(Collections.singleton("1"), Collections.<String>emptySet());
+        SpoilerFree.useMarks(Collections.singleton("1"), Collections.<String>emptySet(), false);
         try {
             // Not a GameObj / no Game field: whether it is marked is unknown, so fail open.
             assertFalse(SpoilerFree.hidesGame("not a game"));
@@ -97,7 +99,7 @@ public class SpoilerFailuresTest {
             assertTrue(SpoilerFree.hidesGame(new GameObj(true, false)));
             assertFalse(SpoilerFree.hidesGame(new GameObj(false, true)));
         } finally {
-            SpoilerFree.useMarks(null, null);
+            SpoilerFree.useMarks(null, null, null);
         }
     }
 

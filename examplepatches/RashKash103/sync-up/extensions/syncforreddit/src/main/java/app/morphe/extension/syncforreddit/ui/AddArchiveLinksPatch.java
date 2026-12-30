@@ -122,8 +122,8 @@ public class AddArchiveLinksPatch {
         Resources resources = context.getResources();
         String packageName = context.getPackageName();
 
-        int icon = resources.getIdentifier(ICON, "drawable", packageName);
-        return icon != 0 ? icon : resources.getIdentifier(FALLBACK_ICON, "drawable", packageName);
+        int icon = Ids.drawable(ICON);
+        return icon != 0 ? icon : Ids.drawable(FALLBACK_ICON);
     }
 
     public static void addArchiveRows(View root, String url) {
@@ -147,7 +147,7 @@ public class AddArchiveLinksPatch {
             Resources resources = context.getResources();
             String packageName = context.getPackageName();
 
-            int anchorId = resources.getIdentifier(ANCHOR_ID, "id", packageName);
+            int anchorId = Ids.id(ANCHOR_ID);
             if (anchorId == 0) {
                 Logger.printDebug(() -> "Could not find the " + ANCHOR_ID + " row");
                 return;
@@ -161,9 +161,9 @@ public class AddArchiveLinksPatch {
             ViewGroup parent = (ViewGroup) anchor.getParent();
             int index = parent.indexOfChild(anchor);
 
-            int icon = resources.getIdentifier(ICON, "drawable", packageName);
+            int icon = Ids.drawable(ICON);
             if (icon == 0) {
-                icon = resources.getIdentifier(FALLBACK_ICON, "drawable", packageName);
+                icon = Ids.drawable(FALLBACK_ICON);
             }
 
             parent.addView(row(context, icon, "Open in Wayback Machine", WAYBACK_MACHINE + url),

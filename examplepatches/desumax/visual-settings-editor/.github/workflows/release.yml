@@ -8,8 +8,28 @@ on:
   workflow_dispatch:
 
 jobs:
+  # nothing is released while the editor checks of this commit run, or when they failed
+  checks:
+    name: Editor checks passed
+    permissions:
+      contents: read
+      actions: write # starts them when this commit started none
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # a run of another commit counts when the editor's files are the same
+
+      - name: Wait for the editor checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/wait_for_editor_checks.sh
+
   release:
     name: Release
+    needs: checks
     permissions:
       contents: write
       packages: write
@@ -36,6 +56,12 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      # semantic-release publishes nothing, and says nothing wrong, once the branch has moved on (while the checks were waited for)
+      - name: Still the newest commit
+        run: |
+          git fetch -q origin "$GITHUB_REF_NAME"
+          [ "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA" ] || { echo "::error::$GITHUB_REF_NAME has a newer commit: run Release again"; exit 1; }
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc

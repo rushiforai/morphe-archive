@@ -3,11 +3,11 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 private const val EXT_PREFIX = "Lapp/template/extension/brave/"
-private const val HOOKS = "Lapp/template/extension/brave/ShareHooks;"
+private const val HOOKS = "Lapp/template/extension/cleanlinks/ShareHooks;"
 private const val SCRIPTS = "Lapp/template/extension/brave/PageScripts;"
 private const val DISPLAY = "Lapp/template/extension/brave/DisplayHelper;"
 private const val AMOLED = "Lapp/template/extension/brave/AmoledColors;"
@@ -27,7 +27,6 @@ class BravePortBSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
     private fun Instruction.hasString(value: String) =
         ((this as? ReferenceInstruction)?.reference as? StringReference)?.string == value
     private fun Instruction.callsHook(owner: String, name: String) =
@@ -45,13 +44,15 @@ class BravePortBSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             patchNames = setOf(
                 "Strip tracking parameters",
                 "Force copy and paste",
                 "Force picture-in-picture",
                 "Force max refresh rate",
                 "Strip menu and settings bloat",
+                // Both edit the settings screen's update method and look for "brave_vpn_callout" in it.
+                "Hide promotional prompts",
                 "AMOLED black theme",
                 "Userscripts",
             ),
@@ -158,6 +159,18 @@ class BravePortBSmokeTest {
                 assertEquals(Opcode.INVOKE_VIRTUAL, tail[2 + 2 * i].opcode)
             }
         }
+
+        // 7b. "Hide promotional prompts" in the same method: the first mention of the callout key is still the stock pref
+        //     read, forced to false, and not one of the removals above.
+        val calloutKey = updateInsns.indexOfFirst { it.hasString("brave_vpn_callout") }
+        val calloutRead = updateInsns[calloutKey + 1]
+        assertTrue(calloutRead.callsHook("Lorg/chromium/base/shared_preferences/SharedPreferencesManager;", "readBoolean"), "stock VPN callout read")
+        val calloutResult = updateInsns[calloutKey + 2]
+        assertEquals(Opcode.MOVE_RESULT, calloutResult.opcode)
+        val calloutForced = updateInsns[calloutKey + 3]
+        assertEquals(0, (calloutForced as NarrowLiteralInstruction).narrowLiteral, "VPN callout reads false")
+        assertEquals((calloutResult as OneRegisterInstruction).registerA, (calloutForced as OneRegisterInstruction).registerA)
+        assertEquals(returns.size + 1, updateInsns.count { it.hasString("brave_vpn_callout") }, "one read and one removal per return")
 
         // 8. AMOLED: the color resolver remaps its result.
         val resolver = host.single { m ->

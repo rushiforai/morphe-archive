@@ -310,16 +310,16 @@
     <string name="piko_navigation_tab_profile">Perfil</string>
     <string name="piko_navigation_tab_notifications">Notificações</string>
     <string name="piko_navigation_tab_create">Criar</string>
-    <string name="piko_navigation_settings_lockout_title">Nenhum botão de configuração do Melo</string>
-    <string name="piko_navigation_settings_lockout_message">Esta configuração remove todas as configurações do Melo das abas visíveis. Você ainda pode abrir as configurações do Melo ao pressionar e segurar o ícone do aplicativo e selecionar as configurações do Melo.</string>
+    <string name="piko_navigation_settings_lockout_title">Nenhum botão de configuração do Meloneko</string>
+    <string name="piko_navigation_settings_lockout_message">Esta configuração remove todas as configurações do Meloneko das abas visíveis. Você ainda pode abrir as configurações do Meloneko ao pressionar e segurar o ícone do aplicativo e selecionar as configurações do Meloneko.</string>
     <!-- Information Section -->
     <string name="piko_category_about">Sobre</string>
-    <string name="piko_export_pref">Exportar configurações do Melo</string>
-    <string name="piko_import_pref">Importar configurações do Melo</string>
-    <string name="piko_reset_pref">Redefinir configurações do Melo</string>
-    <string name="piko_reset_pref_confirm">Redefinir configurações do Melo?</string>
-    <string name="piko_reset_pref_success">Configurações do Melo redefinidas</string>
-    <string name="piko_reset_pref_failed">Falha ao redefinir as configurações do Melo</string>
+    <string name="piko_export_pref">Exportar configurações do Meloneko</string>
+    <string name="piko_import_pref">Importar configurações do Meloneko</string>
+    <string name="piko_reset_pref">Redefinir configurações do Meloneko</string>
+    <string name="piko_reset_pref_confirm">Redefinir configurações do Meloneko?</string>
+    <string name="piko_reset_pref_success">Configurações do Meloneko redefinidas</string>
+    <string name="piko_reset_pref_failed">Falha ao redefinir as configurações do Meloneko</string>
     <string name="piko_app_version">Versão do app: %s</string>
     <string name="piko_patch_version">Versão do patch: %s</string>
     <string name="piko_patch_info_title">Informações dos patches apllicado</string>
@@ -338,10 +338,10 @@
     <string name="piko_ok">Ok</string>
     <string name="piko_reset">Redefinir</string>
     <string name="piko_cancel">Cancelar</string>
-    <string name="piko_debug">Debug do Melo</string>
+    <string name="piko_debug">Debug do Meloneko</string>
     <string name="piko_debug_desc">Adiciona opção de depuração em alguns componentes para testes.</string>
-    <string name="piko_export_experiment_list">Exportar lista de experimentos Melo</string>
-    <string name="piko_export_experiment_mappings">Exportar mapeamentos de experimentos Melo</string>
+    <string name="piko_export_experiment_list">Exportar lista de experimentos Meloneko</string>
+    <string name="piko_export_experiment_mappings">Exportar mapeamentos de experimentos Meloneko</string>
     <!-- Open With Section -->
     <string name="piko_open_image_externally">Abrir imagem externamente</string>
     <string name="piko_open_video_externally">Abrir vídeo externamente</string>
@@ -361,9 +361,9 @@
     <string name="piko_array_recmd_flag_state_enable">Habilitar</string>
     <string name="piko_array_recmd_flag_state_disable">Desativar</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Bem-vindo ao Melo</string>
-    <string name="piko_welcome_message">Para melhorar sua experiência com o Melo, visite as configurações do Melo e ajuste suas configurações</string>
-    <string name="piko_goto_piko_settings">Ir para configurações do Melo</string>
+    <string name="piko_welcome_title">Bem-vindo ao Meloneko</string>
+    <string name="piko_welcome_message">Para melhorar sua experiência com o Meloneko, visite as configurações do Meloneko e ajuste suas configurações</string>
+    <string name="piko_goto_piko_settings">Ir para configurações do Meloneko</string>
     <string name="piko_no_internet">Conecte-se à internet</string>
     <string name="piko_tap_here">Toque aqui!</string>
     <!-- Action Bar Section -->

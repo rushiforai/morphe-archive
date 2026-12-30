@@ -7,8 +7,8 @@ import type { NoulQuestion } from '../../ai/src/api.ts';
 import type { Orm } from '../../lib/database.ts';
 import { errorMessage } from '../../lib/util.ts';
 
-/** Learning in both ways, the check of linked reminders, the check of replies, and the note a message's reminders start with. */
-export const PROMPTS = ['learn', 'links', 'replies', 'note'] as const;
+/** Learning in both ways, which memories a scene needs, the check of replies, and the note a message's reminders start with. */
+export const PROMPTS = ['learn', 'list', 'replies', 'note'] as const;
 export type PromptName = (typeof PROMPTS)[number];
 
 export interface PromptEdit {

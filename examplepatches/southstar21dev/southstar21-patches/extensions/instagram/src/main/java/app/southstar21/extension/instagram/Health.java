@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The one place the patches record that a feature broke. A feature that runs into an error it
@@ -151,9 +152,9 @@ public final class Health {
      * this build: "All working", "1 stopped", "1 known issue", "2 stopped, 1 known issue".
      */
     public static String status(int stopped, int issues) {
-        String known = issues <= 0 ? null : issues == 1 ? "1 known issue" : issues + " known issues";
-        if (stopped <= 0) return known != null ? known : "All working";
-        return known != null ? stopped + " stopped, " + known : stopped + " stopped";
+        String known = issues <= 0 ? null : Tr.n(issues, "1 known issue", "%s known issues");
+        if (stopped <= 0) return known != null ? known : Tr.t("All working");
+        return known != null ? Tr.f("%1$s stopped, %2$s", stopped, known) : Tr.f("%s stopped", stopped);
     }
 
     /** The failures restored from the stored copy: the last session's, oldest first. */

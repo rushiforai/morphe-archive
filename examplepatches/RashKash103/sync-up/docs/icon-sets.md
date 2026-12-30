@@ -127,3 +127,12 @@ On a device, in both [styles](styles.md), light and dark, and in tablet mode:
 - **Switching set while the app runs**, and back to Sync's own, with nothing left behind.
 - **A screen opened after switching**, so the theme on a new screen is checked as well as the ones
   rebuilt.
+
+## Icons Sync loads without a theme
+
+Sync loads a few icons with `Resources.getDrawable(id)`, which takes no theme: the swipe
+actions on posts and comments (`gb/m.D`, `gb/k.D`), and a handful of others. A replaced icon
+is a layer naming a theme attribute, so with no theme it drew nothing, and the swipe actions
+showed their color with no icon, in every style. The patch now replaces every such call in
+Sync's own code with `IconSets.unthemed`, which draws with the theme of the screen opened or
+resumed last.

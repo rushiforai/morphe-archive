@@ -265,7 +265,10 @@ final class SettingsUi {
         return view;
     }
 
-    /** A secondary dialog or page button: the card's fill in a 2 dp outline, with text in the heading color. */
+    /**
+     * A secondary dialog or page button (HushGram's paintAction): plain text in the heading color, with no fill and no
+     * outline until it's focused, when a 2 dp ring in the same color shows.
+     */
     Button button(String title) {
         Button view = new Button(context);
         view.setText(title);
@@ -278,11 +281,12 @@ final class SettingsUi {
         view.setMinWidth(dp(64));
         view.setMinimumWidth(dp(64));
         view.setPadding(dp(12), dp(8), dp(12), dp(8));
-        view.setBackground(interactive(card, line, 12, heading, 2));
+        view.setBackground(interactive(0x00000000, 0, 12, heading, 2));
         view.setStateListAnimator(null);
         return view;
     }
 
+    /** The main action: filled with the accent, its corners 12 dp like every other button's. */
     Button primaryButton(String title) {
         Button view = button(title);
         view.setTextColor(new ColorStateList(new int[][] {{-android.R.attr.state_enabled}, {}}, new int[] {muted, onAccent}));
@@ -290,11 +294,11 @@ final class SettingsUi {
         return view;
     }
 
-    /** A button that removes something: the secondary button with its text and focus ring in the error color. */
+    /** A button that removes something: the plain secondary button with its text and focus ring in the error color. */
     Button destructiveButton(String title) {
         Button view = button(title);
         view.setTextColor(new ColorStateList(new int[][] {{-android.R.attr.state_enabled}, {}}, new int[] {muted, error}));
-        view.setBackground(interactive(card, line, 12, error, 2));
+        view.setBackground(interactive(0x00000000, 0, 12, error, 2));
         return view;
     }
 

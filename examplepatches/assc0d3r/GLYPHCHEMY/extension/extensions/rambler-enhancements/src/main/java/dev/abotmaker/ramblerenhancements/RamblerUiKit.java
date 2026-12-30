@@ -49,6 +49,7 @@ final class RamblerUiKit {
 
     enum IconType {
         WAVEFORM,
+        LIVE_PREVIEW,
         INSTRUCTIONS,
         AI_REWRITE,
         AI_ACTIONS,
@@ -1195,6 +1196,16 @@ final class RamblerUiKit {
                         canvas.drawRoundRect(rect, barW * 0.5f, barW * 0.5f, fillPaint);
                         x += barW + gap;
                     }
+                    break;
+                }
+                case LIVE_PREVIEW: {
+                    // Floating live-captions pill with a live dot and streaming text lines
+                    rect.set(ox + s * 0.08f, oy + s * 0.22f, ox + s * 0.92f, oy + s * 0.78f);
+                    float r = s * 0.24f;
+                    canvas.drawRoundRect(rect, r, r, paint);
+                    canvas.drawCircle(ox + s * 0.27f, oy + s * 0.50f, s * 0.085f, fillPaint);
+                    canvas.drawLine(ox + s * 0.44f, oy + s * 0.42f, ox + s * 0.76f, oy + s * 0.42f, paint);
+                    canvas.drawLine(ox + s * 0.44f, oy + s * 0.58f, ox + s * 0.66f, oy + s * 0.58f, paint);
                     break;
                 }
                 case INSTRUCTIONS: {

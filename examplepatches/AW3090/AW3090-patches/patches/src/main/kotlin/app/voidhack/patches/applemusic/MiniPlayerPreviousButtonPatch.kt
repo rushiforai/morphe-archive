@@ -8,6 +8,7 @@ val miniPlayerPreviousButtonPatch = resourcePatch(
     name = "Mini-player previous button",
     description = "Adds Apple Music's previous track button to the left of play/pause in the phone mini-player.",
 ) {
+    dependsOn(recordApplied("Mini-player previous button"))
     category("Navigation")
 
     compatibleWith(appleMusicCompatibility)

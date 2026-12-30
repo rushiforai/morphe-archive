@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -8,7 +9,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
@@ -80,7 +80,7 @@ public final class SmartPlaylistResults {
             }
             fail(activity, "missing");
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot restore local playlist", error);
+            PatchLog.w(TAG, "Cannot restore local playlist", error);
         }
     }
 
@@ -135,7 +135,7 @@ public final class SmartPlaylistResults {
             items.add(session.sortItem);
             return items;
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot add playlist sort action", error);
+            PatchLog.w(TAG, "Cannot add playlist sort action", error);
             return original;
         }
     }
@@ -154,7 +154,7 @@ public final class SmartPlaylistResults {
             return session.media == null || session.media.downloads.state(false) == State.HIDDEN
                     || !LibraryDownloads.ready();
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot check library readiness", error);
+            PatchLog.w(TAG, "Cannot check library readiness", error);
             return true;
         }
     }
@@ -185,7 +185,7 @@ public final class SmartPlaylistResults {
                     (Integer) call(attributes, "getActionButtonState") == 2);
             if (before != policy.state(session.batch != null)) session.refreshHeader();
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot update playlist download state", error);
+            PatchLog.w(TAG, "Cannot update playlist download state", error);
         }
     }
 
@@ -238,7 +238,7 @@ public final class SmartPlaylistResults {
         if (error instanceof LibraryFailure) {
             announce(activity, "smart_" + ((LibraryFailure) error).resource);
         } else {
-            Log.w(TAG, "Cannot queue playlist downloads", error);
+            PatchLog.w(TAG, "Cannot queue playlist downloads", error);
             announce(activity, "smart_download_failed");
         }
     }
@@ -258,7 +258,7 @@ public final class SmartPlaylistResults {
             call(page, "clearCachedHeader");
             call(page, "requestModelBuild");
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot refresh playlist header", error);
+            PatchLog.w(TAG, "Cannot refresh playlist header", error);
         }
     }
 
@@ -279,7 +279,7 @@ public final class SmartPlaylistResults {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot identify playlist", error);
+            PatchLog.w(TAG, "Cannot identify playlist", error);
         }
         return null;
     }
@@ -315,7 +315,7 @@ public final class SmartPlaylistResults {
             }
             read(null, song == null ? null : MusicReflection.text(song, "getId"), shuffle, search);
         } catch (ReflectiveOperationException | RuntimeException error) {
-            Log.w(TAG, "Cannot identify playlist selection", error);
+            PatchLog.w(TAG, "Cannot identify playlist selection", error);
         }
     }
 
@@ -361,7 +361,7 @@ public final class SmartPlaylistResults {
                     String term = (String) call(current, "getPlaylistSearchTerm");
                     if (term != null && !term.isEmpty()) call(current, "getPlaylistWithSearchTermData", term);
                 } catch (ReflectiveOperationException | RuntimeException error) {
-                    Log.w(TAG, "Cannot refresh playlist search", error);
+                    PatchLog.w(TAG, "Cannot refresh playlist search", error);
                 }
             }
         }
@@ -424,7 +424,7 @@ public final class SmartPlaylistResults {
                             refreshSearchWhenCommitted(model, page.response(), generation);
                             if (tracks.isEmpty()) announce(activity, "smart_empty");
                         } catch (ReflectiveOperationException | RuntimeException error) {
-                            Log.w(TAG, "Cannot display local playlist", error);
+                            PatchLog.w(TAG, "Cannot display local playlist", error);
                             fail(activity, "failed");
                         }
                     });
@@ -447,7 +447,7 @@ public final class SmartPlaylistResults {
                 });
             } catch (IOException | ReflectiveOperationException | RuntimeException | LinkageError error) {
                 if (cancel.get()) return;
-                Log.w(TAG, "Cannot read local playlist", error);
+                PatchLog.w(TAG, "Cannot read local playlist", error);
                 String code = error instanceof LibraryFailure ? ((LibraryFailure) error).resource : "";
                 String key = "missing".equals(code) || "changed".equals(code) ? code : "failed";
                 post(activity, cancel, () -> {

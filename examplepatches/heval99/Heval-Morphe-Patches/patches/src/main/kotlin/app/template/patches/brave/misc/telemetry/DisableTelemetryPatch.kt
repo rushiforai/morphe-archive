@@ -20,15 +20,17 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.MethodParameter
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val CRASH_CONSENT_PREF = "Chrome.Privacy.UsageAndCrashReportingPermittedByUser"
 private const val HELPER_METHOD_NAME = "morpheDisableTelemetry"
+private const val WRITE_FILTER_METHOD_NAME = "morpheKeepReportsOff"
 
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
     description = "Disables usage analytics and crash reports.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
 
@@ -83,6 +85,51 @@ val disableTelemetryPatch = bytecodePatch(
         prefsLoaded.addInstructionChecked(
             loadedFlagIndex + 1,
             "invoke-static {}, ${localStatePrefs.type}->$HELPER_METHOD_NAME()V",
+        )
+
+        // ── 1b. A switch cannot turn them back on until the next start ─────────────────────
+        //
+        //  Every Java writer of the two prefs (Settings > Privacy, onboarding, the Brave Origin page) goes
+        //  through PrefService.setBoolean, so its value parameter reads false for these keys. Independent
+        //  of "Brave Origin", which only calls this method and reads the pref back.
+        val writeFilter = ImmutableMethod(
+            setter.definingClass,
+            WRITE_FILTER_METHOD_NAME,
+            listOf(
+                ImmutableMethodParameter("Ljava/lang/String;", null, null),
+                ImmutableMethodParameter("Z", null, null),
+            ),
+            "Z",
+            AccessFlags.PRIVATE.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            MutableMethodImplementation(3),
+        ).toMutable().apply {
+            addInstructionsWithLabelsChecked(
+                0,
+                """
+                    const-string v0, "$P3A_ENABLED_PREF"
+                    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-nez v0, :off
+                    const-string v0, "$STATS_REPORTING_ENABLED_PREF"
+                    invoke-virtual {v0, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-nez v0, :off
+                    return p1
+                    :off
+                    const/4 v0, 0x0
+                    return v0
+                """,
+            )
+        }
+        PrefServiceSetBooleanFingerprint.classDef.methods.add(writeFilter)
+        PrefServiceSetBooleanFingerprint.method.addInstructionsChecked(
+            0,
+            """
+                invoke-static/range { p1 .. p2 }, ${setter.definingClass}->$WRITE_FILTER_METHOD_NAME(Ljava/lang/String;Z)Z
+                move-result p2
+            """,
         )
 
         // ── 2. Crash uploads: report the user's crash-upload consent as "not permitted" ────

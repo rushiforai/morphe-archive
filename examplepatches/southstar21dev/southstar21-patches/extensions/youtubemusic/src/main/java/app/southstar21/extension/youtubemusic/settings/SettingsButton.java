@@ -20,6 +20,8 @@ import java.lang.ref.WeakReference;
 import app.southstar21.extension.youtubemusic.Pages;
 import app.southstar21.extension.youtubemusic.Res;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
+import app.southstar21.extension.youtubemusic.logo.CustomLogoPatch;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * A button in YouTube Music's top bar, left of the notifications bell, that opens the
@@ -56,7 +58,7 @@ public final class SettingsButton extends View {
         line.setStrokeCap(Paint.Cap.ROUND);
         line.setStrokeWidth(2f * density);
         line.setColor(Color.WHITE);
-        setContentDescription("southstar21 Patches");
+        setContentDescription(Tr.t("southstar21 Patches"));
         setClickable(true);
         setFocusable(true);
         setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, null));
@@ -150,6 +152,7 @@ public final class SettingsButton extends View {
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             View child = toolbar.getChildAt(i);
             if (!(child instanceof ImageView) || child instanceof ImageButton || child.getId() != View.NO_ID) continue;
+            CustomLogoPatch.apply(child);
             if (hookedLogos.containsKey(child)) return;
             hookedLogos.put(child, Boolean.TRUE);
             child.setOnLongClickListener(v -> {

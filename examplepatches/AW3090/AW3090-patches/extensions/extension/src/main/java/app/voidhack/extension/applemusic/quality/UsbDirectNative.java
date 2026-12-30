@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.quality;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.util.Log;
 
 /**
@@ -24,7 +25,7 @@ final class UsbDirectNative {
                         Log.i(TAG, "Loaded libvoidhack_usb_audio.so");
                     } catch (Throwable t) {
                         loaded = false;
-                        Log.w(TAG, "libvoidhack_usb_audio.so unavailable: " + t.getMessage());
+                        PatchLog.w(TAG, "libvoidhack_usb_audio.so unavailable: " + t.getMessage());
                     }
                 }
             }

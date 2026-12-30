@@ -5,12 +5,15 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextPaint;
 import android.transition.ChangeBounds;
 import android.transition.ChangeScroll;
 import android.transition.TransitionManager;
 import android.transition.TransitionSet;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 
@@ -25,6 +28,7 @@ import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 import app.template.extension.zalo.chat.RecalledMessages;
 import app.template.extension.zalo.modernui.ModernChat.Look;
+import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.shared.ZaloEnv;
 
 /**
@@ -69,6 +73,10 @@ public final class ModernFooter {
         final Method getDelegate;
         final Method chatMode;
         final Method bind;
+        /** {@code hj4.z1(zj4)}: a tap on the quick-react heart, with Zalo's own checks; null when not found. */
+        final Method react;
+        /** {@code N4}: the message can be reacted to. {@link #chipOn} is false for a text row that shows no heart or chip. */
+        final Method reactable;
         /** {@code d4}: the send failed. */
         final Field failed;
         /** {@code k4}: Zalo's status label ("Đã gửi", "Đã nhận", "Đã xem", ...). */
@@ -133,6 +141,7 @@ public final class ModernFooter {
             sent = message.getMethod("R3");
             s4 = message.getMethod("S4");
             f3 = message.getMethod("f3");
+            reactable = message.getMethod("N4");
             Method p2 = null;
             for (Method candidate : base.getMethods()) {
                 Class<?>[] types = candidate.getParameterTypes();
@@ -143,6 +152,12 @@ public final class ModernFooter {
             }
             if (p2 == null) throw new NoSuchMethodException("ChatRow.p2");
             bind = p2;
+            Method z1 = null;
+            for (Method candidate : getDelegate.getReturnType().getMethods()) {
+                Class<?>[] types = candidate.getParameterTypes();
+                if (candidate.getName().equals("z1") && types.length == 1 && types[0].isAssignableFrom(base)) z1 = candidate;
+            }
+            react = z1;
         }
     }
 
@@ -246,7 +261,8 @@ public final class ModernFooter {
     /**
      * At the {@code fr4.O} call in {@code p6c.D0}, which Zalo reaches for a plain tap on a text bubble (types
      * 0, 3, 4, 19), after its own multi-select check. Returns true when the tap was taken: the time of the bubble is
-     * revealed, hidden again, or moved from another bubble, and Zalo's select-bubble is not reached.
+     * revealed, hidden again, or moved from another bubble, and Zalo's select-bubble is not reached. When a double
+     * tap can react to the message, that waits until no second tap can follow.
      */
     public static boolean onBubbleTap(View row) {
         try {
@@ -259,6 +275,64 @@ public final class ModernFooter {
             if (r.failed.getBoolean(row) || recalled(row, message)) return true;
             Object id = r.messageId.get(message);
             Object delegate = r.getDelegate.invoke(row);
+            if (r.react == null || !flag(r.reactable, message) || (int) r.chatMode.invoke(delegate) != 1
+                || !NezumiPrefs.bool(row.getContext(), NezumiPrefs.DOUBLE_TAP_REACT, true)) {
+                toggleTime(r, row, id);
+                return true;
+            }
+            Runnable waiting = waitingTap;
+            if (waiting != null) {
+                MAIN.removeCallbacks(waiting);
+                waitingTap = null;
+                if (id.equals(waitingId)) {
+                    prepareBar(r, row);
+                    r.react.invoke(delegate, row);
+                    return true;
+                }
+                // Another bubble: the first one was tapped once.
+                waiting.run();
+            }
+            waitingId = id;
+            waitingTap = () -> {
+                waitingTap = null;
+                toggleTime(r, row, id);
+            };
+            MAIN.postDelayed(waitingTap, ViewConfiguration.getDoubleTapTimeout());
+            return true;
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "bubble tap failed", failure);
+            return false;
+        }
+    }
+
+    /**
+     * The heart's handler reads my earlier reaction from the row's reaction control. A row without a heart or chip
+     * has no control yet, or one left over from the message it showed before; nobody reacted to its message.
+     */
+    private static void prepareBar(Rows r, View row) throws ReflectiveOperationException {
+        if (r.chipOn.getBoolean(row)) return;
+        Class<?> type = r.chip.getType();
+        Object bar = r.chip.get(row);
+        if (bar == null) {
+            // As ChatRow.setupReaction creates it.
+            Object listener = Class.forName("iix").getConstructor(Object.class, int.class).newInstance(row, 12);
+            bar = type.getConstructor(Context.class, Class.forName("ef4")).newInstance(row.getContext(), listener);
+            r.chip.set(row, bar);
+        }
+        type.getField("z").set(bar, null);
+    }
+
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    /** The single tap that waits for a second one, and its message. Taps arrive on the main thread only. */
+    private static Runnable waitingTap;
+    private static Object waitingId;
+
+    /** Shows or hides the time of message {@code id}, unless {@code row} was reused for another message meanwhile. */
+    private static void toggleTime(Rows r, View row, Object id) {
+        try {
+            Object message = r.getMessage.invoke(row);
+            if (message == null || !id.equals(r.messageId.get(message))) return;
+            Object delegate = r.getDelegate.invoke(row);
             View previousRow;
             synchronized (ModernFooter.class) {
                 Object current = revealOwner.get() == delegate ? revealId : null;
@@ -270,10 +344,8 @@ public final class ModernFooter {
             animate(row);
             refresh(r, row);
             if (previousRow != null && previousRow != row && previousRow.isAttachedToWindow()) refresh(r, previousRow);
-            return true;
         } catch (Throwable failure) {
-            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "bubble tap failed", failure);
-            return false;
+            NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "time toggle failed", failure);
         }
     }
 
@@ -454,9 +526,8 @@ public final class ModernFooter {
 
     /**
      * {@code ChatRow.l1} stores the reaction control's left edge ({@code ff4.a}) as the bubble's right edge less
-     * its width, so on a short received bubble it overflows left over the avatar. For a received row it is
-     * anchored to the bubble's left edge instead ({@code Q}), so it overflows right; a sent row keeps
-     * {@code stock}. Zalo's touch handling reads the same {@code ff4.a}, so it follows.
+     * its width, so on a short received bubble it overflows left over the avatar. A received row stops it at
+     * the bubble's left edge ({@code Q}), so it overflows right there; a sent row keeps {@code stock}. Zalo's touch handling reads the same {@code ff4.a}, so it follows.
      */
     public static int chipLeft(View row, int stock) {
         try {
@@ -464,7 +535,7 @@ public final class ModernFooter {
             if (footerLook(row, r) == null) return stock;
             Object message = r.getMessage.invoke(row);
             if (message == null || flag(r.sent, message)) return stock;
-            return r.left.getInt(row);
+            return Math.max(stock, r.left.getInt(row));
         } catch (Throwable failure) {
             NezumiLog.swallowedOnce(Patch.MODERN_UI, TAG, "chip position failed", failure);
             return stock;

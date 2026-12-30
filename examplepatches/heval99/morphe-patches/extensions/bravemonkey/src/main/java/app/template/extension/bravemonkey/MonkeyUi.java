@@ -6,10 +6,12 @@
  */
 package app.template.extension.bravemonkey;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -18,6 +20,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -106,6 +110,37 @@ final class MonkeyUi {
 
         // Apply a sans-serif family after setContentView runs, keeping monospace source views.
         decor.post(() -> applySansTree(decor));
+    }
+
+    /**
+     * Shows {@code root} inside a frame padded by the system bars, the display cutout and the
+     * keyboard. From Android 15 the window is always drawn edge to edge, so without this the title
+     * sits under the status bar and the bottom buttons under the navigation bar (issue #289). Where
+     * the system still insets the content itself, the frame receives zeros and adds nothing.
+     */
+    @SuppressWarnings("deprecation")
+    static void content(Activity activity, View root) {
+        FrameLayout frame = new FrameLayout(activity);
+        frame.setBackgroundColor(bg(activity));
+        frame.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        frame.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) return Api30.pad(view, insets);
+            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
+        });
+        activity.setContentView(frame);
+    }
+
+    /** Kept apart so older devices never verify the newer types. */
+    @TargetApi(30)
+    private static final class Api30 {
+        static WindowInsets pad(View view, WindowInsets insets) {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsets.CONSUMED;
+        }
     }
 
     static Typeface typeface(boolean bold) {

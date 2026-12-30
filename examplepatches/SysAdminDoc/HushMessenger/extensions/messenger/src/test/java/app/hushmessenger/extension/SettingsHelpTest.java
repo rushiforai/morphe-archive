@@ -90,6 +90,9 @@ public class SettingsHelpTest {
             assertNull("A behavior has no picture", HelpSheet.part(sheet, Sketches.TAG));
             assertFalse("The ? doesn't flip the switch", control.isChecked());
             assertEquals("Got it", part(sheet, HelpSheet.GOT_IT));
+            android.graphics.drawable.GradientDrawable fill = (android.graphics.drawable.GradientDrawable)
+                ((android.graphics.drawable.RippleDrawable) HelpSheet.part(sheet, HelpSheet.GOT_IT).getBackground()).getDrawable(0);
+            assertEquals("Got it has the dialogs' 12 dp corner, not a pill's", 12f, fill.getCornerRadius(), 0f);
             HelpSheet.part(sheet, HelpSheet.GOT_IT).performClick();
             idle();
             assertFalse(sheet.isShowing());

@@ -282,9 +282,19 @@
     <string name="microg_done_later">稍後</string>
     <string name="microg_why">登入 Google 帳號需要它</string>
 
+    <string name="update_check">%1$s · 檢查更新</string>
+    <string name="update_checking">正在查詢 GitHub</string>
+    <string name="update_newest">已經是最新版本</string>
+    <string name="update_offline">連不上 GitHub，請檢查網路</string>
+    <string name="update_limited">GitHub 暫時不接受這個網路的查詢，請約一小時後再試</string>
+    <string name="update_newer">有新版 %1$s</string>
+    <string name="update_how">到 GitHub 下載後，直接蓋過去安裝。設定和修補版地圖都會保留。</string>
+    <string name="update_unclear">GitHub 的回覆看不懂，請稍後再試</string>
+    <string name="update_page">到 GitHub 下載</string>
+
     <string name="about_title">關於</string>
     <string name="about_entry_note">版本、授權與致謝</string>
-    <string name="about_text">只有在你下載 MicroG 時才會連網，而且只連到 GitHub。不收集任何資料，也不提供 Google 的檔案。</string>
+    <string name="about_text">只有在你下載 MicroG 或檢查更新時才會連網，而且只連到 GitHub。不收集任何資料，也不提供 Google 的檔案。</string>
     <string name="about_not_google">與 Google 無關，也未經 Google 認可。Google 地圖與 Android Auto 是 Google LLC 的商標。</string>
     <string name="about_licence_title">授權</string>
     <string name="about_licence">GPLv3，不提供任何擔保</string>

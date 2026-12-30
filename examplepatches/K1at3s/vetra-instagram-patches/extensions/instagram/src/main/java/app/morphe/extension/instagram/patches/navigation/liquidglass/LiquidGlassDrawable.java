@@ -677,9 +677,9 @@ final class LiquidGlassDrawable extends Drawable {
         // Light glass keeps colors vivid. Dark glass is near neutral grey on iPhone (over a warm
         // reel the bar reads (60,62,61)), so it drains most of the color behind it.
         shader.setFloatUniform("saturation", (dark ? 0.80f : 1.80f) * (southstar21 ? 1.2f : 1f));
-        // Dark mode keeps rich smoked glass all the way to the hairline border (no bright halo);
-        // light mode clears the outer rim so curved colors refract cleanly like crystal.
-        shader.setFloatUniform("edgeClear", dark ? 0.08f : 0.42f);
+        // Both keep their tint all the way to the hairline border. Measured on iPhone's light bar
+        // over black: a flat 210 up to the edge, where thinning the tint left a dark band inside.
+        shader.setFloatUniform("edgeClear", dark ? 0.08f : 0f);
         shader.setFloatUniform("edgeWidth", (dark ? 10.0f : 14.0f) * density);
         shader.setFloatUniform("sideGlare", 0f);
         int material = materialColor(255);

@@ -1,10 +1,10 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
-import android.util.Log;
 import android.view.View;
 
 import java.lang.reflect.Field;
@@ -37,7 +37,7 @@ public final class LrclibReflection {
         try {
             return PlaybackTrackReader.read(playbackItem);
         } catch (RuntimeException | LinkageError e) {
-            Log.w(TAG, "Failed extracting TrackQuery", e);
+            PatchLog.w(TAG, "Failed extracting TrackQuery", e);
             return null;
         }
     }
@@ -75,7 +75,7 @@ public final class LrclibReflection {
             }
             return songInfoPtr;
         } catch (Throwable t) {
-            Log.w(TAG, "TTMLParserNative.songInfoFromTTML failed", t);
+            PatchLog.w(TAG, "TTMLParserNative.songInfoFromTTML failed", t);
             return null;
         }
     }
@@ -100,7 +100,7 @@ public final class LrclibReflection {
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException e) {
-            Log.w(TAG, "Could not check pronunciation scripts", e);
+            PatchLog.w(TAG, "Could not check pronunciation scripts", e);
         }
         return null;
     }
@@ -190,7 +190,7 @@ public final class LrclibReflection {
             }
             buildMap.invoke(null, viewModel, songInfoPtr);
         } catch (Throwable t) {
-            Log.w(TAG, "Failed emitting lyrics result to PlayerLyricsViewModel", t);
+            PatchLog.w(TAG, "Failed emitting lyrics result to PlayerLyricsViewModel", t);
         }
     }
 
@@ -201,7 +201,7 @@ public final class LrclibReflection {
             Method m = viewModel.getClass().getMethod("loadLyrics", piClass);
             m.invoke(viewModel, playbackItem);
         } catch (Throwable t) {
-            Log.w(TAG, "Failed invoking PlayerLyricsViewModel.loadLyrics", t);
+            PatchLog.w(TAG, "Failed invoking PlayerLyricsViewModel.loadLyrics", t);
         }
     }
 
@@ -248,7 +248,7 @@ public final class LrclibReflection {
                 }
             }
         } catch (Throwable t) {
-            Log.w(TAG, "Failed reading PlaybackItem from fragment", t);
+            PatchLog.w(TAG, "Failed reading PlaybackItem from fragment", t);
         }
         return null;
     }
@@ -275,7 +275,7 @@ public final class LrclibReflection {
                 return cachedLyricsVmField.get(fragment);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "Failed reading PlayerLyricsViewModel from fragment", t);
+            PatchLog.w(TAG, "Failed reading PlayerLyricsViewModel from fragment", t);
         }
         return null;
     }
@@ -345,7 +345,7 @@ public final class LrclibReflection {
         try {
             callOneArg(mediaBrowser, "seekTo", long.class, Math.max(0L, positionMs));
         } catch (Throwable t) {
-            Log.w(TAG, "Failed seeking playback position", t);
+            PatchLog.w(TAG, "Failed seeking playback position", t);
         }
     }
 
@@ -409,7 +409,7 @@ public final class LrclibReflection {
                 cachedSetControlsVisibilityMethod.invoke(fragment, View.VISIBLE, new int[0]);
             }
         } catch (Throwable t) {
-            Log.w(TAG, "Failed showing player controls", t);
+            PatchLog.w(TAG, "Failed showing player controls", t);
         }
     }
 

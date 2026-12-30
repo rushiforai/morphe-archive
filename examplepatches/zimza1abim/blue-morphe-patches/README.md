@@ -192,7 +192,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Brave Browser | `com.brave.browser` | `1.101.62` `1.101.63` `1.102.72` |
 | Joplin | `net.cozic.joplin` | `3.7.15` |
 | OpenBot | `run.openbot.mobile` | `1.4.15` `1.4.18` `1.4.19` |
-| Orca | `dev.orca.app` | `0.0.84` `0.0.85` `0.0.86` |
+| Orca | `dev.orca.app` | `0.0.85` `0.0.86` `0.0.87` |
 | Titanium Browser | `io.github.jqssun.helium` | `159.0.8154.58` `159.0.8154.107` `159.0.8154.112` |
 <!-- VERSIONS_END -->
 
@@ -202,7 +202,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.9.1](../../releases/tag/v0.9.1)**&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
+> **[v0.9.2](../../releases/tag/v0.9.2)**&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -315,7 +315,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 0.0.84 | 0.0.85 | 0.0.86 |
+| 0.0.85 | 0.0.86 | 0.0.87 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |

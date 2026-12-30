@@ -12,6 +12,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.app.DialogFragment;
 import android.content.Intent;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -49,6 +50,7 @@ import java.util.function.Supplier;
 import app.morphe.extension.facebook.navigation.FacebookTabs;
 import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.settings.Settings;
+import app.morphe.extension.facebook.settings.SettingsEntry;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
@@ -349,6 +351,28 @@ public class BreakTimerTest {
         screenOn(true);
         pass(Duration.ofMinutes(9).toMillis());
         assertFalse(BreakTimer.covering());
+    }
+
+    /**
+     * Pass 11b: the Hushfacebook settings are a dialog over the feed, which stays resumed under it,
+     * so their time counted toward the break. Six minutes in them add nothing, and the count goes
+     * on from where it was once they're closed. Pass 12: that's longer than the five-minute break,
+     * and the time in them started the count over as time away.
+     */
+    @Test
+    public void timeInTheHushfacebookSettingsOverAFeedIsntCounted() {
+        Feed feed = screen(Feed.class);
+        BreakTimer.resumed(feed);
+        pass(Duration.ofMinutes(5).toMillis());
+        assertTrue(SettingsEntry.open(feed));
+        pass(Duration.ofMinutes(6).toMillis());
+        assertTrue("the settings never showed", SettingsEntry.showingOver(feed));
+
+        ((DialogFragment) feed.getFragmentManager().findFragmentByTag("hushfacebook_settings")).dismiss();
+        pass(Duration.ofMinutes(4).toMillis());
+        assertFalse("time in the settings counted", BreakTimer.covering());
+        pass(Duration.ofMinutes(2).toMillis());
+        assertTrue("the count didn't go on after the settings closed", BreakTimer.covering());
     }
 
     @Test

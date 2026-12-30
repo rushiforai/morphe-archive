@@ -1,3 +1,7 @@
+// Based on dh6k/morphe-patches (GPL-3.0), https://github.com/dh6k/morphe-patches:
+// patches/src/main/kotlin/app/morphe/patches/brave/BraveNtpFourColumnTilesPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored; the gate before the grid flag is skipped.
+
 package app.template.patches.brave.ntp.tiles
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction

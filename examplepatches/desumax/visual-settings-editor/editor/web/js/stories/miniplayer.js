@@ -2,12 +2,12 @@
 // Stories: the miniplayer, one design per type.
 import "./watch.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, def, slid, V, mine, C } from "../core.js";
+import { ART, C, I, V, VIDEOS, av, def, esc, mine, slid, thumb } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, SCENE_ABSENT } from "../scenes/shared.js";
-import { barPaint, glassNavOn, glassPaint, glassAlpha, liquid, liquidPaint } from "../scenes/nav.js";
-import { navBarStatic, navBarGlassStatic, navRoom } from "../scenes/miniplayer.js";
-import { inVersion, VE } from "./version.js";
+import { barPaint, glassAlpha, glassNavOn, glassPaint, liquid, liquidPaint } from "../scenes/nav.js";
+import { navBarGlassStatic, navBarStatic, navRoom } from "../scenes/miniplayer.js";
+import { VE, inVersion } from "./version.js";
 
 // ------------------------------------------------------------------ miniplayer, one design per type
 // the miniplayer itself stands for its type and for every look setting: selecting one rings it

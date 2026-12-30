@@ -145,8 +145,9 @@ private val lichessMarksResourcePatch = patch(
 @Suppress("unused")
 val gameReviewPatch = bytecodePatch(
     name = "Unlimited Game Review",
-    description = "Game Review lets you pick a reviewer: Chess.com, Stockfish 19 on your phone (offline, " +
-        "no daily limit, with the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), " +
+    description = "Game Review lets you pick a reviewer (and choose which sources show — picking one opens it directly): " +
+        "Chess.com, Stockfish 19 on your phone (offline, no daily limit, Full or built-in Lite — lighter and faster " +
+        "with matching review accuracy, via the Stockfish analysis patch), Stockfish on your computer (over Wi-Fi), " +
         "Lichess (online with your Lichess account), or Chessigma (in-app WebView via Chessigma's public " +
         "API, no login required). The phone and Lichess judge moves the Lichess way (?! inaccuracies, " +
         "? mistakes, ?? blunders, accuracy and centipawn loss) in chess.com's own review screen, and the " +

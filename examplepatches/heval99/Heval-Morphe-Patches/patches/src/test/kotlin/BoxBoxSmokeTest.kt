@@ -1,6 +1,5 @@
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -44,9 +43,6 @@ class BoxBoxSmokeTest {
 
         fun klass(type: String) = classes.firstOrNull { it.type == type }
             ?: error("$type not found in emitted dexes")
-
-        fun Method.strings() = instructions()
-            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
 
         fun Method.calls(definingClass: String) = instructions().any {
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == definingClass

@@ -19,17 +19,18 @@ MAX_BLOCK_CHARS = 60_000        # an issue body holds 65 536 characters
 MAX_STATE_BYTES = 2_000_000     # decompression limit (a hostile block cannot inflate without bound)
 CONSTANT_RE = re.compile(r"COMPATIBILITY_[A-Z0-9_]{1,80}")
 MARKER_TEXT_RE = re.compile(r"<!-- heval-maintenance:pkg=[A-Za-z0-9._]{1,120}:v=[^<>\s]{1,80} -->")
-STATUSES = {"CURRENT", "NEWER_REPORTED", "NEWER_CONFIRMED", "AMBIGUOUS", "UNKNOWN", "PROVIDER_FAILED", "EXCLUDED"}
+STATUSES = {"CURRENT", "SOURCE_BEHIND", "NEWER_REPORTED", "NEWER_CONFIRMED", "AMBIGUOUS", "UNKNOWN", "PROVIDER_FAILED", "EXCLUDED"}
 VERIFY_STATUSES = {"ACQUIRED_VERIFIED", "SIGNER_MISMATCH", "ACQUISITION_UNAVAILABLE", "WRONG_ABI_OR_SPLITS",
                    "APPLIES_CLEAN", "COMPATIBLE_EQUIVALENT", "COMPATIBLE_REVIEW", "FINGERPRINT_DRIFT", "REGRESSION",
                    "INCOMPLETE", "KNOWN_BLOCKER"}
 TEXT_FIELDS = ("version", "source", "confidence", "note", "verified", "first_seen", "last_checked", "next_due",
-               "notified")
+               "notified", "listed", "relisted")
 INT_FIELDS = ("versionCode", "verifiedCode")
 MIN_INTERVAL = timedelta(days=1)
 MAX_INTERVAL = timedelta(days=7)
 DEFAULT_INTERVAL = timedelta(days=2)
 HISTORY = 8
+CLOCK_SLACK = timedelta(minutes=10)
 
 
 def now():
@@ -45,6 +46,12 @@ def parse_iso(text):
         return datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     except (TypeError, ValueError):
         return None
+
+
+def in_future(text, at):
+    """A date a wrong clock wrote. It is no date: an answer that carries it would never be asked again."""
+    when = parse_iso(text)
+    return when is not None and when - at > CLOCK_SLACK
 
 
 def empty():
@@ -76,6 +83,8 @@ def _clean_app(app):
     for key in INT_FIELDS:
         if _int(app.get(key)) is not None:
             out[key] = app[key]
+    if app.get("unread") is True:
+        out["unread"] = True
     history = app.get("history") if isinstance(app.get("history"), list) else []
     out["history"] = [{"version": _text(h["version"], 80), "seen": h["seen"]} for h in history[-HISTORY:]
                       if isinstance(h, dict) and _text(h.get("version"), 80) and parse_iso(h.get("seen"))]
@@ -93,7 +102,7 @@ def _clean_app(app):
 
 METRICS = 60
 METRIC_INTS = ("targets", "due", "checked", "answered", "newer", "unknown", "requests", "verified", "verify_ok",
-               "notified", "caught_up")
+               "notified", "caught_up", "unread")
 METRIC_FLOATS = ("seconds", "lead_days")
 
 
@@ -181,26 +190,29 @@ def due(app, at, force=False):
     if force or not app:
         return True
     next_due = parse_iso(app.get("next_due"))
-    return next_due is None or next_due <= at
+    return next_due is None or next_due <= at or next_due - at > MAX_INTERVAL + CLOCK_SLACK
 
 
 def update_app(app, result, at):
     """Merge one discovery result into the app's state and schedule its next check."""
     app = dict(app or {})
+    moved = any(app.get(k) != result.get(k) for k in ("verified", "verifiedCode"))
     previous = app.get("version")
     was_newer = app.get("status") in ("NEWER_CONFIRMED", "NEWER_REPORTED")
     app.update({k: result.get(k) for k in ("status", "version", "versionCode", "source", "confidence", "note",
                                            "sources", "verified", "verifiedCode")})
     app["last_checked"] = iso(at)
     history = list(app.get("history", []))
-    if result.get("version") and result.get("version") != previous and result.get("status") != "EXCLUDED":
-        if not any(h.get("version") == result["version"] for h in history):
+    if result.get("version") and result.get("version") != previous and \
+            result.get("status") not in ("EXCLUDED", "SOURCE_BEHIND"):  # an older build is no release seen
+        seen = next((h["seen"] for h in history if h.get("version") == result["version"]), None)
+        if seen is None:
             history.append({"version": result["version"], "seen": iso(at)})
-        app["first_seen"] = iso(at)
+        app["first_seen"] = seen or iso(at)  # a failed check in between does not make it new again
     app["history"] = history[-HISTORY:]
     # Support caught up with an update this workflow had seen: record the lead time (seen -> supported).
     app.pop("caught_up", None)
-    if was_newer and result.get("status") == "CURRENT" and result.get("verified"):
+    if was_newer and moved and result.get("status") == "CURRENT" and result.get("verified"):
         seen = next((parse_iso(h.get("seen")) for h in history if h.get("version") == result["verified"]), None)
         if seen:
             app["caught_up"] = {"version": result["verified"], "days": round((at - seen).total_seconds() / 86400, 1)}
@@ -210,11 +222,26 @@ def update_app(app, result, at):
         wait = MAX_INTERVAL
     else:
         wait = interval(app)
+    if result.get("listed"):
+        if app.get("listed") and result["listed"] > app["listed"] and result.get("version") == previous:
+            app["relisted"], wait = result["listed"], timedelta(0)  # same name, new file? only Play's versionCode tells
+        app["listed"] = result["listed"]
+    if result.get("version") and result["version"] != previous:
+        app.pop("relisted", None)
+    app["unread"] = result.get("unread") is True
     app["next_due"] = iso(at + wait)
     # A verification belongs to one version: a new candidate invalidates it.
     if (app.get("verify") or {}).get("version") not in (None, result.get("version")):
         app.pop("verify", None)
     return app
+
+
+def rejudge_app(app, result, at):
+    """Take over a result that came from the stored answer: nothing was asked, so the check dates stay."""
+    kept = {k: app.get(k) for k in ("last_checked", "next_due", "unread")}
+    if result.get("verified") != app.get("verified") or result.get("verifiedCode") != app.get("verifiedCode"):
+        app = {k: v for k, v in app.items() if k != "relisted"}  # the new target was read from the new file
+    return dict(update_app(app, result, at), **{k: v for k, v in kept.items() if v})
 
 
 def prune(state, constants):

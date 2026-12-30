@@ -37,6 +37,7 @@ public final class SettingsProfiles {
         numberKey("previewFileLimitMb",0,1024);defaultValue("previewFileLimitMb",0);
         numberKey("responseNoteIndicatorSize",50,250);defaultValue("responseNoteIndicatorSize",100);
         numberKey("autoReloadInterval",10,1800);defaultValue("autoReloadInterval",10);
+        numberKey(ThreadHeaderSize.KEY,0,36);defaultValue(ThreadHeaderSize.KEY,0);
         numberKey("ngRegistrationLimit",0,100000);defaultValue("ngRegistrationLimit",300);
         numberKey("postedThreadDisplayCount",0,10000);
         try { defaultValue("postedThreadDisplayCount",PostedThreadCountValue.defaultForVersion(
@@ -176,6 +177,8 @@ public final class SettingsProfiles {
             booleanKey(key);defaultValue(key,false);
         }
         booleanKey(VideoViewerSettings.GIF_DEDICATED);defaultValue(VideoViewerSettings.GIF_DEDICATED,false);
+        numberKey(VideoPlaybackDestination.MODE,0,4);defaultValue(VideoPlaybackDestination.MODE,VideoPlaybackDestination.STANDARD);
+        stringKey(VideoPlaybackDestination.APP);defaultValue(VideoPlaybackDestination.APP,"");
         RULES.put("userAgent",value->value instanceof String&&ViewingUserAgentRules.valid((String)value));
         defaultValue("userAgent",BrowserUaTemplates.DEFAULT);
         numberKey(HaiagaruSettingsGestures.SENSITIVITY,50,200);
@@ -602,6 +605,13 @@ public final class SettingsProfiles {
     }
 
     static boolean apply(Context c,Map<String,Object> values){
+        if (VideoPlaybackDestination.supported(c) && !values.containsKey(VideoPlaybackDestination.MODE)
+                && (values.containsKey("videoViewerEnabled") || values.containsKey(VideoViewerSettings.VIDEO_NATIVE))) {
+            Map<String,Object> migrated = new LinkedHashMap<>(values);
+            boolean nativeVideo = Boolean.FALSE.equals(values.get("videoViewerEnabled")) || Boolean.TRUE.equals(values.get(VideoViewerSettings.VIDEO_NATIVE));
+            migrated.put(VideoPlaybackDestination.MODE,nativeVideo ? VideoPlaybackDestination.STANDARD : VideoPlaybackDestination.DEDICATED);
+            values = migrated;
+        }
         SharedPreferences.Editor e=prefs(c).edit();for(Map.Entry<String,Object> v:values.entrySet()){
             if(v.getValue()==JSONObject.NULL)e.remove(v.getKey());
             else if(v.getValue() instanceof Boolean)e.putBoolean(v.getKey(),(Boolean)v.getValue());
@@ -738,6 +748,7 @@ public final class SettingsProfiles {
         out.put("hideAd",true);
         out.put("chtoio",true);
         out.put(FastUiAnimations.KEY,true);
+        out.put(VideoPlaybackDestination.MODE,VideoPlaybackDestination.STANDARD);
         out.put("settingsOptionLinksEnabled",true);
         out.put(Haiagaru.HIDE_DEVICE_INFO_ONLY_WARNING,true);
         out.put("urlVideoFetchMode",3);

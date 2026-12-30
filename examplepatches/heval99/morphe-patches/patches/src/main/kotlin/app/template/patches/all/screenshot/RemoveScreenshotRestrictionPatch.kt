@@ -111,7 +111,7 @@ private class MaskFlagWrite(val objectRegister: Int) : Edit
 @Suppress("unused")
 val removeScreenshotRestrictionPatch = bytecodePatch(
     name = "Remove screenshot restriction",
-    description = "Allows screenshots and screen recording in apps that block them.",
+    description = "Allows screenshots and screen recording in apps that block them, also on password screens. The app's own setting for this then has no effect.",
     default = false,
 ) {
     extendWith("extensions/screenshot.mpe")

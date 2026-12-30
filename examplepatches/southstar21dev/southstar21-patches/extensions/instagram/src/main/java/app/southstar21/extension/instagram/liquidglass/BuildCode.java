@@ -3,6 +3,7 @@ package app.southstar21.extension.instagram.liquidglass;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * A build of the glass bar as a short code, like SS21-G1-Q900-1PMQ-0NM5-Q8Q: what the garage shares,
@@ -13,6 +14,9 @@ import java.util.Map;
  * survives being read out or typed). The fields, their order, ranges and base values are fixed
  * for format 1 ("G1"): a setting added later goes in a format 2, which older patches turn down
  * instead of loading half of it. Plain Java, so it can be tested off the phone.
+ *
+ * <p>The Expressive bars have their own, {@link #EXPRESSIVE}, with an E where the glass has a G
+ * ("SS21-E1-..."): neither garage takes the other's.
  */
 final class BuildCode {
     static final String PREFIX = "SS21-G1-";
@@ -73,6 +77,40 @@ final class BuildCode {
             new Field(CUSTOM_COLOR_KEY, 0, 0xFFFFFF, 0x5E5CE6),
     };
 
+    private static Field e(String key, int min, int max, int base) {
+        return new Field("expressive_" + key, min, max, base);
+    }
+
+    /** The Expressive bars' format 1. The same goes for these: never change, reorder or remove them. */
+    static final Field[] EXPRESSIVE_FIELDS = {
+            // Room for more bars, colors, fills and shapes.
+            e("bar", 0, 15, 0),
+            e("bar_colors", 0, 31, 0),
+            e("bar_names", 0, 1, 1),
+            e("fill", 0, 7, 0),
+            e("shape", 0, 31, 0),
+            e("spin", 0, 1, 1),
+            e("corners", 0, 100, 100),
+            e("size", 80, 115, 100),
+            e("spread", 80, 125, 100),
+            e("icons", 80, 125, 100),
+            e("gap", 0, 40, 8),
+            e("shadow", 0, 100, 50),
+            e("bounce", 0, 100, 50),
+            e("speed", 60, 160, 100),
+            e("glow", 0, 100, 100),
+            e("glow_edges", 0, 1, 1),
+            new Field("expressive_bar_colors_custom", 0, 0xFFFFFF, 0x5E5CE6),
+    };
+    /** The Colors option that uses the custom color. */
+    static final int CUSTOM_COLORS = 10;
+
+    static final BuildCode GLASS = new BuildCode('G', FIELDS, TINT_KEY, CUSTOM_TINT, "That isn't a build code. They start with SS21-G1.",
+            "That code is for the Expressive bars: load it in the Expressive garage.");
+    static final BuildCode EXPRESSIVE = new BuildCode('E', EXPRESSIVE_FIELDS, "expressive_bar_colors", CUSTOM_COLORS,
+            "That isn't a build code. They start with SS21-E1.",
+            "That code is for the glass bar: load it in the Glass garage.");
+
     /** Why a code didn't load, worded for the person who pasted it. */
     static final class BadCode extends Exception {
         BadCode(String message) {
@@ -80,34 +118,74 @@ final class BuildCode {
         }
     }
 
-    private BuildCode() {
+    /** The letter after SS21. */
+    private final char letter;
+    final String prefix;
+    private final Field[] fields;
+    /** The setting with the Custom option, that option, and where its color is. */
+    private final String colorKey, customKey;
+    private final int custom;
+    private final String notACode, otherKind;
+
+    private BuildCode(char letter, Field[] fields, String colorKey, int custom, String notACode, String otherKind) {
+        this.letter = letter;
+        this.prefix = "SS21-" + letter + "1-";
+        this.fields = fields;
+        this.colorKey = colorKey;
+        this.customKey = colorKey + "_custom";
+        this.custom = custom;
+        this.notACode = notACode;
+        this.otherKind = otherKind;
+    }
+
+    /** The glass bar's code for {@code values}. */
+    static String encode(Map<String, Integer> values) {
+        return GLASS.write(values);
+    }
+
+    /** The glass build in {@code text}. */
+    static Map<String, Integer> decode(String text) throws BadCode {
+        return GLASS.read(text);
+    }
+
+    /** The first thing in {@code text} that looks like a glass bar's code, or null. */
+    static String find(String text) {
+        return GLASS.findIn(text);
+    }
+
+    static String message(String name, String code) {
+        return GLASS.shareText(name, code);
+    }
+
+    static String nameIn(String text) {
+        return GLASS.nameFrom(text);
     }
 
     /** {@code values}: by setting key, booleans as 0 or 1, as the garage's draft holds them. */
-    static String encode(Map<String, Integer> values) {
-        Integer tint = values.get(TINT_KEY);
-        boolean custom = tint != null && tint == CUSTOM_TINT;
+    String write(Map<String, Integer> values) {
+        Integer color = values.get(colorKey);
+        boolean custom = color != null && color == this.custom;
         Bits bits = new Bits();
-        int[] value = new int[FIELDS.length];
-        boolean[] present = new boolean[FIELDS.length];
-        for (int i = 0; i < FIELDS.length; i++) {
-            Field field = FIELDS[i];
+        int[] value = new int[fields.length];
+        boolean[] present = new boolean[fields.length];
+        for (int i = 0; i < fields.length; i++) {
+            Field field = fields[i];
             Integer v = values.get(field.key);
             if (v == null) continue;
-            int x = field.key.equals(CUSTOM_COLOR_KEY) ? v & 0xFFFFFF : v;
-            if (field.key.equals(CUSTOM_COLOR_KEY) && !custom) continue;
+            int x = field.key.equals(customKey) ? v & 0xFFFFFF : v;
+            if (field.key.equals(customKey) && !custom) continue;
             x = Math.max(field.min, Math.min(field.max, x));
             if (x == field.base) continue;
             value[i] = x;
             present[i] = true;
         }
         for (boolean p : present) bits.add(p ? 1 : 0, 1);
-        for (int i = 0; i < FIELDS.length; i++) {
-            if (present[i]) bits.add(value[i] - FIELDS[i].min, FIELDS[i].bits);
+        for (int i = 0; i < fields.length; i++) {
+            if (present[i]) bits.add(value[i] - fields[i].min, fields[i].bits);
         }
         bits.add(crc16(bits, bits.size()), 16);
         String body = bits.toBase32();
-        StringBuilder out = new StringBuilder(PREFIX);
+        StringBuilder out = new StringBuilder(prefix);
         for (int i = 0; i < body.length(); i++) {
             if (i > 0 && i % 4 == 0) out.append('-');
             out.append(body.charAt(i));
@@ -120,9 +198,9 @@ final class BuildCode {
      * setting gets a value (the base value where the code leaves it out), the custom color only
      * with the Custom tint.
      */
-    static Map<String, Integer> decode(String text) throws BadCode {
-        String found = find(text);
-        if (found == null) throw new BadCode("That isn't a build code. They start with SS21-G1.");
+    Map<String, Integer> read(String text) throws BadCode {
+        String found = findIn(text);
+        if (found == null) throw new BadCode(other().findIn(text) != null ? otherKind : notACode);
         try {
             return decodeFound(found);
         } catch (BadCode bad) {
@@ -139,7 +217,7 @@ final class BuildCode {
                 }
             }
             // Followed by "-" and a word: the code without it.
-            for (int end = found.lastIndexOf('-'); end > PREFIX.length(); end = found.lastIndexOf('-', end - 1)) {
+            for (int end = found.lastIndexOf('-'); end > prefix.length(); end = found.lastIndexOf('-', end - 1)) {
                 try {
                     return decodeFound(found.substring(0, end));
                 } catch (BadCode ignored) {
@@ -150,9 +228,9 @@ final class BuildCode {
         }
     }
 
-    private static Map<String, Integer> decodeFound(String found) throws BadCode {
+    private Map<String, Integer> decodeFound(String found) throws BadCode {
         String clean = found.toUpperCase(Locale.ROOT).replaceAll("[\\s-]", "");
-        if (!clean.startsWith("SS21G")) throw new BadCode("That isn't a build code. They start with SS21-G1.");
+        if (!clean.startsWith("SS21" + letter)) throw new BadCode(notACode);
         if (clean.length() == 5) throw new BadCode("This code is cut short: copy the whole of it.");
         // The format: one character after the G, so a code typed without its dashes still reads.
         char version = clean.length() > 5 ? clean.charAt(5) : ' ';
@@ -161,21 +239,21 @@ final class BuildCode {
             if (ALPHABET.indexOf(version) > 1) {
                 throw new BadCode("This build is from a newer version of the patches. Update to load it.");
             }
-            throw new BadCode("That isn't a build code. They start with SS21-G1.");
+            throw new BadCode(notACode);
         }
         Bits bits = Bits.fromBase32(clean.substring(6));
         if (bits == null) throw new BadCode("This code has a typo in it: check it against the original.");
         Map<String, Integer> values = new HashMap<>();
         try {
-            boolean[] present = new boolean[FIELDS.length];
-            for (int i = 0; i < FIELDS.length; i++) present[i] = bits.read(1) == 1;
-            for (int i = 0; i < FIELDS.length; i++) {
-                Field field = FIELDS[i];
+            boolean[] present = new boolean[fields.length];
+            for (int i = 0; i < fields.length; i++) present[i] = bits.read(1) == 1;
+            for (int i = 0; i < fields.length; i++) {
+                Field field = fields[i];
                 if (present[i]) {
                     int v = bits.read(field.bits) + field.min;
                     if (v > field.max) throw new BadCode("This code has a typo in it: check it against the original.");
                     values.put(field.key, v);
-                } else if (!field.key.equals(CUSTOM_COLOR_KEY)) {
+                } else if (!field.key.equals(customKey)) {
                     values.put(field.key, field.base);
                 }
             }
@@ -187,22 +265,36 @@ final class BuildCode {
         } catch (IndexOutOfBoundsException e) {
             throw new BadCode("This code is cut short: copy the whole of it.");
         }
-        Integer color = values.get(CUSTOM_COLOR_KEY);
+        Integer color = values.get(customKey);
         // The Custom tint with no color in the code: the color was the base one, left out like any other.
-        if (color == null && values.get(TINT_KEY) == CUSTOM_TINT) color = FIELDS[FIELDS.length - 1].base;
-        if (color != null) values.put(CUSTOM_COLOR_KEY, color | 0xFF000000);
+        if (color == null && values.get(colorKey) == custom) color = fields[fields.length - 1].base;
+        if (color != null) values.put(customKey, color | 0xFF000000);
         return values;
     }
 
-    /** The first thing in {@code text} that looks like a code (SS21, then G), or null. */
-    static String find(String text) {
+    /**
+     * {@code text} in capitals, letter by letter, so each stays where it was: as a whole, "\u00DF"
+     * becomes "SS" and everything after it moves along.
+     */
+    private static String upperInPlace(String text) {
+        char[] letters = text.toCharArray();
+        for (int i = 0; i < letters.length; i++) letters[i] = Character.toUpperCase(letters[i]);
+        return new String(letters);
+    }
+
+    private BuildCode other() {
+        return this == GLASS ? EXPRESSIVE : GLASS;
+    }
+
+    /** The first thing in {@code text} that looks like a code (SS21, then the letter), or null. */
+    String findIn(String text) {
         if (text == null) return null;
-        String upper = text.toUpperCase(Locale.ROOT);
+        String upper = upperInPlace(text);
         for (int start = upper.indexOf("SS21"); start >= 0; start = upper.indexOf("SS21", start + 1)) {
             int at = start + 4;
             while (at < upper.length() && (upper.charAt(at) == '-' || upper.charAt(at) == ' ')) at++;
-            // Then G and the format's digit ("SS21 Gold" in a name isn't one).
-            if (at >= upper.length() || upper.charAt(at) != 'G') continue;
+            // Then the letter and the format's digit ("SS21 Gold" in a name isn't one).
+            if (at >= upper.length() || upper.charAt(at) != letter) continue;
             // "SS21-G" and nothing after it: a code cut short.
             if (at + 1 == upper.length()) return text.substring(start);
             char format = upper.charAt(at + 1);
@@ -221,11 +313,11 @@ final class BuildCode {
     }
 
     /**
-     * {@link #find}'s code, run on over spaces between its groups of letters, as when it's read
+     * {@link #findIn}'s code, run on over spaces between its groups of letters, as when it's read
      * out or typed with spaces; or null if there is no code. It may run into words after the code.
      */
-    private static String findSpaced(String text) {
-        String found = find(text);
+    private String findSpaced(String text) {
+        String found = findIn(text);
         if (found == null) return null;
         int start = text.indexOf(found), end = start + found.length();
         while (end < text.length() && text.charAt(end) == ' ') {
@@ -240,15 +332,19 @@ final class BuildCode {
     }
 
     /** What Share sends: the build's name and code, and where to paste it. */
-    static String message(String name, String code) {
-        return "My glass bar build \u201C" + name + "\u201D for southstar21 Patches: " + code
-                + "\nTo try it: Navigation bar > Glass garage > My builds > + (Load a build).";
+    String shareText(String name, String code) {
+        // The name stays in curly quotes in every language: nameFrom finds it by them.
+        return this == GLASS
+                ? Tr.f("My glass bar build \u201C%1$s\u201D for southstar21 Patches: %2$s", name, code)
+                + "\n" + Tr.t("To try it: Navigation bar > Glass garage > Looks > Load a code.")
+                : Tr.f("My Expressive bar build \u201C%1$s\u201D for southstar21 Patches: %2$s", name, code)
+                + "\n" + Tr.t("To try it: Navigation bar > Expressive garage > Looks > Load a code.");
     }
 
     /** The build's name in a shared message: the first quoted words before the code, or null. */
-    static String nameIn(String text) {
+    String nameFrom(String text) {
         if (text == null) return null;
-        String code = find(text);
+        String code = findIn(text);
         int end = code != null ? text.indexOf(code) : text.length();
         String before = text.substring(0, Math.max(0, end));
         // In curly quotes, as Share writes it, a name may hold straight ones: My "neon" look.

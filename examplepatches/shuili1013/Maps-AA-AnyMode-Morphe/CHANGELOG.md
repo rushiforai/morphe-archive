@@ -1,5 +1,29 @@
 # 變更紀錄 / Changelog
 
+## 2.0.3（2026-12-30）
+
+**變更**
+
+- Pamogug 的套件名稱從 `tw.pamogug.manager` 改成 `tw.pamogug.app`。舊名稱被 Google Play Protect 標記為有害 App，2.0.2 和更早的 2.0 版都會被擋下。
+- 因為名稱不同，Android 會把它當成另一個 App，不會蓋過舊版。請先在舊版備份簽署金鑰，在新版匯入，再重新修補一次地圖；設定也要重新選一次。完成後才移除舊版。
+- 「檢查更新」只告訴你有沒有新版，並打開 GitHub 的下載頁，不再自己下載和安裝。
+
+**Changed**
+
+- The package name of Pamogug is now `tw.pamogug.app` instead of `tw.pamogug.manager`. Google Play Protect has flagged the old name as a harmful app and blocks 2.0.2 and the earlier 2.0 versions.
+- Because of the new name, Android treats it as a different app and does not replace the old one. Back up the signing key in the old app, import it in the new one and patch Maps once more; the settings have to be chosen again too. Remove the old app only after that.
+- "Check for updates" only tells whether there is a new version and opens its download page on GitHub. It no longer downloads and installs by itself.
+
+## 2.0.2（2026-12-30）
+
+**新增**
+
+- 首頁的「檢查更新」：從 GitHub 下載最新版的 Pamogug，核對檔案和簽章後交給 Android 安裝。只有按下時才會連線。
+
+**Added**
+
+- "Check for updates" on the home page: downloads the newest Pamogug from GitHub, checks the file and its signature, and hands it to Android to install. It only goes online when tapped.
+
 ## 2.0.1（2026-12-28）
 
 **修正**

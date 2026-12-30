@@ -1,9 +1,12 @@
 package tw.pamogug.manager.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,15 +53,22 @@ import tw.pamogug.manager.install.AppRecord
 import tw.pamogug.manager.install.Installer
 import tw.pamogug.manager.microg.MicrogFlow
 import tw.pamogug.manager.microg.installable
+import tw.pamogug.manager.update.UpdateFlow
+import tw.pamogug.manager.update.UpdateStep
 
 @Composable
-fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, installer: Installer, open: (Screen) -> Unit) {
+fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, update: UpdateFlow, installer: Installer, open: (Screen) -> Unit) {
     val state by flow.state.collectAsStateWithLifecycle()
     val run by flow.run.collectAsStateWithLifecycle()
     val microgState by microg.state.collectAsStateWithLifecycle()
+    val updateStep by update.step.collectAsStateWithLifecycle()
     Page {
-        Head(Modifier.padding(top = 16.dp, bottom = 16.dp))
+        Head(Modifier.padding(top = 16.dp, bottom = 16.dp)) {
+            SourceLink()
+            UpdateButton(update, updateStep)
+        }
         Main(state, run, open)
+        if (updateStep != UpdateStep.Idle) UpdateBlock(updateStep)
         state.installed?.let { InstalledMaps(it, state, open) }
         if (microgState.present?.installable == true) Block {
             Entry(R.drawable.ic_account, stringResource(R.string.microg_title), stringResource(R.string.microg_why))
@@ -67,20 +77,22 @@ fun HomeScreen(flow: PatchFlow, microg: MicrogFlow, installer: Installer, open: 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Head(modifier: Modifier) {
+private fun Head(modifier: Modifier, links: @Composable () -> Unit) {
     // On its side a phone has no height to spare: the main button must be in sight.
     if (LocalWindowInfo.current.containerDpSize.height < 480.dp) Row(
         modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         Logo(48.dp)
         Column(Modifier.weight(1f)) { Name(TextAlign.Start) }
-        SourceLink()
+        Column { links() }
     } else Column(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
         Logo(112.dp)
         Spacer(Modifier.size(4.dp))
         Name(TextAlign.Center)
-        SourceLink()
+        // Below each other with large text.
+        FlowRow(horizontalArrangement = Arrangement.Center) { links() }
     }
 }
 
@@ -104,11 +116,14 @@ private fun Name(align: TextAlign) {
 @Composable
 private fun SourceLink() {
     val context = LocalContext.current
-    TextButton({ context.openPage(Pages.SOURCE) }) {
-        Icon(painterResource(R.drawable.ic_code), null, Modifier.size(20.dp))
-        Spacer(Modifier.size(8.dp))
-        Text("GitHub")
-    }
+    SmallButton(R.drawable.ic_code, "GitHub") { context.openPage(Pages.SOURCE) }
+}
+
+@Composable
+fun SmallButton(@DrawableRes icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) = TextButton(onClick, enabled = enabled) {
+    Icon(painterResource(icon), null, Modifier.size(20.dp))
+    Spacer(Modifier.size(8.dp))
+    Text(label)
 }
 
 @Composable

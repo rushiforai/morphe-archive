@@ -1,3 +1,10 @@
+/*
+ * Copyright (C) 2026 Lokesh Sparrow
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * Modified for Jigar Morphe, 2026-12-18 (see NOTICE).
+ */
+
 // The extension is a plain Java library that is compiled into the patched app. Its only
 // module-specific configuration is the translations step below; everything else (Android
 // namespace, compile options) comes from the Morphe extension plugin.

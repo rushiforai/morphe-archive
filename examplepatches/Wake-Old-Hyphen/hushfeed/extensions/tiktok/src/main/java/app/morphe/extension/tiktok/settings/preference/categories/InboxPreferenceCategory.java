@@ -15,6 +15,7 @@ import app.morphe.extension.shared.settings.preference.ImmediateAction;
 import app.morphe.extension.tiktok.inbox.AutoStreak;
 import app.morphe.extension.tiktok.inbox.InboxKinds;
 import app.morphe.extension.tiktok.inbox.KeepUnsent;
+import app.morphe.extension.tiktok.inbox.LocalMessageEdits;
 import app.morphe.extension.tiktok.inbox.NoticeKinds;
 import app.morphe.extension.tiktok.inbox.StreakCardEditor;
 import app.morphe.extension.tiktok.inbox.StreakPicker;
@@ -25,6 +26,7 @@ import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
 import app.morphe.extension.tiktok.settings.preference.ClearActivityLogPreference;
 import app.morphe.extension.tiktok.settings.preference.ClearKeptMessagesPreference;
+import app.morphe.extension.tiktok.settings.preference.ClearLocalMessageEditsPreference;
 import app.morphe.extension.tiktok.settings.preference.ClockTimePreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.MissedStreakPreference;
@@ -90,6 +92,13 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                     "Stops TikTok telling people you've read their messages. Your own unread badges still clear "
                             + "as usual.",
                     Settings.HIDE_READ_RECEIPTS
+            ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Send them once I reply",
+                    "A chat stays unread for the other person until you send a message in it. For five minutes "
+                            + "after each message you send there, they see when you've read the chat.",
+                    Settings.READ_RECEIPTS_AFTER_REPLY
             ));
         }
         if (SettingsStatus.receivedDmTranslationPreviewEnabled) {
@@ -788,5 +797,16 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                 Settings.MARK_KEPT_UNSENT_WITH_BIN
         ));
         addPreference(new ClearKeptMessagesPreference(context, refresh));
+        TogglePreference edits = new TogglePreference(
+                context,
+                "Change messages on this phone",
+                "Holding a message adds Edit on this phone, and on your own messages Show as theirs. "
+                        + "Only this phone shows the changes. Nothing is sent to TikTok.",
+                Settings.LOCAL_MESSAGE_EDITS
+        );
+        Runnable editsRefresh = () -> edits.showExtraLine(LocalMessageEdits.statusLine());
+        editsRefresh.run();
+        addPreference(edits);
+        addPreference(new ClearLocalMessageEditsPreference(context, editsRefresh));
     }
 }

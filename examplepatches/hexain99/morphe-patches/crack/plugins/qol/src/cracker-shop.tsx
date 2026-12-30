@@ -2,9 +2,9 @@
 //
 // In Crack:
 //   - The shop screen, the purchase sheet of chats, and Eternity buy a product with what
-//     useRequestPurchase (module 6865) returns, and a limited pack with what useLimitedPackPurchase
-//     (module 6893) returns.
-//   - The Christmas santa pack's screen (module 6864) first posts to /limited-packs/<id>/checkout, which
+//     useRequestPurchase (module 6864) returns, and a limited pack with what useLimitedPackPurchase
+//     (module 6892) returns.
+//   - The Christmas santa pack's screen (module 6863) first posts to /limited-packs/<id>/checkout, which
 //     reserves a pack for a store purchase and answers with what to buy, or refuses with an errorCode
 //     that the screen shows. It then waits for the store to list that product, and buys it with
 //     useRequestPurchase and a `source` of its own. It shows the draw once the IAP controller tells of
@@ -16,7 +16,7 @@
 //     with. That page goes back through Crack's server, which completes the payment and then
 //     redirects to `redirectUrl` with a `result`: success, fail, or cancel. The web's own result page
 //     reports a failure when no page opened it, so it never gets to load here.
-//   - WebviewScreen (module 9629) draws the route's `url` in a CoreWebView (module 6532) under a
+//   - WebviewScreen (module 9596) draws the route's `url` in a CoreWebView (module 6531) under a
 //     header, and goes back when the page reaches one of `exitOnUrls`.
 //   - The IAP controller tells its listeners of a verified purchase through notifyFlow. They show
 //     that the purchase is complete and read the balance again.

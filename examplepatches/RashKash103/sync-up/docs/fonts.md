@@ -228,3 +228,16 @@ On a device, in both [styles](styles.md), light and dark:
 - **The *Weight* entry**, at each weight.
 - **A post in a script the font does not cover**: it falls back, with no boxes.
 - **Backup and restore** with the family chosen as the app font and for a view.
+
+## Never ask for the system's sans by name on something redrawn every pass
+
+*Fonts everywhere* (`Everywhere`) gives any text in the system's sans the app font on every
+layout pass. Code that sets `Typeface.create("sans-serif-medium", ...)` whenever a view is not
+in exactly that font therefore takes turns with it forever, and each turn lays the screen out
+again. Expressive's vote and comment chips did this: the post's header was laid out about 30
+times a second, the screen never went idle, and a slow swipe right could not close a post while
+its header was on the screen, because each layout pass put the dragged screen back. Ask Sync for
+the weight instead, as `t7.r0.d(2)` for medium, which this patch answers with the app font.
+`uiautomator dump` failing with *could not get idle state* on a still screen is the tell, and
+`dumpsys gfxinfo <pkg>` counting frames over a few seconds at rest says it outright.
+

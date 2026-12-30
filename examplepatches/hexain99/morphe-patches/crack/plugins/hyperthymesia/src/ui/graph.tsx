@@ -1,4 +1,4 @@
-// The drawing of the memory graph: a floating card for each person and thing, which opens in place to list
+// The drawing of the memory graph: a card for each person and thing, which opens in place to list
 // its memories, on a canvas the player drags and pinches as Crack's event map is. Reanimated moves the
 // canvas, the cards, and the list from shared values in their styles and the gestures run in the plugin's
 // own code, because the plugins' build makes no worklets.
@@ -28,13 +28,6 @@ const COLORS: Record<string, Color | undefined> = {
 };
 
 const CORNER = 8;
-/** How far a card floats up and down from its place, and how long one way takes. */
-const FLOAT = 2.5;
-const FLOAT_MS = 1700;
-/** What the times of neighbors differ by, so that they do not move as one. */
-const FLOAT_STEP_MS = 260;
-/** The scale under which cards hold still, because too many are on screen to move. */
-const FLOATS_FROM = 0.5;
 
 /** The scale the graph opens at when its first card and what hangs from it are wider than the screen. */
 const READABLE = 0.75;
@@ -44,8 +37,6 @@ const ZOOM_STEP = 1.4;
 /** How much of the drawing always stays on screen. */
 const KEPT = 80;
 const MOVE_MS = 240;
-/** How long the canvas can move on by itself after a drag. */
-const DECAY_MS = 1500;
 /** How much space a card that opens keeps to the edge of the screen. */
 const EDGE = 12;
 /** The height of the row of zoom buttons, under the canvas so that they cover no card. */
@@ -228,17 +219,16 @@ function Panel(props: Presses & ListProps & { entity: Entity }) {
 }
 
 /** A card at its place, which it moves and grows to when the place changes. */
-function Card(props: Presses & ListProps & { place: Place; index: number; floats: boolean }) {
+function Card(props: Presses & ListProps & { place: Place }) {
   const { Pressable, Typo, View } = crack();
-  const { floats, index, place } = props;
+  const { place } = props;
   const { apart, entity, open } = place;
-  const { cancelAnimation, useSharedValue, withRepeat, withTiming } = props.parts.reanimated;
+  const { useSharedValue, withTiming } = props.parts.reanimated;
   const Animated = props.parts.reanimated.default;
   const x = useSharedValue(place.x);
   const y = useSharedValue(place.y);
   const width = useSharedValue(place.width);
   const height = useSharedValue(place.height);
-  const drift = useSharedValue(0);
   useEffect(() => {
     const moved = (value: number) => withTiming(value, { duration: MOVE_MS });
     x.value = moved(place.x);
@@ -246,22 +236,6 @@ function Card(props: Presses & ListProps & { place: Place; index: number; floats
     width.value = moved(place.width);
     height.value = moved(place.height);
   }, [place.x, place.y, place.width, place.height]);
-  useEffect(() => {
-    if (!floats) {
-      return undefined;
-    }
-    drift.value = withRepeat(
-      withTiming(index % 2 ? FLOAT : -FLOAT, {
-        duration: FLOAT_MS + (index % 5) * FLOAT_STEP_MS,
-      }),
-      -1,
-      true,
-    );
-    return () => {
-      cancelAnimation(drift);
-      drift.value = withTiming(0, { duration: MOVE_MS });
-    };
-  }, [floats, index]);
   const { entry, memories } = entity;
   return (
     <Animated.View
@@ -271,7 +245,7 @@ function Card(props: Presses & ListProps & { place: Place; index: number; floats
         top: 0,
         width,
         height,
-        transform: [{ translateX: x }, { translateY: y }, { translateY: drift }],
+        transform: [{ translateX: x }, { translateY: y }],
       }}
     >
       <View
@@ -373,28 +347,6 @@ function Canvas(props: CanvasProps & { screen: Size }) {
   const list = useRef<Place | null>(null);
   const [rows, setRows] = useState(() => ROWS - Math.floor(scroll.value / PANEL.row));
 
-  // Only the cards on screen float. What is on screen is looked at again once the canvas is still.
-  const [seen, setSeen] = useState(start);
-  const looking = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const look = (after: number) => {
-    clearTimeout(looking.current);
-    looking.current = setTimeout(
-      () => setSeen({ x: x.value, y: y.value, scale: scale.value }),
-      after,
-    );
-  };
-  useEffect(() => () => clearTimeout(looking.current), []);
-  const onScreen = (each: Place) => {
-    const left = seen.x + each.x * seen.scale;
-    const top = seen.y + each.y * seen.scale;
-    return (
-      left < screen.width &&
-      left + each.width * seen.scale > 0 &&
-      top < screen.height &&
-      top + each.height * seen.scale > 0
-    );
-  };
-
   const limits = (size: number) => ({
     x: range(layout.width * size, screen.width),
     y: range(layout.height * size, screen.height),
@@ -416,16 +368,15 @@ function Canvas(props: CanvasProps & { screen: Size }) {
     x.value = moved(to.x);
     y.value = moved(to.y);
     scale.value = moved(to.scale);
-    if (animated) {
-      look(MOVE_MS);
-    }
   };
-  // A card that opens or closes changes the layout. It stays where it was pressed, and an open one moves
-  // only as far as it takes to be seen.
-  const pressed = useRef<Place | null>(null);
+  // A card that opens or closes changes the layout, and so can new memories. The pressed card, or else the
+  // one nearest to the middle of the screen, stays where it is, and one that opens moves only as far as it
+  // takes to be seen.
+  const pressed = useRef<string | null>(null);
+  const before = useRef(layout);
   const toggle = (entry: Entry) => {
     const from = layout.places.find(({ entity }) => entity.entry.nodeId === entry.nodeId);
-    pressed.current = from || null;
+    pressed.current = entry.nodeId;
     if (from && !from.open) {
       cancelAnimation(scroll);
       scroll.value = -startOf(from.entity, marked);
@@ -434,20 +385,32 @@ function Canvas(props: CanvasProps & { screen: Size }) {
     onToggle(entry);
   };
   useEffect(() => {
-    const from = pressed.current;
+    const node = pressed.current;
     pressed.current = null;
-    const to = layout.places.find(({ entity }) => entity === from?.entity);
-    if (!from || !to) {
+    const now = new Map(layout.places.map((each) => [each.entity.entry.nodeId, each]));
+    const [left, top, size] = [x.value, y.value, scale.value];
+    const away = (each: Place) =>
+      Math.hypot(
+        left + (each.x + each.width / 2) * size - screen.width / 2,
+        top + (each.y + each.height / 2) * size - screen.height / 2,
+      );
+    const stayed = before.current.places.filter(({ entity }) => now.has(entity.entry.nodeId));
+    before.current = layout;
+    const nearest: ReadonlyArray<Place | undefined> = stayed.sort(
+      (one, other) => away(one) - away(other),
+    );
+    const from = stayed.find(({ entity }) => entity.entry.nodeId === node) || nearest[0];
+    const to = from && now.get(from.entity.entry.nodeId);
+    if (!to || (node === null && from.x === to.x && from.y === to.y)) {
       return;
     }
     hold();
-    const { scale: size, x: left, y: top } = at.current;
     const kept = {
       scale: size,
-      x: left + (from.x - to.x) * size,
-      y: top + (from.y - to.y) * size,
+      x: at.current.x + (from.x - to.x) * size,
+      y: at.current.y + (from.y - to.y) * size,
     };
-    place(to.open ? showing(kept, to, screen) : kept, true);
+    place(node !== null && to.open ? showing(kept, to, screen) : kept, true);
   }, [layout]);
   const zoomTo = (focal: { x: number; y: number }, size: number, animated = false) =>
     place(zoomed(at.current, focal, between(size, SMALLEST, LARGEST)), animated);
@@ -504,7 +467,6 @@ function Canvas(props: CanvasProps & { screen: Size }) {
       panned.current = { x: event.translationX, y: event.translationY };
     })
     .onEnd((event) => {
-      look(DECAY_MS);
       if (pinched.current !== null) {
         return;
       }
@@ -531,8 +493,7 @@ function Canvas(props: CanvasProps & { screen: Size }) {
         (at.current.scale * event.scale) / (pinched.current || event.scale),
       );
       pinched.current = event.scale;
-    })
-    .onEnd(() => look(0));
+    });
 
   return (
     <Fragment>
@@ -549,14 +510,12 @@ function Canvas(props: CanvasProps & { screen: Size }) {
               transform: [{ translateX: x }, { translateY: y }, { scale }],
             }}
           >
-            <Lines key={open?.entity.entry.nodeId} lines={layout.lines} />
-            {layout.places.map((each, index) => (
+            <Lines key={JSON.stringify(layout.lines)} lines={layout.lines} />
+            {layout.places.map((each) => (
               <Card
                 key={each.entity.entry.nodeId}
                 parts={parts}
                 place={each}
-                index={index}
-                floats={!each.open && seen.scale >= FLOATS_FROM && onScreen(each)}
                 scroll={scroll}
                 rows={rows}
                 marked={marked}

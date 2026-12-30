@@ -1,4 +1,4 @@
-// Adds -Xlint:all to every Java compile, for the Java lint report in lint.yml:
+// Adds -Xlint:all to every Java compile, for the Java lint report in java-lint.yml:
 //   ./gradlew --init-script .github/scripts/java-lint.init.gradle <compile tasks>
 allprojects {
     tasks.withType(JavaCompile).configureEach {

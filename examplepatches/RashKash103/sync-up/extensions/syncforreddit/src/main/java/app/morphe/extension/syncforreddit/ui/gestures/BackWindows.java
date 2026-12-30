@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Predictive back for every window that is not a screen: Sync's sheets, the dropdowns the
@@ -730,8 +731,7 @@ public final class BackWindows {
 
         static int sheet(View view) {
             if (sheet == 0) {
-                sheet = view.getResources().getIdentifier("design_bottom_sheet", "id",
-                        view.getContext().getPackageName());
+                sheet = Ids.id("design_bottom_sheet");
             }
             return sheet == 0 ? View.NO_ID : sheet;
         }
@@ -739,7 +739,7 @@ public final class BackWindows {
 
     @Nullable
     private static View byName(View root, String name) {
-        int id = root.getResources().getIdentifier(name, "id", root.getContext().getPackageName());
+        int id = Ids.id(name);
         return id == 0 ? null : root.findViewById(id);
     }
 

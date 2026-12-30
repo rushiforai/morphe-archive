@@ -1,3 +1,19 @@
+## [1.3.0](https://github.com/XTapped/morphe-patches/compare/v1.2.0...v1.3.0) (2026-12-29)
+
+### ✨ New Features
+
+* **tiktok:** add Stickers settings entry and subpage scaffold ([e63c01c](https://github.com/XTapped/morphe-patches/commit/e63c01c420c6eb14120e7c47815d172cd124a4d9))
+* **tiktok:** implement sticker transfer pipeline and WhatsApp provider ([76eb311](https://github.com/XTapped/morphe-patches/commit/76eb311ad4d9ce7392e59d789e1d58ac2fb1a475))
+* **tiktok:** register Stickers subpage and provider in patched manifest ([a8e9737](https://github.com/XTapped/morphe-patches/commit/a8e9737a227d085e6a11b99a1ea9deef35b14037))
+
+## [1.3.0-dev.1](https://github.com/XTapped/morphe-patches/compare/v1.2.0...v1.3.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* **tiktok:** add Stickers settings entry and subpage scaffold ([e63c01c](https://github.com/XTapped/morphe-patches/commit/e63c01c420c6eb14120e7c47815d172cd124a4d9))
+* **tiktok:** implement sticker transfer pipeline and WhatsApp provider ([76eb311](https://github.com/XTapped/morphe-patches/commit/76eb311ad4d9ce7392e59d789e1d58ac2fb1a475))
+* **tiktok:** register Stickers subpage and provider in patched manifest ([a8e9737](https://github.com/XTapped/morphe-patches/commit/a8e9737a227d085e6a11b99a1ea9deef35b14037))
+
 ## [1.2.0](https://github.com/XTapped/morphe-patches/compare/v1.1.0...v1.2.0) (2026-12-22)
 
 ### 🐛 Bug Fixes

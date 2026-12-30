@@ -39,6 +39,7 @@ private val HOME_BAR_SETUP = listOf("MainFeedActionBarDelegate:configureActionBa
 private val HOME_BUTTON_NAMES = listOf("meta_ai", "hatch")
 
 private const val FIND_VIEW = "Landroid/view/View;->findViewById(I)Landroid/view/View;"
+private const val REQUIRE_VIEW = "Landroid/view/View;->requireViewById(I)Landroid/view/View;"
 private const val INFLATE = "Landroid/view/ViewStub;->inflate()Landroid/view/View;"
 private const val VIEW_STUB = "Landroid/view/ViewStub;"
 private const val INFLATER = "Landroid/view/LayoutInflater;"
@@ -232,9 +233,15 @@ internal fun BytecodePatchContext.findFollowUpBarStub(): HookSite {
     val code = method.code()
     fun inflates(index: Int): Boolean {
         val call = code[index].methodRef() ?: return false
-        return (code[index].opcode == Opcode.INVOKE_STATIC || code[index].opcode == Opcode.INVOKE_STATIC_RANGE) &&
+        val isStaticHelper = (code[index].opcode == Opcode.INVOKE_STATIC || code[index].opcode == Opcode.INVOKE_STATIC_RANGE) &&
             (call.returnType == VIEW || call.returnType == VIEW_STUB) &&
             call.parameterTypes.map(CharSequence::toString) == listOf(VIEW, "I")
+        val isRequireAndInflate = (code[index].opcode == Opcode.INVOKE_VIRTUAL || code[index].opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+            call.toString() == REQUIRE_VIEW &&
+            code.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+            code.getOrNull(index + 2)?.opcode == Opcode.CHECK_CAST &&
+            code.getOrNull(index + 3)?.methodRef()?.toString() == INFLATE
+        return isStaticHelper || isRequireAndInflate
     }
     fun inflateAt(find: Int): Int? {
         val result = code.getOrNull(find + 1)
@@ -252,7 +259,8 @@ internal fun BytecodePatchContext.findFollowUpBarStub(): HookSite {
     val finds = code.indices.filter { inflateAt(it) != null }
     val plain = finds.filter { find ->
         val inflate = inflateAt(find) ?: return@filter false
-        code.getOrNull(inflate + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT && code.getOrNull(inflate + 2)?.opcode == Opcode.IPUT_OBJECT
+        val inflatedAt = if (code[inflate].methodRef()?.toString() == REQUIRE_VIEW) inflate + 3 else inflate
+        code.getOrNull(inflatedAt + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT && code.getOrNull(inflatedAt + 2)?.opcode == Opcode.IPUT_OBJECT
     }
     val candidates = plain.ifEmpty { finds }
     val find = candidates.singleOrNull() ?: refuseMetaAi("$where finds and inflates a stub of its page ${candidates.size} times, not once")
@@ -291,14 +299,25 @@ internal fun BytecodePatchContext.findHomeButtonNames(): HookSite? {
     val where = "${classDef.type}->${method.name}"
     val code = method.code()
     val casts = code.indices.filter { index ->
-        if (code[index].opcode != Opcode.CHECK_CAST || index < 2) return@filter false
-        val register = (code[index] as OneRegisterInstruction).registerA
+        if (index < 1) return@filter false
+        val register = (code[index] as? OneRegisterInstruction)?.registerA ?: return@filter false
+        val read = when (code[index].opcode) {
+            Opcode.CHECK_CAST -> index >= 2 && code[index - 2].methodRef()?.toString() == ITERATOR_NEXT &&
+                code[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+                (code[index - 1] as OneRegisterInstruction).registerA == register &&
+                (code[index] as ReferenceInstruction).reference.toString() == STRING
+            Opcode.MOVE_RESULT_OBJECT -> {
+                val prev = code[index - 1]
+                (prev.opcode == Opcode.INVOKE_STATIC || prev.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+                    prev.methodRef()?.let { call ->
+                        call.parameterTypes.map(CharSequence::toString) == listOf("Ljava/util/Iterator;") &&
+                            call.returnType == STRING
+                    } == true
+            }
+            else -> false
+        }
         val test = code.getOrNull(index + 1)
-        code[index - 2].methodRef()?.toString() == ITERATOR_NEXT &&
-            code[index - 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
-            (code[index - 1] as OneRegisterInstruction).registerA == register &&
-            (code[index] as ReferenceInstruction).reference.toString() == STRING &&
-            test?.opcode == Opcode.IF_EQZ && (test as OneRegisterInstruction).registerA == register &&
+        read && test?.opcode == Opcode.IF_EQZ && (test as OneRegisterInstruction).registerA == register &&
             code.getOrNull(index + 2)?.methodRef()?.toString() == STRING_LENGTH &&
             code[index + 2].arguments() == listOf(register)
     }

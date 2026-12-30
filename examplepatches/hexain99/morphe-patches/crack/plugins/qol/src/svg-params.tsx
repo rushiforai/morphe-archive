@@ -4,15 +4,16 @@
 //
 // In Crack:
 //   - CommonImage (module 3599) draws every image of a message. It takes `onPress` and no long press.
-//   - PlotMarkdown (module 8169) draws the text of a story chat's message, the player's or a reply,
-//     and useEpisodeChatMessageState (module 8144) gives that message. A story event's direction is
-//     drawn without PlotMarkdown. V2AssistantMessageContent (module 7140) draws a character chat's reply.
-//   - ContextMenu (module 6351) wraps each message of both chats. Its native view opens the message's
+//   - PlotMarkdown (module 8136) draws the text of a story chat's message, the player's or a reply,
+//     and useEpisodeChatMessageState (module 8111) gives that message. A story event's direction is
+//     drawn without PlotMarkdown. V2AssistantMessageContent (module 7138) draws a character chat's reply.
+//   - ContextMenu (module 6350) wraps each message of both chats. Its native view opens the message's
 //     menu 500 ms after a touch starts anywhere in it, unless its `disabled` is set by then, and then
 //     cancels the touch for JavaScript. So a touch on an SVG image disables the menu until it ends. The
-//     view it draws (module 6352) is exported as ContextMenu too.
+//     view it draws (module 6351) is exported as ContextMenu too.
 //   - The image view takes a response for an SVG by its content type or its content, not its address,
-//     and does not tell JavaScript which it was.
+//     and does not tell JavaScript which it was. It keeps every response it draws in a disk cache
+//     (Coil's), under the image's address: the body in `<hash>.1` and the headers, as text, in `<hash>.0`.
 import {
   createCrackChat,
   isEventMessage,
@@ -21,7 +22,7 @@ import {
 } from '../../lib/crack-chat.ts';
 import { crackHook, useChatIdOfScreen } from '../../lib/chat-screen.ts';
 import type { ChatKind } from '../../lib/chat-screen.ts';
-import { crack, useInsets } from '../../lib/crack.ts';
+import { crack, crackImage, useInsets } from '../../lib/crack.ts';
 import { Note, TextRow } from '../../lib/kit.tsx';
 import {
   createContext,
@@ -33,7 +34,6 @@ import {
   useState,
 } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
-import { timeoutSignal } from '../../lib/timeout.ts';
 import { errorMessage } from '../../lib/util.ts';
 import { useOn } from './settings.ts';
 
@@ -69,39 +69,25 @@ type UseMessageState = () =>
 
 const WITH_QUERY = /^(https?:\/\/[^?#]+)\?([^#]+)(#.*)?$/;
 const SVG_PATH = /\.svgz?$/i;
-const OTHER_IMAGE_PATH = /\.(?:png|jpe?g|gif|webp|avif|bmp)$/i;
-const TYPE_TIMEOUT_MS = 10_000;
+const CONTENT_TYPE = /^content-type:\s*([^;\s]+)/im;
+const OTHER_IMAGE_TYPE = /^image\/(?!svg\+xml$)/i;
+/** The start of an SVG, as Crack's image view recognizes one. */
+const SVG_START = /^<[^]{0,1020}<svg|^<svg/;
 /** As dark as the backdrop of Crack's dialogs. */
 const BACKDROP = 'rgba(0, 0, 0, 0.8)';
 
-/** Whether an address has a query and may be an SVG's, going by its path. */
-function mayBeSvg(url: string | null | undefined): url is string {
-  const path = url ? WITH_QUERY.exec(url)?.[1] : undefined;
-  return path !== undefined && !OTHER_IMAGE_PATH.test(path);
-}
-
-/** Whether each address asked for is an SVG's. One whose server did not answer is asked again. */
-const answers = new Map<string, boolean>();
-
-async function askType(url: string): Promise<void> {
-  try {
-    const response = await fetch(url, { method: 'HEAD', signal: timeoutSignal(TYPE_TIMEOUT_MS) });
-    answers.set(url, /^image\/svg\+xml\b/i.test(response.headers.get('content-type') ?? ''));
-  } catch {
-    // Offline, or too slow: the image keeps the message's menu.
+/** Whether what Crack drew for an address is an SVG, going by its disk cache. False when that has no such image. */
+async function drewSvg(url: string): Promise<boolean> {
+  const body = await crackImage()?.getCachePathAsync(url);
+  if (!body) {
+    return false;
   }
-}
-
-/** A hook: whether an address that may be an SVG's is one, false until its server has said so. */
-function useIsSvg(url: string): boolean {
-  const [, setAnswered] = useState('');
-  const byPath = SVG_PATH.test(WITH_QUERY.exec(url)?.[1] ?? '');
-  useEffect(() => {
-    if (!byPath && !answers.has(url)) {
-      void askType(url).then(() => setAnswered(url));
-    }
-  }, [url, byPath]);
-  return byPath || answers.get(url) === true;
+  const headers = await palace.native.readFile(body.replace(/1$/, '0'));
+  const type = CONTENT_TYPE.exec(headers)?.[1] ?? '';
+  if (OTHER_IMAGE_TYPE.test(type)) {
+    return false;
+  }
+  return /^image\//i.test(type) || SVG_START.test(await palace.native.readFile(body));
 }
 
 interface Param {
@@ -300,21 +286,36 @@ export function installSvgParams({ onCleanup, logger }: PalacePluginApi) {
     const [editing, setEditing] = useState(false);
     const chatId = useChatIdOfScreen();
     const menu = useContext(menuContext);
-    const isSvg = useIsSvg(url);
+    const [pressed, setPressed] = useState(false);
+    const [svgUrl, setSvgUrl] = useState('');
+    const isSvg = svgUrl === url || SVG_PATH.test(WITH_QUERY.exec(url)?.[1] ?? '');
     const setHeld = menu?.setHeld;
-    // An image that goes away while it is pressed never hears that the touch ended.
-    useEffect(() => () => setHeld?.(false), [setHeld]);
     const canEdit =
       isSvg &&
       chatId !== null &&
       menu?.enabled === true &&
       (message.content === undefined || addressIn(url).test(message.content));
+    const held = pressed && canEdit;
+    useEffect(() => {
+      setHeld?.(held);
+      // An image that goes away while it is pressed never hears that the touch ended.
+      return () => setHeld?.(false);
+    }, [setHeld, held]);
+    const pressIn = () => {
+      setPressed(true);
+      if (!isSvg) {
+        drewSvg(url).then(
+          (svg) => svg && setSvgUrl(url),
+          (error: unknown) => logger.warn(`Cannot read a drawn image: ${errorMessage(error)}`),
+        );
+      }
+    };
     return (
       <Pressable
         style={{ width: image.width }}
         onPress={image.onPress}
-        onPressIn={canEdit ? () => setHeld?.(true) : undefined}
-        onPressOut={() => setHeld?.(false)}
+        onPressIn={pressIn}
+        onPressOut={() => setPressed(false)}
         onLongPress={
           canEdit
             ? () => {
@@ -343,7 +344,7 @@ export function installSvgParams({ onCleanup, logger }: PalacePluginApi) {
         function SvgParamsImage(props: ImageProps) {
           const message = useContext(messageContext);
           const on = useOn('svgParams');
-          return on && message && mayBeSvg(props.uri) ? (
+          return on && message && props.uri && WITH_QUERY.test(props.uri) ? (
             <PressableImage
               CommonImage={CommonImage}
               image={props}

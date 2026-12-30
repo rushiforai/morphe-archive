@@ -177,6 +177,7 @@ internal class RamblerPatchRunState {
     var nativeAtMentionTargets: NativeAtMentionTargets? = null
     var writingToolsTargets: WritingToolsTargets? = null
     var agenticCtorHooked: Boolean = false
+    var livePreviewHooked: Boolean = false
 }
 
 internal data class NativeAtMentionTargets(
@@ -342,6 +343,24 @@ internal val ramblerSharedExtensionPatch = bytecodePatch(
             if (spacebarTargets != null) {
                 state.spacebarTriggerTargets = spacebarTargets
                 installSpacebarTriggerHooks(agenticForSpacebar, spacebarTargets)
+            }
+        }
+
+        if (agenticForSpacebar != null) {
+            val lifecycleTargets = state.voiceLifecycleTargets
+                ?: runCatching {
+                    RamblerDynamicResolver.resolveVoiceLifecycleTargets(agenticForSpacebar.extensionClass)
+                }.getOrNull()?.also { state.voiceLifecycleTargets = it }
+            if (lifecycleTargets != null) {
+                state.livePreviewHooked = runCatching {
+                    installRamblerLivePreviewHooks(
+                        this,
+                        agenticForSpacebar.extensionClass,
+                        lifecycleTargets,
+                    )
+                }.onFailure { err ->
+                    System.err.println("[RamblerLivePreview] Hook failed: $err")
+                }.getOrElse { false }
             }
         }
 
@@ -1131,6 +1150,7 @@ internal fun rewriteDynamicConfigClinitOnClass(
     putBool("FEATURE_CLIPBOARD_REORDER", RamblerFeature.CLIPBOARD_REORDER in state.selectedFeatures)
     putBool("FEATURE_FULL_TRANSCRIPT_CHIP", RamblerFeature.FULL_TRANSCRIPT_CHIP in state.selectedFeatures)
     putBool("FEATURE_VERBATIM_MODE", RamblerFeature.VERBATIM_MODE in state.selectedFeatures)
+    putBool("FEATURE_LIVE_PREVIEW", state.livePreviewHooked)
 
     // Flag bindings (resolved or 18.5.4 defaults)
     val flags = state.flagTargets

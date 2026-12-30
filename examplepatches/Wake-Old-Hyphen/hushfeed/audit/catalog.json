@@ -3950,6 +3950,44 @@
   "notes": "TikTok's offline list (a setting in TikTok's Data saver / Offline videos page) is a choice of fixed options; the patch appends the custom option and makes the limit, minutes and size follow it. The visible option appears in TikTok's own settings page for offline videos, which the audit does not drive. The expiry record needs TikTok to run its expiry routine, which it does on a start with offline videos stored; on a phone with none, 'kept until cleared' can be missing even though the hook is fine, so read the 'TikTok's lifetime' variant as the same hook."
  },
  {
+  "name": "Decode videos at low priority",
+  "category": "Playback",
+  "default": true,
+  "kind": "runtime",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/interaction/quality/DecoderPriorityPatch.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/playback/DecoderPriority.java"
+  ],
+  "settings": [
+   {
+    "key": "low_priority_decode",
+    "default": false,
+    "type": "bool",
+    "row": "Decode videos at low priority"
+   }
+  ],
+  "surface": "feed",
+  "checks": [
+   {
+    "id": "patch-applied",
+    "what": "SettingsStatus.decoderPriorityEnabled is true, so the patch is in this APK and the extension loaded it.",
+    "steps": [
+     {
+      "probe": "fields",
+      "extras": {
+       "class": "app.morphe.extension.tiktok.settings.SettingsStatus",
+       "names": "decoderPriorityEnabled"
+      },
+      "expect": "\\bdecoderPriorityEnabled=true\\b",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "DecoderPriority writes one line per video format and process, \"Asked for a video/hevc decoder at low priority\" (or video/avc), when TikTok opens a decoder through AJMediaCodec.configure with the switch on. To check by hand, turn on low_priority_decode and hardware_decode, restart TikTok, play a few videos and look for that line. No line can also mean TikTok decoded in software, through its NDK decoder (off by default) or with the decoder it warms up for DRM video, which this hook doesn't reach. Whether it changes freezes inside TikTok is unproven."
+ },
+ {
   "name": "Device privacy guard",
   "category": "Privacy",
   "default": true,
@@ -11692,6 +11730,12 @@
     "default": false,
     "type": "bool",
     "row": "Hide read receipts"
+   },
+   {
+    "key": "read_receipts_after_reply",
+    "default": false,
+    "type": "bool",
+    "row": "Send them once I reply"
    }
   ],
   "surface": "apk",
@@ -11743,6 +11787,12 @@
     "default": false,
     "type": "bool",
     "row": "Mark with a bin instead"
+   },
+   {
+    "key": "local_message_edits",
+    "default": false,
+    "type": "bool",
+    "row": "Change messages on this phone"
    }
   ],
   "surface": "apk",
@@ -14594,6 +14644,35 @@
   "notes": "Whether a ring exists to remove depends on whether the creator in the feed has a story or is live right then, which the test account cannot cause, so the runtime effect is review only. The Probe 'finddesc' / 'views' actions have no stable id for the ring (it is a drawable on the avatar). The hook returns 0 from User.getStoryStatus and filters the author-live and User.isLive reads, so it is mostly proved by the injected calls plus the diagnostic registration. 'story-status-answer' reads the hook itself: videoinfo's storyStatus=<stored>/<getter> on a creator with a story (a cyan ring was served on 2026-10-16). If it answers storyStatus=null/..., the stored field was renamed: find User's int field behind getStoryStatus in the dex and update the probe. ring-gone swipes to a creator with a story before each shot (videoinfo storyStatus 1 or more, up to 20 swipes, else inconclusive), since the feed's first video rarely has one (2026-10-16)."
  },
  {
+  "name": "Remove chosen permissions",
+  "category": "Privacy",
+  "default": false,
+  "kind": "static",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/privacy/RemovePermissionsPatch.kt"
+  ],
+  "settings": [],
+  "surface": "apk",
+  "checks": [
+   {
+    "id": "manifest-permission-gone",
+    "what": "A build patched with permissions=READ_CONTACTS asks for no READ_CONTACTS, and still asks for INTERNET.",
+    "buildOptions": [
+     "Remove chosen permissions|permissions=READ_CONTACTS"
+    ],
+    "steps": [
+     {
+      "apk": "manifest",
+      "expect": "android\\.permission\\.INTERNET",
+      "expectNot": "android\\.permission\\.READ_CONTACTS"
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "Needs a build made with the option (scripts/patch-for-device.ps1 -Option 'Remove chosen permissions|permissions=READ_CONTACTS'), into tiktok-<version>-options.json; a plain build doesn't select this patch. The manifest check runs against the patched APK with aapt2, no device. What TikTok does without a permission it asks for is up to TikTok: a dangerous one reads as denied, a normal one it uses can close the app."
+ },
+ {
   "name": "Remove content credential and card scanner assets",
   "category": "Performance",
   "default": false,
@@ -17292,6 +17371,46 @@
    }
   ],
   "notes": "The probe call proves only that the extension answers the setting; TikTok's passkey prompt appears at sign-in, which needs a signed-out session and a passkey on the account, so the audit cannot show TikTok choosing the password path. Read the setting through EarlySwitch before the settings context exists (PasskeySignIn.SWITCH_KEY), so a restart is not needed for the answer."
+ },
+ {
+  "name": "Skip sponsor reads",
+  "category": "Playback",
+  "default": false,
+  "kind": "runtime",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/interaction/captions/SkipSponsorReadsPatch.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/captions/SponsorReads.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/captions/SponsorClassifier.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/captions/PromoSkip.java"
+  ],
+  "settings": [
+   {
+    "key": "skip_sponsor_reads",
+    "default": false,
+    "type": "bool",
+    "row": "Skip sponsor reads"
+   }
+  ],
+  "surface": "feed",
+  "checks": [
+   {
+    "id": "patch-applied",
+    "what": "SettingsStatus.sponsorReadsEnabled is true, so the patch is in this APK and the extension loaded it.",
+    "steps": [
+     {
+      "probe": "fields",
+      "extras": {
+       "class": "app.morphe.extension.tiktok.settings.SettingsStatus",
+       "names": "sponsorReadsEnabled,promoSkipEnabled"
+      },
+      "expect": "\\bsponsorReadsEnabled=true\\b[^\\n]*\\bpromoSkipEnabled=true\\b",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "The patch only turns on the switch; the progress hook and caption reader are Subtitle tools' (Skip promo lines). With skip_sponsor_reads on, PromoSkip writes the hook status 'skipped a sponsor read' and shows the 'Skipped a sponsor read' banner with Undo when a captioned English or Russian video reaches a read. To check by hand, open a video whose captions say something like 'use my code ... for 20% off' and watch it jump past that part, then play an ordinary captioned video and see it play through. Skip promo lines can stay off."
  },
  {
   "name": "Skip the splash ad",

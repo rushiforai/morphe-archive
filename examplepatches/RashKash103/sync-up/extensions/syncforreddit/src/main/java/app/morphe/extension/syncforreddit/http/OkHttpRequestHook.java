@@ -175,6 +175,9 @@ public class OkHttpRequestHook extends BaseOkHttpRequestHook {
     @Override
     protected List<Interceptor> getInterceptors() {
         List<Interceptor> interceptors = new ArrayList<>();
+        // Outermost, so it is waiting for exactly as long as Sync is. It only counts, and only
+        // in debug mode, for the documentation's screenshots to know when a screen is loaded.
+        interceptors.add(new LoadingState());
         // First, so that it is the outermost and answers without anything below it running. A
         // mirrored post is not Reddit's and never reaches Reddit, so there is nothing for the
         // undelete to look for in it and nothing for the rest to correct — and the first

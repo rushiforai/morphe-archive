@@ -1,6 +1,9 @@
 package id.ikuradachi.onmitsu.extension.crunchyroll;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -14,9 +17,14 @@ import java.util.function.LongSupplier;
 final class AniListSyncQueue {
     static final long MIN_RETRY_MS = TimeUnit.MINUTES.toMillis(1);
     static final long MAX_RETRY_MS = TimeUnit.HOURS.toMillis(1);
+    static final long MARK_TTL_MS = TimeUnit.DAYS.toMillis(1);
 
     interface MatchLookup {
         String findMatch(String id) throws Exception;
+    }
+
+    interface MarkExpander {
+        void expand(String contentIds) throws Exception;
     }
 
     interface MediaSync {
@@ -68,6 +76,10 @@ final class AniListSyncQueue {
         backoffs.clear();
     }
 
+    void clearMarkBackoff(String contentIds) {
+        backoffs.remove("k:" + contentIds);
+    }
+
     long rateLimitUntil() {
         return rateLimitUntil;
     }
@@ -92,22 +104,68 @@ final class AniListSyncQueue {
         return backoff == null ? MIN_RETRY_MS : backoff.nextDelay;
     }
 
-    private void recordBackoff(String key) {
-        long now = clock.getAsLong();
-        backoffs.compute(key, (k, prev) -> {
+    static long earliest(long current, long candidate) {
+        return candidate <= 0 ? current : (current <= 0 ? candidate : Math.min(current, candidate));
+    }
+
+    private long recordBackoff(String key, long now) {
+        Backoff updated = backoffs.compute(key, (k, prev) -> {
             long delay = prev == null ? MIN_RETRY_MS : prev.nextDelay;
             return new Backoff(now + delay, Math.min(delay * 2, MAX_RETRY_MS));
         });
+        return updated.retryAt;
     }
 
-    void syncPending(MatchLookup lookup) {
+    /** When this was marked; a time that cannot be read counts as expired. */
+    private long markedAt(String mark) {
+        try {
+            return Long.parseLong(store.get(AniListStore.MARK + mark));
+        } catch (NumberFormatException e) {
+            return -MARK_TTL_MS;
+        }
+    }
+
+    /** Turns saved marks into pending episodes. Returns the earliest epoch millis to retry, or 0. */
+    long expandMarks(MarkExpander expander) {
+        long nextRetryAt = 0;
+        for (String mark : store.marks()) {
+            String key = "k:" + mark;
+            Backoff backoff = backoffs.get(key);
+            if (backoff != null && clock.getAsLong() < backoff.retryAt) {
+                nextRetryAt = earliest(nextRetryAt, backoff.retryAt);
+                continue;
+            }
+            try {
+                expander.expand(mark);
+            } catch (Exception e) {
+                warn.accept("could not load marked " + mark, e);
+                if (clock.getAsLong() - markedAt(mark) < MARK_TTL_MS) {
+                    nextRetryAt = earliest(nextRetryAt, recordBackoff(key, clock.getAsLong()));
+                    continue;
+                }
+            }
+            backoffs.remove(key);
+            store.remove(AniListStore.MARK + mark);
+        }
+        return nextRetryAt;
+    }
+
+    /** Returns the earliest epoch millis to retry, or 0 when nothing is waiting. */
+    long syncPending(MatchLookup lookup) {
+        Collection<String> pending = store.pending();
+        if (pending.isEmpty()) return 0;
         long now = clock.getAsLong();
-        if (now < rateLimitUntil) return;
+        if (now < rateLimitUntil) return rateLimitUntil;
+        long nextRetryAt = 0;
+        List<String> failed = new ArrayList<>();
         Map<Integer, PendingGroup> groups = new LinkedHashMap<>();
-        for (String id : store.pending()) {
+        for (String id : pending) {
             String epKey = "e:" + id;
             Backoff epBackoff = backoffs.get(epKey);
-            if (epBackoff != null && now < epBackoff.retryAt) continue;
+            if (epBackoff != null && now < epBackoff.retryAt) {
+                nextRetryAt = earliest(nextRetryAt, epBackoff.retryAt);
+                continue;
+            }
             try {
                 String match = lookup.findMatch(id);
                 backoffs.remove(epKey);
@@ -124,7 +182,7 @@ final class AniListSyncQueue {
                 group.done.put(id, parts[2]);
             } catch (AniListClient.DisconnectedException e) {
                 onDisconnect.run();
-                return;
+                return 0;
             } catch (AniListClient.PermanentSyncException e) {
                 backoffs.remove(epKey);
                 warn.accept("dropping unrecoverable sync for " + id, e);
@@ -133,18 +191,25 @@ final class AniListSyncQueue {
             } catch (AniListClient.RateLimitException e) {
                 warn.accept("match failed for " + id + ", will retry", e);
                 rateLimitUntil = clock.getAsLong() + e.waitMs;
-                return;
+                return rateLimitUntil;
             } catch (Exception e) {
                 warn.accept("match failed for " + id + ", will retry", e);
-                recordBackoff(epKey);
+                failed.add(epKey);
             }
         }
+
+        // One time for all, so episodes that fail together are retried together.
+        long failedAt = clock.getAsLong();
+        for (String epKey : failed) nextRetryAt = earliest(nextRetryAt, recordBackoff(epKey, failedAt));
 
         for (Map.Entry<Integer, PendingGroup> item : groups.entrySet()) {
             int mediaId = item.getKey();
             String mediaKey = "m:" + mediaId;
             Backoff mediaBackoff = backoffs.get(mediaKey);
-            if (mediaBackoff != null && clock.getAsLong() < mediaBackoff.retryAt) continue;
+            if (mediaBackoff != null && clock.getAsLong() < mediaBackoff.retryAt) {
+                nextRetryAt = earliest(nextRetryAt, mediaBackoff.retryAt);
+                continue;
+            }
             PendingGroup group = item.getValue();
             try {
                 AniListClient.SyncResult synced = mediaSync.syncMedia(mediaId, group.maxNumber);
@@ -153,7 +218,7 @@ final class AniListSyncQueue {
                 store.finishSynced(group.done);
             } catch (AniListClient.DisconnectedException e) {
                 onDisconnect.run();
-                return;
+                return 0;
             } catch (AniListClient.PermanentSyncException e) {
                 backoffs.remove(mediaKey);
                 warn.accept("dropping unrecoverable sync for media " + mediaId, e);
@@ -162,11 +227,12 @@ final class AniListSyncQueue {
             } catch (AniListClient.RateLimitException e) {
                 warn.accept("sync failed for media " + mediaId + ", will retry", e);
                 rateLimitUntil = clock.getAsLong() + e.waitMs;
-                return;
+                return rateLimitUntil;
             } catch (Exception e) {
                 warn.accept("sync failed for media " + mediaId + ", will retry", e);
-                recordBackoff(mediaKey);
+                nextRetryAt = earliest(nextRetryAt, recordBackoff(mediaKey, clock.getAsLong()));
             }
         }
+        return nextRetryAt;
     }
 }

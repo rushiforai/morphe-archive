@@ -459,6 +459,32 @@ public final class ExtraQuickFilters {
         }
     }
     private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable REFRESH_RED_IDS = () -> {
+        for (WeakReference<Object> reference : new ArrayList<>(OWNERS)) {
+            Object fragment=reference.get();
+            if(fragment==null)continue;
+            try {
+                Activity activity=(Activity)call(fragment,"getActivity",new Class<?>[0]);
+                if(activity==null||activity.isFinishing()||activity.isDestroyed())continue;
+                String version=RuntimeVersion.get(activity);
+                if(!"0.8.10.191 dev".equals(version)&&!"0.8.10.242 dev".equals(version))continue;
+                Object a=adapter(fragment,true);
+                List<?> rows=PopularReplies.fullList(field(a,legacy(a)?"K":"o"));
+                String url=NativeThreadContext.url(NativeThreadContext.board(fragment,version),version,1);
+                RedIdAutoNg.bind(rows,url);
+                FilterPosition.beforeFragment(fragment,true);
+                rebuild(a);
+                // 242 skips its renderer for rows already built in the current adapter
+                // generation. Native rebuild advances that generation; a full rebind
+                // then also updates holders whose diff compares equal.
+                if(!legacy(a))call(a,"notifyDataSetChanged",new Class<?>[0]);
+            } catch(Exception error){Log.w("Haiagaru","Red ID display refresh",error);}
+        }
+    };
+    static void refreshRedIdRows(){
+        MAIN.removeCallbacks(REFRESH_RED_IDS);
+        MAIN.post(REFRESH_RED_IDS);
+    }
     private static final java.util.concurrent.atomic.AtomicBoolean NATIVE_ROWS_QUEUED =
             new java.util.concurrent.atomic.AtomicBoolean();
     static void nativeRowsReady(){
@@ -507,8 +533,11 @@ public final class ExtraQuickFilters {
         return null;
     }
     static Object adapter(Object fragment) throws Exception {
+        return adapter(fragment, false);
+    }
+    private static Object adapter(Object fragment, boolean includeHidden) throws Exception {
         View root=(View)call(fragment,"getView",new Class<?>[0]);
-        View list=FilterPosition.findList(root);
+        View list=includeHidden?FilterPosition.findListForBinding(root):FilterPosition.findList(root);
         if(list==null)throw new IllegalStateException("Response list missing");
         Object a=call(list,"getAdapter",new Class<?>[0]);
         if(a instanceof HeaderViewListAdapter)a=((HeaderViewListAdapter)a).getWrappedAdapter();
@@ -964,25 +993,51 @@ public final class ExtraQuickFilters {
         return context instanceof Activity ? (Activity) context : null;
     }
     private static boolean imageList(Object a) {return QuickFilterToolbar.openImageList(a);}
-    /** Read the visible thread only, at media launch time; no scrolling-time scans or URL cache. */
+    static final class ThreadMediaSelection {
+        final String thread;
+        final LinkedHashMap<String,Integer> responses;
+        ThreadMediaSelection(String thread,LinkedHashMap<String,Integer> responses){
+            this.thread=thread;this.responses=responses;
+        }
+        ArrayList<String> links(){return new ArrayList<>(responses.keySet());}
+    }
     static ArrayList<String> threadMedia(Context context,String selected) {
+        ThreadMediaSelection selection=threadMediaSelection(context,selected);
+        return selection==null?null:selection.links();
+    }
+
+    /** Read the exact source thread once, including its original response numbers. */
+    static ThreadMediaSelection threadMediaSelection(Context context,String selected) {
         while(context instanceof android.content.ContextWrapper&&!(context instanceof Activity))
             context=((android.content.ContextWrapper)context).getBaseContext();
         Context source=context;
-        ArrayList<String> found=null;
+        String requestedThread=null;
+        if(source instanceof Activity&&source.getClass().getName().equals("jp.syoboi.a2chMate.activity.ImageListActivity"))try{
+            Activity imageList=(Activity)source;
+            Object board=imageList.getIntent().getParcelableExtra("urlinfo");
+            requestedThread=NativeThreadContext.url(board,RuntimeVersion.get(imageList),1);
+            if(requestedThread==null)return null;
+        }catch(Exception unavailable){return null;}
+        ThreadMediaSelection found=null;
         for(WeakReference<Object> reference:new ArrayList<>(OWNERS))try{
             Object fragment=reference.get();if(fragment==null)continue;
             Object owner=call(fragment,"getActivity",new Class<?>[0]);
             if(!(owner instanceof Activity)||((Activity)owner).isFinishing())continue;
-            if(source instanceof Activity?owner!=source:((Activity)owner).getApplicationContext()!=source.getApplicationContext())continue;
+            String version=RuntimeVersion.get((Activity)owner);
+            String thread=NativeThreadContext.url(NativeThreadContext.board(fragment,version),version,1);
+            if(thread==null)continue;
+            if(requestedThread!=null){
+                if(!requestedThread.equals(thread))continue;
+            }else if(source instanceof Activity?owner!=source:((Activity)owner).getApplicationContext()!=source.getApplicationContext())continue;
             View root=(View)call(fragment,"getView",new Class<?>[0]);
             android.graphics.Rect visible=new android.graphics.Rect();
-            if(root==null||!root.isShown()||(!(source instanceof Activity)&&!root.hasWindowFocus())||!root.getGlobalVisibleRect(visible)||visible.isEmpty())continue;
-            Object a=adapter(fragment),idx=index(a);
+            if(root==null)continue;
+            if(requestedThread==null&&(!root.isShown()||(!(source instanceof Activity)&&!root.hasWindowFocus())||!root.getGlobalVisibleRect(visible)||visible.isEmpty()))continue;
+            Object a=adapter(fragment,requestedThread!=null),idx=index(a);
             Method flags=middle(a)?declaredMethod(idx.getClass(),"b",int.class,int.class)
                     :idx.getClass().getMethod(legacy(a)?"d":"b",int.class);flags.setAccessible(true);
             List<?> rows=PopularReplies.fullList(field(a,legacy(a)?"K":middle(a)?"J":"o"));
-            LinkedHashSet<String> urls=new LinkedHashSet<>();int characters=0;
+            LinkedHashMap<String,Integer> urls=new LinkedHashMap<>();int characters=0;
             int inspected=0;
             for(Object response:rows){
                 if(++inspected>10000)break;
@@ -998,14 +1053,14 @@ public final class ExtraQuickFilters {
                 for(String value:ThreadMediaUrls.collect(text,values)){
                     String sourceVideo=XMediaAttachments.sourceVideo(value);
                     String url=PreviewUrls.normalize(sourceVideo==null?value:sourceVideo);
-                    if(MediaGallery.supported(url)&&!urls.contains(url)){if(characters+url.length()>96000)break;urls.add(url);characters+=url.length();}
+                    if(MediaGallery.supported(url)&&!urls.containsKey(url)){if(characters+url.length()>96000)break;urls.put(url,number(response));characters+=url.length();}
                     if(urls.size()>=4096)break;}
                 if(urls.size()>=4096||characters>=96000)break;
             }
-            if(!urls.contains(PreviewUrls.normalize(selected)))continue;
+            if(!urls.containsKey(PreviewUrls.normalize(selected)))continue;
             // Two visible threads with the same URL are ambiguous: preserve the native scope.
             if(found!=null)return null;
-            found=new ArrayList<>(urls);
+            found=new ThreadMediaSelection(thread,urls);
         }catch(ReflectiveOperationException|RuntimeException ignored){}catch(Exception ignored){}
         return found;
     }

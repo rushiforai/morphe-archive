@@ -2,10 +2,14 @@ package app.template.extension.fotmob.glass;
 
 import android.content.Context;
 import android.content.res.Configuration;
+import android.os.Build;
 import android.util.TypedValue;
 
 /** dp conversion and night mode for the glass bar (stands in for the upstream Dimensions and NightMode). */
 final class GlassUnits {
+    /** JVM unit tests only: the Android version they run as when set (the JVM itself reports 0). */
+    static int testSdk;
+
     private GlassUnits() {
     }
 
@@ -16,6 +20,11 @@ final class GlassUnits {
     static float dpExact(Context context, float value) {
         return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 context.getResources().getDisplayMetrics());
+    }
+
+    /** Whether the bar is drawn solid because this Android has no blur (GlassConfig.drawsSolid). */
+    static boolean drawsSolid() {
+        return GlassConfig.drawsSolid(testSdk != 0 ? testSdk : Build.VERSION.SDK_INT);
     }
 
     static boolean isNight(Context context) {

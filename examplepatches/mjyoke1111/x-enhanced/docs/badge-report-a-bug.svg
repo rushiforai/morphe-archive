@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="28" viewBox="0 0 230 28" role="img" aria-label="Report a Bug: Report a Bug">
+  <title>Report a Bug: Report a Bug</title>
+  <rect width="230" height="28" rx="4" fill="#EF4444"/>
+  <rect width="115" height="28" rx="4" fill="#0B192E"/><path d="M115 0h6v28h-6z" fill="#EF4444"/>
+  <g text-anchor="middle" dominant-baseline="central" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10.5" font-weight="700" letter-spacing="0.6">
+    <text x="57.5" y="14" fill="#FFFFFF">REPORT A BUG</text>
+    <text x="172.5" y="14" fill="#FFFFFF">REPORT A BUG</text>
+  </g>
+</svg>

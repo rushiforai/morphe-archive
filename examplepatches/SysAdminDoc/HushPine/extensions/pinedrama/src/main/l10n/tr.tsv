@@ -234,6 +234,8 @@ Buttons, profile grids and gestures	Düğmeler, profil ızgaraları ve hareketle
 Capture crash reports locally	Çökme raporlarını yerel olarak kaydet
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.	%1$d ile %2$d arasında bir video sayısı seç. Bu aralığın dışındaki değerler en yakın geçerli sınırı kullanır. Bunu uygulamak için PineDrama'yı yeniden başlat.
 Choose a backup file. Your current settings are kept for Undo.	Bir yedek dosyası seç. Mevcut ayarların Geri al için saklanır.
+# context: Main settings page, the text behind the ? on Import settings. Undo is the backup page's Undo action
+Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.	Bir ayar dosyası seç. Dosyadaki ayarlar bu PineDrama uygulamasındaki tüm hesaplar için geçerli olur, mevcut ayarların ise Geri al için saklanır.
 Pick a folder on internal storage, not an SD card	Dahili depolamada klasör seç, SD kart değil
 Choose a preset to fill the SIM details.	SIM bilgilerini doldurmak için bir hazır ayar seç.
 Choose a subfolder under %1$s.	%1$s altında bir alt klasör seç.
@@ -843,6 +845,8 @@ Save field values	Alan değerlerini kaydet
 Save full report	Raporun tamamını kaydet
 Save media	Medyayı kaydet
 Saves your HushPine settings and Feature Gate Lab rules to a file.	HushPine ayarlarını ve Feature Gate Lab kurallarını bir dosyaya kaydeder.
+# context: Main settings page, the text behind the ? on Export settings
+Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.	HushPine anahtarlarını ve liste seçimlerini, Feature Gate Lab kurallarınla birlikte bir dosyaya kaydet. Bu PineDrama uygulamasındaki tüm hesaplar için geçerlidir.
 Saves PineDrama's latest crash report on this phone so it can go in the diagnostic report.	PineDrama'nın son çökme raporunu bu telefona kaydeder, böylece tanılama raporuna eklenebilir.
 Save the sound as well	Sesi de kaydet
 Save videos without sound	Videoları sessiz kaydet

@@ -495,13 +495,11 @@ final class MessageLogSheet {
     }
 
     /**
-     * A note's box in the log: the sheet's own color ringed in the bubbles' grey, so the grey buttons inside it still
-     * read as buttons.
+     * A note's box in the log: the bubbles' grey with no outline (HushGram's dialogs dropped theirs), and its buttons
+     * plain text on it.
      */
     private static LinearLayout messageLogPanel(SettingsUi ui) {
-        LinearLayout panel = ui.panel();
-        panel.setBackground(ui.shape(ui.dialog, ui.card, SettingsUi.CARD_RADIUS, 1));
-        return panel;
+        return ui.panel();
     }
 
     /** The search box, the two ways to narrow the log and the two ways to save it, with the results column under them. */

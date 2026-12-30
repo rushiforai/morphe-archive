@@ -58,10 +58,29 @@ public class RecommendedFlags {
                 "80122::1"); // igd_webp_device_gallery::webp_compression_quality
         UNAVAILABLE_FLAGS_458 = Collections.unmodifiableSet(unavailable);
     }
+    private static final Set<String> UNAVAILABLE_FLAGS_459;
+    static {
+        Set<String> unavailable = new HashSet<>(UNAVAILABLE_FLAGS_458);
+        Collections.addAll(unavailable,
+                "105130", // ig_stories_close_friends_self_remove
+                "106589::4", // ig_aura_unlimited_audience_lists::is_shortcut_pill_enabled
+                "106589::12", // ig_aura_unlimited_audience_lists::is_create_list_shortcut_pill_enabled
+                "107913::12", // ig_android_aura_story_peeks::is_profile_support_enabled
+                "107913::25", // ig_android_aura_story_peeks::is_clips_support_enabled
+                "107913::26", // ig_android_aura_story_peeks::is_feed_post_header_support_enabled
+                "107913::27", // ig_android_aura_story_peeks::is_search_result_row_support_enabled
+                "107913::28", // ig_android_aura_story_peeks::is_direct_thread_header_support_enabled
+                "107913::29", // ig_android_aura_story_peeks::is_reel_dashboard_viewer_support_enabled
+                "107913::31", // ig_android_aura_story_peeks::is_comments_support_enabled
+                "107913::43", // ig_android_aura_story_peeks::one_tap_upsell_show_upgrade_row
+                "125481::2"); // ig_android_consumer_subs_chat_fonts::is_rendering_enabled
+        UNAVAILABLE_FLAGS_459 = Collections.unmodifiableSet(unavailable);
+    }
     private static final Set<Runnable> changeListeners = new CopyOnWriteArraySet<>();
 
     static Set<String> unavailableFlags() {
         String version = Utils.getAppVersionName();
+        if ("459.1.0.56.68".equals(version)) return UNAVAILABLE_FLAGS_459;
         if ("458.0.0.58.163".equals(version)) return UNAVAILABLE_FLAGS_458;
         return "456.0.0.53.78".equals(version) ? UNAVAILABLE_FLAGS_456 : Set.of();
     }

@@ -69,10 +69,21 @@ public final class TranslateNow {
                         ? OnDeviceTranslator.languageOf(text)
                         : language;
 
+                boolean unnamed = OnDeviceTranslator.UNKNOWN.equals(from);
+                if (unnamed && !Detected.serviceCanTell(service)) {
+                    throw new IllegalStateException("Could not detect language");
+                }
+                Detected.take();
+
                 String at = from;
                 String translated = haveWritten
                         ? by(service, written, at, into, true, null)
                         : by(service, text, at, into, false, null);
+                if (unnamed) {
+                    // What the service found, for the line under the author.
+                    String found = Detected.take();
+                    if (found != null) from = found;
+                }
 
                 TranslationCache.remember(context, toTranslate, service, into,
                         new TranslationCache.Translated(translated, from));

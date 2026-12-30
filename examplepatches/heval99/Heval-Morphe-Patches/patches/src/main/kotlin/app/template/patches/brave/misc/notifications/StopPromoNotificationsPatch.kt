@@ -6,14 +6,14 @@ import app.morphe.patcher.string
 import app.morphe.patcher.util.returnEarly
 import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 
-// "L" matches any object type: R8 narrows the Context parameter on some builds (see Constants.kt).
+// "L" matches any object type: R8 narrows the Context parameter on some builds (see docs/app-notes/brave.md).
 private const val OBJECT = "L"
 
 @Suppress("unused")
 val stopPromoNotificationsPatch = bytecodePatch(
     name = "Stop promo notifications",
     description = "Stops Brave's reminder notifications and the notification opt-in prompt.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)
 

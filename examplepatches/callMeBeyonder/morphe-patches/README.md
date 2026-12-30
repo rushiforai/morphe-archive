@@ -16,7 +16,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 Patches are pinned to the versions shown below. A newer app version may not work until support is added — open an issue with the app version if a supported app has updated.
 
 <!-- PATCHES_START -->
-> **[v1.47.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.47.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;64 patches total
+> **[v1.48.0](https://github.com/callMeBeyonder/morphe-patches/releases/tag/v1.48.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;66 patches total
 
 **Apps at a glance:**
 
@@ -54,6 +54,7 @@ Patches are pinned to the versions shown below. A newer app version may not work
 | [StrongLifts](#app-stronglifts) | 4.4.2 | APKM | 🔒 | 2 |
 | [The Movement Athlete](#app-the-movement-athlete) | 1.70.64 | APKS |  | 1 |
 | [Tracked](#app-tracked) | 8.6.3 | APKS |  | 2 |
+| [TrainHeroic](#app-trainheroic) | 9.9.0 | APKS |  | 2 |
 | [Zombies, Run!](#app-zombies-run) | 12.5.4 | XAPK |  | 2 |
 
 > **Input:** APK = single APK · APKM/XAPK/APKS = split containers — patch the whole container, not the base APK. **Root:** must be mounted over the Play-signed install.
@@ -597,6 +598,23 @@ Patches are pinned to the versions shown below. A newer app version may not work
 |----------|----------------|-----------|
 | **Disable PairIP license check** | Disables the PairIP Play licence check so a re-signed build launches instead of opening the Play Store listing or shutting itself down. Required for every re-signed build of this app. |  |
 | **Unlock Premium** | Unlocks Tracked Pro by reporting an active `Pro` RevenueCat entitlement to the app's JavaScript layer, unlocking the paid UI and client-side pro feature gates. Limitation: the account's real server-side entitlement, Play Billing, RevenueCat's native paywall and server-validated features (such as AI features and meal-photo results) remain unchanged and may still require a paid subscription. Requires the PairIP patch to launch. |  |
+
+</details>
+
+<a id="app-trainheroic"></a>
+<details>
+<summary>TrainHeroic&nbsp;&nbsp;•&nbsp;&nbsp;2 patches&nbsp;&nbsp;•&nbsp;&nbsp;APKS</summary>
+<br>
+
+**Supported versions:**
+
+| 9.9.0 |
+| :---: |
+
+| Patch | Description | Options |
+|----------|----------------|-----------|
+| **Disable CodePush OTA updates** | Stops the Revopush CodePush client from downloading or activating an OTA JavaScript bundle, and pins the React host to the embedded assets/index.android.bundle. Required by bundle patches so an OTA update cannot replace the patched JavaScript. |  |
+| **Unlock Athlete Pro** | Unlocks the client-side Athlete Pro features by forcing the app's `hasAthleteProAccess` selector in the Hermes bytecode bundle to true. Paid coach programs are server-licensed and remain locked. CodePush OTA updates are disabled so a downloaded bundle cannot replace the patched one. |  |
 
 </details>
 

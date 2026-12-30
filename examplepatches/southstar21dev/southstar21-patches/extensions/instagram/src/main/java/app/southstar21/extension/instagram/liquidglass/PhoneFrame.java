@@ -9,6 +9,7 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.util.DisplayMetrics;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -24,6 +25,25 @@ import android.widget.FrameLayout;
 public final class PhoneFrame extends FrameLayout {
     private final boolean dark;
     private final float density;
+    /**
+     * Room kept around a carousel's phone for its shadow, on every side: the phone is raised
+     * 10 dp and the one in the middle 4 dp more, and its shadow spreads about as far as that and
+     * falls further down. A faded slot draws into a layer of its own size, and the page clips the
+     * carousel to its box: without this room both cut the shadow off in straight lines.
+     */
+    public static final float SHADOW_ROOM_DP = 32f;
+
+    /**
+     * Whether a touch at the slot's ({@code e}'s) point lands on its phone (its first child), not
+     * in the room left around it for the shadow: a touch there belongs to the slot behind.
+     */
+    public static boolean onPhone(ViewGroup slot, MotionEvent e) {
+        if (slot.getChildCount() == 0) return true;
+        View phone = slot.getChildAt(0);
+        float x = e.getX(), y = e.getY();
+        return x >= phone.getLeft() && x < phone.getRight() && y >= phone.getTop() && y < phone.getBottom();
+    }
+
     /** Sizes in px: the band, the bezel, the buttons' reach past the band, the corners. */
     private final float band, bezel, reach, bodyRadius;
     private final int bodyW, bodyH;

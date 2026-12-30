@@ -25,10 +25,10 @@ import { readFileSync } from 'node:fs';
 export const APPS = JSON.parse(readFileSync(new URL('./apps.json', import.meta.url), 'utf8'));
 
 /**
- * Folders shared by more than one app (extensions/shared is compiled into both extensions), to the
+ * Folders shared by more than one app (extensions/shared is compiled into every extension), to the
  * apps a change there reaches.
  */
-export const SHARED = { shared: ['Instagram', 'YouTube Music'] };
+export const SHARED = { shared: ['Instagram', 'YouTube Music', 'Reddit', 'X', 'YouTube', 'Pinterest'] };
 
 /** Types that make a release and so land in the changelog. */
 const RELEASED = new Set(['feat', 'fix', 'perf', 'bump']);

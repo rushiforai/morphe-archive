@@ -38,6 +38,7 @@ val lyricsBlurPatch = bytecodePatch(
     description = "Blurs unfocused synced lyrics during playback. Can be turned off in Lyrics settings. Requires Android 12 or later.",
     default = false,
 ) {
+    dependsOn(recordApplied("Blur unfocused lyrics"))
     category("Lyrics")
 
     compatibleWith(appleMusicCompatibility)

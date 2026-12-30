@@ -20,15 +20,17 @@
 // build writes, for the about plugin. PALACE_LICENSE names Palace's own license file, when it is
 // not ../morphe-patches/LICENSE.
 //
-// Two steps, each needed by what Crack's Hermes does (see README.md, "Hermes"):
+// Three steps, each needed by what Crack's Hermes does (see README.md, "Hermes"):
 //
-// 1. Rolldown bundles the sources and the npm packages they import, dropping unused code, compiles
+// 1. Babel gives each function marked 'worklet' its own source as a string, which Crack's UI thread
+//    compiles and runs (see README.md, "Worklets"). Files without a worklet skip this step.
+// 2. Rolldown bundles the sources and the npm packages they import, dropping unused code, compiles
 //    each tempura template (.hbs) into the function that renders it, splits
 //    what the plugins share into chunks (palace.chunks runs them), and lowers async functions,
 //    async generators, and `for await`, which Hermes rejects. It does not lower a `class`, which
 //    Hermes rejects too: SWC lowers the classes of every package (hermesPackages), and one in a
 //    plugin's own code fails the next step.
-// 2. hermesc compiles each script to bytecode with -block-scoping. Crack's Hermes compiles source
+// 3. hermesc compiles each script to bytecode with -block-scoping. Crack's Hermes compiles source
 //    without that flag and then scopes `let` and `const` to the function, so closures made in a
 //    loop all see the last value. A syntax problem fails the build here instead of showing up as
 //    a plugin that does not load in the app. -g0 leaves out debug info, which cuts the bytecode
@@ -46,7 +48,10 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, delimiter, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { transformAsync } from '@babel/core';
+import blockScoping from '@babel/plugin-transform-block-scoping';
 import { parseSync, transformSync } from '@swc/core';
+import workletsPlugin from 'react-native-worklets/plugin/index.js';
 import { build } from 'rolldown';
 import { rolldown as tempura } from 'tempura/plugins';
 
@@ -307,6 +312,32 @@ function hermesPackages() {
   };
 }
 
+/**
+ * Makes the functions marked 'worklet', and the callbacks of gestures and Reanimated's hooks in the same
+ * files, into worklets for the version of react-native-worklets that Crack ships. Each keeps its code as
+ * a string, which Hermes compiles on the device without block scoping, so `let` and `const` are lowered
+ * in that string. The environment is always production: any other puts this machine's paths in the code.
+ */
+function worklets() {
+  return {
+    name: 'palace-worklets',
+    async transform(code, id) {
+      if (id.includes('/node_modules/') || !/\.tsx?$/.test(id) || !/(['"])worklet\1;/.test(code)) {
+        return null;
+      }
+      const result = await transformAsync(code, {
+        filename: id,
+        babelrc: false,
+        configFile: false,
+        envName: 'production',
+        parserOpts: { plugins: id.endsWith('x') ? ['typescript', 'jsx'] : ['typescript'] },
+        plugins: [[workletsPlugin, { extraPlugins: [blockScoping] }]],
+      });
+      return result.code;
+    },
+  };
+}
+
 /** The ID the module `palace:notices` has in the bundle, and the global that stands for its notices there. */
 const NOTICES_MODULE = '\0palace:notices';
 const NOTICES_GLOBAL = '__PALACE_NOTICES__';
@@ -353,7 +384,10 @@ async function bundle(input, split) {
       },
     },
     write: false,
-    plugins: [noticesModule(), hermesPackages(), tempura.transform()],
+    // Puts what a plugin's own script shares with a module it loads with import() in a chunk.
+    // Otherwise that module would require the plugin's script, which is not a chunk.
+    preserveEntrySignatures: 'strict',
+    plugins: [worklets(), noticesModule(), hermesPackages(), tempura.transform()],
     transform: {
       target: 'es2016',
       define: { 'process.platform': '"darwin"', 'process.arch': '"arm64"', 'process.env': '{}' },
@@ -387,15 +421,20 @@ async function bundle(input, split) {
   return output.filter((file) => file.type === 'chunk');
 }
 
-/** The file names of the chunks that `chunk` requires, and those they require, sorted. */
+/**
+ * The file names of the chunks that `chunk` requires, at once or through import(), and those they
+ * require, sorted.
+ */
 function requiredChunks(chunk, byName) {
   const seen = new Set();
-  const visit = (name) => {
-    if (seen.has(name)) return;
-    seen.add(name);
-    byName.get(name).imports.forEach(visit);
+  const visit = ({ imports, dynamicImports }) => {
+    for (const name of [...imports, ...dynamicImports]) {
+      if (seen.has(name)) continue;
+      seen.add(name);
+      visit(byName.get(name));
+    }
   };
-  chunk.imports.forEach(visit);
+  visit(chunk);
   return [...seen].sort();
 }
 
@@ -421,9 +460,9 @@ function checkHelpers(output) {
 }
 
 /**
- * Builds the plugins `ids` together, so that the code several of them use, such as Drizzle, is built
- * once: into chunks, scripts that register with `palace.chunks.define` and run when a plugin first
- * requires them. Returns, without writing anything:
+ * Builds the plugins in `entries`, their entry points by ID, together, so that the code several of
+ * them use, such as Drizzle, is built once: into chunks, scripts that register with
+ * `palace.chunks.define` and run when a plugin first requires them. Returns, without writing anything:
  *
  *   plugins   by ID: `source`, the plugin's script, and `chunks`, the file names of the chunks it requires
  *   chunks    by file name, such as database-1x2y3z.js: the chunk's script
@@ -431,11 +470,13 @@ function checkHelpers(output) {
  *
  * Which code is shared depends on which plugins are built, so the build that ships builds them all.
  *
- * @param {string[]} [ids]
+ * @param {Record<string, string>} [entries]
  * @returns {Promise<{ plugins: Record<string, { source: string, chunks: string[] }>, chunks: Record<string, string>, modules: Record<string, string[]> }>}
  */
-export async function buildPlugins(ids = pluginIds()) {
-  const output = await bundle(Object.fromEntries(ids.map((id) => [id, pluginEntry(id)])), true);
+export async function buildPlugins(
+  entries = Object.fromEntries(pluginIds().map((id) => [id, pluginEntry(id)])),
+) {
+  const output = await bundle(entries, true);
   checkHelpers(output);
   const byName = new Map(output.map((chunk) => [chunk.fileName, chunk]));
   const plugins = {};

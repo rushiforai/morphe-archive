@@ -59,6 +59,9 @@ public final class TweetModel {
     public String communityNoteStyle = "";
     public String translatedCommunityNote = "";
     public String translatedCommunityNoteLang = "";
+    public String notInterestedFeedbackEncoded = "";
+    public String notInterestedFeedbackUrl = "";
+    public String notInterestedFeedbackMetadata = "";
     public String retweeterName = "";
     public String retweeterHandle = "";
     public boolean pinned;
@@ -181,6 +184,8 @@ public final class TweetModel {
         public int selectedIndex = -1;
         public boolean ended;
         public long endTimeMs;
+        public String cardUri = "";
+        public String cardName = "";
 
         public Poll() {
         }

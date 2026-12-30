@@ -468,7 +468,7 @@ public final class UltimateFeaturesTest {
         check(settingsScreen.contains("Full-Speed Background Network"), "MorpheSettingsScreen must expose Full-Speed Background Network");
         check(settingsScreen.contains("Flag Snapshots"), "MorpheSettingsScreen must expose Developer Flag Snapshots");
         for (String section : new String[]{"Backup & Storage", "Network & Transfer Speed", "Library & Timeline",
-                "Privacy & Clean Share", "Interface & Experiments", "Tools, AI & Diagnostics", "About Morphe"}) {
+                "Privacy & Clean Share", "Interface & Experiments", "Tools, AI & Diagnostics", "About"}) {
             check(settingsScreen.contains("\"" + section + "\""), "MorpheSettingsScreen must keep the \"" + section + "\" category");
         }
         check(!settingsScreen.contains("NoActionBar_Fullscreen") && settingsScreen.contains("WindowInsets.Type.displayCutout()"),
@@ -902,13 +902,27 @@ public final class UltimateFeaturesTest {
         check(hub.contains("newSection(hub, \"Favorites\", true)") && hub.contains("newSection(hub, \"Advanced\", false)")
                 && hub.contains("Section s = newSection(hub, title, false);"), "every category is collapsible and closed by default; only Favorites starts open");
         for (String advanced : new String[]{"Pipeline & Storage Ledger", "In-App Flag Manager", "Flag Snapshots & Diff", "Reset All Flag Overrides",
-                "Storage & Cache Cleaner", "AI & ML Model Manager", "Diagnostics Viewer & Session Logs", "Clear MFY Creations Save Status", "Clear Story Creations Save Status"}) {
+                "Storage & Cache Cleaner", "AI & ML Model Manager", "Diagnostics Viewer & Session Logs", "Clear MFY Creations Save Status", "Clear Story Creations Save Status",
+                "Export settings", "Import settings"}) {
             int at = hub.indexOf("\"" + advanced + "\"");
             int call = hub.lastIndexOf("addPrefRow(activity, ", at);
             check(at > 0 && hub.startsWith("addPrefRow(activity, adv, ", call), "\"" + advanced + "\" sits in the Advanced category");
         }
         check(hub.indexOf("attachSection(advSection);") > hub.indexOf("startSection(hub, \"Tools, AI & Diagnostics\")")
-                && hub.indexOf("attachSection(advSection);") < hub.indexOf("startSection(hub, \"About Morphe\")"), "Advanced is drawn after the everyday categories, above About");
+                && hub.indexOf("attachSection(advSection);") < hub.indexOf("startSection(hub, \"About\")"), "Advanced is drawn after the everyday categories, above About");
+        String about = hub.substring(hub.indexOf("startSection(hub, \"About\")"), hub.indexOf("// Search: empty state + live filter"));
+        check(about.contains("addAboutHeroRow(activity, aboutGroup, d, theme);")
+                && about.split("addPrefRow\\(", -1).length == 6
+                && about.contains("\"Developer\"") && about.contains("openLink(activity, DEVELOPER_URL)")
+                && about.contains("\"GitHub Repository\"") && about.contains("openLink(activity, GITHUB_URL)")
+                && about.contains("\"Project Website\"") && about.contains("openLink(activity, WEBSITE_URL)")
+                && about.contains("\"Report an Issue\"") && about.contains("openLink(activity, ISSUES_URL)")
+                && about.contains("\"Credits & License\"") && about.contains("showCreditsLicenseDialog(activity, theme)"),
+                "About holds the hero row, Developer, GitHub Repository, Project Website, Report an Issue, and Credits & License");
+        check(hub.contains("copyBuildInfo(a)") && hub.contains("buildInfoSummary(activity)")
+                && hub.contains("showCreditsLicenseDialog(Activity activity, Theme theme)")
+                && hub.contains("ClipboardManager"),
+                "About supports copying build info and opening the Credits & License dialog");
         int filterAt = hub.indexOf("private static void applySearchFilter(");
         String filter = hub.substring(filterAt, hub.indexOf("Storage & Library overview", filterAt));
         check(filter.contains("boolean open = shown > 0 && (!q.isEmpty() || section.expanded);") && filter.contains("!isFavorites && (headerMatch || ((RowTag) rowTag).text.contains(q))"),
@@ -1034,6 +1048,13 @@ public final class UltimateFeaturesTest {
         String extras = new String(Files.readAllBytes(Paths.get("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/extras/UltimateExtrasPatches.kt")), StandardCharsets.UTF_8);
         check(extras.contains("BackupHistoryStore;->onAppOpened(Landroid/app/Activity;)V") && extras.contains("HomeActivityOnCreateFingerprint.method.addInstructions("),
                 "the on-open count is hooked through the existing home-screen fingerprint, with no new fingerprint");
+        check(extras.contains("val fullSpeedNetworkPatch =") && extras.contains("val backupHealthPatch =") && extras.contains("val libraryPowerPatch =")
+                && !extras.contains("val storageRescuePatch =") && !extras.contains("val comfortCleanupPatch =") && !extras.contains("val flagSnapshotsPatch =")
+                && extras.contains("StorageRescueManager;"),
+                "UltimateExtrasPatches exposes 3 opt-in patches with StorageRescueManager folded into backupHealthPatch");
+        String flagsPatch = new String(Files.readAllBytes(Paths.get("patches/src/main/kotlin/app/morphe/patches/googlephotos/misc/flags/PhenotypeFlagsPatch.kt")), StandardCharsets.UTF_8);
+        check(flagsPatch.contains("ComfortCleanup;") && flagsPatch.contains("FlagSnapshotManager;"),
+                "PhenotypeFlagsPatch includes ComfortCleanup and FlagSnapshotManager");
 
         BackupHistory.State chartState = new BackupHistory.State();
         check(BackupHistory.chartCaption(chartState, 30).isEmpty() && BackupHistory.chartValues(chartState, 30).length == 0, "no chart without recorded days");

@@ -16,6 +16,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
 import app.southstar21.extension.shared.settings.Dims;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The small pieces drawn around the overlay's mascot: the heart it catches, its speech
@@ -183,7 +184,7 @@ final class MascotBits {
             edge.setStyle(Paint.Style.STROKE);
             edge.setStrokeWidth(density);
             setColors(dark(context));
-            setContentDescription("Bring the mascot back");
+            setContentDescription(Tr.t("Bring the mascot back"));
         }
 
         private void setColors(boolean dark) {

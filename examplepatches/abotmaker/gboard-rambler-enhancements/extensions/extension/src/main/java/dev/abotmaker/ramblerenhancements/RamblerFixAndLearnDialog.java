@@ -267,10 +267,11 @@ final class RamblerFixAndLearnDialog {
 
         findInput.setHint(RamblerText.get(activity, R.string.rambler_fix_find_hint));
         findInput.setSingleLine(true);
-        findInput.setTextColor(pal.primary);
-        findInput.setHintTextColor(pal.secondary);
         findInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        root.addView(findInput, matchWrap());
+        RamblerUiKit.styleInput(activity, findInput);
+        LinearLayout.LayoutParams findInLp = matchWrap();
+        findInLp.topMargin = dp(activity, 5);
+        root.addView(findInput, findInLp);
 
         TextView repLabel = makeLabel(activity, RamblerText.get(activity, R.string.rambler_fix_replace_label), pal);
         LinearLayout.LayoutParams repLblParams = matchWrap();
@@ -279,10 +280,11 @@ final class RamblerFixAndLearnDialog {
 
         replaceInput.setHint(RamblerText.get(activity, R.string.rambler_fix_replace_hint));
         replaceInput.setSingleLine(true);
-        replaceInput.setTextColor(pal.primary);
-        replaceInput.setHintTextColor(pal.secondary);
         replaceInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        root.addView(replaceInput, matchWrap());
+        RamblerUiKit.styleInput(activity, replaceInput);
+        LinearLayout.LayoutParams repInLp = matchWrap();
+        repInLp.topMargin = dp(activity, 5);
+        root.addView(replaceInput, repInLp);
 
         final boolean[] scopeToThisApp = {false};
         if (hasAppScope) {
@@ -462,7 +464,7 @@ final class RamblerFixAndLearnDialog {
                 .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
                 .create();
         dialogRef[0] = dialog;
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     private interface BoolCallback {

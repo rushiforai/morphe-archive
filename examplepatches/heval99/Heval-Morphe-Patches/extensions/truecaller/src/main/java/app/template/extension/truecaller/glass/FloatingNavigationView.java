@@ -41,6 +41,11 @@
  * bar's glass, moving and hiding with the bar. Beside the button the tabs may shrink to a compact
  * width; on a chosen tint the selection pill is strengthened to show against the glass.
  * 2026-12-19: Width below 0 and Button spacing reach the compact bar; the pill hugs the icon without labels.
+ * 2026-12-21: the tabs are flattened to one colour (plain outside the lens, selected under it) only while the
+ * finger holds the lens; while the pill only slides to a picked tab they keep their own colours (#260).
+ * 2026-12-24: Hide on scroll also follows the finger on Compose pages, which move no views and send no
+ * scroll events (#260): the window's touches are watched while the switch is on (TouchWatch).
+ * 2026-12-25: the tabs on a chosen tint are also clipped before Android 8 (#278).
  */
 package app.template.extension.truecaller.glass;
 
@@ -60,11 +65,14 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.os.Parcelable;
 import android.os.SystemClock;
+import android.view.AbsSavedState;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
@@ -72,6 +80,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -263,6 +272,11 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     /** This bar logged that the search button had no room (once per live bar, never the preview). */
     private boolean loggedNoRoom;
 
+    /** How far Hide on scroll has slid the bar down, and whether the whole view is moved by it. */
+    private float slide;
+
+    private boolean slidWhole;
+
     /** The live bar's last layout had no room for the search button (the page shows a hint). */
     private static volatile boolean liveSearchHasNoRoom;
 
@@ -271,8 +285,16 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
     /** False in the page's preview, where the search button does nothing. */
     private boolean opensSearch = true;
 
+    /** Drops the state: View throws on one that is not its own (#304). The bar inside gets its state itself. */
+    @Override
+    protected void onRestoreInstanceState(Parcelable state) {
+        super.onRestoreInstanceState(AbsSavedState.EMPTY_STATE);
+    }
+
     FloatingNavigationView(Context context, int iconId, int labelId, int sourceId) {
         super(context);
+        // Its id is generated, so after a process restart a saved state under it can be another view's.
+        setSaveEnabled(false);
         this.enabled = true;
         this.iconId = iconId;
         this.labelId = labelId;
@@ -457,6 +479,89 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
     }
 
+    /** The page behind the bar, whose drags Hide on scroll follows; never set for the settings preview. */
+    void setPage(ViewGroup page) {
+        this.hideOnScroll.setPage(page);
+    }
+
+    /** The window the bar is shown in, or null. */
+    Window hostWindow() {
+        final Activity activity = activityOf(getContext());
+        return (activity != null) ? activity.getWindow() : null;
+    }
+
+    /** A touch anywhere in the window, already handled by the app (TouchWatch). */
+    void onPageTouched(MotionEvent event) {
+        if (this.failure.isFailed()) {
+            return;
+        }
+        try {
+            this.hideOnScroll.onTouch(event);
+        } catch (Throwable failure) {
+            fail(failure);
+        }
+    }
+
+    /** Hide on scroll's delayed look at the page. */
+    void checkHideOnScroll() {
+        if (this.failure.isFailed()) {
+            return;
+        }
+        try {
+            this.hideOnScroll.check();
+        } catch (Throwable failure) {
+            fail(failure);
+        }
+    }
+
+    /** Hide on scroll moved the bar: {@code slide} pixels below its place, 0 when it is back. */
+    void setSlide(float slide) {
+        this.slide = slide;
+        applySlide();
+    }
+
+    /**
+     * With the search button shown only the bar slides and the button stays (#279); a moved view gets no
+     * touches outside its moved bounds, so then the bar is only drawn lower. Else the whole view moves.
+     */
+    private void applySlide() {
+        final boolean whole = !showsSearchButton();
+        if (whole || this.slidWhole) {
+            setTranslationY(whole ? this.slide : 0f);
+        }
+        this.slidWhole = whole && this.slide != 0f;
+        this.surface.setDrop(barSlide());
+        invalidate();
+    }
+
+    /** How far below its place the bar is drawn; 0 when the whole view is moved instead. */
+    private float barSlide() {
+        return this.slidWhole ? 0f : this.slide;
+    }
+
+    @Override
+    public WindowInsets dispatchApplyWindowInsets(WindowInsets insets) {
+        final WindowInsets reduced = super.dispatchApplyWindowInsets(insets);
+        // Before Android 11 the answer also goes to the views after this one, and the page is one of them: only the
+        // bar inside gets the insets without the system bars.
+        return (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) ? insets : reduced;
+    }
+
+    /** While the bar is out beside the search button, touches on its empty place belong to the page. */
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !this.failure.isFailed() && barSlide() != 0f
+                && this.hideOnScroll.isOut() && !insideSearchButton(event.getX(), event.getY())) {
+            return false;
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private boolean insideSearchButton(float x, float y) {
+        return showsSearchButton() && x >= this.searchButton.getLeft() && x < this.searchButton.getRight()
+                && y >= this.searchButton.getTop() && y < this.searchButton.getBottom();
+    }
+
     private void onPageScrolled() {
         invalidate();
         if (this.failure.isFailed()) {
@@ -535,13 +640,14 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.inksRead = false; // the window colour behind the glass is known now
         getViewTreeObserver().addOnScrollChangedListener(this.scrollListener);
         getViewTreeObserver().addOnPreDrawListener(this);
+        this.hideOnScroll.onAttached();
     }
 
     @Override
     protected void onDetachedFromWindow() {
         try {
             removeListeners();
-            this.hideOnScroll.stop();
+            this.hideOnScroll.onDetached();
             if (!this.failure.isFailed()) {
                 this.indicator.jumpToTarget();
             }
@@ -601,7 +707,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             // The tree observer may already be dead.
         }
         try {
-            this.hideOnScroll.stop(); // never leave the fallback bar slid out
+            this.hideOnScroll.onDetached(); // never leave the fallback bar slid out
         } catch (Throwable ignored) {
             // Best effort: only the translation is reset.
         }
@@ -704,7 +810,7 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
                 this.indicator.slideTo(boundsOf(selected));
             }
         }
-        final boolean barBackdrop = this.surface.backdropNeedsRedraw(source(), navigation);
+        final boolean barBackdrop = !this.hideOnScroll.isGone() && this.surface.backdropNeedsRedraw(source(), navigation);
         final boolean buttonBackdrop = showsSearchButton()
                 && this.searchSurface.backdropNeedsRedraw(source(), this.searchButton);
         if (barBackdrop || buttonBackdrop) {
@@ -988,6 +1094,9 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
         this.surface.setSize(navigation.getWidth(), navigation.getHeight());
         this.indicator.setBarWidth(navigation.getWidth());
+        if (this.slide != 0f) {
+            applySlide(); // the search button may have come or gone while the bar was out
+        }
     }
 
     @Override
@@ -1016,11 +1125,15 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
             super.dispatchDraw(canvas);
             return;
         }
+        if (barSlide() != 0f && this.hideOnScroll.isGone()) {
+            drawSearchButton(canvas); // nothing of the bar is on screen
+            return;
+        }
         final boolean lensed = this.indicator.isLens();
         final float press = this.indicator.pressProgress();
         this.lensBounds.set(this.indicator.bounds());
         final int shifted = canvas.save();
-        canvas.translate(barShift(navigation), 0f);
+        canvas.translate(barShift(navigation), barSlide());
         final int bar = canvas.save();
         if (lensed) {
             this.lens.clipOut(canvas, this.lensBounds);
@@ -1034,7 +1147,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         }
         final int tabs = canvas.save();
         clipToBar(canvas, navigation);
-        if (lensed && this.neutral != 0) {
+        // Only while the finger holds the lens are all tabs drawn in the plain tab colour (the lens shows
+        // the selected colour). While the pill only slides to a picked tab the tabs keep their own colours;
+        // flattening them then showed the new tab's icon white and a badge as a grey pill (#260).
+        if (lensed && this.neutral != 0 && this.indicator.isHeld()) {
             drawTabs(canvas, navigation);
         } else if (this.recolorsSelected || this.recolorsOthers) {
             drawRecoloredTabs(canvas, navigation);
@@ -1081,8 +1197,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         if (selected != null) {
             if (inside) {
                 canvas.clipRect(selected);
-            } else {
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 canvas.clipOutRect(selected);
+            } else {
+                canvas.clipRect(selected, Region.Op.DIFFERENCE);
             }
         }
         if (ink != null) {
@@ -1122,7 +1240,10 @@ public final class FloatingNavigationView extends FrameLayout implements ViewTre
         this.surface.drawInLens(canvas, this.lensInBar, press);
         canvas.restoreToCount(surface);
         this.indicator.draw(canvas);
-        final int tabs = (this.accent != 0) ? canvas.saveLayer(null, this.accentPaint) : canvas.save();
+        // Under a held lens every tab takes the selected colour; under a sliding pill the tabs keep their
+        // own colours (or the readable selected ink on a chosen tint), so a badge keeps its look (#260).
+        final boolean inked = this.accent != 0 && (this.indicator.isHeld() || this.recolorsSelected);
+        final int tabs = inked ? canvas.saveLayer(null, this.accentPaint) : canvas.save();
         for (View item : this.tabs.items()) {
             final int save = canvas.save();
             if (magnifyUnderLens(canvas, item, press)) {

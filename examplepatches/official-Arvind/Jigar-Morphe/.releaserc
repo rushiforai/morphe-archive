@@ -1,3 +1,7 @@
+# Copyright (C) 2026 Lokesh Sparrow
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Modified for Jigar Morphe, 2026-12-18 (see NOTICE).
+
 #
 # semantic-release configuration. Kept in YAML on purpose: it allows comments, and
 # cosmiconfig loads a .releaserc without extension as YAML.

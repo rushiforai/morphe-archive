@@ -1,3 +1,7 @@
+// Based on JoFSlash/morphe-patches (GPL-3.0), https://github.com/JoFSlash/morphe-patches:
+// patches/src/main/kotlin/app/jofslash/patches/listonic/prompts/HidePromptsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored on 9.27.1, a patch of its own.
+
 package app.template.patches.listonic.misc.rating
 
 import app.morphe.patcher.Fingerprint
@@ -8,7 +12,7 @@ import app.template.patches.listonic.shared.dropAddsOfConstant
 import app.template.patches.listonic.shared.profileCardEnum
 import app.template.patches.shared.Constants.COMPATIBILITY_LISTONIC
 import app.template.patches.shared.addInstructionsWithLabelsChecked
-import app.template.patches.shared.findFreeRegisterChecked
+import app.morphe.patcher.util.findFreeRegister
 
 // The name the rating prompt's trigger sequence is registered under.
 internal const val REVIEW_TRAP = "ReviewTrap"
@@ -33,7 +37,7 @@ val disableRatingPromptsPatch = bytecodePatch(
         // 1. The automatic rating prompt is the "ReviewTrap" trigger sequence (app opens, items added,
         // items checked). It is never registered, so it never fires; other sequences register as before.
         TriggerRegisterFingerprint.method.apply {
-            val scratch = findFreeRegisterChecked(0)
+            val scratch = findFreeRegister(0)
             if (scratch > 15) throw PatchException("Disable rating prompts: no low scratch register in $definingClass->$name")
             addInstructionsWithLabelsChecked(
                 0,

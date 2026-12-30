@@ -26,6 +26,8 @@ internal val MATCH_CARD_FEATURES: List<Pair<List<String>, HevalFeature>> = MATCH
         id = "sofascore.hide_card_$key",
         name = "Hide $title",
         description = "Hides the $title card on match pages.",
+        checklist = "Hide match page cards",
+        label = title.replaceFirstChar(Char::uppercase),
         category = SofascoreControlsCategory.MATCH_PAGE,
         default = false,
         icon = "eye_off",
@@ -40,7 +42,7 @@ internal val MATCH_CARD_FEATURES: List<Pair<List<String>, HevalFeature>> = MATCH
 val hideMatchCardsPatch = bytecodePatch(
     name = "Hide match cards",
     description = "Adds switches to hide cards on the match page.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

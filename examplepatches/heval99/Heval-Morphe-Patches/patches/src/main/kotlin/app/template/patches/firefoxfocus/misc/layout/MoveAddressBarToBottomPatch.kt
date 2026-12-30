@@ -101,6 +101,7 @@ private val moveAddressBarToBottomCodePatch = bytecodePatch(
 val moveAddressBarToBottomPatch = resourcePatch(
     name = "Move address bar to the bottom",
     description = "Moves the address bar to the bottom of the screen.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_FIREFOX_FOCUS)
 

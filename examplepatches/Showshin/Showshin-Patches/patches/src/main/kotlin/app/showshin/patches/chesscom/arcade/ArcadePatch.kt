@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -18,12 +19,15 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val ARCADE = "${Constants.EXTENSION_PACKAGE}/arcade/Arcade;"
 private const val CHESS_BOARD_VIEW = "Lcom/chess/chessboard/view/ChessBoardView;"
@@ -35,6 +39,19 @@ private const val BOARD = "Lcom/chess/chessboard/a;"
 private const val PAINTER_DRAW = "(Landroid/graphics/Canvas;ZFFLcom/chess/chessboard/a;Lcom/chess/chessboard/v2/a0;)V"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private const val PROVIDER = "Ljavax/inject/Provider;"
+private const val ANIMATIONS_TYPE = "Lcom/chess/entities/PieceAnimationsType;"
+private const val BOARD_SETTINGS_PACKAGE = "Lcom/chess/chessboard/settings/"
+private const val DRAG_CANCEL_LAMBDA = "Lcom/chess/chessboard/view/viewlayers/AnimatedPiece\$animateDragCancel\$1;"
+
+private fun Instruction.typeReference() = ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
+
+/** Indices of R8-inlined DYNAMIC reads compared against board settings' animation type. */
+private fun List<Instruction>.dynamicReads() = indices.filter { index ->
+    index >= 4 && this[index].opcode == Opcode.SGET_OBJECT &&
+        this[index].fieldReference()?.let { it.definingClass == ANIMATIONS_TYPE && it.name == "DYNAMIC" } == true &&
+        this[index - 2].methodReference()?.let { it.definingClass == FUNCTION0 && it.name == "invoke" } == true &&
+        this[index - 4].methodReference()?.let { it.definingClass.startsWith(BOARD_SETTINGS_PACKAGE) && it.returnType == FUNCTION0 } == true
+}
 
 private fun Method.parameters() = parameterTypes.map { it.toString() }
 
@@ -195,25 +212,39 @@ val arcadePatch = bytecodePatch(
             .beforeEveryReturn("invoke-static/range { p0 .. p0 }, $ARCADE->onDragStart(Landroid/view/View;)V")
 
         // ... or lets go of it where it cannot move (the drag-cancel animation).
-        // 4.10.23 has no getter to recognise it by, so the drag-end effect is skipped there.
         if (dragCancelGetter.isNotEmpty()) {
             animatedPiece.methods.single { method ->
                 method.returnType == "V" && method.parameterTypes.isEmpty() &&
                     AccessFlags.PUBLIC.isSet(method.accessFlags) &&
                     method.calls { it.definingClass == standardAnimationsType && it.name == dragCancelGetter }
             }.addInstruction(0, "invoke-static/range { p0 .. p0 }, $ARCADE->onDragEnd(Landroid/view/View;)V")
+        } else {
+            // 4.10.23+ R8 inlined drag-cancel into PieceView's loop over dragged pieces.
+            pieceView.methods.firstOrNull { method ->
+                method.implementation?.instructions?.any {
+                    it.opcode == Opcode.NEW_INSTANCE && it.typeReference() == DRAG_CANCEL_LAMBDA
+                } == true
+            }?.apply {
+                val cast = instructions.indexOfFirst {
+                    it.opcode == Opcode.CHECK_CAST && it.typeReference() == animatedPieceType
+                }
+                if (cast >= 0) {
+                    val piece = getInstruction<OneRegisterInstruction>(cast).registerA
+                    addInstruction(cast + 1, "invoke-static/range { v$piece .. v$piece }, $ARCADE->onDragEnd(Landroid/view/View;)V")
+                }
+            }
         }
         // The app's "Dynamic" style checks: off while Arcade draws the effects.
         val dynamicChecks = mutableListOf<Pair<ClassDef, Method>>()
         classDefForEach { classDef ->
-            if (!classDef.type.startsWith("Lcom/chess/chessboard/settings/")) return@classDefForEach
+            if (!classDef.type.startsWith(BOARD_SETTINGS_PACKAGE)) return@classDefForEach
             classDef.methods.forEach { method ->
                 if (AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
                     method.parameterTypes.size == 1 &&
                     method.implementation?.instructions?.any {
                         it.opcode == Opcode.SGET_OBJECT &&
                             it.fieldReference()?.let { field ->
-                                field.definingClass == "Lcom/chess/entities/PieceAnimationsType;" && field.name == "DYNAMIC"
+                                field.definingClass == ANIMATIONS_TYPE && field.name == "DYNAMIC"
                             } == true
                     } == true
                 ) {
@@ -221,21 +252,49 @@ val arcadePatch = bytecodePatch(
                 }
             }
         }
-        // 4.10.23 moved the settings architecture; no such checks are left to switch off.
-        dynamicChecks.forEach { (classDef, method) ->
-            mutableClassDefBy(classDef).methods.first {
-                it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == "Z"
-            }.apply {
-                addInstructionsWithLabels(
-                    0,
-                    """
-                        invoke-static { }, $ARCADE->dynamicAllowed()Z
-                        move-result v0
-                        if-nez v0, :morphe_dynamic
-                        return v0
-                    """,
-                    ExternalLabel("morphe_dynamic", getInstruction(0)),
-                )
+        if (dynamicChecks.isNotEmpty()) {
+            dynamicChecks.forEach { (classDef, method) ->
+                mutableClassDefBy(classDef).methods.first {
+                    it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == "Z"
+                }.apply {
+                    addInstructionsWithLabels(
+                        0,
+                        """
+                            invoke-static { }, $ARCADE->dynamicAllowed()Z
+                            move-result v0
+                            if-nez v0, :morphe_dynamic
+                            return v0
+                        """,
+                        ExternalLabel("morphe_dynamic", getInstruction(0)),
+                    )
+                }
+            }
+        } else {
+            // 4.10.23+ R8 inlined the DYNAMIC comparison where board settings are read.
+            val inlinedChecks = mutableListOf<Pair<ClassDef, Method>>()
+            classDefForEach { classDef ->
+                classDef.methods.forEach { method ->
+                    if (method.implementation?.instructions?.toList()?.dynamicReads()?.isNotEmpty() == true) {
+                        inlinedChecks += classDef to method
+                    }
+                }
+            }
+            inlinedChecks.forEach { (classDef, method) ->
+                mutableClassDefBy(classDef).methods.first {
+                    it.name == method.name && it.parameterTypes == method.parameterTypes && it.returnType == method.returnType
+                }.apply {
+                    instructions.toList().dynamicReads().reversed().forEach { index ->
+                        val register = getInstruction<OneRegisterInstruction>(index).registerA
+                        addInstructions(
+                            index + 1,
+                            """
+                                invoke-static/range { v$register .. v$register }, $ARCADE->dynamicType(Ljava/lang/Object;)Ljava/lang/Object;
+                                move-result-object v$register
+                                check-cast v$register, $ANIMATIONS_TYPE
+                            """,
+                        )
+                    }
+                }
             }
         }
         // Board painters: last move outlined in the mover's colour, and the website's move hints.
@@ -293,36 +352,99 @@ val arcadePatch = bytecodePatch(
                         it.returnType == "Ljava/util/Set;"
                 }
             }
-            // 4.10.23 builds the hint set from a state object; the website hints are skipped there.
-            if (hintsOf != null) addInstructionsWithLabels(
-                0,
-                """
-                    invoke-static { }, $ARCADE->enabled()Z
-                    move-result v0
-                    if-eqz v0, :morphe_hints
-                    move-object/from16 v0, p0
-                    iget-object v0, v0, $shown
-                    invoke-interface { v0 }, $FUNCTION0->invoke()Ljava/lang/Object;
-                    move-result-object v0
-                    move-object/from16 v1, p0
-                    iget-object v1, v1, $moves
-                    invoke-interface { v1 }, $PROVIDER->get()Ljava/lang/Object;
-                    move-result-object v1
-                    check-cast v1, ${hintsOf.definingClass}
-                    move-object/from16 v6, p5
-                    invoke-virtual { v1, v6 }, $hintsOf
-                    move-result-object v1
-                    move-object/from16 v2, p1
-                    move/from16 v3, p2
-                    move/from16 v4, p4
-                    move-object/from16 v5, p6
-                    invoke-static/range { v0 .. v5 }, $ARCADE->drawHints(Ljava/lang/Object;Ljava/lang/Object;Landroid/graphics/Canvas;ZFLjava/lang/Object;)Z
-                    move-result v0
-                    if-eqz v0, :morphe_hints
-                    return-void
-                """,
-                ExternalLabel("morphe_hints", getInstruction(0)),
-            )
+            if (hintsOf != null) {
+                addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static { }, $ARCADE->enabled()Z
+                        move-result v0
+                        if-eqz v0, :morphe_hints
+                        move-object/from16 v0, p0
+                        iget-object v0, v0, $shown
+                        invoke-interface { v0 }, $FUNCTION0->invoke()Ljava/lang/Object;
+                        move-result-object v0
+                        move-object/from16 v1, p0
+                        iget-object v1, v1, $moves
+                        invoke-interface { v1 }, $PROVIDER->get()Ljava/lang/Object;
+                        move-result-object v1
+                        check-cast v1, ${hintsOf.definingClass}
+                        move-object/from16 v6, p5
+                        invoke-virtual { v1, v6 }, $hintsOf
+                        move-result-object v1
+                        move-object/from16 v2, p1
+                        move/from16 v3, p2
+                        move/from16 v4, p4
+                        move-object/from16 v5, p6
+                        invoke-static/range { v0 .. v5 }, $ARCADE->drawHints(Ljava/lang/Object;Ljava/lang/Object;Landroid/graphics/Canvas;ZFLjava/lang/Object;)Z
+                        move-result v0
+                        if-eqz v0, :morphe_hints
+                        return-void
+                    """,
+                    ExternalLabel("morphe_hints", getInstruction(0)),
+                )
+            } else {
+                // 4.10.23+ R8 inlined hint collection into a LinkedHashSet field looped via Iterable.iterator().
+                val cached = instructions.indexOfFirst {
+                    it.opcode == Opcode.IGET_OBJECT && it.fieldReference()?.type == "Ljava/util/LinkedHashSet;"
+                }
+                if (cached < 0) throw PatchException("The move hints were not found")
+                val hints = getInstruction<TwoRegisterInstruction>(cached).registerA
+                val loop = (cached + 1 until instructions.size).firstOrNull { index ->
+                    instructions[index].methodReference()?.let {
+                        it.definingClass == "Ljava/lang/Iterable;" && it.name == "iterator"
+                    } == true && (instructions[index] as? FiveRegisterInstruction)?.registerC == hints
+                } ?: throw PatchException("The move hints loop was not found")
+                replaceInstruction(loop, "invoke-static/range { v$hints .. v$hints }, $ARCADE->hints(Ljava/lang/Object;)Ljava/lang/Object;")
+                addInstructions(
+                    loop + 1,
+                    """
+                        move-result-object v$hints
+                        check-cast v$hints, Ljava/lang/Iterable;
+                        invoke-interface/range { v$hints .. v$hints }, Ljava/lang/Iterable;->iterator()Ljava/util/Iterator;
+                    """,
+                )
+                addInstruction(0, "invoke-static/range { p0 .. p4 }, $ARCADE->hintsFrame(Ljava/lang/Object;Landroid/graphics/Canvas;ZFF)V")
+            }
+        }
+
+        // v2 board legal-move view (used by Rated Puzzles): draw the same Arcade move hints.
+        classDefByOrNull { classDef ->
+            classDef.type.startsWith("Lcom/chess/chessboard/v2/") &&
+                classDef.superclass == "Landroid/view/View;" &&
+                classDef.methods.any {
+                    it.name == "getPossibleMovesHighlights" && it.parameterTypes.isEmpty() &&
+                        it.returnType == "Ljava/util/Set;"
+                }
+        }?.let { v2HintsClass ->
+            val flipGetter = v2HintsClass.methods.singleOrNull {
+                it.parameterTypes.isEmpty() && it.returnType == "Z"
+            } ?: return@let
+            mutableClassDefBy(v2HintsClass).methods.single {
+                it.name == "onDraw" && it.parameters() == listOf("Landroid/graphics/Canvas;") && it.returnType == "V"
+            }.apply {
+                val type = v2HintsClass.type
+                addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static { }, $ARCADE->enabled()Z
+                        move-result v0
+                        if-eqz v0, :morphe_v2_hints
+                        move-object/from16 v0, p0
+                        move-object/from16 v1, p1
+                        invoke-virtual { v0 }, $type->${flipGetter.name}()Z
+                        move-result v2
+                        invoke-virtual { v0 }, $type->getSquareSize()F
+                        move-result v3
+                        invoke-virtual { v0 }, $type->getPossibleMovesHighlights()Ljava/util/Set;
+                        move-result-object v4
+                        invoke-static/range { v0 .. v4 }, $ARCADE->drawV2Hints(Landroid/view/View;Landroid/graphics/Canvas;ZFLjava/lang/Object;)Z
+                        move-result v0
+                        if-eqz v0, :morphe_v2_hints
+                        return-void
+                    """,
+                    ExternalLabel("morphe_v2_hints", getInstruction(0)),
+                )
+            }
         }
     }
 }

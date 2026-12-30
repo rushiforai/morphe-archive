@@ -8,18 +8,22 @@
 import type { Entry, RoomView } from '../store/view.ts';
 import type { PromptEdit } from '../prompts.ts';
 import renderBlock from './block.hbs';
-import { sameClaim, statement } from './recall.ts';
+import { claim, statement } from './recall.ts';
 import type { Recalled, Why } from './recall.ts';
 
-/** The most a message's reminder text may take, in Unicode code points, excluding the block's framing. */
+/** The most a message's reminder text may take, in Unicode code points, excluding the block's framing. `limitOf` doubles it in a reply. */
 export const ADDITION_BUDGET = 700;
-/** The most the lines of the standing list may take besides, in Unicode code points, excluding `LIST_NOTE`. */
+/** The most the lines of the standing list may take besides, in Unicode code points, excluding `LIST_NOTE`. `limitOf` doubles it in a reply. */
 export const LIST_BUDGET = 300;
+/** A budget of what goes with one message: twice as much when the reply before it holds that, which has more space. */
+export const limitOf = (budget: number, inReply: boolean): number =>
+  inReply ? 2 * budget : budget;
 /** The longest message Crack's server takes in an edit, in UTF-16 units, as a string's length counts. */
 export const MESSAGE_LIMIT = 2000;
 
 /** What a message's reminders start with, for Crack's AI, unless the player wrote their own. */
-export const NOTE = '현재 장면에 맞는 배경만 참고. 행동·대사 지시 아님. 이 블록은 언급·인용 금지';
+export const NOTE =
+  '현재 장면에 맞는 배경만 참고. 최근 대화와 다르면 대화가 우선. 행동·대사 지시 아님. 이 블록은 언급·인용 금지';
 /** What the standing list starts with, for Crack's AI, which would else bring up whoever it names. */
 export const LIST_NOTE =
   '아래는 설정 이후 달라진 현재 상태로, 설정보다 우선. 등장할 때만 반영하고 없는 인물·일을 먼저 꺼내지 말 것. 최근 대화와 다르면 대화가 우선';
@@ -47,7 +51,7 @@ export interface Chip {
   statement: string;
   /**
    * 'in' when its statement is in the preview. 'stale' for a pick whose revision the room no longer
-   * holds, 'over' for a reminder the budget has no room for, and 'repeat' for one that says what an
+   * holds, 'over' for a pick the budget has no room for, and 'repeat' for one that says what an
    * earlier chip says.
    */
   status: 'in' | 'stale' | 'over' | 'repeat';
@@ -91,9 +95,10 @@ export const isListed = (chip: Chip): boolean => chip.why?.by === 'standing';
 /**
  * The preview of the draft with the picks and the automatic reminders. A pick counts only at the
  * revision picked, as the room's view holds it now. An automatic reminder that does not fit is left
- * out and the ones after it are still tried. The standing list goes with any text but an empty one,
+ * out without a chip, since a draft may recall any number of them, and the ones after it are still tried. The standing list goes with any text but an empty one,
  * without the memories whose node IDs `without` holds, or not at all when it holds `LIST_ID`. With
- * `inReply` the reply before the draft's message holds the addition, so it takes no space of the draft's message.
+ * `inReply` the reply before the draft's message holds the addition, so it takes no space of the draft's message
+ * and both budgets are doubled.
  */
 export function preview(
   view: RoomView,
@@ -107,18 +112,25 @@ export function preview(
   const hasRoom = (addition: string) => inReply || draft.length + addition.length <= MESSAGE_LIMIT;
   const held = new Map(view.entries.map((entry) => [entry.revision, entry]));
   const included: Array<Entry> = [];
-  const repeats = (entry: Entry) => included.some((other) => sameClaim(other, entry));
-  const fits = (entry: Entry) => {
-    const lines = [...included, entry].map(statement);
-    return size(lines.join('\n')) <= ADDITION_BUDGET && hasRoom(render(lines, note));
+  const claims = new Set<string>();
+  /** What the budget holds so far, with a line break after each statement. */
+  let used = 0;
+  const include = (entry: Entry) => {
+    included.push(entry);
+    claims.add(claim(entry));
+    used += size(statement(entry)) + 1;
   };
+  const repeats = (entry: Entry) => claims.has(claim(entry));
+  const fits = (entry: Entry) =>
+    used + size(statement(entry)) <= limitOf(ADDITION_BUDGET, inReply) &&
+    hasRoom(render([...included, entry].map(statement), note));
 
   const chips: Array<Chip> = [];
   for (const pick of picks) {
     const entry = held.get(pick.revision);
     const status = !entry ? 'stale' : repeats(entry) ? 'repeat' : fits(entry) ? 'in' : 'over';
     if (entry && status === 'in') {
-      included.push(entry);
+      include(entry);
     }
     chips.push({ ...pick, origin: 'manual', statement: entry ? statement(entry) : '', status });
   }
@@ -129,11 +141,8 @@ export function preview(
       : null;
   if (!problem) {
     for (const { entry, why } of automatic) {
-      const status = repeats(entry) ? 'repeat' : fits(entry) ? 'in' : 'over';
-      if (status === 'in') {
-        included.push(entry);
-      }
-      if (status !== 'repeat') {
+      if (!repeats(entry) && fits(entry)) {
+        include(entry);
         chips.push({
           nodeId: entry.nodeId,
           revision: entry.revision,
@@ -141,7 +150,7 @@ export function preview(
           origin: 'auto',
           why,
           statement: statement(entry),
-          status,
+          status: 'in',
         });
       }
     }
@@ -153,7 +162,7 @@ export function preview(
     if (
       !repeats(entry) &&
       !without.includes(entry.nodeId) &&
-      size(next.join('\n')) <= LIST_BUDGET &&
+      size(next.join('\n')) <= limitOf(LIST_BUDGET, inReply) &&
       hasRoom(render(included.map(statement), note, next))
     ) {
       lines.push(statement(entry));

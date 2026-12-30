@@ -11,6 +11,7 @@ import java.security.MessageDigest
 internal object XP142ExpMultiplierData {
     const val ENEMY_EXP = "assets/bin/Data/b88519e7b85074d4eb6b23781e4d9458"
     const val ENEMY_EXP_29 = "assets/bin/Data/d5cc723a107364984b371cab0c4f14c9"
+    const val ENEMY_EXP_29_1 = "assets/bin/Data/fab7a0abf772d4853a96127ff4d7011f"
     const val KILL_LIMIT = "assets/bin/Data/36457843a12d047c09afa0c1e2da08a3"
     const val KILL_LIMIT_29 = "assets/bin/Data/10f298a6db944456e9acf4f9fd764847"
     const val PLAYER_LEVEL = "assets/bin/Data/d0428534c78444419bab3f10d45f650b"
@@ -20,6 +21,8 @@ internal object XP142ExpMultiplierData {
         "33eef481fce46f41ad31db596d4f600d1338b03d4724bcc8ec1a40abf4b9c0ea"
     private const val ENEMY_SHA256_29 =
         "28611f7de7777f4b0e8ba5b2cfa5706acf667b0c6ea4c45d2faac148155270cb"
+    private const val ENEMY_SHA256_29_1 =
+        "1c2472f5d7f7da58fb78ce2b39f5c0312a128a8ec10735e1e6acd9a2dc01e496"
     private const val LIMIT_SHA256 =
         "f3fecdca205abe070b9b0d07ac72ab0fdd47a05d23d05ea1e8a2b6f6bd3a9820"
     private const val LIMIT_SHA256_29 =
@@ -117,15 +120,25 @@ internal object XP142ExpMultiplierData {
 
     fun multiplyEnemyExp(input: ByteArray, multiplier: Int): ByteArray {
         require(multiplier in 1..100_000) { "EXP multiplier must be 1–100000" }
-        val v29 = sha(input) == ENEMY_SHA256_29
+        val inputSha = sha(input)
+        val v291 = inputSha == ENEMY_SHA256_29_1
+        val v29 = inputSha == ENEMY_SHA256_29
         val asset = UnityTextAsset(
             input,
-            if (v29) "EnemyData_1097" else "EnemyData_1084",
-            if (v29) ENEMY_SHA256_29 else ENEMY_SHA256
+            when {
+                v291 -> "EnemyData_1098"
+                v29 -> "EnemyData_1097"
+                else -> "EnemyData_1084"
+            },
+            when {
+                v291 -> ENEMY_SHA256_29_1
+                v29 -> ENEMY_SHA256_29
+                else -> ENEMY_SHA256
+            }
         )
         val rows = enemyExp.findAll(asset.text).toList()
-        val expectedRows = if (v29) 248 else 246
-        val expectedNonZero = if (v29) 171 else 169
+        val expectedRows = if (v291 || v29) 248 else 246
+        val expectedNonZero = if (v291 || v29) 171 else 169
         check(rows.size == expectedRows && rows.count { it.groupValues[1] != "0" } == expectedNonZero) {
             "Unexpected enemy EXP reward table"
         }

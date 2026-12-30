@@ -16,6 +16,7 @@ import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.shared.settings.ValueSlider;
 import java.util.ArrayList;
 import java.util.List;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's rows for each kind of setting: switches, choices, sliders and swatches. */
 @SuppressWarnings("deprecation")
@@ -84,7 +85,7 @@ final class MenuRows {
 
         SpringSwitch toggle = new SpringSwitch(activity, dark, pal().accent);
         toggle.setChecked(setting.get(), false);
-        toggle.setContentDescription(title);
+        toggle.setContentDescription(Tr.t(title));
         toggle.setListener(checked -> {
             setting.set(checked, activity);
             menu.restart.trackChange(setting, !checked, checked);
@@ -140,7 +141,7 @@ final class MenuRows {
                 menu.patchPages.refreshBound();
             }
         });
-        slider.setContentDescription(setting.title);
+        slider.setContentDescription(Tr.t(setting.title));
         slider.setOnLongPress(() -> menu.sheets.showSettingMenu(setting));
         if (TextUtils.isEmpty(setting.help)) {
             row.addView(slider, SettingsMenu.matchWrap());
@@ -195,7 +196,7 @@ final class MenuRows {
                 setting.set(index, activity);
                 menu.restart.trackChange(setting, before, setting.value());
                 menu.refreshDots(setting);
-                chosen.setText(setting.valueText());
+                chosen.setText(Tr.t(setting.valueText()));
                 menu.patchPages.refreshBound();
             });
             LinearLayout.LayoutParams segLp = SettingsMenu.matchWrap();
@@ -225,13 +226,13 @@ final class MenuRows {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             chipLp.setMarginEnd(dp(8));
             chip.setLayoutParams(chipLp);
-            chip.setContentDescription(setting.labels[i]);
+            chip.setContentDescription(Tr.t(setting.labels[i]));
             chip.setOnClickListener(v -> {
                 Object before = setting.value();
                 setting.set(index, activity);
                 menu.restart.trackChange(setting, before, setting.value());
                 menu.refreshDots(setting);
-                chosen.setText(setting.valueText());
+                chosen.setText(Tr.t(setting.valueText()));
                 markChoice(chips, index);
                 menu.patchPages.refreshBound();
             });
@@ -250,12 +251,12 @@ final class MenuRows {
 
     /**
      * The options of a choice of colors, side by side in equal columns: a swatch with its name
-     * under it, as the colors can be close (several near black). Each swatch's color is worked
+     * under it (see {@link SwatchRow}), as the colors can be close (several near black). Each swatch's color is worked
      * out again after every change on the page, so one drawn from other settings follows them.
      */
     private View swatches(ChoiceSetting setting, int indent, TextView chosenName) {
         Fluid.Palette p = pal();
-        LinearLayout options = new LinearLayout(activity);
+        SwatchRow options = new SwatchRow(activity, dp(46));
         options.setPaddingRelative(dp(12 + indent), dp(4), dp(12), 0);
         List<View> chips = new ArrayList<>();
         List<TextView> names = new ArrayList<>();
@@ -271,10 +272,9 @@ final class MenuRows {
             column.addView(swatch, new LinearLayout.LayoutParams(dp(46), dp(46)));
             TextView name = Fluid.text(activity, setting.labels[i], 12, p.sub, Fluid.MEDIUM);
             name.setGravity(Gravity.CENTER);
-            name.setMaxLines(2);
-            name.setPadding(dp(2), dp(6), dp(2), 0);
+            name.setPadding(dp(1), dp(6), dp(1), 0);
             column.addView(name, SettingsMenu.matchWrap());
-            column.setContentDescription(setting.labels[i]);
+            column.setContentDescription(Tr.t(setting.labels[i]));
             column.setClickable(true);
             column.setFocusable(true);
             column.setBackground(menu.ripple());
@@ -284,14 +284,14 @@ final class MenuRows {
                 setting.set(index, activity);
                 menu.restart.trackChange(setting, before, setting.value());
                 menu.refreshDots(setting);
-                chosenName.setText(setting.valueText());
+                chosenName.setText(Tr.t(setting.valueText()));
                 markSwatches(chips, names, index);
                 menu.patchPages.refreshBound();
             });
             SettingsMenu.dipOnPress(column, swatch, SettingsMenu.PRESS_ICON);
             chips.add(swatch);
             names.add(name);
-            options.addView(column, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            options.add(column, name);
         }
         markSwatches(chips, names, setting.get());
         // A color drawn from other settings (a custom one) follows them, even while they slide.
@@ -307,7 +307,7 @@ final class MenuRows {
         for (int i = 0; i < names.size(); i++) {
             names.get(i).setTextColor(i == chosen ? p.text : p.sub);
             ((View) names.get(i).getParent()).setContentDescription(names.get(i).getText()
-                    + (i == chosen ? ", chosen" : ""));
+                    + (i == chosen ? Tr.t(", chosen") : ""));
         }
     }
 

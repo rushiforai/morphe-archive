@@ -231,7 +231,7 @@ public final class BottomSheet {
         };
         dim.setOnClickListener(v -> close[0].run());
         // TalkBack: the dimmed screen is a way to close the sheet.
-        dim.setContentDescription("Close");
+        dim.setContentDescription(Tr.t("Close"));
         sheet.setOnDismissListener(d -> {
             uncover.run();
             // Not when it went with its activity (see dismissWithActivity): nothing ran then before.
@@ -246,6 +246,15 @@ public final class BottomSheet {
         float[] startY = new float[1];
         VelocityTracker[] tracker = new VelocityTracker[1];
         drag[0] = (v, event) -> {
+            // On its way out it can't be caught again: a touch would stop the slide, whose end takes
+            // the sheet off the screen, and it would stay there half way for good.
+            if (closing[0]) {
+                if (tracker[0] != null) {
+                    tracker[0].recycle();
+                    tracker[0] = null;
+                }
+                return true;
+            }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     direct[0] = v == content;
@@ -293,7 +302,7 @@ public final class BottomSheet {
         lift.setOnTouchListener(drag[0]);
 
         Fluid.mirrorText(frame);
-        sheet.setContentView(frame);
+        sheet.setContentView(Dims.inMenuDirection(frame));
         Window window = sheet.getWindow();
         if (window != null) {
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -527,6 +536,39 @@ public final class BottomSheet {
         t.setLineSpacing(0, 1.2f);
         t.setPadding(Fluid.dp(context, 30), Fluid.dp(context, 6), Fluid.dp(context, 30), 0);
         return t;
+    }
+
+    /**
+     * A small card under the title: a grey note and, under it, a link in the accent colour. The
+     * whole card is one tap target; {@code url} opens in the browser. Both lines are translated.
+     */
+    public static View linkCard(Context context, Fluid.Palette p, String text, String link, String url) {
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int pad = Fluid.dp(context, 14);
+        card.setPadding(pad, Fluid.dp(context, 12), pad, Fluid.dp(context, 12));
+        card.setBackground(Fluid.card(context, p, Fluid.CARD_RADIUS));
+        card.setForeground(Fluid.pressWash(context, p, false));
+        card.setClipToOutline(true);
+        TextView body = Fluid.text(context, Tr.t(text), 13, p.sub, Typeface.DEFAULT);
+        body.setLineSpacing(0, 1.2f);
+        card.addView(body);
+        TextView more = Fluid.text(context, Tr.t(link), 14, p.accent, Typeface.DEFAULT_BOLD);
+        more.setPadding(0, Fluid.dp(context, 6), 0, 0);
+        card.addView(more);
+        card.setOnClickListener(v -> {
+            try {
+                context.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException ignored) {
+                // No browser: nothing to open it in.
+            }
+        });
+        LinearLayout box = new LinearLayout(context);
+        box.setPadding(Fluid.dp(context, 16), Fluid.dp(context, 14), Fluid.dp(context, 16), 0);
+        box.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return box;
     }
 
     /**

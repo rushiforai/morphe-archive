@@ -13,6 +13,7 @@ import re
 
 KEEP_PREFIXES = ("Lapp/template/", "Ljava/", "Ljavax/", "Lkotlin/", "Landroid/", "Landroidx/", "Ldalvik/",
                  "Lcom/google/android/material/")
+OWN_CODE = ("Lapp/template/", "Lapp/morphe/")  # extension code: compared through the bundle
 CLASS_RE = re.compile(r"L[^;\s()\[]+;")
 SHORT = re.compile(r"^[a-z0-9_]{1,3}$")
 
@@ -49,13 +50,15 @@ def method_changes(before, after):
 
 
 def compute(rows):
-    """{"digest", "items": [...], "methods": n}. Items are sorted so method order and R8 names do not matter."""
-    bodies, changed = {}, []
+    """{"digest", "items": [...], "methods": n, "without_code": n}. Items are sorted so method order and R8 names do not
+    matter. `without_code` counts app methods known to be changed or added whose code is not in the rows (the dump gives the
+    code of 50 changed methods): equal digests say nothing about those."""
+    bodies, changed, without_code = {}, {}, 0
     for row in rows:
         if "side" in row:
             bodies.setdefault(row["body"].get("sig") or row.get("sig"), {})[row["side"]] = row["body"]
         elif row.get("sig"):
-            changed.append(row["sig"])
+            changed[row["sig"]] = row.get("change") or "touched"
     items = []
     for sig in sorted(set(changed) | set(bodies)):
         pair = bodies.get(sig, {})
@@ -69,16 +72,20 @@ def compute(rows):
         elif "before" in pair:
             items.append(["removed", key])
         else:
-            items.append(["touched", key])
+            items.append([changed[sig], key])
+            without_code += "(" in sig and changed[sig] != "removed" and not sig.startswith(OWN_CODE)
     items.sort(key=lambda x: json.dumps(x, sort_keys=True))
     digest = hashlib.sha256(json.dumps(items, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    return {"digest": digest, "methods": len(items), "items": items}
+    return {"digest": digest, "methods": len(items), "items": items, "without_code": without_code}
 
 
 def from_comparison(doc, patches=()):
     """Signature from a stock-vs-patched comparison receipt (`methods[{sig, change, window: [before, after]}]`,
     `fields[{sig, change}]`, `resources[...]`, `manifest_unchanged`). Windows are local excerpts around the first
-    difference; their equal parts cancel out in the diff, so the result depends only on what was changed."""
+    difference; their equal parts cancel out in the diff, so the result depends only on what was changed.
+    The lists are cut (50 methods, 3 instructions each), so the receipt's `code` (compute() over the whole dump) is part of
+    the signature, and `complete` says whether that covers every change. Without it equal digests are no proof."""
+    code = doc.get("code") or {}
     items = []
     for m in doc.get("methods") or []:
         key = normalize_ref(m.get("sig"))
@@ -93,11 +100,13 @@ def from_comparison(doc, patches=()):
         items.append(["resource", r if isinstance(r, str) else json.dumps(r, sort_keys=True)])
     items.append(["manifest_unchanged", bool(doc.get("manifest_unchanged"))])
     items.append(["patches", sorted(patches)])
+    items.append(["code", code.get("digest")])
     # Receipts from different comparison helpers are not comparable (the format and windows change).
     items.append(["helper", (doc.get("helper") or {}).get("sha256")])
     items.sort(key=lambda x: json.dumps(x, sort_keys=True))
     digest = hashlib.sha256(json.dumps(items, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    return {"digest": digest, "methods": len(doc.get("methods") or []), "items": items}
+    return {"digest": digest, "methods": len(doc.get("methods") or []), "items": items,
+            "complete": bool(code.get("digest")) and code.get("without_code") == 0}
 
 
 def explain(old, new, limit=10):

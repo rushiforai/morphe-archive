@@ -1,3 +1,7 @@
+// Based on zimza1abim/kanye-morphe-patches (GPL-3.0), https://github.com/zimza1abim/kanye-morphe-patches:
+// patches/src/main/kotlin/app/template/patches/brave/toolbar/AutoHideToolbarWithAccessibilityPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: screen readers still keep the toolbar in place.
+
 package app.template.patches.brave.toolbar.a11y
 
 import app.morphe.patcher.Fingerprint

@@ -1,9 +1,6 @@
 /*
- * Copyright © 2026 Arvind Ji (Jigar Morphe)
- * https://github.com/official-Arvind/Jigar-Morphe
- * SPDX-License-Identifier: GPL-3.0-only
- *
- * See the included NOTICE file for GPLv3 Section 7 terms that apply to this code.
+ * Copyright (C) 2026 Lokesh Sparrow
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
 package app.linkedin.patches.theme

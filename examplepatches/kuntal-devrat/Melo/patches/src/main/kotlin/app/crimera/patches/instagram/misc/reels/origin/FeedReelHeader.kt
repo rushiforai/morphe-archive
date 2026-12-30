@@ -9,16 +9,23 @@ package app.crimera.patches.instagram.misc.reels.origin
 
 import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
 import app.crimera.patches.instagram.entity.decoder.USER_MODEL_CLASS_NAME
+import app.crimera.patches.instagram.utils.bytecode.classesCalling
 import app.crimera.patches.instagram.utils.bytecode.classesLoadingString
 import app.crimera.patches.instagram.utils.bytecode.jumpTargets
 import app.crimera.patches.instagram.utils.bytecode.loadsString
+import app.crimera.patches.instagram.utils.bytecode.parameterRegisterNumber
+import app.crimera.patches.instagram.utils.bytecode.reachingWrites
+import app.crimera.patches.instagram.utils.bytecode.requireParameterIntact
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -29,7 +36,14 @@ internal const val AUTHOR_LOOKUPS = "Lcom/instagram/feed/media/MediaExtKt;"
 internal const val FEED_PROFILE_OPEN = "DefaultMediaHeaderViewBinderDelegateImpl.gotoUserProfile"
 
 internal class FeedHeaderTap(val type: String, val name: String, val parameters: List<String>, val read: Int, val register: Int)
-internal class FeedProfileOpen(val type: String, val name: String, val parameters: List<String>, val media: Int)
+internal class FeedProfileOpen(
+    val type: String,
+    val name: String,
+    val parameters: List<String>,
+    val media: Int,
+    val before: String? = null,
+    val nth: Int = 0,
+)
 
 private fun refuseTap(why: String): Nothing = throw PatchException("$REEL_ORIGIN_PATCH: $why")
 
@@ -83,17 +97,51 @@ internal fun BytecodePatchContext.findFeedProfileOpens(): List<FeedProfileOpen> 
     val mediaType = MEDIA_CLASS_NAME
     val methods = classesLoadingString(FEED_PROFILE_OPEN).flatMap { it.methods }.filter { loadsString(it, FEED_PROFILE_OPEN) }
     if (methods.isEmpty()) refuseTap("no method loads $FEED_PROFILE_OPEN")
-    val opens = methods.map { method ->
+    val opens = methods.flatMap { method ->
         val where = "${method.definingClass}->${method.name}"
         val types = method.parameterTypes.map(Any::toString)
         val media = types.withIndex().filter { it.value == mediaType }
+        if (media.isEmpty()) return@flatMap mediaHandedTo(method, mediaType)
         val at = media.singleOrNull()?.index ?: refuseTap("$where takes ${media.size} of $mediaType, not one")
         val first = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
         val register = first + types.take(at).sumOf { if (it == "J" || it == "D") 2 else 1 }
-        FeedProfileOpen(method.definingClass, method.name, types, register)
+        listOf(FeedProfileOpen(method.definingClass, method.name, types, register))
     }
     requireFeedOpening()
     return opens
+}
+
+private fun BytecodePatchContext.mediaHandedTo(open: Method, mediaType: String): List<FeedProfileOpen> {
+    val where = "${open.definingClass}->${open.name}"
+    val target = open.methodDescriptor()
+    val callers = classesCalling(open.definingClass, open.name, open.parameterTypes.map(Any::toString), open.returnType)
+        .flatMap { it.methods }.filter { method -> method.originCode().any { it.calledDescriptor() == target } }
+    if (callers.isEmpty()) refuseTap("$where takes no $mediaType, and nothing calls it")
+    return callers.flatMap { caller ->
+        val code = caller.originCode()
+        code.indices.filter { code[it].calledDescriptor() == target }.mapIndexed { nth, at ->
+            val register = heldMedia(caller, code, at, mediaType)
+                ?: refuseTap("${caller.definingClass}->${caller.name} calls $where holding no one $mediaType")
+            FeedProfileOpen(caller.definingClass, caller.name, caller.parameterTypes.map(Any::toString), register, target, nth)
+        }
+    }
+}
+
+private fun BytecodePatchContext.heldMedia(caller: Method, code: List<Instruction>, at: Int, mediaType: String): Int? {
+    val parameters = caller.parameterTypes.map(Any::toString).withIndex().filter { it.value == mediaType }.map { it.index }
+    if (parameters.size == 1) {
+        val intact = try {
+            caller.requireParameterIntact(REEL_ORIGIN_PATCH, parameters.single(), listOf(at))
+            true
+        } catch (_: PatchException) {
+            false
+        }
+        if (intact) return caller.parameterRegisterNumber(parameters.single())
+    }
+    fun readsMedia(index: Int) = code[index].opcode == Opcode.IGET_OBJECT &&
+        ((code[index] as ReferenceInstruction).reference as FieldReference).type == mediaType
+    val read = code.indices.filter(::readsMedia).map { (code[it] as TwoRegisterInstruction).registerA }.distinct()
+    return read.filter { register -> reachingWrites(caller, code, register, at).let { it.isNotEmpty() && it.all(::readsMedia) } }.singleOrNull()
 }
 
 internal fun BytecodePatchContext.findFeedProfileOpensOrWarn(): List<FeedProfileOpen> = try {
@@ -107,8 +155,24 @@ internal fun BytecodePatchContext.hookFeedProfileOpen(open: FeedProfileOpen) {
     val method = mutableClassDefBy(open.type).methods.single {
         it.name == open.name && it.parameterTypes.map(Any::toString) == open.parameters
     }
-    method.addInstructions(0, "invoke-static/range { p${open.media} .. p${open.media} }, $FEED_OPENING")
+    val before = open.before
+    if (before == null) {
+        method.addInstructions(0, "invoke-static/range { p${open.media} .. p${open.media} }, $FEED_OPENING")
+        return
+    }
+    val code = method.originCode()
+    val at = code.indices.filter { code[it].calledDescriptor() == before }.getOrNull(open.nth)
+        ?: refuseTap("${open.type}->${open.name} no longer calls $before ${open.nth + 1} time(s)")
+    method.addInstructionsAtControlFlowLabel(at, "invoke-static/range { v${open.media} .. v${open.media} }, $FEED_OPENING")
 }
+
+private fun Method.originCode(): List<Instruction> = implementation?.instructions?.toList() ?: emptyList()
+
+private fun Method.methodDescriptor(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+private fun MethodReference.methodDescriptor(): String = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+private fun Instruction.calledDescriptor(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.methodDescriptor()
 
 private fun headerReads(code: List<Instruction>, mediaType: String, authorType: String): List<Pair<Int, Int>> {
     val fromKnownLookups = code.indices.mapNotNull { at ->

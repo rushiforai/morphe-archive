@@ -5,7 +5,6 @@ import android.animation.AnimatorListenerAdapter;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -38,7 +37,6 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -650,18 +648,7 @@ public final class RecordingProgressUi implements RecordingProgress.Listener {
         Object value = job.saved();
         if (!(value instanceof RecordingSaver.Saved) || host == null) return;
         RecordingSaver.Saved saved = (RecordingSaver.Saved) value;
-        String name = job.fileName() == null ? "" : job.fileName();
-        try {
-            Uri uri = saved.uri != null ? saved.uri : Uri.fromFile(saved.file);
-            String mime = name.endsWith(".mp4") ? "video/mp4" : name.endsWith(".wav") ? "audio/x-wav"
-                : name.endsWith(".ogg") ? "audio/ogg" : "audio/mp4";
-            Intent intent = new Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            host.startActivity(Intent.createChooser(intent, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } catch (Throwable failure) {
-            NezumiLog.w(Patch.CALL_RECORDING, TAG, "opening the recording failed", failure);
-            Toast.makeText(host, text("Không mở được bản ghi: ", "Cannot open the recording: ") + name, Toast.LENGTH_LONG).show();
-        }
+        CallRecorder.openFile(host, saved.uri != null ? saved.uri : Uri.fromFile(saved.file), saved.name);
     }
 
     private void openFolder(RecordingProgress.Job job) {

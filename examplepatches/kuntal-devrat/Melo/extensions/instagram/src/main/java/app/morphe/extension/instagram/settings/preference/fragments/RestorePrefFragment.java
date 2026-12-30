@@ -34,6 +34,7 @@ import org.json.JSONTokener;
 import app.morphe.extension.instagram.patches.customise.emoji.EmojiFontStorage;
 import app.morphe.extension.instagram.patches.customise.font.FontStorage;
 import app.morphe.extension.instagram.patches.dm.InboxLock;
+import app.morphe.extension.instagram.patches.download.DownloadMapping;
 import app.morphe.extension.instagram.patches.focusLock.FocusLock;
 import app.morphe.extension.instagram.settings.SettingsBackup;
 import app.morphe.extension.shared.Logger;
@@ -199,17 +200,13 @@ public class RestorePrefFragment extends Fragment {
                     offset += read;
                 }
             }
-            JSONTokener tokener = new JSONTokener(new String(bytes, StandardCharsets.UTF_8));
+            String content = new String(bytes, StandardCharsets.UTF_8);
+            if (destinationFile.getName().equals("id_name_mapping.json")) {
+                return DownloadMapping.isValidMappingContent(content);
+            }
+            JSONTokener tokener = new JSONTokener(content);
             Object json = tokener.nextValue();
             if (tokener.nextClean() != 0) return false;
-            if (destinationFile.getName().equals("id_name_mapping.json")) {
-                if (!(json instanceof JSONArray) || ((JSONArray) json).length() == 0) return false;
-                JSONArray array = (JSONArray) json;
-                for (int i = 0; i < array.length(); i++) {
-                    if (!(array.get(i) instanceof String) || ((String) array.get(i)).isEmpty()) return false;
-                }
-                return true;
-            }
             return json instanceof JSONObject || json instanceof JSONArray;
         } catch (Exception e) {
             return false;

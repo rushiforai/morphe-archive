@@ -96,9 +96,33 @@ public final class StockUserGraph {
         Log.i(TAG, "StockUserGraph provider wired: " + provider.getClass().getName());
     }
 
-    public static void setGraphqlRepoClass(Class<?> cls) {
-        if (cls == null) return;
-        graphqlRepoClass = cls;
+    public static void setGraphqlRepoClassName(String className) {
+        if (className == null) return;
+        String trimmed = className.trim();
+        if (trimmed.isEmpty()) return;
+        try {
+            graphqlRepoClass = Class.forName(trimmed, false, StockUserGraph.class.getClassLoader());
+            Log.i(TAG, "GraphQL repo class registered " + trimmed);
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to resolve GraphQL repo class " + trimmed, t);
+        }
+    }
+
+    /**
+     * Resolves an OkHttp Call.Factory directly from a host UserComponent (including uid 0).
+     * Used as a fallback by StockLoginAuth without needing any UI Activity.
+     */
+    static Object resolveCallFactoryFromComponent(Object userComponent) {
+        if (userComponent == null) return null;
+        try {
+            Object apolloWrapper = resolveApolloWrapperFromComponent(userComponent);
+            if (apolloWrapper == null) return null;
+            UserTransport transport = extractTransportFromApolloWrapper(0L, apolloWrapper);
+            return transport != null ? transport.callFactory : null;
+        } catch (Throwable t) {
+            Log.w(TAG, "resolveCallFactoryFromComponent failed", t);
+            return null;
+        }
     }
 
     public static boolean isReady() {

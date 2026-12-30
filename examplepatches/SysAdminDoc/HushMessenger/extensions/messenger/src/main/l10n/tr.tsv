@@ -36,7 +36,6 @@ show_as_grid	Kategorileri ızgara olarak göster
 show_as_rows	Kategorileri satır olarak göster
 header_version	Messenger %2$s için sürüm %1$s
 header_version_alone	Sürüm %s
-reopen	Bazı değişiklikler Uygulama > Messenger'ı yeniden başlat adımından sonra geçerli olur.
 quick_access	Hızlı erişim
 access_help	'Patch controls' veya 'Restart Messenger' kısayolları için Messenger'ın ana ekran simgesine uzun bas. HushMessenger ayarlarını uygulama çekmecenden de açabilirsin.
 hide_drawer_icon	Uygulama çekmecesi simgesini gizle

@@ -576,6 +576,13 @@ final class RamblerPostDictationUndoChip {
         return null;
     }
 
+    /** The topmost part of the keyboard, including the quick actions bar if it is open. */
+    static View resolveKeyboardTopView() {
+        View header = resolveToolbarHeaderView();
+        StackedHost stacked = findKeyboardHolderHost(header);
+        return stacked != null ? stacked.holder : header;
+    }
+
     private static boolean isValidToolbarHeader(View view) {
         if (view == null || !view.isAttachedToWindow() || !view.isShown() || isWidgetRoot(view)) {
             return false;

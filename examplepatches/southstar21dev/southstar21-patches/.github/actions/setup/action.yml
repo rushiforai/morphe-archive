@@ -1,5 +1,5 @@
 name: Set up the build
-description: Java, Gradle and optionally the patcher version check and Node.js, the steps the workflows share. Check out the repository first, this action lives in it.
+description: Java, Gradle and optionally the patcher version check, the steps the workflows share. Check out the repository first, this action lives in it.
 
 inputs:
   gradle-cache-read-only:
@@ -11,9 +11,6 @@ inputs:
   github-token:
     description: Token for the patcher version check.
     default: ''
-  node:
-    description: Set up Node.js 22 with the npm cache, and run npm ci.
-    default: 'false'
 
 runs:
   using: composite
@@ -35,19 +32,6 @@ runs:
         java-version: '21'
 
     - name: Setup Gradle
-      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       with:
         cache-read-only: ${{ inputs.gradle-cache-read-only }}
-
-    # semantic-release 25 needs Node 22.14 or newer, so pin 22 instead of following the LTS.
-    - name: Setup Node.js
-      if: inputs.node == 'true'
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-      with:
-        node-version: '22'
-        cache: 'npm'
-
-    - name: Install dependencies
-      if: inputs.node == 'true'
-      shell: bash
-      run: npm ci

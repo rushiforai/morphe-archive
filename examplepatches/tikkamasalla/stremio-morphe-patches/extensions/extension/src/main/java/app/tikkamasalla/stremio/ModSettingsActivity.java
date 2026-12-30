@@ -24,6 +24,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -44,6 +45,9 @@ public class ModSettingsActivity extends Activity {
     private static final String SPOILER_KEY = "prefs_hide_spoilers";
     /** FrameRateModes.KEY_NOTICE. */
     private static final String FRAME_RATE_NOTICE_KEY = "playertune_fr_notice";
+
+    private static WeakReference<Activity> hostActivity;
+    private static Context appContext;
 
     private final List<Runnable> refreshers = new ArrayList<Runnable>();
 
@@ -395,9 +399,30 @@ public class ModSettingsActivity extends Activity {
         }
     }
 
+    static Context hostContext() {
+        WeakReference<Activity> ref = hostActivity;
+        Activity a = ref != null ? ref.get() : null;
+        if (a != null && !a.isFinishing() && !a.isDestroyed()) return a;
+        return appContext;
+    }
+
+    static void openFromCompose() {
+        Context ctx = hostContext();
+        if (ctx != null) {
+            open(ctx);
+        } else {
+            Log.w(TAG, "No host context for Mod settings");
+        }
+    }
+
     public static void installShortcut(Activity activity) {
         try {
-            if (Build.VERSION.SDK_INT < 25) return;
+            if (activity != null) {
+                hostActivity = new WeakReference<Activity>(activity);
+                Context app = activity.getApplicationContext();
+                if (app != null) appContext = app;
+            }
+            if (activity == null || Build.VERSION.SDK_INT < 25) return;
             boolean isTv = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION;
             if (isTv) return;
 

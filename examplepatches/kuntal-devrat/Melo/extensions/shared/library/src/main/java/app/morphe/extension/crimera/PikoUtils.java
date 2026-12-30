@@ -103,9 +103,13 @@ public class PikoUtils {
 
     public static boolean writeFile(File fileName, byte[] data, boolean append) {
         try {
-            FileOutputStream outputStream = new FileOutputStream(fileName, append);
-            outputStream.write(data);
-            outputStream.close();
+            File parent = fileName.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
+                return false;
+            }
+            try (FileOutputStream outputStream = new FileOutputStream(fileName, append)) {
+                outputStream.write(data);
+            }
             return true;
         } catch (Exception e) {
             logger(e.toString());

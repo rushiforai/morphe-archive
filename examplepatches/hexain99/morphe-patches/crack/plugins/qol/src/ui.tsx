@@ -50,11 +50,6 @@ const GROUPS: Array<{ title: SectionTitle; features: Array<FeatureText> }> = [
         label: '밀어서 탭 넘기기',
         desc: '스토리나 캐릭터 페이지의 내용을 좌우로 밀면 옆 탭으로 넘어갑니다.',
       },
-      {
-        feature: 'oldStoryPage',
-        label: '예전 스토리 페이지로 보기',
-        desc: '스토리와 캐릭터 페이지를 개편 전 디자인으로 엽니다. 썸네일의 언세이프티 배지와 썸네일 크게 보기는 개편된 페이지에서만 동작합니다.',
-      },
     ],
   },
   {
@@ -64,6 +59,11 @@ const GROUPS: Array<{ title: SectionTitle; features: Array<FeatureText> }> = [
         feature: 'modelStatus',
         label: '대화 모드에 모델 상태 표시',
         desc: '대화 모드를 고를 때 모델의 현재 상태를 표시합니다. IGX Radiosonde(rs.igx.kr)가 모델 제공사의 API를 측정한 참고용 정보로, 크랙에서의 상태와 다를 수 있습니다. 모델이 공개되지 않은 모드에는 표시되지 않습니다.',
+      },
+      {
+        feature: 'hideChatSets',
+        label: '대화 세트 숨기기',
+        desc: '대화 모드 선택 창과 채팅방 설정에서 대화 세트를 숨깁니다. 이미 세트를 적용한 채팅은 대화 모드를 고를 때까지 그 세트를 계속 사용합니다.',
       },
       {
         feature: 'svgParams',

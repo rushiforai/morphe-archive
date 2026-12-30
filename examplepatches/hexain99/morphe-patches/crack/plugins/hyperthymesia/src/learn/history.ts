@@ -41,8 +41,6 @@ export interface Line {
   origin: string;
   /** Whether it is a reply that completes a turn. */
   reply: boolean;
-  /** For a reply, the turn it answers, which its rerolls share. */
-  turnId?: string;
   /** The text without what this plugin added to it, with its Hangul composed (NFC). */
   text: string;
   hash: string;
@@ -126,7 +124,6 @@ export function selectHistory(
       role: message.role,
       origin: message.origin,
       reply: isReply(message),
-      turnId: isReply(message) ? message.parentTurnId : undefined,
       text,
       hash: hashText(`${message.id}\n${message.role}\n${text}`),
     };

@@ -153,7 +153,7 @@ final class TweetActionsSheet {
                             togglePinned();
                         }
                     }));
-            panel.addView(buildItem(HarpyIcons.Icon.SUN,
+            final View highlightRow = buildItem(HarpyIcons.Icon.SUN,
                     isHighlightedLocally()
                             ? HarpyI18n.t("action.unhighlight_post", "remove from highlights")
                             : HarpyI18n.t("action.highlight_post", "add to highlights"),
@@ -162,7 +162,48 @@ final class TweetActionsSheet {
                         public void run() {
                             toggleHighlighted();
                         }
-                    }));
+                    });
+            panel.addView(highlightRow);
+            if (model.tweetId > 0L && HarpyBackend.isReady()
+                    && HarpyBackend.get().tweets() != null) {
+                HarpyBackend.get().tweets().isHighlighted(model.tweetId,
+                        new BackendTypes.Callback<Boolean>() {
+                            @Override
+                            public void onSuccess(final Boolean serverHighlighted) {
+                                if (serverHighlighted == null) return;
+                                final boolean val = serverHighlighted.booleanValue();
+                                if (val) {
+                                    HIGHLIGHTED_TWEETS.add(Long.valueOf(model.tweetId));
+                                } else {
+                                    HIGHLIGHTED_TWEETS.remove(Long.valueOf(model.tweetId));
+                                }
+                                activity.runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        if (activity.isFinishing() || activity.isDestroyed()) return;
+                                        if (highlightRow instanceof ViewGroup) {
+                                            ViewGroup vg = (ViewGroup) highlightRow;
+                                            for (int i = 0; i < vg.getChildCount(); i++) {
+                                                View child = vg.getChildAt(i);
+                                                if (child instanceof TextView) {
+                                                    ((TextView) child).setText(val
+                                                            ? HarpyI18n.t("action.unhighlight_post",
+                                                                    "remove from highlights")
+                                                            : HarpyI18n.t("action.highlight_post",
+                                                                    "add to highlights"));
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                });
+                            }
+
+                            @Override
+                            public void onError(BackendTypes.Error err) {
+                            }
+                        });
+            }
             panel.addView(buildItem(HarpyIcons.Icon.EDIT,
                     HarpyI18n.t("action.edit_post", "edit post"), true,
                     new RowAction() {
@@ -217,6 +258,16 @@ final class TweetActionsSheet {
                                 false);
                     }
                 }));
+        if (model.tweetId > 0L) {
+            panel.addView(buildItem(HarpyIcons.Icon.FOLDER,
+                    HarpyI18n.t("bookmarks.add_to_folder", "add to folder"),
+                    true, new RowAction() {
+                        @Override
+                        public void run() {
+                            showBookmarkFolderPicker();
+                        }
+                    }));
+        }
         final boolean hasText = model.text != null && !model.text.isEmpty();
         panel.addView(buildItem(HarpyIcons.Icon.COPY,
                 HarpyI18n.t("action.copy_text", "copy tweet text"),
@@ -649,13 +700,154 @@ final class TweetActionsSheet {
                 });
     }
 
+    private static boolean hasText(String value) {
+        return value != null && !value.isEmpty();
+    }
+
     private void hidePostLocally() {
         FilterState.hideTweet(activity, model.tweetId);
+        // Best-effort negative feedback alongside instant local hide.
+        if (HarpyBackend.isReady() && HarpyBackend.get().tweets() != null
+                && (hasText(model.notInterestedFeedbackEncoded)
+                || hasText(model.notInterestedFeedbackUrl)
+                || hasText(model.notInterestedFeedbackMetadata))) {
+            HarpyBackend.get().tweets().submitNegativeFeedback(
+                    model.notInterestedFeedbackEncoded,
+                    model.notInterestedFeedbackUrl,
+                    model.notInterestedFeedbackMetadata,
+                    null);
+        }
         androideToast(HarpyI18n.t("action.not_interested_done",
                 "we'll show fewer posts like this"));
         if (listener != null) {
             listener.onDeleted(model);
         }
+    }
+
+    private void showBookmarkFolderPicker() {
+        if (model.tweetId <= 0L || !HarpyBackend.isReady()
+                || HarpyBackend.get().tweets() == null) {
+            return;
+        }
+        final LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final TextView loading = new TextView(activity);
+        loading.setText(HarpyI18n.t("common.loading", "loading..."));
+        loading.setTextSize(14);
+        loading.setTextColor(theme.subtext);
+        loading.setPadding(dp(8), dp(12), dp(8), dp(12));
+        box.addView(loading);
+        final HarpyDialog dialog = new HarpyDialog.Builder(activity, theme)
+                .title(HarpyI18n.t("bookmarks.add_to_folder", "add to folder"))
+                .view(box)
+                .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
+                .show();
+        HarpyBackend.get().tweets().fetchBookmarkCollections(null, String.valueOf(model.tweetId),
+                new BackendTypes.Callback<BackendTypes.PageResult<BackendTypes.BookmarkCollection>>() {
+                    @Override
+                    public void onSuccess(
+                            final BackendTypes.PageResult<BackendTypes.BookmarkCollection> page) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                box.removeAllViews();
+                                if (page == null || page.items == null || page.items.isEmpty()) {
+                                    TextView empty = new TextView(activity);
+                                    empty.setText(HarpyI18n.t("bookmarks.no_folders",
+                                            "no bookmark folders"));
+                                    empty.setTextColor(theme.subtext);
+                                    empty.setPadding(dp(8), dp(12), dp(8), dp(12));
+                                    box.addView(empty);
+                                    return;
+                                }
+                                for (int i = 0; i < page.items.size(); i++) {
+                                    final BackendTypes.BookmarkCollection col = page.items.get(i);
+                                    if (col == null || col.id == null || col.id.isEmpty()) continue;
+                                    final boolean inFolder = col.containsTweet;
+                                    TextView row = new TextView(activity);
+                                    row.setText((inFolder ? "\u2713 " : "") + col.name);
+                                    row.setTextSize(15);
+                                    row.setTextColor(inFolder ? theme.primary : theme.text);
+                                    row.setPadding(dp(8), dp(12), dp(8), dp(12));
+                                    row.setBackground(HarpyButtons.transparentRipple(
+                                            activity, theme, 8));
+                                    row.setOnClickListener(new View.OnClickListener() {
+                                        @Override
+                                        public void onClick(View v) {
+                                            dialog.dismiss();
+                                            BackendTypes.Callback<Boolean> cb =
+                                                    new BackendTypes.Callback<Boolean>() {
+                                                        @Override
+                                                        public void onSuccess(Boolean ok) {
+                                                            activity.runOnUiThread(new Runnable() {
+                                                                @Override
+                                                                public void run() {
+                                                                    if (activity.isFinishing()
+                                                                            || activity.isDestroyed()) {
+                                                                        return;
+                                                                    }
+                                                                    androideToast(inFolder
+                                                                            ? HarpyI18n.t(
+                                                                                    "bookmarks.removed_from_folder",
+                                                                                    "removed from folder")
+                                                                            : HarpyI18n.t(
+                                                                                    "bookmarks.added_to_folder",
+                                                                                    "added to folder"));
+                                                                }
+                                                            });
+                                                        }
+
+                                                        @Override
+                                                        public void onError(BackendTypes.Error err) {
+                                                            activity.runOnUiThread(new Runnable() {
+                                                                @Override
+                                                                public void run() {
+                                                                    if (activity.isFinishing()
+                                                                            || activity.isDestroyed()) {
+                                                                        return;
+                                                                    }
+                                                                    androideToast(HarpyI18n.t(
+                                                                            "action.failed",
+                                                                            "action failed"));
+                                                                }
+                                                            });
+                                                        }
+                                                    };
+                                            if (inFolder) {
+                                                HarpyBackend.get().tweets()
+                                                        .removeTweetFromBookmarkCollection(
+                                                                col.id, model.tweetId, cb);
+                                            } else {
+                                                HarpyBackend.get().tweets()
+                                                        .addTweetToBookmarkCollection(
+                                                                col.id, model.tweetId, cb);
+                                            }
+                                        }
+                                    });
+                                    box.addView(row);
+                                }
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (activity.isFinishing() || activity.isDestroyed()) return;
+                                box.removeAllViews();
+                                TextView fail = new TextView(activity);
+                                fail.setText(HarpyI18n.t("bookmarks.sync_failed",
+                                        "failed to sync folder"));
+                                fail.setTextColor(theme.subtext);
+                                fail.setPadding(dp(8), dp(12), dp(8), dp(12));
+                                box.addView(fail);
+                            }
+                        });
+                    }
+                });
     }
 
     private void showAddToListDialog() {

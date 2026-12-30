@@ -1,15 +1,5 @@
 version: 2
 
-# The Morphe Gradle plugin and libraries (app.morphe:*) are only published to the MorpheApp
-# GitHub Packages registry, which needs a token even for public packages. The two values are
-# Dependabot secrets (Settings > Secrets and variables > Dependabot), not Actions secrets.
-registries:
-  morphe-registry:
-    type: maven-repository
-    url: https://maven.pkg.github.com/MorpheApp/registry
-    username: ${{secrets.DEPENDABOT_GPR_USER}}
-    password: ${{secrets.DEPENDABOT_GPR_TOKEN}}
-
 updates:
   - package-ecosystem: github-actions
     labels: []
@@ -33,7 +23,8 @@ updates:
     labels: []
     directory: /
     target-branch: dev
-    registries:
-      - morphe-registry
     schedule:
       interval: monthly
+    ignore:
+      # A newer patcher raises the Morphe Manager version users need, so it is upgraded by hand
+      - dependency-name: "io.github.morpheapp:morphe-patcher"

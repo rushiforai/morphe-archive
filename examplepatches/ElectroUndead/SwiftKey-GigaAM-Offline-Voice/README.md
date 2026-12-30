@@ -22,6 +22,10 @@
   <a href="https://boosty.to/electroundead"><img src="https://img.shields.io/badge/Boosty-Support-F15F2C" alt="Boosty" /></a>
 </p>
 
+<p align="center">
+  <a href="https://morphe.software/add-source?github=ElectroUndead/SwiftKey-GigaAM-Offline-Voice&amp;name=SwiftKey%20Reborn"><img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20INSTALL-1a73e8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
+</p>
+
 # SwiftKey Reborn — Offline Voice (GigaAM & TinyASR) & Mods
 
 **SwiftKey Reborn** is a Morphe patch suite for Microsoft SwiftKey adding offline & cloud voice input (**GigaAM v4 ONNX**, **GigaAM-Dev GGUF**, **GigaAM Multilingual v2 (21 languages, Q4_K_M / Q8_0 / ONNX)**, **Telegram TinyASR**, **GigaAM Ukrainian**, plus **Deepgram / Groq / ElevenLabs** & 1-tap **✨ AI** cleanup), an **in-keyboard dictation panel**, **Theme & Layout Catalog**, **Theme Studio**, **Layout Studio**, **Visual Gesture Zones**, **Liquid Glass v2**, **Keys Cafe 60 FPS**, **76 themes (67 bundled + 9 stock)**, **31 custom layouts**, **Text editing panel**, **rootless ZIP backup (settings, themes, layouts & clipboard with images)**, optional **iOS emoji**, and **SwiftKey Reborn** branding.
@@ -104,8 +108,13 @@
 ## Quick install
 
 1. Install [Morphe Manager](https://morphe.software/) on Android.
-2. In Morphe open **Sources → Add → Remote source**.
-3. Add the source URL you need (you can connect **both at once** — release and beta have different package names):
+2. Tap the button below to add **SwiftKey Reborn** to Morphe Manager in one tap (to receive beta builds for SwiftKey Beta `9.13.22.5`, toggle **Pre-release patches** on inside the source card):
+
+<p>
+  <a href="https://morphe.software/add-source?github=ElectroUndead/SwiftKey-GigaAM-Offline-Voice&amp;name=SwiftKey%20Reborn"><img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20INSTALL-1a73e8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
+</p>
+
+3. Or add the source manually in **Sources → Add → Remote source** (you can connect **both at once** — release and beta have different package names):
 
 | SwiftKey version | Branch | URL for Morphe Manager |
 |---|---|---|

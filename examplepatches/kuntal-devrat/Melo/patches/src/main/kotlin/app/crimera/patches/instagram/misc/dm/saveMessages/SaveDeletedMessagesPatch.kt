@@ -274,14 +274,20 @@ val saveDeletedMessagesPatch =
                 }
                 val tempReg = findDeadContiguousRange(it.method, insertIdx, 1, setOf(serverId, clientId))
                     ?: serverId
-                if (diskIoField != null && diskIoSessionField != null && tempReg < 15 && serverId < 16 && clientId < 16) {
+                if (diskIoField != null && diskIoSessionField != null
+                    && tempReg != serverId && tempReg != clientId
+                    && tempReg < 15 && serverId < 16 && clientId < 16
+                ) {
                     val diskIoRef = "${diskIoField.definingClass}->${diskIoField.name}:${diskIoField.type}"
                     val diskIoSessRef = "${diskIoSessionField.definingClass}->${diskIoSessionField.name}:${diskIoSessionField.type}"
                     it.method.addInstructions(
                         insertIdx,
                         """
                         iget-object v$tempReg, p0, $diskIoRef
-                        if-eqz v$tempReg, :piko_null_db_session
+                        if-nez v$tempReg, :piko_has_db_session
+                        const/4 v$tempReg, 0x0
+                        goto :piko_null_db_session
+                        :piko_has_db_session
                         iget-object v$tempReg, v$tempReg, $diskIoSessRef
                         :piko_null_db_session
                         invoke-static {v$serverId, v$clientId, v$tempReg}, $HOOK_CLASS->onMessageHiddenFromDb(Ljava/lang/String;Ljava/lang/String;${USER_SESSION_CLASS})Z

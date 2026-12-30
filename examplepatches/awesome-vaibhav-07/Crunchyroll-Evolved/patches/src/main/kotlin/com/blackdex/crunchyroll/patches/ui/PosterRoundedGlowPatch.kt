@@ -6,25 +6,25 @@ import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
 import com.blackdex.crunchyroll.patches.shared.removeBeforeExtend
 
 private val removePosterClasses = removeBeforeExtend(
-    "Lbp0/b0;",
-    "Ldl0/k0;",
+    "Lat0/z;",
+    "Lbw0/n;",
+    "Lcom/ellation/crunchyroll/ui/badges/CardBadgesKt;",
+    "Lep0/c0;",
+    "Lgl0/k0;",
+    "Lhr0/g;",
     "Lhs/c;",
-    "Lks/h;",
-    "Lls/d;",
-    "Lms/c;",
+    "Lks/i;",
+    "Lls/c;",
+    "Lms/d;",
+    "Lms0/k;",
     "Lns/m;",
-    "Los/d;",
-    "Lyr/h;",
-    "Lzr/c;",
-    "Lrj0/c2;",
-    "Lrj0/y1;",
-    "Lmt/k2;",
-    "Lmt/da;",
-    "Ler0/g;",
-    "Ljs0/m;",
-    "Lxs0/m;",
-    "Lyv0/g;",
-    "Lcom/ellation/crunchyroll/ui/badges/CardBadgesKt;"
+    "Lnt/i2;",
+    "Lnt/x9;",
+    "Los/g;",
+    "Luj0/s1;",
+    "Luj0/w1;",
+    "Lyr/k;",
+    "Lzr/e;"
 )
 
 @Suppress("unused")

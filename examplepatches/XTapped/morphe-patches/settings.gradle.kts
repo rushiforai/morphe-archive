@@ -19,3 +19,12 @@ pluginManagement {
 plugins {
     id("app.morphe.patches") version "1.3.4"
 }
+
+settings {
+    extensions {
+        defaultNamespace = "app.morphe.extension"
+
+        // Must be absolute or extensions in subfolders cannot resolve the shared rules.
+        proguardFiles(settingsDir.resolve("extensions/proguard-rules.pro").toString())
+    }
+}

@@ -5,7 +5,8 @@
 * HushPine's settings have a new look. Cards are dark grey with no outline and rows are shorter. The page's name and a search button sit in the top bar, and the tabs along the top are plain text with a line under the page you're on. A switch's `?` sits right beside the switch now, and the red ! leads the line that says TikTok can see it.
 * When several rows on a card wait on one switch, the card says "Turn on X first." once instead of on every row. A short choice, like a video quality, shows at the end of its row.
 * The account card at the top of the settings is one sentence now. Its **See them** button lists every switch TikTok can see. The whole note is still under About HushPine.
-* `Report a problem` shows just its name. What it does is behind its `?`.
+* `Report a problem`, `Export settings` and `Import settings` show just their names. What each one does is behind its `?`.
+* The status card and HushPine's dialogs lost their outlines, and buttons like Diagnostics and Close are plain text now.
 * **Tooling:** The repo's own release script is gone. Releases now run through the shared Hush release driver, which shipped 0.7.0.
 
 ## 0.7.0 (2026-12-28)

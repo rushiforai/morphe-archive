@@ -82,18 +82,18 @@ class NiagaraPatchTest {
         val compatibility = unlockPremiumPatch.compatibility!!.single()
         assertEquals("bitpit.launcher", compatibility.packageName)
         val target = compatibility.targets.single()
-        assertEquals("1.16.42", target.version)
-        assertEquals(SupportedAbi.entries.associateWith { 1649 }, target.versionCodes)
+        assertEquals("1.16.43", target.version)
+        assertEquals(SupportedAbi.entries.associateWith { 1650 }, target.versionCodes)
         assertEquals(26, target.minSdk)
         assertFalse(target.isExperimental)
     }
 
     @Test
-    fun `validate accepts only 1_16_42 build 1649`() {
-        NiagaraBuild.validate("bitpit.launcher", "1.16.42", "1649")
-        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher.beta", "1.16.42", "1649") }
-        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.43", "1649") }
-        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.42", "1650") }
+    fun `validate accepts only 1_16_43 build 1650`() {
+        NiagaraBuild.validate("bitpit.launcher", "1.16.43", "1650")
+        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher.beta", "1.16.43", "1650") }
+        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.44", "1650") }
+        assertFailsWith<PatchException> { NiagaraBuild.validate("bitpit.launcher", "1.16.43", "1651") }
     }
 
     @Test
@@ -104,8 +104,8 @@ class NiagaraPatchTest {
         assertEquals("bitpit.launcher", compatibility.packageName)
         val target = compatibility.targets.single()
         assertFalse(target.isExperimental)
-        assertEquals("1.16.42", target.version)
-        assertEquals(SupportedAbi.entries.associateWith { 1649 }, target.versionCodes)
+        assertEquals("1.16.43", target.version)
+        assertEquals(SupportedAbi.entries.associateWith { 1650 }, target.versionCodes)
         assertEquals(26, target.minSdk)
     }
 
@@ -132,7 +132,7 @@ class NiagaraPatchTest {
         assertEquals("Close apps into their icon", closeToIconPatch.name)
         assertFalse(closeToIconPatch.default)
         val target = closeToIconPatch.compatibility!!.single().targets.single()
-        assertEquals("1.16.42", target.version)
+        assertEquals("1.16.43", target.version)
         assertFalse(target.isExperimental)
     }
 
@@ -143,6 +143,17 @@ class NiagaraPatchTest {
             assertTrue(patch.default)
             assertEquals(NiagaraBuild.compatibility, patch.compatibility!!.single())
         }
+    }
+
+    @Test
+    fun `search keyboard patch is selected by default and restricted to the analyzed build`() {
+        assertEquals("Fix search keyboard", fixSearchKeyboardPatch.name)
+        assertEquals(
+            "Shows the keyboard when search is opened right after swiping home, where Niagara sometimes leaves it hidden.",
+            fixSearchKeyboardPatch.description,
+        )
+        assertTrue(fixSearchKeyboardPatch.default)
+        assertEquals(NiagaraBuild.compatibility, fixSearchKeyboardPatch.compatibility!!.single())
     }
 
     @Test

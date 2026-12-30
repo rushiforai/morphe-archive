@@ -18,12 +18,10 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -82,20 +80,13 @@ internal class NotificationRowSite(
     val nameField: String,
 )
 
-/**
- * The reply parser's adds of a parsed row to its lists: its class, parameters, and each null check's
- * index and register, then the same for each static of its class reading a list of rows for one key.
- */
+/** The reply parser's adds of a parsed row to its lists: its class, parameters, and each null check's index and register. */
 internal class NotificationListSite(
     val type: String,
     val parameters: List<String>,
     val checks: List<Pair<Int, Int>>,
     val rowParser: String,
-    val keyReaders: List<NotificationKeyReader> = emptyList(),
 )
-
-/** A static of the reply parser's class that reads one key's list of rows: its name, parameters, and each null check's index and register. */
-internal class NotificationKeyReader(val name: String, val parameters: List<String>, val checks: List<Pair<Int, Int>>)
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
@@ -183,14 +174,13 @@ internal fun noteNotificationRows(site: NotificationRowSite) {
 }
 
 /**
- * Finds the reply parser that fills the notifications' lists (`LX/01DS` on 385713073): the one [PARSE]
+ * Finds the reply parser that fills the notifications' lists (`LX/0Ilw` on 386614099): the one [PARSE]
  * answering an object that loads [NEW_ROWS_KEY] and [OLD_ROWS_KEY]. Each list's loop reads the row
  * parser's instance, parses a row with it, moves the answer into a register and skips it when it's
  * null. Every read of the row parser's instance there has to be one of those, with nothing jumping to
- * the null check, or it's an update this patch hasn't seen. 459's armeabi-v7a 386513438 and x86
- * 386513440 read some keys in statics of the parser's class answering whether they took the key, and
- * one of those parses a list of rows (`LX/03V9;->A00` reading copyright_stories on 386513438), so a
- * read of the row parser elsewhere in the class has to be in such a static, shaped the same way.
+ * the null check, or it's an update this patch hasn't seen. No other method of the parser's class
+ * reads the row parser on any 460 build, so one that does fails the patch rather than leaving the
+ * list it parses unhooked.
  */
 internal fun findNotificationLists(rows: NotificationRowSite): NotificationListSite {
     val replies = classesLoadingString(OLD_ROWS_KEY).flatMap { classDef ->
@@ -203,18 +193,13 @@ internal fun findNotificationLists(rows: NotificationRowSite): NotificationListS
         ?: refuse("expected one reply parser loading \"$NEW_ROWS_KEY\" and \"$OLD_ROWS_KEY\", found ${replies.size}")
     val where = "${reply.definingClass}->$PARSE"
     val parameters = reply.parameterTypes.map(CharSequence::toString)
-    val readers = replyClass.methods.filter {
+    val elsewhere = replyClass.methods.firstOrNull {
         !(it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == parameters) && it.rowParserReads(rows.type).isNotEmpty()
     }
-    for (reader in readers) {
-        if (!AccessFlags.STATIC.isSet(reader.accessFlags) || reader.returnType != "I" || reader.parameterTypes.lastOrNull()?.toString() != "Ljava/lang/String;") {
-            refuse("${reader.definingClass}->${reader.name} reads the row parser outside $PARSE and isn't a static reading a key")
-        }
-    }
-    val reads = reply.rowParserReads(rows.type).size + readers.sumOf { it.rowParserReads(rows.type).size }
+    if (elsewhere != null) refuse("${elsewhere.definingClass}->${elsewhere.name} reads the row parser outside $PARSE")
+    val reads = reply.rowParserReads(rows.type).size
     if (reads < 2) refuse("$where reads the row parser $reads times, expected one for each list")
-    val keyReaders = readers.map { NotificationKeyReader(it.name, it.parameterTypes.map(CharSequence::toString), it.rowChecks(rows.type)) }
-    return NotificationListSite(reply.definingClass, parameters, reply.rowChecks(rows.type), rows.type, keyReaders)
+    return NotificationListSite(reply.definingClass, parameters, reply.rowChecks(rows.type), rows.type)
 }
 
 /** Where this method reads the row parser [rowParser]'s instance. */
@@ -254,31 +239,19 @@ private fun Method.rowChecks(rowParser: String): List<Pair<Int, Int>> {
  * Hands each parsed row to [KEEP_NOTIFICATION] right before the list's null check, the answer back in
  * the row's register. A null from it takes the list's own way for a row that didn't parse, so the
  * row is never added and nothing is left for a gap. Later checks first, so the earlier indexes hold.
- * The key readers' lists the same way, in those statics.
  */
 internal fun keepNotificationRows(site: NotificationListSite) {
-    val methods = mutableClassDefBy(site.type).methods
-    val method = methods.single {
+    val method = mutableClassDefBy(site.type).methods.single {
         it.name == PARSE && it.returnType == OBJECT && it.parameterTypes.map(CharSequence::toString) == site.parameters
     }
-    // Every method and its checks found first, so a key reader gone missing or changed fails before anything is written.
-    val readers = site.keyReaders.map { reader ->
-        val static = methods.singleOrNull {
-            it.name == reader.name && AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(CharSequence::toString) == reader.parameters
-        } ?: refuse("${site.type}->${reader.name} changed before its list could be hooked")
-        static to static.checksNow(site.rowParser, reader.checks.size)
-    }
-    val hooks = listOf(method to method.checksNow(site.rowParser, site.checks.size)) + readers
-    for ((hooked, checks) in hooks) {
-        for ((at, register) in checks.sortedByDescending { it.first }) {
-            hooked.addInstructions(
-                at,
-                """
-                    invoke-static/range { v$register .. v$register }, $KEEP_NOTIFICATION
-                    move-result-object v$register
-                """,
-            )
-        }
+    for ((at, register) in method.checksNow(site.rowParser, site.checks.size).sortedByDescending { it.first }) {
+        method.addInstructions(
+            at,
+            """
+                invoke-static/range { v$register .. v$register }, $KEEP_NOTIFICATION
+                move-result-object v$register
+            """,
+        )
     }
 }
 
@@ -312,8 +285,8 @@ private fun MutableMethod.checksNow(rowParser: String, expected: Int): List<Pair
 internal class FeaturedSite(val rowsAt: Int, val rows: Int, val headerAt: Int, val header: Int, val headerType: String)
 
 /**
- * Finds where the notifications' reply keeps its Featured section (#259), on 452's 385810270 the
- * stores into `LX/01Z1.A0V` and `A0G`. Once it has read every key, the reply names each list of rows
+ * Finds where the notifications' reply keeps its Featured section (#259), on 386614099 the
+ * stores into `LX/0AYf.A0V` and `A0G`. Once it has read every key, the reply names each list of rows
  * it kept, reading the list's field right before loading its key, so the field read before
  * [FEATURED_ROWS_KEY] is the Featured rows', and the one store into that field is where the list is
  * kept, at the end of its loop. The header is the reply's first object store after it compares the
@@ -494,13 +467,12 @@ private const val COUNTS_MAP = "Ljava/util/LinkedHashMap;"
 internal class BadgeSite(val type: String, val method: Method, val at: Int, val counts: Int)
 
 /**
- * Finds the method every route to the heart's badge reads its counts through: LX/07AF.A01 on 454, which
+ * Finds the method every route to the heart's badge reads its counts through: LX/00W2.A01 on 386614099, which
  * turns a reply's list of names and numbers into a map of name to count. The push (BadgeSubscriptionRepository),
  * the inbox's own reply (LX/0D7K) and the REST refresh (InMemoryBadgingRepository) all go through it
  * before they set the badges. It holds no string of its own, so it's found as the one
  * static call taking one object and returning a LinkedHashMap in the repository, which keeps its name.
- * The method's first act makes the map (from 457 after a null check of the reply, `LX/02Xm;->A01` on
- * 386314341), and its one return hands it back.
+ * The method's first act makes the map, and its one return hands it back.
  */
 internal fun findBadgeCounts(): BadgeSite {
     val repository = classDefByOrNull(BADGE_REPOSITORY) ?: refuse("can't find $BADGE_REPOSITORY")
@@ -519,15 +491,13 @@ internal fun findBadgeCounts(): BadgeSite {
     val at = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }.singleOrNull()
         ?: refuse("$call doesn't have one return")
     val counts = (code[at] as OneRegisterInstruction).registerA
-    // From 457 a null check of the reply comes first: a const and a static call, no branch and no new object.
-    val makes = code.indexOfFirst { it.opcode == Opcode.NEW_INSTANCE }
-    val made = code.getOrNull(makes)
-    if (made == null || (made.reference() as TypeReference).type != COUNTS_MAP || (made as OneRegisterInstruction).registerA != counts ||
-        (0 until makes).any { code[it] is OffsetInstruction || code[it].writes(counts) }
+    val made = code.firstOrNull()
+    if (made?.opcode != Opcode.NEW_INSTANCE || (made.reference() as TypeReference).type != COUNTS_MAP ||
+        (made as OneRegisterInstruction).registerA != counts
     ) {
         refuse("$call doesn't make the map it hands back first")
     }
-    if ((makes + 1 until at).any { code[it].writes(counts) }) refuse("$call writes v$counts again before handing the map back")
+    if ((1 until at).any { code[it].writes(counts) }) refuse("$call writes v$counts again before handing the map back")
     if (counts > 15) refuse("$call keeps its map past v15")
     return BadgeSite(method.definingClass, method, at, counts)
 }

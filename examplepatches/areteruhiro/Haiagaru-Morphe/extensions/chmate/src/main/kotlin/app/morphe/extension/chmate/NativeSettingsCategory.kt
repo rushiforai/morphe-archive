@@ -44,6 +44,8 @@ internal class NativeSettingsCategory(
     private val switch = loader.loadClass("androidx.preference.CheckBoxPreference")
     private val group = loader.loadClass("androidx.preference.PreferenceGroup")
     private val plain = preference.getConstructor(Context::class.java)
+    private val categoryHeader = loader.loadClass("androidx.preference.PreferenceCategory")
+        .getConstructor(Context::class.java, AttributeSet::class.java)
     private val toggle = switch.getConstructor(Context::class.java, AttributeSet::class.java)
     private val title = preference.getMethod(if (version == 242) "b" else "e", CharSequence::class.java)
     private val summary = preference.getMethod(if (version == 191) "c" else "d", CharSequence::class.java)
@@ -202,6 +204,7 @@ internal class NativeSettingsCategory(
         var renderedEnabled = true
         var renderedChecked: Boolean? = null
         var order: Int = -1
+        var parent: Any? = null
     }
 
     fun bind(pageTitle: String) {
@@ -488,7 +491,11 @@ internal class NativeSettingsCategory(
     private fun row(item: BoundSetting): Row = rows.getOrPut(item.control) {
         val control = item.control
         val isToggle = control is CompoundButton && control !is android.widget.RadioButton
-        val native = if (isToggle) toggle.newInstance(themedContext, null) else plain.newInstance(themedContext)
+        val native = when {
+            isToggle -> toggle.newInstance(themedContext, null)
+            control is SettingsSection -> categoryHeader.newInstance(themedContext, null)
+            else -> plain.newInstance(themedContext)
+        }
         nextOrder++
         val key = stock242?.key(native, nextOrder)
         val state = if (control is CompoundButton && isToggle && key != null)
@@ -698,11 +705,27 @@ internal class NativeSettingsCategory(
                 row.initialized = true
                 row
         }
-        if (mounted != visible) {
-            val wanted = visible.toSet()
-            mounted.filterNot { it in wanted }.forEach { remove.invoke(screen, it.native) }
-            val present = mounted.toSet()
-            visible.filterNot { it in present }.forEach { add.invoke(screen, it.native) }
+        // ChMate 242 renders a category only if it has children. Mount the
+        // flattened section's options inside the native category on every host.
+        var currentGroup = screen
+        val parents = visible.associateWith { row ->
+            if (row.view is SettingsSection) {
+                currentGroup = row.native
+                screen
+            } else currentGroup
+        }
+        if (mounted != visible || visible.any { it.parent !== parents[it] }) {
+            for (row in mounted.asReversed()) {
+                if (row.parent == null || row.parent === parents[row]) continue
+                remove.invoke(row.parent, row.native)
+                row.parent = null
+            }
+            for (row in visible) {
+                val parent = parents.getValue(row)
+                if (row.parent === parent) continue
+                add.invoke(parent, row.native)
+                row.parent = parent
+            }
             changed = true
             mounted.clear()
             mounted.addAll(visible)

@@ -18,8 +18,8 @@ internal val analyzedBuildCheck = patch {
 
 internal object NiagaraBuild {
     const val packageName = "bitpit.launcher"
-    const val version = "1.16.42"
-    const val versionCode = 1649
+    const val version = "1.16.43"
+    const val versionCode = 1650
 
     val compatibility = Compatibility(
         packageName = packageName,

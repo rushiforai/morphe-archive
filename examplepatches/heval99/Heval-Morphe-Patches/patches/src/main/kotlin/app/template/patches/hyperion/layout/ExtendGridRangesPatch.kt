@@ -50,10 +50,18 @@ internal val HYPERION_GRID_WIDENED_RANGES = mapOf(
 internal val HYPERION_ICON_SIZE_STOCK_RANGE = SliderRange(60, 140, 1)
 internal val HYPERION_ICON_SIZE_WIDENED_RANGE = SliderRange(40, 200, 1)
 
+/**
+ * The "Label size" slider (percent) on the same four pages. The launcher clamps text sizes to the integers below too.
+ * Not more than 160: from about 190 a folder's label on the home screen loses its bottom edge.
+ */
+internal val HYPERION_LABEL_SIZE_STOCK_RANGE = SliderRange(60, 140, 1)
+internal val HYPERION_LABEL_SIZE_WIDENED_RANGE = SliderRange(60, 160, 1)
+
 private const val INTEGERS = "res/values/integers.xml"
 internal const val HYPERION_ICON_SIZE_MIN = "iconography_size_min"
 internal const val HYPERION_ICON_SIZE_MAX = "iconography_size_max"
 internal const val HYPERION_ICON_SIZE_TITLE = "iconography_drawer_icon_size_title"
+internal const val HYPERION_LABEL_SIZE_TITLE = "iconography_drawer_text_size"
 
 /**
  * The runtime half of the icon size range. Every reader of a stored icon size (desktop, dock,
@@ -101,12 +109,12 @@ private val iconSizeBoundsResourcePatch = resourcePatch(
  * Drawer row height and dock pages are unchanged. The launcher reads the stored grid values
  * as they are (no clamp; the device profile scales icons to fit), so a wider value takes effect.
  * Icon size: the four 60..140 "Icon size" sliders become 40..200 and the resource bounds above
- * follow. The "Label size" sliders (also 60..140) are left alone.
+ * follow. The "Label size" sliders on the same pages go from 60..140 to 60..160.
  */
 @Suppress("unused")
 val extendGridRangesPatch = bytecodePatch(
     name = "Extend grid and icon size ranges",
-    description = "Allows smaller and larger grids, docks and icon sizes.",
+    description = "Allows smaller and larger grids, docks and icons, and larger labels.",
 ) {
     compatibleWith(COMPATIBILITY_HYPERION)
     dependsOn(iconSizeBoundsResourcePatch)
@@ -127,9 +135,10 @@ val extendGridRangesPatch = bytecodePatch(
 
         // 2. Icon size pages (desktop, dock, drawer, folder): every static page factory of the
         // Grid page's shape that loads the "Icon size" slider title. On each, the icon size range is
-        // the one built after that title; the "Label size" slider right after it reuses the same
-        // 60..140 registers and stays stock.
+        // the one built after that title and the label size range the one after the "Label size" title;
+        // both sliders are built from the same registers.
         val iconTitle = resourceId(ResourceType.STRING, HYPERION_ICON_SIZE_TITLE).toInt()
+        val labelTitle = resourceId(ResourceType.STRING, HYPERION_LABEL_SIZE_TITLE).toInt()
         val pageReturn = grid.returnType
         val pageParameters = grid.parameterTypes.map(CharSequence::toString)
         val candidates = mutableListOf<Pair<String, String>>()
@@ -152,7 +161,11 @@ val extendGridRangesPatch = bytecodePatch(
             if (site.range != HYPERION_ICON_SIZE_STOCK_RANGE) {
                 throw PatchException("$type->$name: icon size range is ${site.range}, expected $HYPERION_ICON_SIZE_STOCK_RANGE")
             }
-            page.widen(listOf(site to HYPERION_ICON_SIZE_WIDENED_RANGE))
+            val label = page.rangeSiteAfterLiteral(labelTitle, progressionType)
+            if (label.range != HYPERION_LABEL_SIZE_STOCK_RANGE) {
+                throw PatchException("$type->$name: label size range is ${label.range}, expected $HYPERION_LABEL_SIZE_STOCK_RANGE")
+            }
+            page.widen(listOf(site to HYPERION_ICON_SIZE_WIDENED_RANGE, label to HYPERION_LABEL_SIZE_WIDENED_RANGE))
         }
     }
 }

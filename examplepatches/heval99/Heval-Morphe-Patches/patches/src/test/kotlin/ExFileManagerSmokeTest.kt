@@ -1,4 +1,3 @@
-import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -23,8 +22,6 @@ class ExFileManagerSmokeTest {
     private fun Method.holds(value: String) = instructions().any {
         ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == value
     }
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 
     @Test
     fun `premium is unlocked, ads and telemetry are off`() {

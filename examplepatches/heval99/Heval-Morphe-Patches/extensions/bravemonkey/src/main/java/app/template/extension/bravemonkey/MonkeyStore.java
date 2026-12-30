@@ -36,6 +36,10 @@ final class MonkeyStore {
     interface Callback { void done(boolean ok, String message, Userscript script); }
 
     static final int MAX_DOWNLOAD = 4 * 1024 * 1024;
+    /** One script's @require files: how many, how much together, and how long all of them may take. */
+    static final int MAX_REQUIRES = 30;
+    static final int MAX_REQUIRES_CHARS = 16 * 1024 * 1024;
+    static final long REQUIRES_TIME_MS = 120_000;
     private static final int MAX_REDIRECTS = 5;
     private static final String PREFS = "app.template.bravemonkey";
     private static final String DIR = "bravemonkey";
@@ -43,6 +47,12 @@ final class MonkeyStore {
     private static final Map<String, String> PENDING_EXPORTS = new HashMap<>();
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "BraveMonkey-io");
+        thread.setDaemon(true);
+        return thread;
+    });
+    /** Downloads for a review, which nobody asked to install yet: they never hold up {@link #IO}. */
+    private static final ExecutorService REVIEW = Executors.newSingleThreadExecutor(r -> {
+        Thread thread = new Thread(r, "BraveMonkey-review");
         thread.setDaemon(true);
         return thread;
     });
@@ -54,6 +64,10 @@ final class MonkeyStore {
 
     static void runInBackground(Runnable task) {
         IO.execute(task);
+    }
+
+    static void runReview(Runnable task) {
+        REVIEW.execute(task);
     }
 
     static boolean isLoaded() {
@@ -192,6 +206,17 @@ final class MonkeyStore {
             } catch (Throwable error) {
                 Logger.e("warm-up failed", error);
             }
+        });
+    }
+
+    /** Installs a script exactly as it was reviewed, its {@code requireSources} included; no download (#298). */
+    static void importReviewed(Context context, Userscript reviewed, Callback callback) {
+        IO.execute(() -> {
+            try {
+                Userscript s = reviewed.copy();
+                store(context, s);
+                callback.done(true, "Installed " + s.name, s.copy());
+            } catch (Throwable e) { callback.done(false, safe(e), null); }
         });
     }
 
@@ -341,18 +366,56 @@ final class MonkeyStore {
         return database;
     }
 
-    private static void loadRequires(Userscript s) throws Exception {
+    /** Downloads one file; asks {@code stop} while it does. */
+    interface Fetcher { String fetch(String url, Stop stop) throws Exception; }
+
+    /** Throws when a download must end: the screen was closed or the time is up. */
+    interface Stop { void check() throws Exception; }
+
+    private static final Stop NEVER = () -> { };
+
+    /** Downloads every {@code @require} file into {@code requireSources}; network, off the main thread. */
+    static void loadRequires(Userscript s) throws Exception {
+        loadRequires(s, NEVER, MonkeyStore::fetch);
+    }
+
+    /**
+     * {@link #loadRequires(Userscript)} that also ends when {@code cancelled} throws. A page can open the
+     * install review by itself, so what one script may download is limited: {@link #MAX_REQUIRES} files,
+     * {@link #MAX_REQUIRES_CHARS} characters together and {@link #REQUIRES_TIME_MS} in all.
+     */
+    static void loadRequires(Userscript s, Stop cancelled, Fetcher fetcher) throws Exception {
         s.requireSources.clear();
+        if (s.requires.size() > MAX_REQUIRES) {
+            throw new Exception("The script loads " + s.requires.size() + " extra files (@require); at most "
+                    + MAX_REQUIRES + " are supported");
+        }
         for (String u : s.requires) {
             if (!ViolentmonkeyCompat.isHttps(u)) {
                 throw new Exception("@require must use https: " + Logger.redact(u));
             }
-            s.requireSources.add(fetch(u));
+        }
+        long end = System.nanoTime() + REQUIRES_TIME_MS * 1_000_000L;
+        Stop stop = () -> {
+            cancelled.check();
+            if (System.nanoTime() - end > 0) throw new Exception("The extra files (@require) took too long to download");
+        };
+        long total = 0;
+        for (String u : s.requires) {
+            stop.check();
+            String text = fetcher.fetch(u, stop);
+            total += text.length();
+            if (total > MAX_REQUIRES_CHARS) throw new Exception("The extra files (@require) are too large together");
+            s.requireSources.add(text);
         }
     }
 
-    /** https-only GET with manual redirects (each hop https) and a 4 MB cap. Never on main. */
     static String fetch(String value) throws Exception {
+        return fetch(value, NEVER);
+    }
+
+    /** https-only GET with manual redirects (each hop https) and a 4 MB cap. Never on main. */
+    static String fetch(String value, Stop stop) throws Exception {
         String current = value == null ? "" : value.trim();
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
             if (!ViolentmonkeyCompat.isHttps(current)) {
@@ -377,7 +440,7 @@ final class MonkeyStore {
                 int length = c.getContentLength();
                 if (length > MAX_DOWNLOAD) throw new Exception("File is too large");
                 try (InputStream in = c.getInputStream()) {
-                    return read(in, MAX_DOWNLOAD);
+                    return ScriptDatabase.read(in, MAX_DOWNLOAD, stop);
                 }
             } finally {
                 c.disconnect();

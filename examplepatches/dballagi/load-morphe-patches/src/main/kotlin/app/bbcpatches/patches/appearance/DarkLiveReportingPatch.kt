@@ -30,7 +30,7 @@ private val loadingSurfacePatch = rawResourcePatch {
 @Suppress("unused")
 val darkLiveReportingPatch = bytecodePatch(
     name = "Dark live reporting",
-    description = "Makes BBC News and Sport live webpages follow the app theme, including while loading.",
+    description = "Makes embedded BBC News and Sport content pages and the BBC privacy policy follow the app theme. Themes Flourish card panels without recoloring map images on supported WebViews. Leaves account and sign-in pages unchanged.",
     default = false,
 ) {
     category("Appearance")

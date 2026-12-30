@@ -22,7 +22,13 @@ public class d {
         throw new UnsupportedOperationException("Stub");
     }
 
+    /** setArguments. */
     public void a3(Bundle arguments) {
+        throw new UnsupportedOperationException("Stub");
+    }
+
+    /** getArguments. */
+    public Bundle G0() {
         throw new UnsupportedOperationException("Stub");
     }
 

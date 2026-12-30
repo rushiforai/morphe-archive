@@ -80,6 +80,9 @@ public final class GlassConfig {
      */
     public static final String SEARCH_ACTIVITY = null;
 
+    /** Android 12, the first version that can blur the page behind the bar (RenderEffect). */
+    static final int BLUR_SDK = 31;
+
     /** The search button is off until it is switched on. */
     public static final boolean SEARCH_BUTTON = false;
 
@@ -93,6 +96,22 @@ public final class GlassConfig {
     public static final int COMPACT_TAB_DP = 56;
 
     private GlassConfig() {
+    }
+
+    /**
+     * Whether the bar is drawn solid because Android has no blur (#278): the style is then always Tinted, the bar
+     * is opaque until Bar opacity is lowered, and the page offers only what works without blur.
+     */
+    static boolean drawsSolid(int sdk) {
+        return sdk < BLUR_SDK;
+    }
+
+    /**
+     * One side of the system bars before Android 11, which has no insets per type: the window inset also holds
+     * the keyboard and the stable one stays while the bars are hidden, so it is the smaller of the two.
+     */
+    static int systemBarInset(int windowInset, int stableInset) {
+        return Math.max(0, Math.min(windowInset, stableInset));
     }
 
     /** The first id that was found (non-zero), else 0. */

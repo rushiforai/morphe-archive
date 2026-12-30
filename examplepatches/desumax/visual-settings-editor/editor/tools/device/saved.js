@@ -91,16 +91,19 @@ const disable = async () => { await press("[data-editor-off]"); await press("[da
     const feed = () => press("#pickGrid [data-group=g_feed]");
     await feed();
     // (a setting Morphe asks about is saved only once its card is left and the question answered: not one of those)
-    const own = await press("#list [data-sw]", "e => { const k = e.dataset.sw; return !PREF[k]?.dialog && parentsOk(k); }"), key = await ed.ev(`ext.morpheKey("${own}")`), before = kept(key), value = () => ed.ev(`String(state["${own}"])`);
+    const shownBefore = JSON.parse(await ed.ev("JSON.stringify(state)"));
+    const own = await press("#list [data-sw]", "e => { const k = e.dataset.sw; return !PREF[k]?.dialog && parentsOk(k); }"), key = await ed.ev(`ext.morpheKey("${own}")`), before = kept(key), value = () => ed.ev(`String(state["${own}"])`), was = String(shownBefore[own]);
     await until(`${key} was switched, but Morphe's file did not change`, () => line(key) !== before, 5);
-    const changed = line(key), shown = await value();
+    await sleep(1000); const changed = line(key), shown = await value();
+    if (shown === was) throw new Error(`${key} is saved, and the editor's switch went back to ${was}`);
     ok(`a tap on ${key} is saved: ${before || "(default)"} -> ${changed || "(default)"}`);
     await restart(); await editor("the editor did not open by itself after a restart");
     if (line(key) !== changed) throw new Error(`${key} did not survive a restart: ${line(key) || "(default)"}`);
     if (await value() !== shown) throw new Error(`${key} is ${await value()} in the editor after a restart, and was ${shown}`);
     ok(`after YouTube started again the editor still shows it ${shown}`);
     await feed(); await press(`#list [data-sw="${own}"]`);
-    await until(`${key} was switched back, but Morphe's file did not follow`, () => line(key) === before, 5); ok("a second tap puts it back");
+    await until(`${key} was switched back, but Morphe's file did not follow`, () => line(key) === before, 5); await sleep(1000);
+    if (await value() !== was) throw new Error(`${key} is saved, and the editor's switch went back to ${shown}`); ok("a second tap puts it back");
     if (!wasOn) { await press("#btnBack"); await disable(); }
 
     // what the editor itself reported on the way: it never throws, it logs and lets Morphe's own list go on

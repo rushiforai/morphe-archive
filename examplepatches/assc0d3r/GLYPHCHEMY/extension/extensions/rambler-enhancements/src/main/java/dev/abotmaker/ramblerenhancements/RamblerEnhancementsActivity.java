@@ -127,6 +127,7 @@ public final class RamblerEnhancementsActivity extends Activity {
 
     public static final String EXTRA_SECTION = "section";
     public static final String SECTION_WAVEFORM = "waveform";
+    public static final String SECTION_LIVE_PREVIEW = "live_preview";
     public static final String SECTION_CUSTOM_INSTRUCTIONS = "custom_instructions";
     public static final String SECTION_BEHAVIOR = "behavior";
     public static final String SECTION_PRODUCTIVITY = "productivity";
@@ -648,6 +649,7 @@ public final class RamblerEnhancementsActivity extends Activity {
             return SECTION_DICTIONARY;
         }
         if (SECTION_WAVEFORM.equals(section)
+                || SECTION_LIVE_PREVIEW.equals(section)
                 || SECTION_CUSTOM_INSTRUCTIONS.equals(section)
                 || SECTION_BEHAVIOR.equals(section)
                 || SECTION_PRODUCTIVITY.equals(section)
@@ -667,6 +669,9 @@ public final class RamblerEnhancementsActivity extends Activity {
         String normalized = normalizeSection(section);
         if (SECTION_WAVEFORM.equals(normalized)) {
             return "Waveform animation (Hex)";
+        }
+        if (SECTION_LIVE_PREVIEW.equals(normalized)) {
+            return "Live transcription preview";
         }
         if (SECTION_CUSTOM_INSTRUCTIONS.equals(normalized)) {
             return "Instructions & app rules";
@@ -717,6 +722,9 @@ public final class RamblerEnhancementsActivity extends Activity {
             buildHubScreen();
         }         else if (SECTION_WAVEFORM.equals(activeSection) && RamblerDynamicConfig.FEATURE_WAVEFORM) {
             buildWaveformSection();
+        } else if (SECTION_LIVE_PREVIEW.equals(activeSection)
+                && RamblerDynamicConfig.FEATURE_LIVE_PREVIEW) {
+            buildLivePreviewSection();
         } else if (SECTION_CUSTOM_INSTRUCTIONS.equals(activeSection)
                 && RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
             buildCustomInstructionsSection();
@@ -773,6 +781,23 @@ public final class RamblerEnhancementsActivity extends Activity {
                     : "Using Gboard's stock Rambler light bar.";
             addRow("Waveform animation (Hex)", summary, badge, true,
                     () -> openSection(SECTION_WAVEFORM));
+        }
+
+        if (RamblerDynamicConfig.FEATURE_LIVE_PREVIEW) {
+            boolean lpOn = RamblerEnhancementsSettings.readLivePreviewEnabled(this);
+            boolean docked = RamblerEnhancementsSettings.LIVE_PREVIEW_STYLE_DOCKED.equals(
+                    RamblerEnhancementsSettings.readLivePreviewStyle(this));
+            boolean auto = RamblerEnhancementsSettings.LIVE_PREVIEW_LANG_AUTO.equals(
+                    RamblerEnhancementsSettings.readLivePreviewLanguageMode(this));
+            boolean compact = RamblerEnhancementsSettings.readLivePreviewCompact(this);
+            String badge = !lpOn ? "Experimental" : ((docked ? "Bar" : "Pill") + " \u00B7 " + (auto ? "Multi" : "Fast"));
+            String summary = lpOn
+                    ? ("Style: " + (docked ? "Docked bar" : "Floating pill")
+                            + " \u00B7 Height: " + (compact ? "1 line" : "2 lines")
+                            + " \u00B7 Language: " + (auto ? "Multilingual" : "Fast"))
+                    : "Experimental. Shows live words above the keyboard while you speak.";
+            addRow("Live transcription preview", summary, badge, true,
+                    () -> openSection(SECTION_LIVE_PREVIEW));
         }
 
         if (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS) {
@@ -1130,6 +1155,125 @@ public final class RamblerEnhancementsActivity extends Activity {
                                     this, glowLook, spacing, glow, response);
                             refreshUi();
                         }));
+    }
+
+    private void buildLivePreviewSection() {
+        boolean enabled = RamblerEnhancementsSettings.readLivePreviewEnabled(this);
+        addSectionHeader("Live transcription preview");
+        addToggleRow(
+                "Live transcription preview",
+                "Stream live words above the keyboard while speaking. Rambler's final polished output stays untouched. Experimental; never edits the text box directly and hides automatically if offline.",
+                enabled,
+                checked -> {
+                    RamblerEnhancementsSettings.writeLivePreviewEnabled(this, checked);
+                    refreshUi();
+                });
+        if (!enabled) {
+            return;
+        }
+
+        addSectionHeader("Appearance");
+        String style = RamblerEnhancementsSettings.readLivePreviewStyle(this);
+        boolean docked = RamblerEnhancementsSettings.LIVE_PREVIEW_STYLE_DOCKED.equals(style);
+        addRow(
+                "Style",
+                docked
+                        ? "Slim edge-to-edge caption strip flush on top of the keyboard."
+                        : "Rounded bubble floating slightly above the keyboard.",
+                docked ? "Docked bar" : "Floating pill",
+                true,
+                this::showLivePreviewStyleDialog);
+        boolean compact = RamblerEnhancementsSettings.readLivePreviewCompact(this);
+        addRow(
+                "Height",
+                compact
+                        ? "Single-line ticker to keep more of the app visible."
+                        : "Shows up to two lines. Automatically collapses to 1 line in landscape.",
+                compact ? "1 line" : "2 lines",
+                true,
+                this::showLivePreviewLinesDialog);
+
+        addSectionHeader("Behavior");
+        String lang = RamblerEnhancementsSettings.readLivePreviewLanguageMode(this);
+        boolean auto = RamblerEnhancementsSettings.LIVE_PREVIEW_LANG_AUTO.equals(lang);
+        addRow(
+                "Preview language",
+                auto
+                        ? "Auto-detects linked keyboard languages, but multi-recognizer can be slower to show the first words."
+                        : "Recommended. Works best when you speak in your active keyboard language.",
+                auto ? "Multilingual" : "Fast (keyboard)",
+                true,
+                this::showLivePreviewLanguageDialog);
+        addToggleRow(
+                "Show indicator while waiting",
+                "Display a compact voice-reactive wave right when the mic opens, before the first words arrive.",
+                RamblerEnhancementsSettings.readLivePreviewShowWhileWaiting(this),
+                checked -> {
+                    RamblerEnhancementsSettings.writeLivePreviewShowWhileWaiting(this, checked);
+                    refreshUi();
+                });
+    }
+
+    private void showLivePreviewStyleDialog() {
+        final String[] values = {
+                RamblerEnhancementsSettings.LIVE_PREVIEW_STYLE_PILL,
+                RamblerEnhancementsSettings.LIVE_PREVIEW_STYLE_DOCKED
+        };
+        final String[] items = {
+                "Floating pill\nRounded bubble floating slightly above the keyboard.",
+                "Docked bar\nSlim edge-to-edge caption strip flush on top of the keyboard."
+        };
+        String current = RamblerEnhancementsSettings.readLivePreviewStyle(this);
+        int checked = RamblerEnhancementsSettings.LIVE_PREVIEW_STYLE_DOCKED.equals(current) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle("Live preview style")
+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                    RamblerEnhancementsSettings.writeLivePreviewStyle(this, values[which]);
+                    dialog.dismiss();
+                    refreshUi();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showLivePreviewLinesDialog() {
+        final boolean[] values = {false, true};
+        final String[] items = {
+                "2 lines\nShows up to two lines. Automatically collapses to 1 line in landscape.",
+                "Compact (1 line)\nSingle-line ticker to keep more of the app visible."
+        };
+        int checked = RamblerEnhancementsSettings.readLivePreviewCompact(this) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle("Live preview height")
+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                    RamblerEnhancementsSettings.writeLivePreviewCompact(this, values[which]);
+                    dialog.dismiss();
+                    refreshUi();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showLivePreviewLanguageDialog() {
+        final String[] values = {
+                RamblerEnhancementsSettings.LIVE_PREVIEW_LANG_FAST,
+                RamblerEnhancementsSettings.LIVE_PREVIEW_LANG_AUTO
+        };
+        final String[] items = {
+                "Fast (keyboard)\nRecommended. Works best when you speak in your active keyboard language.",
+                "Multilingual (slower)\nAuto-detects linked keyboard languages, but multi-recognizer can be noticeably slower to show the first words."
+        };
+        String current = RamblerEnhancementsSettings.readLivePreviewLanguageMode(this);
+        int checked = RamblerEnhancementsSettings.LIVE_PREVIEW_LANG_AUTO.equals(current) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle("Preview language")
+                .setSingleChoiceItems(items, checked, (dialog, which) -> {
+                    RamblerEnhancementsSettings.writeLivePreviewLanguageMode(this, values[which]);
+                    dialog.dismiss();
+                    refreshUi();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void buildCustomInstructionsSection() {

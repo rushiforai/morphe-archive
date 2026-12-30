@@ -14,8 +14,11 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.StaticLayout;
+import android.text.TextDirectionHeuristics;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
@@ -53,7 +56,8 @@ final class RamblerLivePreviewOverlay {
     private static final String TAG = "RamblerLivePreview";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final long PROCESSING_SAFETY_TIMEOUT_MS = 12_000L;
-    private static final int MAX_VISIBLE_CHARS_TWO_LINES = 124;
+    /** Older words are dropped in steps this long, so the lines on screen don't wrap anew each time. */
+    private static final int MEASURED_CHARS_STEP = 600;
     private static final int MAX_VISIBLE_CHARS_ONE_LINE = 64;
     private static final int COMPACT_VIEWPORT_HEIGHT_DP = 420;
     private static final long SPEECH_LEVEL_STALE_MS = 280L;
@@ -109,6 +113,74 @@ final class RamblerLivePreviewOverlay {
     private static boolean currentDarkTheme;
     private static boolean currentDockedStyle;
     private static int currentMaxLines = 2;
+    private static String currentBadgeKey = "";
+
+    static final String ACTIVE_BADGES_TAG = "live_preview_active_badges";
+
+    static final class ActiveBadges {
+        final String translateLabel;
+        final String ruleLabel;
+
+        ActiveBadges(String translateLabel, String ruleLabel) {
+            this.translateLabel = translateLabel;
+            this.ruleLabel = ruleLabel;
+        }
+
+        String key() {
+            return (translateLabel == null ? "" : translateLabel)
+                    + "|"
+                    + (ruleLabel == null ? "" : ruleLabel);
+        }
+    }
+
+    /**
+     * Resolves active per-app translation and writing style badges for the foreground app when the
+     * user opted in via {@link RamblerEnhancementsSettings#readLivePreviewActiveBadges(Context)}.
+     * Returns {@code null} when disabled or when neither translation nor a per-app rule applies.
+     */
+    static ActiveBadges resolveActiveBadges(Context context, String packageName) {
+        if (context == null || !RamblerEnhancementsSettings.readLivePreviewActiveBadges(context)) {
+            return null;
+        }
+        String pkg = packageName == null ? "" : packageName.trim();
+        String translateLabel = null;
+        if (RamblerDynamicConfig.FEATURE_PRODUCTIVITY_TOOLS) {
+            try {
+                RamblerPostDictationByok.TranslationRule tr =
+                        RamblerPostDictationByok.resolveTranslationRule(context, pkg);
+                if (tr != null && tr.targetLanguage != null && !tr.targetLanguage.trim().isEmpty()) {
+                    translateLabel = RamblerText.format(
+                            context, R.string.rambler_lp_badge_translate_fmt, tr.targetLanguage.trim());
+                }
+            } catch (Throwable ignored) {
+                // Best-effort badge lookup.
+            }
+        }
+        String ruleLabel = null;
+        if (RamblerDynamicConfig.FEATURE_CUSTOM_INSTRUCTIONS && !pkg.isEmpty()) {
+            try {
+                java.util.Set<String> disabled = RamblerCustomInstructionRules.readDisabledApps(context);
+                if (!disabled.contains(pkg)) {
+                    for (RamblerCustomInstructionRules.Rule rule : RamblerCustomInstructionRules.readRules(context)) {
+                        if (rule != null && rule.packages.contains(pkg)) {
+                            String name = rule.displayName(context);
+                            if (name != null && !name.trim().isEmpty()) {
+                                ruleLabel = RamblerText.format(
+                                        context, R.string.rambler_lp_badge_style_fmt, name.trim());
+                            }
+                            break;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Best-effort badge lookup.
+            }
+        }
+        if (translateLabel == null && ruleLabel == null) {
+            return null;
+        }
+        return new ActiveBadges(translateLabel, ruleLabel);
+    }
     private static final long PREVIEW_RETURN_DELAY_MS = 500L;
     private static final long PREVIEW_LEAVE_MS = 90L;
     private static boolean dismissing;
@@ -376,7 +448,7 @@ final class RamblerLivePreviewOverlay {
             String committed,
             String partial) {
         try {
-            boolean dark = isDarkTheme(context);
+            boolean dark = isDarkTheme(anchor, context);
             Spot spot = spotFor(anchor);
             if (hostContainer != null && spot != currentSpot && RamblerRowMorph.isMoving()) {
                 // The new words show up with the preview once the small bar has arrived.
@@ -394,9 +466,13 @@ final class RamblerLivePreviewOverlay {
             lastCommitted = committed;
             lastPartial = partial;
             int maxLines = resolveEffectiveMaxLines(context);
+            ActiveBadges activeBadges = resolveActiveBadges(
+                    context, RamblerFlagRuntime.getActivePackageName());
+            String badgeKey = activeBadges == null ? "" : activeBadges.key();
             float density = context.getResources().getDisplayMetrics().density;
             int hostWidth = previewWidth(anchor);
-            int hostHeight = Math.round((maxLines == 1 ? 74f : 112f) * density);
+            int hostHeight = Math.round(((maxLines == 1 ? 74f : 112f)
+                    + (activeBadges != null ? 28f : 0f)) * density);
             int sideMargin = docked ? 0 : Math.round(12f * density);
             int maxTextWidth = Math.max(
                     Math.round(120f * density),
@@ -411,7 +487,8 @@ final class RamblerLivePreviewOverlay {
                     || currentDarkTheme != dark
                     || currentDockedStyle != docked
                     || currentSpot != spot
-                    || currentMaxLines != maxLines;
+                    || currentMaxLines != maxLines
+                    || !currentBadgeKey.equals(badgeKey);
 
             if (needsFreshWindow) {
                 dismissImmediate();
@@ -429,7 +506,8 @@ final class RamblerLivePreviewOverlay {
                         maxTextWidth,
                         hasText,
                         committed,
-                        partial);
+                        partial,
+                        activeBadges);
             } else {
                 stopProcessingBreathe();
                 voiceBars.setProcessingMode(false);
@@ -584,7 +662,8 @@ final class RamblerLivePreviewOverlay {
             int maxTextWidth,
             boolean hasText,
             String committed,
-            String partial) {
+            String partial,
+            ActiveBadges activeBadges) {
         RamblerPostDictationUndoChip.StackedHost stack =
                 docked ? RamblerPostDictationUndoChip.resolveStackedHost() : null;
         FrameLayout host = new FrameLayout(context);
@@ -603,8 +682,9 @@ final class RamblerLivePreviewOverlay {
         host.setLayoutTransition(stack != null ? null : transition);
 
         LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
+        boolean hasBadges = activeBadges != null;
+        card.setOrientation(hasBadges ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        card.setGravity(hasBadges ? Gravity.START : Gravity.CENTER_VERTICAL);
         int padH = Math.round((docked ? 16f : 14f) * density);
         int padV = Math.round((docked ? 8f : 9f) * density);
         card.setPadding(padH, padV, padH, padV);
@@ -626,14 +706,34 @@ final class RamblerLivePreviewOverlay {
         cardTransition.setDuration(LayoutTransition.CHANGING, LAYOUT_CHANGE_MS);
         cardTransition.setInterpolator(LayoutTransition.CHANGING, STANDARD_DECEL);
         card.setLayoutTransition(stack != null ? null : cardTransition);
+
+        LinearLayout contentRow = card;
+        if (hasBadges) {
+            LinearLayout badgeRow = buildActiveBadgesRow(context, activeBadges, dark, density);
+            LinearLayout.LayoutParams brLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            brLp.bottomMargin = Math.round(5f * density);
+            card.addView(badgeRow, brLp);
+
+            contentRow = new LinearLayout(context);
+            contentRow.setOrientation(LinearLayout.HORIZONTAL);
+            contentRow.setGravity(Gravity.CENTER_VERTICAL);
+            card.addView(contentRow, new LinearLayout.LayoutParams(
+                    docked ? ViewGroup.LayoutParams.MATCH_PARENT : ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
         VoiceBarsView bars = new VoiceBarsView(context, density, dark ? DARK_LIVE_WAVE : LIGHT_LIVE_WAVE);
         LinearLayout.LayoutParams barsLp = new LinearLayout.LayoutParams(
                 Math.round(15f * density), Math.round(16f * density));
         barsLp.setMarginEnd(0);
-        card.addView(bars, barsLp);
+        contentRow.addView(bars, barsLp);
 
         TextView tv = new TextView(context);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        // Same line breaks as in lastLines.
+        tv.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
+        tv.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         tv.setMaxLines(maxLines);
         tv.setMaxWidth(maxTextWidth);
         tv.setLineSpacing(Math.round(2f * density), 1.0f);
@@ -651,7 +751,7 @@ final class RamblerLivePreviewOverlay {
                 docked ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 docked ? 1.0f : 0.0f);
-        card.addView(tv, tvLp);
+        contentRow.addView(tv, tvLp);
         if (stack != null) {
             // Apps move with the bar's height, so it can grow a line but never shrinks back.
             tv.setText("Ag");
@@ -702,6 +802,7 @@ final class RamblerLivePreviewOverlay {
         currentDarkTheme = dark;
         currentDockedStyle = docked;
         currentMaxLines = maxLines;
+        currentBadgeKey = activeBadges == null ? "" : activeBadges.key();
         startFollowing(anchor);
         dismissing = false;
         dismissGeneration++;
@@ -748,17 +849,19 @@ final class RamblerLivePreviewOverlay {
             tv.setVisibility(View.VISIBLE);
         }
 
-        int maxChars = maxLines == 1 ? MAX_VISIBLE_CHARS_ONE_LINE : MAX_VISIBLE_CHARS_TWO_LINES;
-        final StyledTailResult result = buildStyledTail(committed, partial, dark, maxChars);
+        final StyledTailResult result = maxLines == 1
+                ? buildStyledTail(committed, partial, MAX_VISIBLE_CHARS_ONE_LINE)
+                : lastLines(joinTail(committed, partial), tv, maxTextWidth, maxLines);
         if (result.visibleText.isEmpty()) {
             return;
         }
 
-        int stableEnd = computeCommonPrefixWordEnd(previousDisplayedText, result.visibleText);
+        int stableEnd = computeCommonPrefixWordEnd(previousDisplayedText, result.fullText)
+                - result.hiddenChars;
         // Never animate over already-committed text; animate only newly arrived suffix in the partial.
         final int fadeStart = Math.max(result.partialStartInVisible, stableEnd);
         final int textLen = result.visibleText.length();
-        previousDisplayedText = result.visibleText;
+        previousDisplayedText = result.fullText;
 
         if (fadeStart >= textLen) {
             tv.setText(renderStyledText(result, dark, -1, 1.0f));
@@ -787,6 +890,64 @@ final class RamblerLivePreviewOverlay {
         tv.setText(renderStyledText(result, dark, fadeStart, (float) startAlpha / Math.max(1f, targetAlpha)));
         fade.start();
         tailFadeAnimator = fade;
+    }
+
+    /**
+     * Resolves {@code [background, foreground]} colors for the Live Preview translation badge
+     * strictly matching the keyboard's active {@code dark} polarity (independent of system UI mode).
+     */
+    static int[] resolveTranslateBadgeColors(Context context, boolean dark) {
+        RamblerWaveformDialogs.Palette pal = RamblerWaveformDialogs.paletteForMode(context, dark);
+        return new int[]{pal.selected, pal.accent};
+    }
+
+    private static LinearLayout buildActiveBadgesRow(
+            Context context, ActiveBadges badges, boolean dark, float density) {
+        LinearLayout row = new LinearLayout(context);
+        row.setTag(ACTIVE_BADGES_TAG);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+
+        int gap = Math.round(6f * density);
+        if (badges.translateLabel != null) {
+            int[] trColors = resolveTranslateBadgeColors(context, dark);
+            TextView pill = buildBadgePill(
+                    context, badges.translateLabel, trColors[0], trColors[1], density);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (badges.ruleLabel != null) {
+                lp.setMarginEnd(gap);
+            }
+            row.addView(pill, lp);
+        }
+        if (badges.ruleLabel != null) {
+            int bg = dark ? 0x22FFFFFF : 0x12000000;
+            int fg = dark ? DARK_FINAL_TEXT : LIGHT_FINAL_TEXT;
+            TextView pill = buildBadgePill(context, badges.ruleLabel, bg, fg, density);
+            row.addView(pill, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return row;
+    }
+
+    private static TextView buildBadgePill(
+            Context context, String label, int bgColor, int fgColor, float density) {
+        TextView tv = new TextView(context);
+        tv.setText(label);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setMaxWidth(Math.round(160f * density));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        tv.setTextColor(fgColor);
+        int padH = Math.round(8f * density);
+        int padV = Math.round(2f * density);
+        tv.setPadding(padH, padV, padH, padV);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(999f * density);
+        bg.setColor(bgColor);
+        tv.setBackground(bg);
+        return tv;
     }
 
     private static void animatePillEnter(LinearLayout card, float density, boolean docked) {
@@ -899,6 +1060,7 @@ final class RamblerLivePreviewOverlay {
         pillCard = null;
         voiceBars = null;
         textView = null;
+        currentBadgeKey = "";
         if (holder != null && host != null) {
             holder.removeView(host);
         }
@@ -915,12 +1077,12 @@ final class RamblerLivePreviewOverlay {
      * dictations from the front at a word boundary so the latest words stay visible.
      */
     static CharSequence formatStyledTail(String committed, String partial, boolean dark) {
-        return formatStyledTail(committed, partial, dark, MAX_VISIBLE_CHARS_TWO_LINES);
+        return formatStyledTail(committed, partial, dark, MAX_VISIBLE_CHARS_ONE_LINE);
     }
 
     static CharSequence formatStyledTail(
             String committed, String partial, boolean dark, int maxVisibleChars) {
-        StyledTailResult result = buildStyledTail(committed, partial, dark, maxVisibleChars);
+        StyledTailResult result = buildStyledTail(committed, partial, maxVisibleChars);
         if (result.visibleText.isEmpty()) {
             return "";
         }
@@ -930,19 +1092,64 @@ final class RamblerLivePreviewOverlay {
     private static final class StyledTailResult {
         final String visibleText;
         final int partialStartInVisible;
+        final String fullText;
+        /** Where a position in {@link #fullText} moves to in {@link #visibleText}, subtracted. */
+        final int hiddenChars;
 
-        StyledTailResult(String visibleText, int partialStartInVisible) {
+        StyledTailResult(String visibleText, int partialStartInVisible, String fullText, int hiddenChars) {
             this.visibleText = visibleText;
             this.partialStartInVisible = partialStartInVisible;
+            this.fullText = fullText;
+            this.hiddenChars = hiddenChars;
+        }
+
+        static StyledTailResult all(String text, int partialStart) {
+            return new StyledTailResult(text, partialStart, text, 0);
+        }
+
+        StyledTailResult from(int start) {
+            return new StyledTailResult(
+                    fullText.substring(start), Math.max(0, partialStartInVisible - start), fullText, start);
         }
     }
 
-    private static StyledTailResult buildStyledTail(
-            String committed, String partial, boolean dark, int maxVisibleChars) {
+    /**
+     * Only the last lines that fit, measured with the real font and width. A fixed number of letters
+     * hid the newest words below the box on narrow screens, with large text or wide letters.
+     */
+    private static StyledTailResult lastLines(
+            StyledTailResult all, TextView tv, int maxTextWidth, int maxLines) {
+        String text = all.fullText;
+        int start = 0;
+        if (text.length() > 2 * MEASURED_CHARS_STEP) {
+            start = (text.length() / MEASURED_CHARS_STEP - 1) * MEASURED_CHARS_STEP;
+            int space = text.indexOf(' ', start);
+            if (space >= 0 && space < start + 40) {
+                start = space + 1;
+            } else if (Character.isLowSurrogate(text.charAt(start))) {
+                start++;
+            }
+        }
+        // A little narrower than the box, so rounding can't push a word onto one more line there.
+        int width = Math.max(1, maxTextWidth - 4);
+        StaticLayout layout = StaticLayout.Builder
+                .obtain(text, start, text.length(), tv.getPaint(), width)
+                .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+                .setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE)
+                .setTextDirection(TextDirectionHeuristics.FIRSTSTRONG_LTR)
+                .build();
+        int hiddenLines = layout.getLineCount() - maxLines;
+        if (hiddenLines > 0) {
+            start = layout.getLineStart(hiddenLines);
+        }
+        return start == 0 ? all : all.from(start);
+    }
+
+    private static StyledTailResult joinTail(String committed, String partial) {
         String safeCommitted = committed == null ? "" : committed.trim();
         String safePartial = partial == null ? "" : partial.trim();
         if (safeCommitted.isEmpty() && safePartial.isEmpty()) {
-            return new StyledTailResult("", 0);
+            return StyledTailResult.all("", 0);
         }
 
         String joined;
@@ -958,7 +1165,14 @@ final class RamblerLivePreviewOverlay {
             joined = needSpace ? (safeCommitted + " " + safePartial) : (safeCommitted + safePartial);
             partialStartInJoined = joined.length() - safePartial.length();
         }
+        return StyledTailResult.all(joined, partialStartInJoined);
+    }
 
+    private static StyledTailResult buildStyledTail(
+            String committed, String partial, int maxVisibleChars) {
+        StyledTailResult all = joinTail(committed, partial);
+        String joined = all.fullText;
+        int partialStartInJoined = all.partialStartInVisible;
         int limit = Math.max(24, maxVisibleChars);
         int cutIndex = 0;
         boolean ellipsized = false;
@@ -982,7 +1196,8 @@ final class RamblerLivePreviewOverlay {
         int partialStartInVisible = Math.min(
                 visible.length(),
                 prefixLen + Math.max(0, partialStartInJoined - cutIndex));
-        return new StyledTailResult(visible.toString(), partialStartInVisible);
+        return new StyledTailResult(
+                visible.toString(), partialStartInVisible, joined, cutIndex - prefixLen);
     }
 
     private static CharSequence renderStyledText(
@@ -1071,7 +1286,7 @@ final class RamblerLivePreviewOverlay {
         return cfg.screenHeightDp > 0 && cfg.screenHeightDp < COMPACT_VIEWPORT_HEIGHT_DP;
     }
 
-    private static int resolveSurfaceBgColor(Context context, boolean dark) {
+    static int resolveSurfaceBgColor(Context context, boolean dark) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && context != null) {
             try {
                 int base = context.getColor(
@@ -1084,7 +1299,7 @@ final class RamblerLivePreviewOverlay {
         return dark ? DARK_BG_FALLBACK : LIGHT_BG_FALLBACK;
     }
 
-    private static int resolveSurfaceStrokeColor(Context context, boolean dark) {
+    static int resolveSurfaceStrokeColor(Context context, boolean dark) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && context != null) {
             try {
                 int base = context.getColor(
@@ -1107,6 +1322,22 @@ final class RamblerLivePreviewOverlay {
             return top;
         }
         return RamblerPostDictationUndoChip.resolveToolbarHeaderView();
+    }
+
+    /**
+     * Resolves dark/light polarity from Gboard's live active keyboard theme first (supporting
+     * AMOLED, Frosted Glass, custom themes, and dark Gboard on light Android or vice versa),
+     * falling back to system {@code uiMode} outside Gboard.
+     */
+    private static boolean isDarkTheme(View anchor, Context context) {
+        if (anchor != null) {
+            try {
+                int headerFg = RamblerWidgetThemeHelper.resolveHeaderIconColor(anchor);
+                return RamblerWidgetThemeHelper.relativeLuminance(headerFg) >= 0.45;
+            } catch (Throwable ignored) {
+            }
+        }
+        return isDarkTheme(context);
     }
 
     private static boolean isDarkTheme(Context context) {

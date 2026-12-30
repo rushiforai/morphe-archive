@@ -90,9 +90,31 @@ final class PendingChanges {
         else p.edit().putString(RUN, thisRun()).putString(CHANGES, changes.toString()).apply();
     }
 
+    /**
+     * Whether a change of it waits for a restart. Morphe marks the caption size and style as needing one too, but its
+     * caption editor applies them at once (CaptionViewportPatch.onAppearanceChanged) and asks only for Android's style.
+     * An older Morphe without that needs the restart.
+     */
+    private static boolean waits(Setting<?> s) {
+        return s.rebootApp && (s.key.equals("morphe_use_android_caption_style")
+                || !WebEditorDialog.CAPTION_EDITOR_KEY.matcher(s.key).matches() || !CAPTIONS_AT_ONCE);
+    }
+
+    private static final boolean CAPTIONS_AT_ONCE = captionsAtOnce();
+
+    private static boolean captionsAtOnce() {
+        try {
+            Class.forName("app.morphe.extension.youtube.patches.captions.CaptionViewportPatch", false, PendingChanges.class.getClassLoader())
+                    .getMethod("onAppearanceChanged");
+            return true;
+        } catch (Throwable ex) {
+            return false;
+        }
+    }
+
     /** Call before a setting is saved from the editor, with its value at that moment. */
     static synchronized void beforeSave(Setting<?> s, String valueBefore) {
-        if (!s.rebootApp) return;
+        if (!waits(s)) return;
         try {
             JSONObject c = load();
             if (!c.has(s.key)) {
@@ -106,7 +128,7 @@ final class PendingChanges {
 
     /** Call after a setting is saved: back at the running value means nothing is pending for it. */
     static synchronized void afterSave(Setting<?> s) {
-        if (!s.rebootApp) return;
+        if (!waits(s)) return;
         JSONObject c = load();
         if (c.has(s.key) && c.optString(s.key).equals(String.valueOf(s.get()))) {
             c.remove(s.key);
@@ -123,7 +145,7 @@ final class PendingChanges {
         boolean changed = false;
         for (Map.Entry<Setting<?>, String> e : before.entrySet()) {
             Setting<?> s = e.getKey();
-            if (!s.rebootApp) continue;
+            if (!waits(s)) continue;
             if (c == null) c = load();
             String now = String.valueOf(s.get()), running = c.has(s.key) ? c.optString(s.key) : e.getValue();
             if (running.equals(now)) {
@@ -151,7 +173,7 @@ final class PendingChanges {
             for (Iterator<String> it = in.keys(); it.hasNext(); ) {
                 String key = it.next();
                 Setting<?> s = SettingsBridge.setting(key);
-                if (!allowed.contains(key) || s == null || !s.rebootApp || c.has(key)) continue;
+                if (!allowed.contains(key) || s == null || !waits(s) || c.has(key)) continue;
                 Object v = in.opt(key);
                 if (v == null || v == JSONObject.NULL) continue;
                 String running = String.valueOf(v);

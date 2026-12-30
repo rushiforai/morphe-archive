@@ -32,8 +32,8 @@ public final class CrashActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(UiKit.BG);
-        getWindow().setNavigationBarColor(UiKit.BG);
+        getWindow().setStatusBarColor(UiKit.bg());
+        getWindow().setNavigationBarColor(UiKit.bg());
 
         String trace = getIntent().getStringExtra("trace");
         if (trace == null || trace.isEmpty()) trace = Strings.t("No crash details were saved.");
@@ -41,7 +41,7 @@ public final class CrashActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(UiKit.BG);
+        root.setBackgroundColor(UiKit.bg());
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
 
         TextView title = UiKit.text(this, Strings.t("Chess.com stopped"), 19, UiKit.DANGER);

@@ -45,6 +45,7 @@ public final class CommentBatchTranslator {
     }
 
     public static void registerCommentCell(View itemView, Object manager) {
+        app.morphe.extension.tiktok.plus.comments.CommentTracker.bind(itemView, manager);
         if (!Settings.COMMENT_BATCH_TRANSLATION.get()) return;
         if (itemView == null || manager == null) return;
 

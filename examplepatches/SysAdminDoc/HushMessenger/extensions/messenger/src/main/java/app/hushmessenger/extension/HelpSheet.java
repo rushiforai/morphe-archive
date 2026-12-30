@@ -70,8 +70,9 @@ final class HelpSheet {
         gotIt.setGravity(Gravity.CENTER);
         gotIt.setMinHeight(ui.dp(48));
         gotIt.setPaddingRelative(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
-        GradientDrawable pill = ui.shape(ui.accentFill, 0, 24);
-        gotIt.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff), pill, null));
+        // The main action's 12 dp corner, like the dialogs' buttons, not a fully rounded pill.
+        GradientDrawable fill = ui.shape(ui.accentFill, 0, 12);
+        gotIt.setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff), fill, null));
         gotIt.setFocusable(true);
         gotIt.setClickable(true);
         gotIt.setAccessibilityDelegate(new View.AccessibilityDelegate() {

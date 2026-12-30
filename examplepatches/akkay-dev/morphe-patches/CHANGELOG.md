@@ -1,3 +1,27 @@
+## [1.4.0](https://github.com/akkay-dev/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-30)
+
+### ✨ New Features
+
+* **sai:** add Remove Ads, Disable Telemetry, Unlock Lifetime Subscription, and Disable License Check patches ([058b84a](https://github.com/akkay-dev/morphe-patches/commit/058b84a15344926ce65466c3cac723a58db0c173))
+
+## [1.4.0-dev.1](https://github.com/akkay-dev/morphe-patches/compare/v1.3.0...v1.4.0-dev.1) (2026-12-30)
+
+### ✨ New Features
+
+* **sai:** add Remove Ads, Disable Telemetry, Unlock Lifetime Subscription, and Disable License Check patches ([058b84a](https://github.com/akkay-dev/morphe-patches/commit/058b84a15344926ce65466c3cac723a58db0c173))
+
+## [1.3.0](https://github.com/akkay-dev/morphe-patches/compare/v1.2.3...v1.3.0) (2026-12-29)
+
+### ✨ New Features
+
+* **filemanager:** add Unlock Premium and Disable Telemetry patches for File Manager Plus 3.8.6 ([963a2f2](https://github.com/akkay-dev/morphe-patches/commit/963a2f29fe0fb969761e358c41d6ebdd25fcae1c))
+
+## [1.3.0-dev.1](https://github.com/akkay-dev/morphe-patches/compare/v1.2.3...v1.3.0-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* **filemanager:** add Unlock Premium and Disable Telemetry patches for File Manager Plus 3.8.6 ([963a2f2](https://github.com/akkay-dev/morphe-patches/commit/963a2f29fe0fb969761e358c41d6ebdd25fcae1c))
+
 ## [1.2.3](https://github.com/akkay-dev/morphe-patches/compare/v1.2.2...v1.2.3) (2026-12-25)
 
 ### 🐛 Bug Fixes

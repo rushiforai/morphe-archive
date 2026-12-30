@@ -10,28 +10,28 @@ import io.github.wunderwungiel.patches.shared.native.NativePatcher
 
 internal object FlameBuild {
     private const val packageName = "com.aura.streaktracker"
-    private const val version = "1.16.3"
-    private const val versionCode = 103
+    private const val version = "1.16.4"
+    private const val versionCode = 105
     const val assetPath = "assets/index.android.bundle"
-    const val originalSha256 = "622c1c4ce5a4b25ae72f15f100d1844dc8da1fbed5a738225ff25380cbd9e98c"
-    const val patchedSha256 = "a2ca8cac5afdb2837aca95b529ddc8eefa4988a678afbb665f34ea36be44edf5"
+    const val originalSha256 = "1f05925446e0c7d81366331408cebcacab5923d68d6d068b832dbaea30a6ba51"
+    const val patchedSha256 = "da7312b6be31d42f6051d9ab78c434b85661764b79c9fd2a5b778f4ac1c47a23"
     const val startupDexPath = "classes2.dex"
-    private const val startupDexSha256 = "a05b506b0da901f3ca73828cf425764e66c9f9734b53cb66db389f3604285231"
+    private const val startupDexSha256 = "ea58dd4a806c07233ce9409117d838e984b26e92bd1fa4330b0ae5e1dc4870bb"
 
     val compatibility = Compatibility(
         packageName = packageName,
         name = "Habit Tracker - Flame",
-        apkFileType = ApkFileType.XAPK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0xFF5504,
         signatures = setOf("96e238c12937a4eda1bf44e605b4c66aa3e8844765bf171e30c574b6824b31d2"),
         targets = listOf(AppTarget(
             version = version,
-            // The base APK's edited files are byte-identical in the ARM64 and ARMv7 downloads.
+            // The base APK is shared by the ARM64 and ARMv7 splits.
             versionCodes = mapOf(
                 SupportedAbi.ARM64_V8A to versionCode,
                 SupportedAbi.ARMEABI_V7A to versionCode,
             ),
-            minSdk = 32,
+            minSdk = 29,
             isExperimental = false,
         )),
     )

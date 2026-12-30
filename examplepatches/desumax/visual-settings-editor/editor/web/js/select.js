@@ -1,35 +1,101 @@
 "use strict";
 // Selecting a setting (focus path), ghosts, toggling and navigating to a setting.
 import "./interactions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { ext, expose } from "./env.js";
+import { expose, ext } from "./env.js";
 import { $, stageSel } from "./dom.js";
-import { esc, SECTIONS, grouped, lastTab, groupOf, A, PLAYER_BUTTONS, selected, section, mode, PREF, CAT, setSelected,
-  setModeValue, setSection, changedPrefs, state, setPref, ghosts, NEEDS, lentTo, defaults, isHideKey, shown, parentsOk,
-  title, shownTitle, ROW_TOGGLES, clock, tapFeel } from "./core.js";
-import { SCENES, SCENE_SEL, SCENE_ABSENT } from "./scenes/shared.js";
+import {
+  A,
+  CAT,
+  NEEDS,
+  PLAYER_BUTTONS,
+  PREF,
+  ROW_TOGGLES,
+  SECTIONS,
+  changedPrefs,
+  clock,
+  defaults,
+  esc,
+  fitValue,
+  ghosts,
+  groupOf,
+  grouped,
+  isHideKey,
+  lastTab,
+  lentTo,
+  mode,
+  parentsOk,
+  section,
+  selected,
+  setModeValue,
+  setPref,
+  setSection,
+  setSelected,
+  shown,
+  shownTitle,
+  state,
+  tapFeel,
+  title,
+} from "./core.js";
+import { SCENES, SCENE_ABSENT, SCENE_SEL } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
-import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
+import { fading, returnTo, setReturnTo, setTrayOpen, trayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
-import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.js";
+import { OFF_LIST, entriesFor, inVersion, offListPick } from "./stories/version.js";
+import { stageSection } from "./stories/misc.js";
 import { playScenario, stopScenario } from "./stories/section-order.js";
-import { stopDemo, label } from "./demos/engine.js";
+import { label, stopDemo } from "./demos/engine.js";
 import { DEMOS, startDemo } from "./demos/gestures.js";
-import { buildMembers, DIRECT_PARENT, PARENT_OF, kidVisible, underMain, sectionKeys,
-  sectionOf } from "./stories/members.js";
-import { growRelease, growPause, drawTab, setPickLeaving } from "./list.js";
-import { markTab, stageHold, setStageHold, renderCount, setStageStale, renderStage } from "./list-menu.js";
+import {
+  DIRECT_PARENT,
+  PARENT_OF,
+  buildMembers,
+  kidVisible,
+  sectionKeys,
+  sectionOf,
+  underMain,
+} from "./stories/members.js";
+import { drawTab, growPause, growRelease, setPickLeaving } from "./list.js";
+import { markTab, renderCount, renderStage, setStageHold, setStageStale, stageHold } from "./list-menu.js";
 import { hugWidth } from "./list-words.js";
-import { sameVal, inlineSwOf } from "./list-controls.js";
-import { needText, dependsOn } from "./list-needs.js";
-import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, foldsBack, relockRedraw, renderList,
-  duoGoing } from "./list-render.js";
+import { inlineSwOf, sameVal } from "./list-controls.js";
+import { dependsOn, needText } from "./list-needs.js";
+import {
+  collapsed,
+  duoGoing,
+  foldsBack,
+  lastOpen,
+  peekKid,
+  peekPar,
+  relockRedraw,
+  renderList,
+  setPeekKid,
+  setPeekPar,
+} from "./list-render.js";
 import { GLIDE_REDUCED, modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
-import { searching, renderInspector, renderAll, commit } from "./list-search.js";
-import { holdWarning, flushWarning, warnCard, heldWarnKey, progScrollUntil,
-  setProgScrollUntil } from "./list-changes.js";
-import { snack, unsupported, previewToast, previewToastOff, proxyEls, highlight, setSkipReveal, lastFlash,
-  parentFlashFor, setQuietFlashUntil, setParentFlashFor, flashStage, flashRow, flashTarget, flashParents, revealInStage,
-  fitRing, wakeRings, guideLock, scrollRowIntoView } from "./interactions.js";
+import { commit, renderAll, renderInspector, searching } from "./list-search.js";
+import { flushWarning, holdWarning, leavesHeld, progScrollUntil, setProgScrollUntil } from "./list-changes.js";
+import {
+  fitRing,
+  flashParents,
+  flashRow,
+  flashStage,
+  flashTarget,
+  guideLock,
+  highlight,
+  lastFlash,
+  parentFlashFor,
+  previewToast,
+  previewToastOff,
+  proxyEls,
+  revealInStage,
+  scrollRowIntoView,
+  setParentFlashFor,
+  setQuietFlashUntil,
+  setSkipReveal,
+  snack,
+  unsupported,
+  wakeRings,
+} from "./interactions.js";
 import { setMode } from "./press.js";
 
 // ------------------------------------------------------------------ focus: select, scroll, flash
@@ -74,7 +140,7 @@ function focusSetting(k, { from, arrive = false } = {}) {
 let drawnSel = null; // the preview was just drawn with this setting selected (afterChange)
 function select(k, from, arrive = false) {
   const prevSel = selected;
-  if (warnCard() && k !== warnCard() && k !== heldWarnKey()) flushWarning(); // another card: the left card's question (holdWarning)
+  if (leavesHeld(k)) flushWarning(); // another card: the left card's question (holdWarning)
   if (!unsupported(k)) previewToastOff(); // its picture is drawn: an earlier toast goes
   else if (from && !selQuiet) previewToast(); // pressing a setting the preview isn't drawn for yet
   setSelected(k);
@@ -88,7 +154,7 @@ function select(k, from, arrive = false) {
   const covered = !!(SCN[k] && from);
   const redraw = how => { if (covered && how !== "now") setStageStale(true); else renderStage(); };
   // the tray of 13 buttons only opens from its own pill; selecting a hidden one previews it in place
-  if (section === "player" && mode === "mod" && trayOpen && from !== "stage") setTrayOpen(false);
+  if (stageSection(prevSel) === "player" && mode === "mod" && trayOpen && from !== "stage") setTrayOpen(false);
   // a scene that draws from the selection is drawn again when it changes its picture (SCENE_SEL, next to each scene)
   const how = SCENE_SEL[section] && SCENE_SEL[section](k, prevSel); if (how && !(drawnSel === k && !covered)) redraw(how);
   // a hidden setting stays revealed while it is selected; it collapses once you move to another one
@@ -107,10 +173,10 @@ function select(k, from, arrive = false) {
   // Swap Create button with Notifications button: pressing its card draws the arrow between the two buttons that trade
   // places, as turning it on or off does (Dec 11, Max: "should also appear on settings card press")
   if (from && k === "morphe_swap_create_with_notifications_button") requestAnimationFrame(() => window.swapArrows && window.swapArrows());
-  const a = A[k];
-  const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === section && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
-  if (notApplicable && SCENES[section]) {
-    const why = (SCENE_ABSENT[section] && SCENE_ABSENT[section](k)) || "Not shown in the current layout.";
+  const a = A[k], drawn = stageSection(k);
+  const notApplicable = a && (a.kind === "vis" || a.kind === "overlay") && a.section === drawn && !CUSTOM_KEYS.has(k) && !document.querySelector(stageSel(k));
+  if (notApplicable && SCENES[drawn]) {
+    const why = (SCENE_ABSENT[drawn] && SCENE_ABSENT[drawn](k)) || "Not shown in the current layout.";
     label(why, true, 2600, true);
   }
 }
@@ -239,7 +305,7 @@ function sizeAnim(el, show, ms = SIZE_MS) {
   noFlexGlide(el, () => el.classList.add("sizing"));
   let start = show ? zero : full;
   if (from && ax !== "none") { start = { ...start, opacity: from.o }; if (ax === "w") start.width = from.w + "px"; else start.height = from.h + "px"; }
-  const a = el.animate([start, show ? full : zero], { duration: ms, easing: "cubic-bezier(.4,0,.2,1)", fill: show ? "none" : "forwards" });
+  const a = el.animate([start, show ? full : zero], { duration: GLIDE_REDUCED.matches ? 0 : ms, easing: "cubic-bezier(.4,0,.2,1)", fill: show ? "none" : "forwards" });
   el._sizeA = a;
   // a collapsed element keeps overflow:hidden until it is hidden for good, otherwise its content
   // would paint at full size for a frame between the end of the animation and display:none
@@ -271,7 +337,7 @@ function holdRow(k) {
     // the height it grows to is the one it ends at: a description the change made long unfolds two frames later
     // (unfold), so it is measured unfolded here; measured folded, the card grew to the short height and then
     // jumped the rest at the end (App name's Custom adds a line to the description)
-    const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
+    const [h2, unfoldMs] = unfoldedHeight(r0); if (Math.abs(h2 - h) > .5 && !GLIDE_REDUCED.matches) r0.animate([{ height: h + "px", overflow: "hidden" }, { height: h2 + "px", overflow: "hidden" }], { duration: Math.max(220, unfoldMs), easing: "cubic-bezier(.2,0,0,1)" });
     // held for a moment, frame by frame: the preview resizing, a demo or comparison starting and late
     // redraws all land after this call; a finger or wheel on the list lets go at once
     const until = performance.now() + 900; let stop = false;
@@ -316,7 +382,7 @@ const CHANGE_CHECKS = {
     ok: v => /^(https?:\/\/)?(([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]{2,}|\d{1,3}(\.\d{1,3}){3})(:\d{1,5})?$/i.test(String(v).trim()),
     bad: "morphe_sb_api_url_invalid", done: (k, v) => sameVal(v, defaults[k]) ? "morphe_sb_api_url_reset" : "morphe_sb_api_url_changed" },
   // ColorPickerPreference: Color.parseColor fails -> "Invalid color" and the default comes back
-  ColorPickerPreference: { ok: v => /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(v)), bad: "morphe_settings_color_invalid", toDefault: true },
+  ColorPickerPreference: { ok: (v, k) => fitValue(k, v) !== undefined, bad: "morphe_settings_color_invalid", toDefault: true },
   // the file pickers run in Morphe in the app; the web preview checks the picked name as Morphe's import would fail
   CustomFontFilePreference: { ok: v => !v || /\.(ttf|otf)$/i.test(String(v)), bad: "morphe_custom_font_file_invalid" },
   CustomSeekbarThumbPreference: { ok: v => !v || /\.(png|jpe?g|webp|gif|bmp)$/i.test(String(v)), bad: "morphe_custom_seekbar_thumb_file_invalid" },
@@ -328,7 +394,7 @@ function changeRefused(k, before) {
   const oc = PREF[k] && PREF[k].onChange, chk = oc && CHANGE_CHECKS[oc.check];
   if (!chk || sameVal(state[k], before)) return false;
   const say = key => (oc.messages && oc.messages[key]) || "";
-  if (chk.ok(state[k])) { const m = chk.done && say(chk.done(k, state[k])); if (m) setTimeout(() => snack(esc(m)), 0); return false; }
+  if (chk.ok(state[k], k)) { const m = chk.done && say(chk.done(k, state[k])); if (m) setTimeout(() => snack(esc(m)), 0); return false; }
   setPref(k, chk.toDefault ? defaults[k] : before);
   if (sameVal(state[k], before)) changedPrefs.delete(k);
   commit(); renderList();
@@ -394,7 +460,8 @@ function afterChange(k, before, sure) {
 // Colour inputs only take #RRGGBB; keep the alpha byte of Morphe's #AARRGGBB values.
 function fromColor(k, hex) { const cur = String(state[k] || ""); const alpha = cur.length === 9 ? cur.slice(1, 3) : ""; return ("#" + alpha + hex.slice(1)).toUpperCase(); }
 function ensureMod() { if (mode === "orig") { setModeValue("mod"); modeButtons("orig", "mod"); } }
-function coerce(k, v) { const t = PREF[k].type; if (t === "integer" || t === "long" || t === "float") return Number(v); if (t === "boolean") return v === true || v === "true"; return v; }
+// (a text goes on as typed: the setting's own check answers it, CHANGE_CHECKS)
+function coerce(k, v) { if (PREF[k].type === "string") return v; const f = fitValue(k, v); return f === undefined ? state[k] : f; }
 
 // a screen opened fresh: nothing selected or peeked, the tray closed, and it is its group's last tab
 function resetToSection(id) { foldsBack(); setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id; }
@@ -473,7 +540,7 @@ function switchSection(id, after, resultKey) {
       // the new preview is drawn at its full height at once: while the frame grows to it, what does not fit
       // yet is cut at the frame (Fullscreen to Player menu drew the preview's text through the
       // tab row under it for about 80 ms)
-      const a = box.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 260, easing: "cubic-bezier(.2,0,0,1)" });
+      const a = box.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: GLIDE_REDUCED.matches ? 0 : 260, easing: "cubic-bezier(.2,0,0,1)" });
       // Only a real change in preview height blocks taps. A pending slide can
       // still be superseded, and a cancelled animation cannot unlock a later one.
       previewResize = a;
@@ -535,33 +602,89 @@ function goToSetting(k, after) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { fT, openFor, selectQuiet, select, ghostTimers, ghost, unghost, canToggle, toggle, SIZE_MS, sizeAnim,
-  changeRefused, afterChange, fromColor, ensureMod, coerce, quickSection, menuCovers, previewResize, switching,
-  stageEase, stageShut, cancelSwitch, switchSection, goToSetting };
-expose({ fT: () => fT, openFor: () => openFor, selQuiet: () => selQuiet, selectQuiet: () => selectQuiet,
-  focusSetting: () => focusSetting, drawnSel: () => drawnSel, select: () => select,
-  pointToParents: () => pointToParents, lend: () => lend, ghostTimers: () => ghostTimers, stageEls: () => stageEls,
-  clearGhost: () => clearGhost, ghost: () => ghost, unghost: () => unghost, focusControl: () => focusControl,
-  canToggle: () => canToggle, toggle: () => toggle, SIZE_MS: () => SIZE_MS, axisOf: () => axisOf,
-  sizeSnap: () => sizeSnap, noFlexGlide: () => noFlexGlide, sizeAnim: () => sizeAnim,
-  unfoldedHeight: () => unfoldedHeight, SUM_UNFOLD_MS: () => SUM_UNFOLD_MS, holdRow: () => holdRow,
-  CHANGE_CHECKS: () => CHANGE_CHECKS, CHANGE_NATIVE: () => CHANGE_NATIVE, changeRefused: () => changeRefused,
-  SHOWS_RESULT: () => SHOWS_RESULT, resultShown: () => resultShown, ancestorsOf: () => ancestorsOf,
-  afterChange: () => afterChange, fromColor: () => fromColor, ensureMod: () => ensureMod, coerce: () => coerce,
-  resetToSection: () => resetToSection, quickSection: () => quickSection, menuCovers: () => menuCovers,
-  parts0: () => parts0, switching: () => switching, previewResize: () => previewResize, stageEase: () => stageEase,
-  stageShut: () => stageShut, stageStop: () => stageStop, cancelSwitch: () => cancelSwitch,
-  switchSection: () => switchSection, screenKids: () => screenKids, screenLead: () => screenLead,
-  goToSetting: () => goToSetting },
-  { openFor: v => (openFor = v), selQuiet: v => (selQuiet = v), selectQuiet: v => (selectQuiet = v),
-  focusSetting: v => (focusSetting = v), drawnSel: v => (drawnSel = v), select: v => (select = v),
-  pointToParents: v => (pointToParents = v), lend: v => (lend = v), clearGhost: v => (clearGhost = v),
-  ghost: v => (ghost = v), unghost: v => (unghost = v), focusControl: v => (focusControl = v),
-  toggle: v => (toggle = v), axisOf: v => (axisOf = v), sizeSnap: v => (sizeSnap = v),
-  noFlexGlide: v => (noFlexGlide = v), sizeAnim: v => (sizeAnim = v), unfoldedHeight: v => (unfoldedHeight = v),
-  holdRow: v => (holdRow = v), changeRefused: v => (changeRefused = v), afterChange: v => (afterChange = v),
-  fromColor: v => (fromColor = v), ensureMod: v => (ensureMod = v), coerce: v => (coerce = v),
-  resetToSection: v => (resetToSection = v), quickSection: v => (quickSection = v), switching: v => (switching = v),
-  previewResize: v => (previewResize = v), stageEase: v => (stageEase = v), stageShut: v => (stageShut = v),
-  stageStop: v => (stageStop = v), cancelSwitch: v => (cancelSwitch = v), switchSection: v => (switchSection = v),
-  screenLead: v => (screenLead = v), goToSetting: v => (goToSetting = v) });
+export {
+  CHANGE_CHECKS,
+  SIZE_MS,
+  afterChange,
+  canToggle,
+  cancelSwitch,
+  changeRefused,
+  coerce,
+  ensureMod,
+  fT,
+  fromColor,
+  ghost,
+  ghostTimers,
+  goToSetting,
+  menuCovers,
+  openFor,
+  previewResize,
+  quickSection,
+  select,
+  selectQuiet,
+  sizeAnim,
+  sizeSnap,
+  stageEase,
+  stageShut,
+  switchSection,
+  switching,
+  toggle,
+  unghost,
+};
+expose({
+  CHANGE_CHECKS: () => CHANGE_CHECKS,
+  CHANGE_NATIVE: () => CHANGE_NATIVE,
+  SHOWS_RESULT: () => SHOWS_RESULT,
+  SIZE_MS: () => SIZE_MS,
+  SUM_UNFOLD_MS: () => SUM_UNFOLD_MS,
+  afterChange: () => afterChange,
+  ancestorsOf: () => ancestorsOf,
+  axisOf: () => axisOf,
+  canToggle: () => canToggle,
+  cancelSwitch: () => cancelSwitch,
+  changeRefused: () => changeRefused,
+  clearGhost: () => clearGhost,
+  coerce: () => coerce,
+  drawnSel: () => drawnSel,
+  ensureMod: () => ensureMod,
+  fT: () => fT,
+  focusControl: () => focusControl,
+  focusSetting: () => focusSetting,
+  fromColor: () => fromColor,
+  ghost: () => ghost,
+  ghostTimers: () => ghostTimers,
+  goToSetting: () => goToSetting,
+  holdRow: () => holdRow,
+  lend: () => lend,
+  menuCovers: () => menuCovers,
+  noFlexGlide: () => noFlexGlide,
+  openFor: () => openFor,
+  parts0: () => parts0,
+  pointToParents: () => pointToParents,
+  previewResize: () => previewResize,
+  quickSection: () => quickSection,
+  resetToSection: () => resetToSection,
+  resultShown: () => resultShown,
+  screenKids: () => screenKids,
+  screenLead: () => screenLead,
+  selQuiet: () => selQuiet,
+  select: () => select,
+  selectQuiet: () => selectQuiet,
+  sizeAnim: () => sizeAnim,
+  sizeSnap: () => sizeSnap,
+  stageEase: () => stageEase,
+  stageEls: () => stageEls,
+  stageShut: () => stageShut,
+  stageStop: () => stageStop,
+  switchSection: () => switchSection,
+  switching: () => switching,
+  toggle: () => toggle,
+  unfoldedHeight: () => unfoldedHeight,
+  unghost: () => unghost,
+}, {
+  drawnSel: v => (drawnSel = v),
+  previewResize: v => (previewResize = v),
+  selQuiet: v => (selQuiet = v),
+  select: v => (select = v),
+  switching: v => (switching = v),
+});

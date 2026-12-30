@@ -19,6 +19,11 @@ final class LicenseDocument {
         this.asset = "voidhack/" + path;
     }
 
+    /** Spotify Canvas bundles no third-party code, only a notice about where its data comes from. */
+    static LicenseDocument spotifyCanvas() {
+        return new LicenseDocument("Spotify Canvas", "license_notice", "canvas/NOTICE-SpotifyCanvas.txt");
+    }
+
     static List<LicenseDocument> forPatches(boolean pronunciation, boolean usbDac, boolean sing) {
         List<LicenseDocument> documents = new ArrayList<>();
         if (pronunciation) {

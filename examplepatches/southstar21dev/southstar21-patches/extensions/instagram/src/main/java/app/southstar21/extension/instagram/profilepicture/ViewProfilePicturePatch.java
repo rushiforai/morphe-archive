@@ -30,6 +30,7 @@ import app.southstar21.extension.shared.settings.Icons;
 import app.southstar21.extension.instagram.settings.PatchSettings;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * View profile picture patch: a small button on the profile picture of profile pages that
@@ -254,7 +255,7 @@ public final class ViewProfilePicturePatch {
                 if (smallUrl == null) smallUrl = url(profilePicUrl(user));
             }
             if (hdUrl == null && smallUrl == null) {
-                Toast.makeText(activity, "Profile picture is still loading, try again in a moment",
+                Toast.makeText(activity, Tr.t("Profile picture is still loading, try again in a moment"),
                         Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -404,7 +405,7 @@ public final class ViewProfilePicturePatch {
             glyph.setStrokeWidth(1.5f * density);
             glyph.setStrokeCap(Paint.Cap.ROUND);
             glyph.setStrokeJoin(Paint.Join.ROUND);
-            setContentDescription("View profile picture");
+            setContentDescription(Tr.t("View profile picture"));
             setClickable(true);
             setFocusable(true);
         }

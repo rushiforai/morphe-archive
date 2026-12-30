@@ -87,7 +87,7 @@ internal object MatchNavigatorFingerprint : Fingerprint(
 val defaultMatchTabPatch = bytecodePatch(
     name = "Default match tab",
     description = "Adds a setting to open matches on the tab you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FLASHSCORE)
 

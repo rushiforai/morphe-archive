@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="piko_title_settings">إعدادات Melo</string>
-    <string name="piko_title_piko_patches">تعديلات Melo</string>
+    <string name="piko_title_settings">إعدادات Meloneko</string>
+    <string name="piko_title_piko_patches">تعديلات Meloneko</string>
 </resources>

@@ -195,7 +195,7 @@ public class DownloadUtils {
                         Utils.showToastShort(str("piko_copied_media_link"));
 
                     } else if (selectedOption.equals(str("piko_open_video_externally")) || selectedOption.equals(str("piko_open_image_externally"))) {
-                        ActivityHook.handleUrlIntent(isCurrentMediaVideo, currentMediaData.getMediaLink());
+                        ActivityHook.openMediaExternally(context, currentMediaData.getMediaLink(), isCurrentMediaVideo);
 
                     } else if (selectedOption.equals(str("piko_select_media_download"))) {
                         DownloadSelectionSheet.show(context, group, onDismiss);
@@ -487,7 +487,7 @@ public class DownloadUtils {
             request.audioUrl = variant == null ? null : variant.getAudioUrl();
             request.readDashIndexes = childMediaData.getDashIndexReader();
             request.audioToAacLc = Pref.dashAudioAacLc();
-            DownloadSources.addVideoSources(request, childMediaData, variant);
+            DownloadSources.addVideoSources(request, rootMediaData, childMediaData, variant);
         } else if (variant instanceof ImageResolution) {
             List<String> urls = ((ImageResolution) variant).getCandidateUrls();
             for (int i = 1; i < urls.size(); i++) {

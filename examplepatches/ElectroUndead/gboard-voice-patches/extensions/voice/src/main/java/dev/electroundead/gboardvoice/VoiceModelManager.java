@@ -13,13 +13,46 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class VoiceModelManager {
     public static final String FILE_DEFAULT = "GigaAM-Dev-Q8_0.gguf";
     public static final String FILE_10K = "GigaAM-Dev-10K-Q8_0.gguf";
+    public static final String FILE_MULTI_V2_Q4 = "gigaam-multilingual-v2-e2e-rnnt-Q4_K_M.gguf";
+    public static final String FILE_MULTI_V2_Q8 = "gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf";
 
     public static final String URL_DEFAULT =
             "https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF/resolve/main/" + FILE_DEFAULT;
     public static final String URL_10K =
             "https://huggingface.co/alesha-pro/GigaAM-Dev-GGUF/resolve/main/" + FILE_10K;
+    public static final String URL_MULTI_V2_Q4 =
+            "https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf/resolve/main/" + FILE_MULTI_V2_Q4;
+    public static final String URL_MULTI_V2_Q8 =
+            "https://huggingface.co/ai-babai/gigaam-multilingual-v2-gguf/resolve/main/" + FILE_MULTI_V2_Q8;
 
     private static final long MIN_VALID_BYTES = 100L * 1024L * 1024L;
+    private static final long MIN_VALID_MULTI_Q4_BYTES = 400L * 1024L * 1024L;
+    private static final long MIN_VALID_MULTI_Q8_BYTES = 750L * 1024L * 1024L;
+
+    public static final String[][] MULTILINGUAL_LANGUAGES = {
+            {VoiceSettings.GIGAAM_MULTI_LANG_AUTO, "Автоопределение (21 язык)"},
+            {"ru", "Русский (ru)"},
+            {"en", "English (en)"},
+            {"kk", "Қазақша (kk)"},
+            {"ky", "Кыргызча (ky)"},
+            {"uz", "Oʻzbekcha (uz)"},
+            {"be", "Беларуская (be)"},
+            {"tg", "Тоҷикӣ (tg)"},
+            {"tk", "Türkmençe (tk)"},
+            {"az", "Azərbaycan (az)"},
+            {"hy", "Հայերեն (hy)"},
+            {"ka", "ქართული (ka)"},
+            {"ba", "Башҡортса (ba)"},
+            {"tt", "Татарча (tt)"},
+            {"de", "Deutsch (de)"},
+            {"fr", "Français (fr)"},
+            {"es", "Español (es)"},
+            {"it", "Italiano (it)"},
+            {"nl", "Nederlands (nl)"},
+            {"pl", "Polski (pl)"},
+            {"pt", "Português (pt)"},
+            {"ro", "Română (ro)"}
+    };
 
     public interface ProgressListener {
         void onProgress(long downloadedBytes, long totalBytes);
@@ -28,11 +61,49 @@ public final class VoiceModelManager {
     private VoiceModelManager() {}
 
     public static String getFileName(String variant) {
-        return VoiceSettings.VARIANT_10K.equals(variant) ? FILE_10K : FILE_DEFAULT;
+        if (VoiceSettings.VARIANT_10K.equals(variant)) return FILE_10K;
+        if (VoiceSettings.VARIANT_MULTI_V2_Q4.equals(variant)) return FILE_MULTI_V2_Q4;
+        if (VoiceSettings.VARIANT_MULTI_V2_Q8.equals(variant)) return FILE_MULTI_V2_Q8;
+        return FILE_DEFAULT;
     }
 
     public static String getDownloadUrl(String variant) {
-        return VoiceSettings.VARIANT_10K.equals(variant) ? URL_10K : URL_DEFAULT;
+        if (VoiceSettings.VARIANT_10K.equals(variant)) return URL_10K;
+        if (VoiceSettings.VARIANT_MULTI_V2_Q4.equals(variant)) return URL_MULTI_V2_Q4;
+        if (VoiceSettings.VARIANT_MULTI_V2_Q8.equals(variant)) return URL_MULTI_V2_Q8;
+        return URL_DEFAULT;
+    }
+
+    public static long getMinValidBytes(String variant) {
+        if (VoiceSettings.VARIANT_MULTI_V2_Q4.equals(variant)) return MIN_VALID_MULTI_Q4_BYTES;
+        if (VoiceSettings.VARIANT_MULTI_V2_Q8.equals(variant)) return MIN_VALID_MULTI_Q8_BYTES;
+        return MIN_VALID_BYTES;
+    }
+
+    public static String resolveMultilingualEffectiveLanguage(Context ctx) {
+        String lang = VoiceSettings.getGigaAmMultiLanguage(ctx);
+        if (lang == null || lang.trim().isEmpty() || VoiceSettings.GIGAAM_MULTI_LANG_AUTO.equalsIgnoreCase(lang.trim())) {
+            return "";
+        }
+        String trimmed = lang.trim();
+        for (int i = 1; i < MULTILINGUAL_LANGUAGES.length; i++) {
+            if (MULTILINGUAL_LANGUAGES[i][0].equalsIgnoreCase(trimmed)) {
+                return MULTILINGUAL_LANGUAGES[i][0];
+            }
+        }
+        return "";
+    }
+
+    public static String getMultilingualLanguageLabel(String code) {
+        if (code == null || code.trim().isEmpty() || VoiceSettings.GIGAAM_MULTI_LANG_AUTO.equalsIgnoreCase(code.trim())) {
+            return MULTILINGUAL_LANGUAGES[0][1];
+        }
+        for (String[] entry : MULTILINGUAL_LANGUAGES) {
+            if (entry[0].equalsIgnoreCase(code.trim())) {
+                return entry[1];
+            }
+        }
+        return MULTILINGUAL_LANGUAGES[0][1];
     }
 
     public static boolean hasAllFilesAccess() {
@@ -44,6 +115,64 @@ public final class VoiceModelManager {
 
     public static File getSharedDir() {
         return new File(Environment.getExternalStorageDirectory(), "GigaAM");
+    }
+
+    public static File getDownloadDir() {
+        return new File(Environment.getExternalStorageDirectory(), "Download");
+    }
+
+    public static File[] getSharedModelCandidateDirs() {
+        File root = getSharedDir();
+        return new File[]{
+                root,
+                new File(root, "gigaam-dev"),
+                new File(root, "gigaam"),
+                new File(root, "models")
+        };
+    }
+
+    /**
+     * Searches candidate directories for a valid file matching exactName (exact match first,
+     * then case-insensitive match to tolerate filename casing differences).
+     */
+    public static File findFileInDirs(File[] dirs, String exactName, long minBytes) {
+        if (dirs == null || exactName == null || exactName.isEmpty()) return null;
+        for (File dir : dirs) {
+            if (dir == null || !dir.isDirectory()) continue;
+            File exact = new File(dir, exactName);
+            if (exact.isFile() && exact.length() >= minBytes) return exact;
+            File[] children = dir.listFiles();
+            if (children == null) continue;
+            for (File child : children) {
+                if (child.isFile()
+                        && child.getName().equalsIgnoreCase(exactName)
+                        && child.length() >= minBytes) {
+                    return child;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Finds the first valid file ending with extLower (e.g. ".ydic") in candidate directories.
+     */
+    public static File findFirstByExtensionInDirs(File[] dirs, String extLower, long minBytes) {
+        if (dirs == null || extLower == null || extLower.isEmpty()) return null;
+        for (File dir : dirs) {
+            if (dir == null || !dir.isDirectory()) continue;
+            File[] children = dir.listFiles();
+            if (children == null) continue;
+            java.util.Arrays.sort(children, (a, b) -> a.getName().compareToIgnoreCase(b.getName()));
+            for (File child : children) {
+                if (child.isFile()
+                        && child.getName().toLowerCase(java.util.Locale.US).endsWith(extLower)
+                        && child.length() >= minBytes) {
+                    return child;
+                }
+            }
+        }
+        return null;
     }
 
     public static File getPrivateDir(Context ctx) {
@@ -58,22 +187,30 @@ public final class VoiceModelManager {
     }
 
     public static File resolveActiveModelFile(Context ctx) {
-        String name = getFileName(VoiceSettings.getModelVariant(ctx));
+        String variant = VoiceSettings.getModelVariant(ctx);
+        String name = getFileName(variant);
+        long minBytes = getMinValidBytes(variant);
         if (VoiceSettings.isUseSharedFolder(ctx) && hasAllFilesAccess()) {
-            File shared = new File(getSharedDir(), name);
-            if (isValidModelFile(shared)) return shared;
+            File shared = findFileInDirs(getSharedModelCandidateDirs(), name, minBytes);
+            if (shared != null) return shared;
         }
-        File priv = new File(getPrivateDir(ctx), name);
-        if (isValidModelFile(priv)) return priv;
+        File priv = findFileInDirs(new File[]{getPrivateDir(ctx)}, name, minBytes);
+        if (priv != null) return priv;
         if (hasAllFilesAccess()) {
-            File sharedFallback = new File(getSharedDir(), name);
-            if (isValidModelFile(sharedFallback)) return sharedFallback;
+            File sharedFallback = findFileInDirs(getSharedModelCandidateDirs(), name, minBytes);
+            if (sharedFallback != null) return sharedFallback;
+            File downloadFallback = findFileInDirs(new File[]{getDownloadDir()}, name, minBytes);
+            if (downloadFallback != null) return downloadFallback;
         }
         return null;
     }
 
     public static boolean isValidModelFile(File f) {
         return f != null && f.isFile() && f.length() >= MIN_VALID_BYTES;
+    }
+
+    public static boolean isValidModelFile(File f, String variant) {
+        return f != null && f.isFile() && f.length() >= getMinValidBytes(variant);
     }
 
     public static File downloadModel(
@@ -118,7 +255,7 @@ public final class VoiceModelManager {
                 }
                 out.flush();
             }
-            if (downloaded < MIN_VALID_BYTES) {
+            if (downloaded < getMinValidBytes(variant)) {
                 tmp.delete();
                 throw new IllegalStateException("Скачанный файл слишком мал (" + downloaded + " байт)");
             }
@@ -164,7 +301,10 @@ public final class VoiceModelManager {
 
     private static void deleteInDir(File dir) {
         if (dir == null || !dir.isDirectory()) return;
-        for (String name : new String[]{FILE_DEFAULT, FILE_10K, FILE_DEFAULT + ".part", FILE_10K + ".part"}) {
+        for (String name : new String[]{
+                FILE_DEFAULT, FILE_10K, FILE_MULTI_V2_Q4, FILE_MULTI_V2_Q8,
+                FILE_DEFAULT + ".part", FILE_10K + ".part",
+                FILE_MULTI_V2_Q4 + ".part", FILE_MULTI_V2_Q8 + ".part"}) {
             File f = new File(dir, name);
             if (f.exists()) f.delete();
         }

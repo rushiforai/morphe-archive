@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-27T08:51:24Z",
+  "created_at": "2026-12-29T10:55:56Z",
   "description": "Skip Intro for Stremio on Android phones",
-  "download_url": "https://github.com/lazargugleta/stremio-skip-intro/releases/download/android-v0.4.1/skip-intro-patches-0.4.1.mpp",
+  "download_url": "https://github.com/lazargugleta/stremio-skip-intro/releases/download/android-v0.4.2/skip-intro-patches-0.4.2.mpp",
   "signature_download_url": "",
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

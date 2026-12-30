@@ -1,0 +1,77 @@
+name: GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/site/**'
+      - 'docs/brand/**'
+      - 'patches-list.json'
+      - 'patches-bundle.json'
+      - '.github/workflows/pages.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Assemble Pages artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Stage static site into _site
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site/assets/brand
+
+          cp -R docs/site/. _site/
+          cp -R docs/brand/. _site/assets/brand/
+          cp patches-list.json _site/patches-list.json
+          cp patches-bundle.json _site/patches-bundle.json
+          touch _site/.nojekyll
+
+          for required in \
+            _site/index.html \
+            _site/patches-list.json \
+            _site/patches-bundle.json \
+            _site/.nojekyll \
+            _site/assets/brand/banner.png \
+            _site/assets/brand/logo.svg \
+            _site/assets/brand/poster.png
+          do
+            test -f "$required" || { echo "::error::Missing staged Pages asset: $required"; exit 1; }
+          done
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

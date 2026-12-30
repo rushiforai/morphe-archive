@@ -104,6 +104,21 @@ final class SpoilerMarks {
     }
 
     /**
+     * The long-press entry of a match. {@code everything}: a mark hides its scores in lists and on its page and its
+     * alerts right now. With one of those off, or a finished match whose result is shown, only the mark is promised.
+     */
+    static String menuTitle(boolean marked, boolean everything) {
+        if (marked) return everything ? "Show score" : "Remove the spoiler-free mark";
+        return everything ? "Hide score and alerts" : "Mark as spoiler-free";
+    }
+
+    /** The toast after {@link #menuTitle}'s entry; {@code marked} is the new state. */
+    static String menuResult(boolean marked, boolean everything) {
+        if (!marked) return everything ? "Score shown again" : "Spoiler-free mark removed";
+        return everything ? "Score and alerts hidden for this match" : "Marked. Patch settings, Scores and spoilers, says what is hidden.";
+    }
+
+    /**
      * Whether a standings screen for stage {@code stage} or tournament {@code tournament} gives a
      * marked match away: a marked match ({@code marked}, the "Marked matches" ids) of the same stage
      * or season is hidden by {@link #hides}. A mark without a record (its competition is not known

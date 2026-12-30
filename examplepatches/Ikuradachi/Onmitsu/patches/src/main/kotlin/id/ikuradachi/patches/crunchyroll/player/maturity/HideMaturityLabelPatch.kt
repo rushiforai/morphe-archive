@@ -9,7 +9,7 @@ import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYR
 val hideMaturityLabelPatch = bytecodePatch(
     name = "Hide maturity rating overlay",
     description = "Hides the maturity rating overlay when starting or resuming playback.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
     category("Player")

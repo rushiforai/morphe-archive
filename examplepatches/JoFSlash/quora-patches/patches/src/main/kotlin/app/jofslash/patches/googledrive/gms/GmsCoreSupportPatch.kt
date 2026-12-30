@@ -10,6 +10,8 @@ import app.jofslash.patches.googledrive.shared.Constants.SIGNATURE
 import app.jofslash.patches.googledrive.shared.replaceStrings
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.Option
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -56,6 +58,15 @@ internal object NavigationActivityOnCreateFingerprint : Fingerprint(
     name = "onCreate",
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
+)
+
+// toString() of IP protection's enforcement policy, as the server sends it: ENFORCE (1), NOT_SET (2),
+// UNKNOWN (3) or DO_NOT_ENFORCE (4).
+internal object IpProtectionPolicyToStringFingerprint : Fingerprint(
+    name = "toString",
+    returnType = "Ljava/lang/String;",
+    parameters = listOf(),
+    strings = listOf("ENFORCE", "NOT_SET", "UNKNOWN", "DO_NOT_ENFORCE"),
 )
 
 /** The app's own content providers that its code names in full. */
@@ -191,6 +202,29 @@ val gmsCoreSupportPatch = bytecodePatch(
 
         val changed = replaceStrings(::replacement)
         Logger.getLogger("GmsCoreSupport").info("Changed $changed strings for MicroG-RE and the package name")
+
+        // Google can ask Drive to enforce IP protection, which needs a device Google has certified. Under
+        // MicroG-RE the check fails, and Drive shows "This device isn't Play Protect certified" instead of
+        // the files. Drive keeps the answer, so it comes back after every restart. Read ENFORCE as
+        // DO_NOT_ENFORCE wherever the policy is made, from the server or from Drive's cache.
+        val policy = IpProtectionPolicyToStringFingerprint.classDef
+        val constructor = policy.methods.singleOrNull {
+            it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf("I")
+        } ?: throw PatchException("Couldn't find the IP protection policy's constructor")
+        // The constructor has no spare register, so test p1 by subtracting 1 and put it back.
+        constructor.addInstructionsWithLabels(
+            0,
+            """
+                add-int/lit8 p1, p1, -0x1
+                if-nez p1, :keep
+                const/4 p1, 0x4
+                goto :done
+                :keep
+                add-int/lit8 p1, p1, 0x1
+                :done
+                nop
+            """
+        )
 
         // Tell the user when MicroG-RE is missing.
         NavigationActivityOnCreateFingerprint.method.addInstruction(

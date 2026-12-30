@@ -2,7 +2,7 @@
 // The sheets over the player: comments, the player menu (flyout) and captions.
 import "./nav.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, VIDEOS, thumb, av, PREF, selected, slid, V, C } from "../core.js";
+import { C, I, PREF, V, VIDEOS, av, esc, selected, slid, thumb } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES, SCENE_SEL, videoFrame } from "./shared.js";
 import { CAP_LINE } from "../stories/version.js";

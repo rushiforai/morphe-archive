@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Looper;
 import android.preference.Preference;
 import android.preference.PreferenceScreen;
+import android.view.View;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.settings.L10n;
 import app.morphe.extension.tiktok.settings.Settings;
@@ -79,11 +80,35 @@ public class SettingsSearchAliasesTest {
         assertFinds(search, "save photos", "Download original photos");
         // #776: people ask for a transparent or translucent bar, and for it on Profile and Inbox.
         for (String word : new String[] {"transparent", "translucent", "transparent navigation bar"}) {
-            assertFinds(search, word, "See-through bottom bar");
+            assertFinds(search, word, "Modify bottom bar");
+            assertFinds(search, word, "Bar style");
             assertFinds(search, word, "Pages under the bar");
         }
         assertFinds(search, "profile", "Pages under the bar");
         assertFinds(search, "inbox", "Pages under the bar");
+    }
+
+    /**
+     * The bar's look and its tab menus moved into Modify bottom bar (#849). Each is still a result
+     * by its own name, listed once, and opening it opens the editor on its tab.
+     */
+    @Test public void settingsInsideModifyBottomBarAreFoundByName() throws Exception {
+        TikTokPreferenceFragment search = attachSearch();
+        assertFinds(search, "bottom bar height", "Bottom bar height");
+        assertFinds(search, "glass lens", "Glass lens on the current tab");
+        assertFinds(search, "watch history", "In the Profile menu");
+        List<String> titles = search(search, "bottom bar height");
+        assertTrue("the editor was listed beside its own row: " + titles, !titles.contains("Modify bottom bar"));
+
+        tap(search, "glass lens", "Glass lens on the current tab");
+        settle();
+        AlertDialog editor = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("the editor did not open", editor);
+        assertTrue(editor.isShowing());
+        View lens = editor.getWindow().getDecorView().findViewWithTag(Settings.GLASS_TAB_LENS.key);
+        assertNotNull(lens);
+        assertTrue("it opened on Modify, not Appearance", lens.isShown());
+        editor.dismiss();
     }
 
     /** The home page's own rows sit on no category page, and searching for them found nothing. */

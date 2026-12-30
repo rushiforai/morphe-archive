@@ -20,6 +20,7 @@ import java.util.Map;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.ScreenMap;
 
 /**
@@ -309,8 +310,7 @@ public final class CommentBar {
                 default: {
                     String name = "collapse".equals(part) ? "arrow_collapse"
                             : "mode".equals(part) ? "outline_explore_24" : "outline_reply";
-                    int id = context.getResources().getIdentifier(name, "drawable",
-                            context.getPackageName());
+                    int id = Ids.drawable(name);
                     return id == 0 ? null : context.getDrawable(id).mutate();
                 }
             }
@@ -1010,7 +1010,7 @@ public final class CommentBar {
 
     @Nullable
     private static View part(View bar, String name) {
-        int id = bar.getResources().getIdentifier(name, "id", bar.getContext().getPackageName());
+        int id = Ids.id(name);
         return id == 0 ? null : bar.findViewById(id);
     }
 

@@ -699,15 +699,17 @@ val gboardZhuyinQuickTraditionalSimplifiedTogglePatch = gboardPublicResourcePatc
 val gboardCustomSymbolsPatch = gboardPublicResourcePatch(
     featureId = "custom_symbols",
     name = "Custom Symbols",
-    description = "Add a dedicated custom symbols tab and replace the long-press comma entry with a heart shortcut.\n" +
-        "Thêm thẻ ký hiệu tùy chỉnh riêng và thay mục khi nhấn giữ phím phẩy bằng lối tắt hình trái tim.",
+    description = "Open a toolbar panel with custom symbol groups, favorites, and recently used symbols.\n" +
+        "Mở bảng ký hiệu từ thanh công cụ, có nhóm riêng, mục yêu thích và ký hiệu dùng gần đây.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)
 
     dependsOn(
-        gboardAboutPageResourcePatch,
+        gboardPatchesSettingsPatch,
         gboardCustomSymbolsFeatureMarkerPatch,
+        gboardTopRowPanelLifecyclePatch,
+        gboardAccessPointContributionsPatch,
     )
 }
 

@@ -58,6 +58,14 @@ public final class RamblerEnhancementsSettings {
             "pref_rambler_live_preview_compact";
     public static final String PREF_KEY_LIVE_PREVIEW_SHOW_WHILE_WAITING =
             "pref_rambler_live_preview_show_while_waiting";
+    public static final String PREF_KEY_LIVE_PREVIEW_ACTIVE_BADGES =
+            "pref_rambler_live_preview_active_badges";
+    public static final String PREF_KEY_PAUSE_TRANSCRIPT_PEEK =
+            "pref_rambler_pause_transcript_peek";
+    public static final String PREF_KEY_POST_ACTION_BAR_COUNTDOWN =
+            "pref_rambler_post_action_bar_countdown";
+    public static final String PREF_KEY_SEARCH_TIP_DISMISSED =
+            "pref_rambler_search_tip_dismissed";
     public static final String PREF_KEY_MAX_SESSION_SECONDS =
             "pref_rambler_max_session_seconds";
     public static final String PREF_KEY_STRIP_TRAILING_PERIOD =
@@ -168,6 +176,9 @@ public final class RamblerEnhancementsSettings {
     public static final String DEFAULT_LIVE_PREVIEW_LANGUAGE_MODE = LIVE_PREVIEW_LANG_FAST;
     public static final boolean DEFAULT_LIVE_PREVIEW_COMPACT = false;
     public static final boolean DEFAULT_LIVE_PREVIEW_SHOW_WHILE_WAITING = true;
+    public static final boolean DEFAULT_LIVE_PREVIEW_ACTIVE_BADGES = false;
+    public static final boolean DEFAULT_PAUSE_TRANSCRIPT_PEEK = false;
+    public static final boolean DEFAULT_POST_ACTION_BAR_COUNTDOWN = false;
     public static final int DEFAULT_MAX_SESSION_SECONDS = 0; // 0 = Gboard stock default
     public static final int MIN_CUSTOM_SESSION_SECONDS = 30;
     public static final int MAX_CUSTOM_SESSION_SECONDS = 3600;
@@ -495,6 +506,47 @@ public final class RamblerEnhancementsSettings {
                 context,
                 PREF_KEY_LIVE_PREVIEW_SHOW_WHILE_WAITING,
                 DEFAULT_LIVE_PREVIEW_SHOW_WHILE_WAITING);
+    }
+
+    public static boolean readLivePreviewActiveBadges(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_LIVE_PREVIEW_ACTIVE_BADGES,
+                DEFAULT_LIVE_PREVIEW_ACTIVE_BADGES);
+    }
+
+    public static boolean writeLivePreviewActiveBadges(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_LIVE_PREVIEW_ACTIVE_BADGES, enabled);
+    }
+
+    public static boolean readPauseTranscriptPeek(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_PAUSE_TRANSCRIPT_PEEK,
+                DEFAULT_PAUSE_TRANSCRIPT_PEEK);
+    }
+
+    public static boolean writePauseTranscriptPeek(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_PAUSE_TRANSCRIPT_PEEK, enabled);
+    }
+
+    public static boolean readPostActionBarCountdown(Context context) {
+        return readDedicatedBoolean(
+                context,
+                PREF_KEY_POST_ACTION_BAR_COUNTDOWN,
+                DEFAULT_POST_ACTION_BAR_COUNTDOWN);
+    }
+
+    public static boolean writePostActionBarCountdown(Context context, boolean enabled) {
+        return writeDedicatedBoolean(context, PREF_KEY_POST_ACTION_BAR_COUNTDOWN, enabled);
+    }
+
+    public static boolean readSearchTipDismissed(Context context) {
+        return readDedicatedBoolean(context, PREF_KEY_SEARCH_TIP_DISMISSED, false);
+    }
+
+    public static boolean writeSearchTipDismissed(Context context, boolean dismissed) {
+        return writeDedicatedBoolean(context, PREF_KEY_SEARCH_TIP_DISMISSED, dismissed);
     }
 
     public static int readMaxSessionSeconds(Context context) {

@@ -1,3 +1,25 @@
+## [1.17.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.1...v1.17.0) (2026-12-29)
+
+### Features
+
+* **Niagara Launcher:** show the keyboard when search is opened right after swiping home ([cc76f7a](https://github.com/WunderWungiel/morphe-patches/commit/cc76f7aaba27565233400d5a12f2fb2b9a932c67))
+
+## [1.16.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.16.0...v1.16.1) (2026-12-29)
+
+### 🚀 Updated App Support
+
+* **Niagara Launcher:** support 1.16.43 ([31a72e9](https://github.com/WunderWungiel/morphe-patches/commit/31a72e92f5b5a130adb5034db8bfdb157043edf9))
+
+## [1.16.0](https://github.com/WunderWungiel/morphe-patches/compare/v1.15.1...v1.16.0) (2026-12-29)
+
+### Features
+
+* **StepsApp:** support MicroG for Google sign-in, maps and notifications ([6e5fc67](https://github.com/WunderWungiel/morphe-patches/commit/6e5fc67f004b4dc84af75ee21facbda1cda392b5))
+
+### 🚀 Updated App Support
+
+* **Habit Tracker - Flame:** support 1.16.4 ([3f59f89](https://github.com/WunderWungiel/morphe-patches/commit/3f59f89e841c2ea2f5f5776738e2cd8b10821ae4))
+
 ## [1.15.1](https://github.com/WunderWungiel/morphe-patches/compare/v1.15.0...v1.15.1) (2026-12-28)
 
 ### Bug Fixes

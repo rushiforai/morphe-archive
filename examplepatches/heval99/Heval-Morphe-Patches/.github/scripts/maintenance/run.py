@@ -23,18 +23,18 @@ if __package__ in (None, ""):
     __package__ = "maintenance"
 
 from . import classify as C  # noqa: E402
+from . import config as config_file  # noqa: E402
 from . import dashboard, issues, sources  # noqa: E402
 from . import state as S  # noqa: E402
 from .github_api import GitHub  # noqa: E402
 from .net import Client, HttpError  # noqa: E402
 from .targets import CONSTANTS, artifact_key, parse_constants  # noqa: E402
 
-HERE = Path(__file__).resolve().parent
 EXIT_PARTIAL, EXIT_USAGE, EXIT_CONFLICT = 10, 2, 3
 
 
 def load_config(path=None):
-    return json.loads(Path(path or HERE / "config.json").read_text(encoding="utf-8"))
+    return config_file.load(path)
 
 
 def entries_by_constant(constants_path):
@@ -152,7 +152,8 @@ class Lookups:
         if cfg:
             found.append(self._ask("github", lambda: sources.github_lookup(self.client, package, cfg)))
         if not any(r.get("kind") == "ok" for r in found) and self.config.get("play_public", True):
-            found.append(self._ask("play", lambda: self.play(package)))
+            country = self.config.get("play_country", {}).get(package, "us")
+            found.append(self._ask("play", lambda: self.play(package, country=country)))
         developer_answered = any(r.get("kind") == "ok" and r.get("developer") for r in found)
         if not developer_answered:
             if package in self.config.get("fdroid", []):
@@ -163,8 +164,24 @@ class Lookups:
         return found
 
 
+def rejudge(state, entries, at, excluded=()):
+    """Judge every stored answer against today's targets, without a request. Returns the constants that changed."""
+    changed = []
+    for constant, e in entries.items():
+        app = state["apps"].get(constant)
+        result = C.rejudge(e, app) if app and e["package"] not in excluded else None
+        if result:
+            state["apps"][constant] = S.rejudge_app(app, result, at)
+            changed.append(constant)
+    return changed
+
+
 def discover(args, gh=None, lookups=None, clock=time.monotonic):
-    config = load_config(args.config)
+    try:
+        config = load_config(args.config)
+    except ValueError as err:
+        print(f"source map {err}: nothing was looked up", file=sys.stderr)
+        return 2
     entries = entries_by_constant(args.constants)
     cache_dir = Path(args.cache_dir) if args.cache_dir else None
     etags = {}
@@ -184,6 +201,7 @@ def discover(args, gh=None, lookups=None, clock=time.monotonic):
     at = S.now()
     start = clock()
     excluded = config.get("excluded", {})
+    rejudged = rejudge(state, entries, at, excluded)
     todo = [c for c, e in entries.items()
             if (not only or e["package"] in only or c in only)
             and S.due(state["apps"].get(c), at, force=args.force_all or bool(only))]
@@ -195,7 +213,8 @@ def discover(args, gh=None, lookups=None, clock=time.monotonic):
             break
         e = entries[constant]
         found = [] if e["package"] in excluded else lookups.get(e["package"])
-        result = C.discovery(e, found, excluded.get(e["package"]))
+        result = C.keep_known(state["apps"].get(constant), C.discovery(e, found, excluded.get(e["package"])),
+                              {r.get("source") for r in found if not (r.get("kind") == "no-data" and r.get("whole"))})
         state["apps"][constant] = S.update_app(state["apps"].get(constant), result, at)
         checked.append(constant)
     state["providers"] = lookups.stats
@@ -207,10 +226,11 @@ def discover(args, gh=None, lookups=None, clock=time.monotonic):
               "stopped_early": stopped, "open_breakers": dict(lookups.breaker.open),
               "seconds": round(clock() - start, 1), "requests": client.requests,
               "answered": sum(1 for c in checked if state["apps"][c].get("version")),
+              "unread": sum(1 for c in checked if state["apps"][c].get("unread")),
               "statuses": _count(state["apps"][c]["status"] for c in checked), "state_note": why,
               "dashboard": board.get("number") if board else None, "revision": state.get("revision", 0),
-              "dashboard_digest": body_digest(board),
-              "caught_up": [dict(state["apps"][c]["caught_up"], constant=c) for c in checked
+              "dashboard_digest": body_digest(board), "rejudged": len(rejudged),
+              "caught_up": [dict(state["apps"][c]["caught_up"], constant=c) for c in dict.fromkeys(rejudged + checked)
                             if state["apps"][c].get("caught_up")]}
     write_json(out / "report.json", report)
     write_json(out / "state.json", state)
@@ -290,7 +310,7 @@ def merge_verifications(state, out):
                 old = app.get("verify") or {}
                 attempts = (old.get("attempts") or 1) + 1 if old.get("version") == res.get("version") else 1
                 app["verify"] = {k: res.get(k) for k in ("status", "version", "versionCode", "evidence", "reason",
-                                                         "applied", "failed", "signer", "at")}
+                                                         "applied", "failed", "not_run", "signer", "at")}
                 app["verify"]["attempts"] = attempts
         statuses.append(res.get("status"))
     return statuses
@@ -308,7 +328,7 @@ def record_metrics(state, run_report, verified, notified, mode, partial):
          "unknown": statuses.get(C.UNKNOWN, 0) + statuses.get(C.AMBIGUOUS, 0),
          "requests": sum((run_report.get("requests") or {}).values()), "verified": len(verified),
          "verify_ok": sum(1 for v in verified if v == C.APPLIES_CLEAN), "notified": notified,
-         "caught_up": len(lead)}
+         "caught_up": len(lead), "unread": run_report.get("unread", 0)}
     if lead:
         m["lead_days"] = sorted(lead)[len(lead) // 2]
     state["metrics"] = (state.get("metrics") or [])[-(S.METRICS - 1):] + [m]

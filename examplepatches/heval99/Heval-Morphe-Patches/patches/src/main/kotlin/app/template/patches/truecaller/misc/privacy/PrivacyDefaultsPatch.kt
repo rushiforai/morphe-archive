@@ -39,7 +39,7 @@ private val PRIVACY_DEFAULTS = listOf(
         HevalFeature(
             id = "truecaller.privacy_availability",
             name = "Hide my availability",
-            description = "Stops Truecaller telling other users that you are busy or in silent mode.",
+            description = "Stops Truecaller telling other users that you are busy or in silent mode, unless you changed it in Privacy Center.",
             category = TruecallerControlsCategory.PRIVACY,
         ),
         key = "availability_disabled",
@@ -49,7 +49,7 @@ private val PRIVACY_DEFAULTS = listOf(
         HevalFeature(
             id = "truecaller.privacy_profile_views",
             name = "No profile view notifications",
-            description = "Turns off the notification that says someone viewed your profile.",
+            description = "Turns off the notification that says someone viewed your profile, unless you changed it in Privacy Center.",
             category = TruecallerControlsCategory.PRIVACY,
         ),
         key = "showProfileViewNotifications",
@@ -59,7 +59,7 @@ private val PRIVACY_DEFAULTS = listOf(
         HevalFeature(
             id = "truecaller.privacy_social_graph",
             name = "Disable social graph",
-            description = "Stops Truecaller analysing your call patterns to enrich incoming calls.",
+            description = "Stops Truecaller analysing your call patterns to enrich incoming calls, unless you changed it in Privacy Center.",
             category = TruecallerControlsCategory.PRIVACY,
         ),
         key = "supernovaOptIn",
@@ -69,7 +69,7 @@ private val PRIVACY_DEFAULTS = listOf(
         HevalFeature(
             id = "truecaller.privacy_business_call_logs",
             name = "Don't share business call logs",
-            description = "Stops sharing your verified-business call log with those businesses.",
+            description = "Stops sharing your verified-business call log with those businesses, unless you changed it in Privacy Center.",
             category = TruecallerControlsCategory.PRIVACY,
         ),
         key = "verifiedBusinessCallLogsOptIn",

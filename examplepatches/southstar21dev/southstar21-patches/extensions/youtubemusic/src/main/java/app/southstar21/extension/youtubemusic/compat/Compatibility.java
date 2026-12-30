@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 
+import app.southstar21.extension.shared.compat.MorphePreferences;
+import app.southstar21.extension.shared.settings.Tr;
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
 import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
@@ -102,7 +104,7 @@ public final class Compatibility {
 
         /** Where to find it: "In Morphe Patches' settings > Navigation > Navigation bar". */
         public String path() {
-            return "In Morphe Patches' settings > " + where;
+            return Tr.f("In Morphe Patches' settings > %s", where);
         }
     }
 
@@ -152,6 +154,19 @@ public final class Compatibility {
         return active;
     }
 
+    /** Morphe Patches' changed settings, for a report: {title, value, "clash" or ""}. Null without them. */
+    public static List<String[]> changed() {
+        SharedPreferences stored = MorpheSettings.installed() ? MorpheSettings.preferences() : null;
+        if (stored == null) return null;
+        List<String> clashing = new ArrayList<>();
+        for (Clash clash : active()) clashing.add(clash.key);
+        try {
+            return MorphePreferences.changed(stored.getAll(), clashing);
+        } catch (Throwable t) {
+            return new ArrayList<>();
+        }
+    }
+
     /** Morphe Patches' preference key for their glass navigation bar. */
     private static final String GLASS_BAR_KEY = "morphe_music_navigation_bar_glass";
 
@@ -163,6 +178,24 @@ public final class Compatibility {
     public static boolean morpheGlassBarOn() {
         try {
             return MorpheSettings.inBuild(GLASS_BAR_KEY) && MorpheSettings.bool(GLASS_BAR_KEY, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Whether the Morphe Patches switch stored under {@code key} is in this app and on. */
+    public static boolean morpheOn(String key) {
+        try {
+            return MorpheSettings.inBuild(key) && MorpheSettings.bool(key, false);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Whether the Morphe Patches choice stored under {@code key} is in this app and isn't {@code fallback}. */
+    public static boolean morpheChanged(String key, String fallback) {
+        try {
+            return MorpheSettings.inBuild(key) && !fallback.equals(MorpheSettings.text(key, fallback));
         } catch (Throwable t) {
             return false;
         }
@@ -237,10 +270,9 @@ public final class Compatibility {
             if (!warned.equals(now)) Settings.storeSet(WARNED_KEY, now);
             if (fresh.isEmpty()) return;
             // Android cuts a toast off after two lines, so it stays short.
-            String message = fresh.size() == 1
-                    ? "A Morphe Patches setting now clashes with southstar21 Patches. See Compatibility."
-                    : fresh.size() + " Morphe Patches settings clash with southstar21 Patches. See Compatibility.";
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show();
+            String message = Tr.n(fresh.size(), "A Morphe Patches setting now clashes with southstar21 Patches. See Compatibility.",
+                    "%s Morphe Patches settings clash with southstar21 Patches. See Compatibility.");
+            Toast.makeText(context, Tr.t(message), Toast.LENGTH_LONG).show();
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Compatibility check failed", t);
         }

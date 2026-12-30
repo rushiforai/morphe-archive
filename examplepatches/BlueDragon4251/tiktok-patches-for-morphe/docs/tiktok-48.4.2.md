@@ -1,6 +1,14 @@
 # TikTok 48.4.2 test plan and evidence
 
-Version 1.4.0 supports the **global single APK** for both 48.4.2 and 46.7.3. Split packages, TikTok Lite and other regional variants have not been tested. The device results below refer to the final test build before promotion.
+BlueIT 1.5.0 supports the **global single APK** for TikTok 48.4.2 and 46.7.3. Split packages, TikTok Lite and other regional variants have not been tested.
+
+## BlueIT 1.5.0
+
+[Run 52587611664](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/actions/runs/52587611664) tested 1.5.0-dev.88. All ten jobs passed after rerunning two emulator jobs that failed during startup. The six optional tools are listed in the [tools guide](blueit-tools.md). All 43 BlueIT patches and two Morphe extras passed isolated checks. Each of the three emulator configurations passed 38 function checks. The API 35 upgrade test covered 46.7.3 to 48.4.2.
+
+On a Galaxy A56 with TikTok 48.4.2, Morphe installed the candidate with 43 BlueIT patches and one Morphe patch without warnings. We verified the account label in the feed and search player, including the transition to and from the keyboard. In the theme editor, the creator name and date were individually selectable. Voice replies and transcripts used dark backgrounds. The audio waveform had low contrast in the tested dark theme.
+
+The following report and per-patch table document the earlier 1.4.0 release.
 
 ## Candidate 1.2.3-dev.484253
 

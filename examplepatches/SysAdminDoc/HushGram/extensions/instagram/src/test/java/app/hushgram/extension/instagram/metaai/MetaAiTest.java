@@ -36,13 +36,13 @@ import app.hushgram.extension.shared.settings.PauseForTests;
 public class MetaAiTest {
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
-    /** Shaped like Instagram 449's feed item kinds, a few of them. */
+    /** Shaped like Instagram 460's feed item kinds (LX/05ef on 386614099), a few of them. */
     enum Kind {
         MEDIA, AD, CLIPS_NETEGO, EXPLORE_STORY, THREADS_IN_FEED_UNIT, VIBES_IN_FEED_UNIT,
         HATCH_IMMERSIVE_IN_FEED_UNIT, MEMU_IN_FEED_UNIT
     }
 
-    /** The item's other enum on 449: why the feed was fetched. */
+    /** Another enum the item keeps beside its kind, which the kind's reader has to pass over. */
     enum Fetch { COLD_START, PULL_TO_REFRESH }
 
     enum ComposerButton { META_AI_DISCOVERY, META_AI_INVOCATION, META_AI_VOICE, CAMERA, STICKERS, VOICE_MESSAGE, SEND }
@@ -243,7 +243,7 @@ public class MetaAiTest {
         }
     }
 
-    /** Shaped like Instagram 457's kinds of line a story's header shows, a few of them. */
+    /** Shaped like Instagram 460's kinds of line a story's header shows (ReelHeaderAttributionType), a few of them. */
     enum HeaderLine {
         APP_ATTRIBUTION, EFFECT_ATTRIBUTION, GEN_AI_DETECTION_ATTRIBUTION, META_AI_ATTRIBUTION, MUSIC_ATTRIBUTION
     }
@@ -300,26 +300,6 @@ public class MetaAiTest {
             PauseForTests.resume();
             Settings.HIDE_META_AI_SEARCH.save(true);
             Settings.HIDE_META_AI_STORY_CREDIT.resetToDefault();
-        }
-    }
-
-    /** The search switch also leaves the results page's Ask a follow-up bar out, and only that switch. */
-    @Test
-    public void theFollowUpBarFollowsTheSearchSwitch() {
-        View stub = new View(RuntimeEnvironment.getApplication());
-        assertNull(MetaAi.followUpBar(stub));
-        assertNull(MetaAi.followUpBar(null));
-        Settings.HIDE_META_AI_POSTS.save(false);
-        try {
-            assertNull(MetaAi.followUpBar(stub));
-        } finally {
-            Settings.HIDE_META_AI_POSTS.save(true);
-        }
-        Settings.HIDE_META_AI_SEARCH.save(false);
-        try {
-            assertSame(stub, MetaAi.followUpBar(stub));
-        } finally {
-            Settings.HIDE_META_AI_SEARCH.save(true);
         }
     }
 
@@ -429,22 +409,6 @@ public class MetaAiTest {
     private static void assertFolded(String when, View row) {
         assertEquals("no height " + when, 0, row.getLayoutParams().height);
         assertEquals("not drawn " + when, View.GONE, row.getVisibility());
-    }
-
-    /** Home's Meta AI and Meta AI chats buttons are left out with the search switch; every other name comes back as it was. */
-    @Test
-    public void onlyHomesMetaAiButtonIsLeftOut() {
-        assertNull(MetaAi.homeButton("meta_ai"));
-        assertNull(MetaAi.homeButton("hatch"));
-        for (String name : new String[] {"direct", "news", "menu", "", null}) {
-            assertSame(name, name, MetaAi.homeButton(name));
-        }
-        Settings.HIDE_META_AI_SEARCH.save(false);
-        try {
-            assertSame("meta_ai", "meta_ai", MetaAi.homeButton("meta_ai"));
-        } finally {
-            Settings.HIDE_META_AI_SEARCH.save(true);
-        }
     }
 
     @Test

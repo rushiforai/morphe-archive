@@ -1,3 +1,25 @@
+## [1.4.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.3.0...v1.4.0) (2026-12-29)
+
+### ✨ New Features
+
+* **crunchyroll:** sync AniList when marked as watched ([609b802](https://github.com/Ikuradachi/Onmitsu/commit/609b802a447a0eb80526d8128f729bd8485df343))
+* **crunchyroll:** update default patch selections and options ([e63ca1b](https://github.com/Ikuradachi/Onmitsu/commit/e63ca1b2d004507666bd4288c459e8ab0eb36321)), closes [#FFF066](https://github.com/Ikuradachi/Onmitsu/issues/FFF066) [#202020](https://github.com/Ikuradachi/Onmitsu/issues/202020)
+
+### 🐛 Bug Fixes
+
+* **crunchyroll:** retry AniList sync across ani.zip and Crunchyroll outages ([557e39b](https://github.com/Ikuradachi/Onmitsu/commit/557e39bcbff0682b6783e48781300dffc189c895))
+
+## [1.4.0-dev.1](https://github.com/Ikuradachi/Onmitsu/compare/v1.3.0...v1.4.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* **crunchyroll:** sync AniList when marked as watched ([609b802](https://github.com/Ikuradachi/Onmitsu/commit/609b802a447a0eb80526d8128f729bd8485df343))
+* **crunchyroll:** update default patch selections and options ([e63ca1b](https://github.com/Ikuradachi/Onmitsu/commit/e63ca1b2d004507666bd4288c459e8ab0eb36321)), closes [#FFF066](https://github.com/Ikuradachi/Onmitsu/issues/FFF066) [#202020](https://github.com/Ikuradachi/Onmitsu/issues/202020)
+
+### 🐛 Bug Fixes
+
+* **crunchyroll:** retry AniList sync across ani.zip and Crunchyroll outages ([557e39b](https://github.com/Ikuradachi/Onmitsu/commit/557e39bcbff0682b6783e48781300dffc189c895))
+
 ## [1.3.0](https://github.com/Ikuradachi/Onmitsu/compare/v1.2.1...v1.3.0) (2026-12-29)
 
 ### ✨ New Features

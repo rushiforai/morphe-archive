@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import com.laurencedawson.reddit_sync.singleton.SettingsSingleton;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
 
@@ -579,7 +580,7 @@ public final class ExtraFabActions {
                 Drawable copy = its.getConstantState().newDrawable().mutate();
                 copy.setState(new int[]{ android.R.attr.state_enabled });
                 Logger.printDebug(() -> "fab: the surface is drawn on the button's own "
-                        + copy.getClass().getSimpleName());
+                        + Ids.className(copy));
                 return copy;
             }
         } catch (Throwable ex) {

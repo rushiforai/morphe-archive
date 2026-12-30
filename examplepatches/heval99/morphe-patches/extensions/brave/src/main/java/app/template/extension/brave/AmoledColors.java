@@ -1,3 +1,7 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// extensions/brave/src/main/java/dev/brave/extension/ui/AmoledColorHelper.java.
+// Modified for Heval's Morphe Patches on 2026-11-27: reimplemented as a pure colour mapping with unit tests.
+
 package app.template.extension.brave;
 
 import android.content.Context;

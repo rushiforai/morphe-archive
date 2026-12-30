@@ -111,7 +111,16 @@ public class InstaUtils {
         }
     }
 
+    public interface ContentValidator {
+        boolean isValid(String content);
+    }
+
     public static void downloadFile(String host, String endpoint, File outputFile, Runnable onComplete) {
+        downloadFile(host, endpoint, outputFile, null, onComplete);
+    }
+
+    public static void downloadFile(String host, String endpoint, File outputFile,
+                                    ContentValidator validator, Runnable onComplete) {
         Context context = Utils.getContext();
 
         if (!Utils.isNetworkConnected()) {
@@ -119,15 +128,35 @@ public class InstaUtils {
             return;
         }
         Utils.runOnBackgroundThread(() -> {
+            File stagedFile = null;
             try {
                 Route route = new Route(GET, endpoint);
                 HttpURLConnection connection = Requester.getConnectionFromRoute(host, route);
-                String response = Requester.parseString(connection);
+                String response = Requester.parseStringAndDisconnect(connection);
 
-                boolean fileWritten = PikoUtils.writeFile(outputFile, response.getBytes(), false);
+                boolean fileWritten = false;
+                if (validator == null || validator.isValid(response)) {
+                    byte[] bytes = response.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    File parent = outputFile.getParentFile();
+                    if (parent != null && !parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) {
+                        fileWritten = false;
+                    } else if (validator != null) {
+                        stagedFile = File.createTempFile("piko-dl-", ".tmp", parent);
+                        if (PikoUtils.writeFile(stagedFile, bytes, false)) {
+                            fileWritten = stagedFile.renameTo(outputFile);
+                            if (!fileWritten) {
+                                // Fallback on filesystems where renameTo refuses to overwrite.
+                                fileWritten = PikoUtils.writeFile(outputFile, bytes, false);
+                            }
+                        }
+                    } else {
+                        fileWritten = PikoUtils.writeFile(outputFile, bytes, false);
+                    }
+                }
 
+                boolean succeeded = fileWritten;
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    if (!fileWritten) {
+                    if (!succeeded) {
                         PikoUtils.toast(str("piko_download_failed_media") + outputFile.getName());
                         return;
                     }
@@ -141,6 +170,10 @@ public class InstaUtils {
             } catch (Exception e) {
                 PikoUtils.logger(e);
                 PikoUtils.toast(str("piko_download_failed_media") + outputFile.getName());
+            } finally {
+                if (stagedFile != null && stagedFile.exists()) {
+                    stagedFile.delete();
+                }
             }
         });
     }

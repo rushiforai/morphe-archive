@@ -177,7 +177,6 @@ final class SettingsText {
         // The patches' version, then Messenger's.
         ENGLISH.put("header_version", "Version %1$s for Messenger %2$s");
         ENGLISH.put("header_version_alone", "Version %s");
-        ENGLISH.put("reopen", "Some changes apply after App > Restart Messenger.");
         ENGLISH.put("quick_access", "Quick access");
         ENGLISH.put("access_help", "Long-press Messenger's home screen icon for Patch controls or Restart Messenger. You can also open HushMessenger settings from your app drawer.");
         ENGLISH.put("hide_drawer_icon", "Hide app drawer icon");

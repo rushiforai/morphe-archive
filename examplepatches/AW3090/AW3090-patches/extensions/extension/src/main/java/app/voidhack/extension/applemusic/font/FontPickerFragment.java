@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.font;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.app.Fragment;
 import android.content.ActivityNotFoundException;
@@ -7,7 +8,6 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
-import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
@@ -115,7 +115,7 @@ public final class FontPickerFragment extends Fragment {
             if (cb != null) cb.onFontImported(slot, info);
         } catch (IOException | RuntimeException e) {
             tmp.delete();
-            Log.w(LOG_TAG, "Failed importing custom font", e);
+            PatchLog.w(LOG_TAG, "Failed importing custom font", e);
             Toast.makeText(act, FontStrings.text(act, "import_error"), Toast.LENGTH_LONG).show();
         }
     }

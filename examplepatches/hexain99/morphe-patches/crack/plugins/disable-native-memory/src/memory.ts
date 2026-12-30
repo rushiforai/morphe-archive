@@ -3,11 +3,11 @@
 // In Crack:
 //   - GET /v3/chats/<chatId>/summaries (module 4987) lists one type of memory a page at a time, each
 //     item with `createdBy`: "assistant" for what Crack wrote, "user" for what the player added.
-//   - DELETE on the same path with { summaryIds } (module 8801) takes several items away.
+//   - DELETE on the same path with { summaryIds } (module 8768) takes several items away.
 //   - Memory is free to change only from the update that wrote it until the player's next message,
 //     which the list says as `isFreeEditable`. After that a change can cost crackers or is refused, so
 //     nothing is changed then, of any type.
-//   - A goal cannot be deleted, only rewritten (VARIABLE_SUMMARY_SPEC, module 7860), and not to an
+//   - A goal cannot be deleted, only rewritten (VARIABLE_SUMMARY_SPEC, module 7827), and not to an
 //     empty text, so it becomes BLANK_GOAL.
 //   - An older chat has one summary instead ("v1" at .../summaries/version), and each edit of that
 //     costs crackers.

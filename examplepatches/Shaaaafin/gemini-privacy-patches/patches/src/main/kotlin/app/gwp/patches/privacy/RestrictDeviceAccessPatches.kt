@@ -89,6 +89,7 @@ val blockLocationAndNearbyDevicesPatch = patch(
                 "android.permission.ACCESS_MEDIA_LOCATION",
                 "android.permission.ACTIVITY_RECOGNITION",
                 "com.google.android.gms.permission.ACTIVITY_RECOGNITION",
+                "app.morphe.android.gms.permission.ACTIVITY_RECOGNITION",
                 "app.revanced.android.gms.permission.ACTIVITY_RECOGNITION",
                 "android.permission.BLUETOOTH",
                 "android.permission.BLUETOOTH_ADMIN",

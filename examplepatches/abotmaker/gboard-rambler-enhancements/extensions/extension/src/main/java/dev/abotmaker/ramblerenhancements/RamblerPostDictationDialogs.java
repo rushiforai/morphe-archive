@@ -95,6 +95,7 @@ final class RamblerPostDictationDialogs {
         if (isEdit) {
             langInput.setText(existing.targetLanguage);
         }
+        RamblerUiKit.styleInput(activity, langInput);
         form.addView(langInput, matchWrap());
 
         // Quick language suggestion row
@@ -146,6 +147,25 @@ final class RamblerPostDictationDialogs {
         appsSummary.setText(formatAppsScope(activity, selectedPackages, labels));
         form.addView(appsSummary, matchWrap());
 
+        LinearLayout trIconsHolder = new LinearLayout(activity);
+        trIconsHolder.setOrientation(LinearLayout.HORIZONTAL);
+        form.addView(trIconsHolder, matchWrap());
+        Runnable syncTrIcons = () -> {
+            trIconsHolder.removeAllViews();
+            LinearLayout strip = RamblerAppIconCache.createIconStrip(
+                    activity, selectedPackages, labels, 5, 22);
+            if (strip != null) {
+                LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                sLp.topMargin = dp(activity, 5);
+                trIconsHolder.addView(strip, sLp);
+                trIconsHolder.setVisibility(View.VISIBLE);
+            } else {
+                trIconsHolder.setVisibility(View.GONE);
+            }
+        };
+        syncTrIcons.run();
+
         TextView pickAppsBtn = RamblerUiKit.createPillButton(
                 activity,
                 RamblerText.get(activity, R.string.rambler_pd_tr_pick_apps),
@@ -161,6 +181,7 @@ final class RamblerPostDictationDialogs {
                             selectedPackages.clear();
                             selectedPackages.addAll(picked);
                             appsSummary.setText(formatAppsScope(activity, selectedPackages, labels));
+                            syncTrIcons.run();
                         }));
         LinearLayout.LayoutParams pickLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -168,17 +189,21 @@ final class RamblerPostDictationDialogs {
         pickLp.bottomMargin = dp(activity, 10);
         form.addView(pickAppsBtn, pickLp);
 
-        CheckBox bilingualCheck = new CheckBox(activity);
-        bilingualCheck.setText(RamblerText.get(activity, R.string.rambler_pd_tr_bilingual));
-        bilingualCheck.setTextColor(pal.primary);
-        bilingualCheck.setChecked(isEdit && existing.bilingual);
-        form.addView(bilingualCheck, matchWrap());
+        RamblerUiKit.DialogSwitchRow bilingualCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_pd_tr_bilingual),
+                isEdit && existing.bilingual,
+                null);
+        form.addView(bilingualCheck.view, matchWrap());
 
-        CheckBox enabledCheck = new CheckBox(activity);
-        enabledCheck.setText(RamblerText.get(activity, R.string.rambler_pd_common_enabled));
-        enabledCheck.setTextColor(pal.primary);
-        enabledCheck.setChecked(!isEdit || existing.enabled);
-        form.addView(enabledCheck, matchWrap());
+        RamblerUiKit.DialogSwitchRow enabledCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_pd_common_enabled),
+                !isEdit || existing.enabled,
+                null);
+        LinearLayout.LayoutParams trEnLp = matchWrap();
+        trEnLp.topMargin = dp(activity, 8);
+        form.addView(enabledCheck.view, trEnLp);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(form);
@@ -219,7 +244,7 @@ final class RamblerPostDictationDialogs {
             onSave.accept(rule);
             dialog.dismiss();
         }));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showCustomPromptEditorDialog(
@@ -249,6 +274,7 @@ final class RamblerPostDictationDialogs {
         if (isEdit) {
             nameInput.setText(existing.name);
         }
+        RamblerUiKit.styleInput(activity, nameInput);
         form.addView(nameInput, matchWrap());
 
         form.addView(fieldLabel(activity, pal,
@@ -264,6 +290,7 @@ final class RamblerPostDictationDialogs {
         if (isEdit) {
             promptInput.setText(existing.prompt);
         }
+        RamblerUiKit.styleInput(activity, promptInput);
         form.addView(promptInput, matchWrap());
 
         form.addView(fieldLabel(activity, pal,
@@ -274,6 +301,7 @@ final class RamblerPostDictationDialogs {
         if (isEdit) {
             triggerInput.setText(existing.trigger);
         }
+        RamblerUiKit.styleInput(activity, triggerInput);
         form.addView(triggerInput, matchWrap());
 
         TextView appsSummary = new TextView(activity);
@@ -283,6 +311,25 @@ final class RamblerPostDictationDialogs {
         LinearLayout.LayoutParams appSumLp = matchWrap();
         appSumLp.topMargin = dp(activity, 10);
         form.addView(appsSummary, appSumLp);
+
+        LinearLayout cpIconsHolder = new LinearLayout(activity);
+        cpIconsHolder.setOrientation(LinearLayout.HORIZONTAL);
+        form.addView(cpIconsHolder, matchWrap());
+        Runnable syncCpIcons = () -> {
+            cpIconsHolder.removeAllViews();
+            LinearLayout strip = RamblerAppIconCache.createIconStrip(
+                    activity, selectedPackages, labels, 5, 22);
+            if (strip != null) {
+                LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                sLp.topMargin = dp(activity, 5);
+                cpIconsHolder.addView(strip, sLp);
+                cpIconsHolder.setVisibility(View.VISIBLE);
+            } else {
+                cpIconsHolder.setVisibility(View.GONE);
+            }
+        };
+        syncCpIcons.run();
 
         TextView pickAppsBtn = RamblerUiKit.createPillButton(
                 activity,
@@ -299,6 +346,7 @@ final class RamblerPostDictationDialogs {
                             selectedPackages.clear();
                             selectedPackages.addAll(picked);
                             appsSummary.setText(formatAppsScope(activity, selectedPackages, labels));
+                            syncCpIcons.run();
                         }));
         LinearLayout.LayoutParams pickLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -309,11 +357,21 @@ final class RamblerPostDictationDialogs {
         RamblerPromptServicePicker servicePicker = new RamblerPromptServicePicker(
                 activity, form, pal, isEdit ? existing.service : "");
 
-        CheckBox enabledCheck = new CheckBox(activity);
-        enabledCheck.setText(RamblerText.get(activity, R.string.rambler_pd_common_enabled));
-        enabledCheck.setTextColor(pal.primary);
-        enabledCheck.setChecked(!isEdit || existing.enabled);
-        form.addView(enabledCheck, matchWrap());
+        RamblerWritingToolsDialogs.attachPromptTester(
+                activity,
+                form,
+                pal,
+                () -> promptInput.getText() == null ? "" : promptInput.getText().toString().trim(),
+                servicePicker);
+
+        RamblerUiKit.DialogSwitchRow enabledCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_pd_common_enabled),
+                !isEdit || existing.enabled,
+                null);
+        LinearLayout.LayoutParams cpEnLp = matchWrap();
+        cpEnLp.topMargin = dp(activity, 10);
+        form.addView(enabledCheck.view, cpEnLp);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(form);
@@ -360,7 +418,7 @@ final class RamblerPostDictationDialogs {
             onSave.accept(cp);
             dialog.dismiss();
         }));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showTemplateEditorDialog(
@@ -383,6 +441,7 @@ final class RamblerPostDictationDialogs {
         if (isEdit) {
             nameInput.setText(existing.name);
         }
+        RamblerUiKit.styleInput(activity, nameInput);
         form.addView(nameInput, matchWrap());
 
         form.addView(fieldLabel(activity, pal,
@@ -393,6 +452,7 @@ final class RamblerPostDictationDialogs {
         if (isEdit) {
             triggerInput.setText(existing.trigger);
         }
+        RamblerUiKit.styleInput(activity, triggerInput);
         form.addView(triggerInput, matchWrap());
 
         form.addView(fieldLabel(activity, pal,
@@ -408,19 +468,26 @@ final class RamblerPostDictationDialogs {
         if (isEdit) {
             bodyInput.setText(existing.templateBody);
         }
+        RamblerUiKit.styleInput(activity, bodyInput);
         form.addView(bodyInput, matchWrap());
 
-        CheckBox blankCheck = new CheckBox(activity);
-        blankCheck.setText(RamblerText.get(activity, R.string.rambler_pd_tpl_keep_blank));
-        blankCheck.setTextColor(pal.primary);
-        blankCheck.setChecked(!isEdit || existing.keepMissingBlank);
-        form.addView(blankCheck, matchWrap());
+        RamblerUiKit.DialogSwitchRow blankCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_pd_tpl_keep_blank),
+                !isEdit || existing.keepMissingBlank,
+                null);
+        LinearLayout.LayoutParams blankLp = matchWrap();
+        blankLp.topMargin = dp(activity, 10);
+        form.addView(blankCheck.view, blankLp);
 
-        CheckBox enabledCheck = new CheckBox(activity);
-        enabledCheck.setText(RamblerText.get(activity, R.string.rambler_pd_common_enabled));
-        enabledCheck.setTextColor(pal.primary);
-        enabledCheck.setChecked(!isEdit || existing.enabled);
-        form.addView(enabledCheck, matchWrap());
+        RamblerUiKit.DialogSwitchRow enabledCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_pd_common_enabled),
+                !isEdit || existing.enabled,
+                null);
+        LinearLayout.LayoutParams tplEnLp = matchWrap();
+        tplEnLp.topMargin = dp(activity, 8);
+        form.addView(enabledCheck.view, tplEnLp);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(form);
@@ -463,7 +530,7 @@ final class RamblerPostDictationDialogs {
             onSave.accept(tpl);
             dialog.dismiss();
         }));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void showActionChipsPickerDialog(
@@ -535,10 +602,11 @@ final class RamblerPostDictationDialogs {
                         input.setSingleLine(true);
                         input.setInputType(
                                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+                        RamblerUiKit.styleInput(activity, input);
                         LinearLayout wrap = new LinearLayout(activity);
                         wrap.setPadding(dp(activity, 20), dp(activity, 8), dp(activity, 20), 0);
                         wrap.addView(input, matchWrap());
-                        new AlertDialog.Builder(activity)
+                        AlertDialog addLangDialog = new AlertDialog.Builder(activity)
                                 .setTitle(RamblerText.get(activity, R.string.rambler_pd_chips_group_translate))
                                 .setView(wrap)
                                 .setNegativeButton(RamblerText.get(activity, R.string.rambler_common_cancel), null)
@@ -567,7 +635,8 @@ final class RamblerPostDictationDialogs {
                                     }
                                     renderRef[0].run();
                                 })
-                                .show();
+                                .create();
+                        RamblerUiKit.showM3Dialog(addLangDialog);
                     });
             LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -632,7 +701,7 @@ final class RamblerPostDictationDialogs {
             }
             renderRef[0].run();
         }));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     private static CheckBox buildChipCheckRow(

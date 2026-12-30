@@ -1,0 +1,16 @@
+name: Set up semantic-release
+description: Node.js with the npm cache and the release's packages, for the jobs of release.yml. Check out the repository first, this action lives in it.
+
+runs:
+  using: composite
+  steps:
+    # semantic-release 25 needs Node 22.14 or newer, so pin 22 instead of following the LTS.
+    - name: Setup Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '22'
+        cache: 'npm'
+
+    - name: Install dependencies
+      shell: bash
+      run: npm ci

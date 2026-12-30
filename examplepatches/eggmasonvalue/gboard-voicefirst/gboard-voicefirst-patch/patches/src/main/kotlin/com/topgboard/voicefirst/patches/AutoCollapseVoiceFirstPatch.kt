@@ -3,7 +3,9 @@ package com.topgboard.voicefirst.patches
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
@@ -12,16 +14,31 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import org.w3c.dom.Element
 
+private const val VF_HOT_MIC_ANDROID_NS = "http://schemas.android.com/apk/res/android"
+private const val HOT_MIC_PREF_KEY = "vf_hot_mic"
 private const val LAUNCH_JETSON_IME_KEYCODE = -10217
 private const val STOP_JETSON_KEYCODE = -10042
 
-val autoCollapseVoiceFirstPatch = bytecodePatch(
-    name = "Auto-Collapse to Voice-First Pill",
-    description = "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation immediately (hot mic, no tap on the mic needed), skipping passwords, PINs, numbers, emails, and URIs.",
+internal val hotMicResourcesPatch = resourcePatch(
+    description = "Inject the Hot Mic switch into the Rambler voice typing settings.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_GBOARD)
-    dependsOn(voiceFirstExtensionCarrierPatch, ramblerInVoiceToolbarPatch)
+
+    execute {
+        addHotMicStrings()
+        addHotMicSwitch("res/xml/setting_rambler_voice_typing.xml", rambler = true)
+        addHotMicSwitch("res/xml/setting_jetson_voice.xml", rambler = false)
+    }
+}
+
+val autoCollapseVoiceFirstPatch = bytecodePatch(
+    name = "Auto-Collapse to Voice-First Pill",
+    description = "Automatically opens Gboard into the collapsed voice-first toolbar whenever a normal text field opens and starts Rambler dictation immediately (hot mic, no tap on the mic needed), skipping passwords, PINs, numbers, emails, and URIs. Adds a Hot Mic toggle in Rambler voice typing settings and the overflow menu.",
+) {
+    compatibleWith(Constants.COMPATIBILITY_GBOARD)
+    dependsOn(hotMicResourcesPatch, voiceFirstExtensionCarrierPatch, ramblerInVoiceToolbarPatch)
 
     execute {
         // 1. Discover AccessoryInputModeManager
@@ -504,4 +521,82 @@ private fun findIsExpandedMethod(
             m.implementation?.instructions?.any { it.methodRefOrNull()?.toString() == helperZRef } == true
     } ?: error("isExpanded() not found in ${notifClass.type}")
     return "${notifClass.type}->${yMethod.name}()Z"
+}
+
+context(context: ResourcePatchContext)
+private fun addHotMicStrings() = with(context) {
+    document("res/values/strings.xml").use { doc ->
+        val resources = doc.documentElement
+        val existing = mutableSetOf<String>()
+        val strings = resources.getElementsByTagName("string")
+        for (i in 0 until strings.length) {
+            (strings.item(i) as? Element)?.getAttribute("name")?.let { existing.add(it) }
+        }
+        for ((name, value) in listOf(
+            "vf_hot_mic_title" to "Hot mic",
+            "vf_hot_mic_summary" to "Automatically start listening when opening a text field",
+        )) {
+            if (name !in existing) {
+                val el = doc.createElement("string")
+                el.setAttribute("name", name)
+                el.textContent = value
+                resources.appendChild(el)
+            }
+        }
+    }
+}
+
+context(context: ResourcePatchContext)
+private fun addHotMicSwitch(path: String, rambler: Boolean) = with(context) {
+    val file = get(path, false)
+    check(file.exists()) { "Settings XML not found: $path" }
+    document(path).use { doc ->
+        val screen = doc.documentElement
+        val all = screen.getElementsByTagName("*")
+        for (i in 0 until all.length) {
+            val el = all.item(i) as? Element ?: continue
+            val key = el.getAttributeNS(VF_HOT_MIC_ANDROID_NS, "key")
+                .ifBlank { el.getAttribute("android:key") }
+            if (key == HOT_MIC_PREF_KEY) return@use
+        }
+        val row = doc.createElement("SwitchPreferenceCompat")
+        row.setAttributeNS(VF_HOT_MIC_ANDROID_NS, "android:key", HOT_MIC_PREF_KEY)
+        row.setAttributeNS(VF_HOT_MIC_ANDROID_NS, "android:title", "@string/vf_hot_mic_title")
+        row.setAttributeNS(VF_HOT_MIC_ANDROID_NS, "android:summary", "@string/vf_hot_mic_summary")
+        row.setAttributeNS(VF_HOT_MIC_ANDROID_NS, "android:persistent", "true")
+        row.setAttributeNS(VF_HOT_MIC_ANDROID_NS, "android:defaultValue", "true")
+
+        if (rambler) {
+            var anchorSwitch: Element? = null
+            val categories = screen.getElementsByTagName("*")
+            for (i in 0 until categories.length) {
+                val el = categories.item(i) as? Element ?: continue
+                if (!el.tagName.endsWith("PreferenceCategory")) continue
+                for (j in 0 until el.childNodes.length) {
+                    val child = el.childNodes.item(j) as? Element ?: continue
+                    if (child.tagName == "SwitchPreferenceCompat") {
+                        anchorSwitch = child
+                        break
+                    }
+                }
+                if (anchorSwitch != null) break
+            }
+            val anchor = anchorSwitch
+                ?: error("Stock SwitchPreferenceCompat not found in $path")
+            val parent = anchor.parentNode
+                ?: error("Stock SwitchPreferenceCompat has no parent in $path")
+            parent.insertBefore(row, anchor.nextSibling)
+        } else {
+            var category: Element? = null
+            for (j in 0 until screen.childNodes.length) {
+                val child = screen.childNodes.item(j) as? Element ?: continue
+                if (child.tagName.endsWith("PreferenceCategory")) {
+                    category = child
+                    break
+                }
+            }
+            val cat = category ?: error("PreferenceCategory not found in $path")
+            screen.insertBefore(row, cat)
+        }
+    }
 }

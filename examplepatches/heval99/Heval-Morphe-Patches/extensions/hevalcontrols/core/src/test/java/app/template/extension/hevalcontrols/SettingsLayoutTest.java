@@ -43,6 +43,55 @@ public class SettingsLayoutTest {
         return id + "\t" + name + "\t" + description + "\t" + category + "\t" + extra + "\n";
     }
 
+    // ---- Checklists ----
+
+    @Test
+    public void switchesOfOneChecklistFormOneRow() throws Exception {
+        RegistryCodec.Result result = RegistryCodec.decode(fixture("registry-v1-checklists.txt"));
+        assertEquals(0, result.skipped);
+        SettingsLayout layout = SettingsLayout.of(result.features);
+        assertEquals(2, layout.items.size());
+        SettingsLayout.Item tabs = layout.items.get(0);
+        assertEquals(SettingsLayout.Item.CHECKLIST, tabs.type);
+        assertEquals("Hide team page tabs", tabs.title);
+        assertEquals(3, tabs.options.size());
+        assertEquals("Squad", tabs.options.get(1).label);
+        assertEquals(SettingsLayout.Item.SWITCH, layout.items.get(1).type);
+        assertEquals("", layout.items.get(1).feature.checklist);
+        // A link or a search to any of the options opens the row.
+        assertEquals(tabs, layout.item("demo.hide_news"));
+        assertEquals(tabs, SettingsSearch.search(layout, "squad").get(0).item);
+        assertEquals(1, SettingsSearch.search(layout, "team media").size());
+    }
+
+    @Test
+    public void aChecklistWithOneSwitchStaysASwitch() throws Exception {
+        List<Feature> one = RegistryCodec.decode(fixture("registry-v1-checklists.txt")).features.subList(0, 1);
+        SettingsLayout.Item item = SettingsLayout.of(one).items.get(0);
+        assertEquals(SettingsLayout.Item.SWITCH, item.type);
+        assertEquals("Hide Media on team pages", item.title);
+    }
+
+    @Test
+    public void aChoiceKnowsWhenItsSentencesOnlyRepeatTheNames() {
+        String header = "hevalcontrols-registry:1\n", end = "\t0\t0\t0\t\t\t\tStart";
+        String tennis = record("a.tennis", "Tennis", "Starts the app on Tennis.", "Sports", end.substring(1));
+        assertTrue(SettingsLayout.of(RegistryCodec.decode(header + tennis
+                + record("a.rugby", "Rugby", "Starts the app on Rugby.", "Sports", end.substring(1))).features).items.get(0).onlyRepeatsNames());
+        assertFalse(SettingsLayout.of(RegistryCodec.decode(header
+                + record("a.stats", "Stats", "Opens on the Stats tab when the match has it.", "Sports", end.substring(1))
+                + record("a.table", "Table", "Opens on the Table tab when the match has it.", "Sports", end.substring(1))).features).items.get(0).onlyRepeatsNames());
+        assertFalse(SettingsLayout.of(RegistryCodec.decode(header + tennis
+                + record("a.rugby", "Rugby", "Rugby, when a match is on.", "Sports", end.substring(1))).features).items.get(0).onlyRepeatsNames());
+    }
+
+    @Test
+    public void aChecklistSaysWhatIsHidden() {
+        assertEquals("Nothing hidden", SettingsLayout.Item.hidden(new ArrayList<String>(), 3));
+        assertEquals("Media, News", SettingsLayout.Item.hidden(java.util.Arrays.asList("Media", "News"), 3));
+        assertEquals("All hidden", SettingsLayout.Item.hidden(java.util.Arrays.asList("Media", "News"), 2));
+    }
+
     // ---- Codec ----
 
     @Test
@@ -74,6 +123,22 @@ public class SettingsLayoutTest {
                 assertEquals("", feature.keywords);
             }
         }
+    }
+
+    // ---- Search while typing ----
+
+    @Test
+    public void synonymsWorkBeforeTheWordIsComplete() {
+        SettingsLayout layout = SettingsLayout.of(RegistryCodec.decode("hevalcontrols-registry:1\n"
+                + "a.alerts\tHide alerts for marked matches\t\tSpoilers\t1\t0\t0\t\n"
+                + "a.links\tClean shared links\t\tPrivacy\t1\t0\t0\t\n").features);
+        for (String typed : new String[] {"noti", "notif", "notification", "notifications"}) {
+            List<SettingsSearch.Hit> hits = SettingsSearch.search(layout, typed);
+            assertEquals(typed, 1, hits.size());
+            assertEquals(typed, "a.alerts", hits.get(0).item.key());
+        }
+        assertTrue(SettingsSearch.search(layout, "not").isEmpty());
+        assertTrue(SettingsSearch.search(layout, "better").isEmpty());
     }
 
     // ---- Groups ----
@@ -233,6 +298,7 @@ public class SettingsLayoutTest {
         String file = SettingsTransfer.exportFile(Registry.get(), "com.example", "1.2\t3", "v9", 0L);
         assertTrue(file.startsWith(SettingsTransfer.HEADER + SettingsTransfer.VERSION + "\n#\tapp\tcom.example\n"));
         assertTrue(file.contains("#\tapp_version\t1.2 3\n"));
+        assertTrue(file.contains("#\tbundle\tv9\n"));
         assertTrue(file.contains("#\texported\t1970-01-01T00:00:00Z\n"));
         SettingsTransfer.Parsed parsed = SettingsTransfer.parse(file, Registry.get());
         assertTrue(parsed.valid);

@@ -1,0 +1,9 @@
+build/
+# Never commit apps, tools or keys
+*.apk
+*.apkm
+*.xapk
+*.jar
+*.keystore
+*.jks
+.env

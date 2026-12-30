@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when a release is built. Manually editing this file can break your releases and break third party tools that use this file. Regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Dark mode",
@@ -484,6 +484,18 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "2026.23",
+              "versionCodes": {
+                "ARM64_V8A": 4131,
+                "ARMEABI_V7A": 4131,
+                "X86_64": 4131,
+                "X86": 4131
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
             }
           ]
         }
@@ -652,6 +664,18 @@
               "isExperimental": false,
               "minSdk": 32,
               "description": null
+            },
+            {
+              "version": "4.22.5",
+              "versionCodes": {
+                "ARM64_V8A": 520,
+                "ARMEABI_V7A": 520,
+                "X86_64": 520,
+                "X86": 520
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
             }
           ]
         }
@@ -680,6 +704,18 @@
                 "ARMEABI_V7A": 324,
                 "X86_64": 324,
                 "X86": 324
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 330,
+                "ARMEABI_V7A": 330,
+                "X86_64": 330,
+                "X86": 330
               },
               "isExperimental": false,
               "minSdk": 32,
@@ -748,6 +784,18 @@
                 "ARMEABI_V7A": 4091,
                 "X86_64": 4091,
                 "X86": 4091
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
+              "version": "2026.23",
+              "versionCodes": {
+                "ARM64_V8A": 4131,
+                "ARMEABI_V7A": 4131,
+                "X86_64": 4131,
+                "X86": 4131
               },
               "isExperimental": false,
               "minSdk": 32,

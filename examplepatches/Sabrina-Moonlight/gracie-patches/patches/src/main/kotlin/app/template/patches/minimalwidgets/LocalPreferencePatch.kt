@@ -34,7 +34,7 @@ private object PremiumUnlockedFingerprint : Fingerprint(
 @Suppress("unused")
 val localPreferencePatch = bytecodePatch(
     name = "Unlock premium",
-    description = "Unlocks premium features.",
+    description = "Unlocks premium widgets and turns off PairIP license checks.",
     default = true,
 ) {
     compatibleWith(MINIMAL_WIDGETS)

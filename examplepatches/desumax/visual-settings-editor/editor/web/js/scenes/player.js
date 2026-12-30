@@ -2,15 +2,41 @@
 // The player screens: player controls, end screen, seekbar and gestures, watch page, fullscreen.
 import "./shared.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, svgArt, ART, VIDEOS, thumb, av, PLAYER_BUTTONS, PREF, selected, mode, slid, V, shown, C,
-  pb } from "../core.js";
+import {
+  ART,
+  C,
+  I,
+  PLAYER_BUTTONS,
+  PREF,
+  V,
+  VIDEOS,
+  av,
+  esc,
+  mode,
+  pb,
+  selected,
+  shown,
+  slid,
+  svgArt,
+  thumb,
+} from "../core.js";
 import { PARTS } from "../parts.js";
-import { LAYOUT_KEY, playerLayout } from "../btnorder.js";
-import { SCENES, SCENE_SEL, SCENE_ABSENT, sharedTime, sharedSeek, videoFrame, playerAdd,
-  PLAYER_SCRIM } from "./shared.js";
-import { playerGlass, glassCss } from "./nav.js";
+import { BTNS, LAYOUT_KEY, playerLayout } from "../btnorder.js";
+import {
+  PLAYER_SCRIM,
+  SCENES,
+  SCENE_ABSENT,
+  SCENE_SEL,
+  chapterPart,
+  playerAdd,
+  sharedSeek,
+  sharedTime,
+  timePart,
+  videoFrame,
+} from "./shared.js";
+import { glassCss, playerGlass } from "./nav.js";
 import { trayOpen } from "./sections.js";
-import { availOk } from "../stories/version.js";
+import { availOk, entriesFor } from "../stories/version.js";
 import { playerInk } from "../stories/misc.js";
 import { PARENT_OF } from "../stories/members.js";
 
@@ -37,14 +63,17 @@ SCENES.player = () => {
   // "Show resolution on Quality button": 1080 instead of the FHD label
   const qual = `<span class="badge-txt">${V("morphe_video_quality_dialog_button_resolution") ? "1080" : "FHD"}</span>`;
   // Morphe's overlay buttons (core.js PLAYER_BUTTONS), each with what it shows: its icon, or its text
-  const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>` };
+  const mix = PREF.morphe_autoplay_mode && entriesFor("morphe_autoplay_mode").find(e => e.value === V("morphe_autoplay_mode"))?.label || "Auto"; // (a Morphe before Autoplay control has no modes)
+  const text = { video_quality_dialog_button: qual, video_delay_button_overlay: `<span class="badge-txt">${esc(String(V("morphe_video_delay") ?? 0))}</span>`,
+    autoplay_control: `<span class="badge-txt">${esc(mix)}</span>`, fullscreen_video_alignment_button: I("al" + String(V("morphe_fullscreen_video_alignment") || "CENTER").toLowerCase()) };
   // (Button positions: the rows and their order; a Morphe without it keeps the order of the table)
   const rows = PREF[LAYOUT_KEY] ? playerLayout().map(b => b[3]) : null, line = rows && rows.indexOf(null), place = b => rows.indexOf("morphe_" + b.key);
   const list = (rows ? PLAYER_BUTTONS.toSorted((a, b) => place(a) - place(b)) : PLAYER_BUTTONS).map(b => [b.key, b.icon === null ? text[b.key] : I(b.icon), b]);
   const btn = ([k, ic, b], extra = "") => C(k, `<div class="pbtn" style="width:32px;height:32px">${ic}</div>`, { cls: extra, ...(b.also ? { also: b.also } : {}) });
   const top = ([, , b]) => rows ? place(b) < line : b.row === "top";
-  // (Ghost mode's button is there only while Ghost mode is on: not offered in the tray without it)
-  const can = k => k === "ghost_play_player_button" ? !!V("morphe_ghost_play_enabled") : k !== "sb_player_button" || !!V("morphe_sb_enabled"), has = k => can(k) && shown("morphe_" + k);
+  // (a button whose feature is off, as Ghost mode or SponsorBlock, is not there: not offered in the tray without it)
+  const needs = new Map(BTNS[LAYOUT_KEY]().map(b => [b[3], b[4]]));
+  const can = k => { const main = needs.get("morphe_" + k); return !main || !!V(main); }, has = k => can(k) && shown("morphe_" + k);
   const on = list.filter(([k]) => has(k) || can(k) && (mode === "mod" && (selected === "morphe_" + k || PARENT_OF[selected] === "morphe_" + k) && !trayOpen));
   // (Button positions with no button on: a few in their rows, outlined as off, so its places are seen)
   if (selected === LAYOUT_KEY && mode === "mod" && !on.length) on.push(...list.filter(([k]) => /^(pip|loop|copy|mute)_/.test(k)));
@@ -53,13 +82,16 @@ SCENES.player = () => {
     ? `<button class="traypill" data-tray aria-expanded="${trayOpen}" title="Buttons that are off">${I(trayOpen ? "close" : "plus")}<span>${off.length}</span></button>` : "";
   const tray = trayOpen && off.length && mode === "mod" && !playerAdd
     ? `<div class="tray" role="group" aria-label="Buttons that are off"><div class="trayhead">Off · tap to preview, hold to add</div><div class="trayrow">${off.map(b => btn(b, "intray")).join("")}</div></div>` : "";
+  // (the buttons end where the time starts, as Morphe keeps them clear of it: the chapter gives way to them, then they are
+  // drawn smaller together: PlayerOverlayButton updateMargin, getButtonWidthPercentage; the top row: PlayerTopButtons updateSpacing)
+  const bottom = on.filter(b => !top(b)), live = GLASS_KEY.test(selected) ? ` data-live="${selected}"` : "", low = "align-self:flex-end;margin-bottom:6px";
   return `<div class="video">
     ${GLASS_KEY.test(selected) ? `<div class="frame" style="background:${ART_TOWN}"></div>` : videoFrame(0)}
     <div class="pscrim" style="position:absolute;inset:0;background:rgba(0,0,0,${(PLAYER_SCRIM * op).toFixed(3)});pointer-events:none"></div>
     ${C("hide_player_control_buttons_background", "", { also: "player_control_buttons_background_opacity player_overlay_opacity player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge player_buttons_layout", cls: "shade", style: "position:absolute;inset:0" })}
     <div class="ctrls${bare ? " bare" : ""}" style="position:absolute;inset:0;--pbg:${glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.edge};${glass.bend || ""}` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
       <div class="tops" style="position:absolute;left:6px;top:6px">${pb(PARTS.player.down, I("down"))}</div>
-      <div class="tops" style="position:absolute;right:6px;top:6px;display:flex;gap:2px;align-items:center">
+      <div class="tops fitrow" style="position:absolute;left:48px;right:6px;top:6px;height:40px;display:flex;justify-content:flex-end;gap:2px;align-items:center">
         ${add.topButtons || ""}${on.filter(top).map(b => btn(b)).join("")}
         ${C("hide_autoplay_button", `<div class="pbtn nobg" style="width:48px"><div class="toggle-auto">${I("play")}</div></div>`)}
         ${pb(PARTS.player.cc, I("cc"))}${pb(PARTS.player.cast, I("cast"))}${pb(PARTS.player.gear, I("gear"))}
@@ -69,8 +101,10 @@ SCENES.player = () => {
         <div class="pbtn bigbtn" data-live="morphe_hide_player_control_buttons_background">${I("pause")}</div>
         ${pb("hide_player_previous_next_buttons", I("next"))}
       </div>
-      <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(b => !top(b)).map(b => btn(b)).join("")}${pb(PARTS.player.full, I("full"))}</div>
-      <div${GLASS_KEY.test(selected) ? ` data-live="${selected}"` : ""}>${sharedTime(add.time || "3:12 / 18:42", "left:12px;bottom:24px")}</div>
+      <div class="fitrow" style="position:absolute;left:12px;right:6px;bottom:18px;display:flex;gap:2px;align-items:center">
+        <div${live} style="padding-right:4px;${low}">${timePart(add.time || "3:12 / 18:42")}</div><div${live} style="flex:1 1 0;min-width:0;display:flex;${low}">${bottom.length < 4 ? chapterPart() : ""}</div>
+        ${pill}${add.buttons || ""}${bottom.map(b => btn(b)).join("")}${pb(PARTS.player.full, I("full"))}
+      </div>
       ${sharedSeek(`<div class="buf" style="width:40%"></div>${add.segs || ""}<div class="played" style="width:17%"></div><div class="knob" style="left:17%"></div>`, "left:12px;right:12px;bottom:10px")}
     </div>
     ${stand && !playerAdd ? `<div class="demo-label" style="top:52px">Theme with orange text</div>` : ""}
@@ -163,5 +197,9 @@ SCENES.fullscreen = () => {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { CUSTOM_KEYS };
-expose({ ART_TOWN: () => ART_TOWN, GLASS_KEY: () => GLASS_KEY, CUSTOM_KEYS: () => CUSTOM_KEYS,
-  ENDSCREEN_SEL: () => ENDSCREEN_SEL });
+expose({
+  ART_TOWN: () => ART_TOWN,
+  CUSTOM_KEYS: () => CUSTOM_KEYS,
+  ENDSCREEN_SEL: () => ENDSCREEN_SEL,
+  GLASS_KEY: () => GLASS_KEY,
+});

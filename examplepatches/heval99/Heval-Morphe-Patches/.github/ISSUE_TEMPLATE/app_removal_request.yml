@@ -1,7 +1,6 @@
 name: 🗑️ App removal request
 description: For app owners and developers who want an app's patches removed from this bundle.
 title: "remove: "
-labels: ["App removal request"]
 body:
   - type: markdown
     attributes:

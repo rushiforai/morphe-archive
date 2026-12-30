@@ -224,7 +224,7 @@ private fun BytecodePatchContext.writeRegistry(features: List<HevalFeature>) {
  * non-exported, opaque activity that the factory may substitute for our screen. Returns the
  * resolved factory and host class names.
  */
-private fun Document.prepareMountHost(requestedHost: String): Pair<String, String> {
+internal fun Document.prepareMountHost(requestedHost: String, what: String = "Patch settings"): Pair<String, String> {
     val manifest = documentElement ?: throw PatchException("AndroidManifest.xml has no root element")
     val packageName = manifest.getAttribute("package").takeIf { it.isNotBlank() }
         ?: throw PatchException("AndroidManifest.xml has no package attribute")
@@ -235,7 +235,7 @@ private fun Document.prepareMountHost(requestedHost: String): Pair<String, Strin
     val factory = application.getAttribute("android:appComponentFactory")
         .takeIf { it.isNotBlank() }
         ?.let(::resolve)
-        ?: throw PatchException("Patch settings: the app has no android:appComponentFactory, so Root Mount cannot host the screen")
+        ?: throw PatchException("$what: the app has no android:appComponentFactory, so Root Mount cannot host the screen")
 
     val hostName = resolve(requestedHost)
     val activities = getElementsByTagName("activity")
@@ -243,16 +243,16 @@ private fun Document.prepareMountHost(requestedHost: String): Pair<String, Strin
         .map { activities.item(it) as? Element }
         .filterNotNull()
         .firstOrNull { resolve(it.getAttribute("android:name")) == hostName }
-        ?: throw PatchException("Patch settings: mount host $hostName is not declared in the manifest")
+        ?: throw PatchException("$what: mount host $hostName is not declared in the manifest")
 
     if (activity.getAttribute("android:exported") == "true") {
-        throw PatchException("Patch settings: mount host $hostName is exported")
+        throw PatchException("$what: mount host $hostName is exported")
     }
     if (activity.getElementsByTagName("intent-filter").length > 0) {
-        throw PatchException("Patch settings: mount host $hostName has an intent filter")
+        throw PatchException("$what: mount host $hostName has an intent filter")
     }
     if (activity.getAttribute("android:enabled") == "false") {
-        throw PatchException("Patch settings: mount host $hostName is disabled")
+        throw PatchException("$what: mount host $hostName is disabled")
     }
     val forbidden = listOf(
         "android:process",
@@ -265,15 +265,15 @@ private fun Document.prepareMountHost(requestedHost: String): Pair<String, Strin
         "android:screenOrientation",
     )
     forbidden.firstOrNull { activity.hasAttribute(it) }?.let { attribute ->
-        throw PatchException("Patch settings: mount host $hostName sets $attribute")
+        throw PatchException("$what: mount host $hostName sets $attribute")
     }
     val launchMode = activity.getAttribute("android:launchMode")
     if (launchMode.isNotEmpty() && launchMode != "standard") {
-        throw PatchException("Patch settings: mount host $hostName uses launchMode $launchMode")
+        throw PatchException("$what: mount host $hostName uses launchMode $launchMode")
     }
     val theme = activity.getAttribute("android:theme")
     if (theme.isNotEmpty() && Regex("Translucent|Transparent|NoDisplay|Dialog", RegexOption.IGNORE_CASE).containsMatchIn(theme)) {
-        throw PatchException("Patch settings: mount host $hostName uses translucent/non-display theme $theme")
+        throw PatchException("$what: mount host $hostName uses translucent/non-display theme $theme")
     }
     return factory to hostName
 }
@@ -281,14 +281,18 @@ private fun Document.prepareMountHost(requestedHost: String): Pair<String, Strin
 /**
  * Adds the `instantiateActivity` override to the app's manifest-declared AppComponentFactory.
  * R8 strips the framework method down to the constructor, so this adds a new public method that
- * asks MountHost for the final class name and then calls the AppComponentFactory implementation.
+ * asks [mapperClass]`.className(String, Intent)` for the final class name and then calls the AppComponentFactory implementation.
  */
-private fun BytecodePatchContext.addMountHostFactory(factoryName: String) {
+internal fun BytecodePatchContext.addMountHostFactory(
+    factoryName: String,
+    mapperClass: String = HEVAL_MOUNT_HOST_CLASS,
+    what: String = "Patch settings",
+) {
     val factory = mutableClassDefBy(factoryName.toDescriptor())
     val superclass = factory.superclass
-        ?: throw PatchException("Patch settings: $factoryName has no superclass")
+        ?: throw PatchException("$what: $factoryName has no superclass")
     if (superclass != "Landroid/app/AppComponentFactory;") {
-        throw PatchException("Patch settings: $factoryName extends $superclass, not AppComponentFactory")
+        throw PatchException("$what: $factoryName extends $superclass, not AppComponentFactory")
     }
     val parameters = listOf(
         "Ljava/lang/ClassLoader;",
@@ -303,12 +307,12 @@ private fun BytecodePatchContext.addMountHostFactory(factoryName: String) {
         // already implements the framework method. Prepend the MountHost class-name mapping and let the
         // original body (super.instantiateActivity plus the AndroidX compatibility check) run.
         if (existing.implementation == null) {
-            throw PatchException("Patch settings: $factoryName.instantiateActivity has no code")
+            throw PatchException("$what: $factoryName.instantiateActivity has no code")
         }
         existing.addInstructionsChecked(
             0,
             """
-                invoke-static {p2, p3}, Lapp/template/extension/hevalcontrols/ui/MountHost;->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;
+                invoke-static {p2, p3}, $mapperClass->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;
                 move-result-object p2
             """.trimIndent(),
         )
@@ -328,7 +332,7 @@ private fun BytecodePatchContext.addMountHostFactory(factoryName: String) {
         addInstructionsChecked(
             0,
             """
-                invoke-static {p2, p3}, Lapp/template/extension/hevalcontrols/ui/MountHost;->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;
+                invoke-static {p2, p3}, $mapperClass->className(Ljava/lang/String;Landroid/content/Intent;)Ljava/lang/String;
                 move-result-object p2
                 invoke-super {p0, p1, p2, p3}, $superclass->instantiateActivity(Ljava/lang/ClassLoader;Ljava/lang/String;Landroid/content/Intent;)Landroid/app/Activity;
                 move-result-object p2
@@ -344,7 +348,7 @@ private fun BytecodePatchContext.addMountHostFactory(factoryName: String) {
  * smali text without escaping, and the registry holds tabs, line feeds and quotes. Built as an
  * instruction, any text is safe; `const-string/jumbo` is valid whatever the dex's string count.
  */
-private fun MutableMethod.returnString(value: String) {
+internal fun MutableMethod.returnString(value: String) {
     val implementation = implementation
         ?: throw PatchException("$definingClass->$name has no code")
     if (returnType != "Ljava/lang/String;" || implementation.registerCount < 1) {

@@ -4,6 +4,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.util.Arrays;
+import java.util.Collections;
+
 import org.junit.Test;
 
 public class RowInfoTest {
@@ -38,26 +41,21 @@ public class RowInfoTest {
     }
 
     @Test
-    public void dialogTextIsTheDescriptionAlone() {
-        assertEquals(TEXT, RowInfo.text(TEXT, "", false, false));
-        assertEquals(TEXT, RowInfo.text(" " + TEXT + " ", null, false, false));
+    public void aPlainSettingHasNoNotes() {
+        assertEquals(Collections.emptyList(), RowInfo.notes("", false, false));
+        assertEquals(Collections.emptyList(), RowInfo.notes(null, false, false));
     }
 
     @Test
-    public void dialogTextAddsDependenciesAndRestart() {
-        assertEquals(TEXT + "\n\nNeeds Spoiler-free mode.\n\nRestart the app after changing it.",
-                RowInfo.text(TEXT, "Spoiler-free mode", true, false));
+    public void notesNameDependenciesThenRestart() {
+        assertEquals(Arrays.asList("Needs Spoiler-free mode.", "Restart the app after changing it."),
+                RowInfo.notes("Spoiler-free mode", true, false));
     }
 
     @Test
     public void buildTimeOnlyReplacesTheRestartNote() {
-        assertEquals(TEXT + "\n\nApplied at patch time; it cannot be changed here.",
-                RowInfo.text(TEXT, "", true, true));
-    }
-
-    @Test
-    public void emptyDescriptionStartsWithTheNotes() {
-        assertEquals("Restart the app after changing it.", RowInfo.text("", "", true, false));
+        assertEquals(Collections.singletonList("Applied at patch time; it cannot be changed here."),
+                RowInfo.notes("", true, true));
     }
 
     @Test

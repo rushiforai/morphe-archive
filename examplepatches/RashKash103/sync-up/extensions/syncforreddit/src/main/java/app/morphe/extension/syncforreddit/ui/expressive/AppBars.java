@@ -1,5 +1,6 @@
 package app.morphe.extension.syncforreddit.ui.expressive;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import android.app.Activity;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -123,7 +124,7 @@ final class AppBars {
         android.view.Window window = activity.getWindow();
         if (window == null) return;
         boolean wanted = on && ExpressiveConfig.appBars
-                && !activity.getClass().getSimpleName().contains("Image");
+                && !Ids.className(activity).contains("Image");
         Integer was = footers.get(window);
         int has = window.getNavigationBarColor();
         int want = Colors.surface(dark) | 0xFF000000;
@@ -161,7 +162,7 @@ final class AppBars {
     @androidx.annotation.Nullable
     private static View barUp(View view) {
         if (view.getVisibility() != View.VISIBLE) return null;
-        if (view.getClass().getSimpleName().equals("SyncBottomNavigationView")) {
+        if (Ids.className(view).equals("SyncBottomNavigationView")) {
             return view.isShown() && view.getTranslationY() < view.getHeight() / 2f ? view : null;
         }
         if (view instanceof android.view.ViewGroup) {
@@ -206,7 +207,7 @@ final class AppBars {
     }
 
     static void dress(Activity activity, View root, boolean on, boolean dark) {
-        boolean settings = activity.getClass().getSimpleName().startsWith("Preferences")
+        boolean settings = Ids.className(activity).startsWith("Preferences")
                 && ExpressiveConfig.settings;
         toolbars(root, on && settings, dark);
         footer(activity, root, on, dark);

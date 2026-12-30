@@ -310,16 +310,16 @@
     <string name="piko_navigation_tab_profile">프로필</string>
     <string name="piko_navigation_tab_notifications">알림</string>
     <string name="piko_navigation_tab_create">만들기</string>
-    <string name="piko_navigation_settings_lockout_title">Melo 설정 버튼 없음</string>
-    <string name="piko_navigation_settings_lockout_message">이 설정은 표시되는 탭에서 모든 Melo 설정 항목을 제거합니다. 런처에 있는 앱 아이콘을 길게 탭하면 표시되는 메뉴에서 Melo 설정을 선택하면 Melo 설정을 계속 열 수 있습니다</string>
+    <string name="piko_navigation_settings_lockout_title">Meloneko 설정 버튼 없음</string>
+    <string name="piko_navigation_settings_lockout_message">이 설정은 표시되는 탭에서 모든 Meloneko 설정 항목을 제거합니다. 런처에 있는 앱 아이콘을 길게 탭하면 표시되는 메뉴에서 Meloneko 설정을 선택하면 Meloneko 설정을 계속 열 수 있습니다</string>
     <!-- Information Section -->
     <string name="piko_category_about">정보</string>
-    <string name="piko_export_pref">Melo 설정 내보내기</string>
-    <string name="piko_import_pref">Melo 설정 가져오기</string>
-    <string name="piko_reset_pref">Melo 설정 초기화</string>
-    <string name="piko_reset_pref_confirm">Melo 설정를 초기화하시겠습니까?</string>
-    <string name="piko_reset_pref_success">Melo 설정을 초기화하였습니다</string>
-    <string name="piko_reset_pref_failed">Melo 설정을 초기화할 수 없습니다</string>
+    <string name="piko_export_pref">Meloneko 설정 내보내기</string>
+    <string name="piko_import_pref">Meloneko 설정 가져오기</string>
+    <string name="piko_reset_pref">Meloneko 설정 초기화</string>
+    <string name="piko_reset_pref_confirm">Meloneko 설정를 초기화하시겠습니까?</string>
+    <string name="piko_reset_pref_success">Meloneko 설정을 초기화하였습니다</string>
+    <string name="piko_reset_pref_failed">Meloneko 설정을 초기화할 수 없습니다</string>
     <string name="piko_app_version">앱 버전: %s</string>
     <string name="piko_patch_version">패치 버전: %s</string>
     <string name="piko_patch_info_title">패치 정보</string>
@@ -338,7 +338,7 @@
     <string name="piko_ok">확인</string>
     <string name="piko_reset">초기화</string>
     <string name="piko_cancel">취소</string>
-    <string name="piko_debug">Melo 디버그</string>
+    <string name="piko_debug">Meloneko 디버그</string>
     <string name="piko_debug_desc">일부 구성요소에 테스트용 디버그 옵션을 추가합니다</string>
     <string name="piko_export_experiment_list">실험 목록 내보내기</string>
     <string name="piko_export_experiment_mappings">실험 매핑 내보내기</string>
@@ -361,9 +361,9 @@
     <string name="piko_array_recmd_flag_state_enable">활성화</string>
     <string name="piko_array_recmd_flag_state_disable">비활성화</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Melo에 오신 것을 환영합니다</string>
-    <string name="piko_welcome_message">Melo 사용 경험을 개선하려면 Melo 설정으로 이동하여 원하는 대로 설정해 주세요</string>
-    <string name="piko_goto_piko_settings">Melo 설정으로 이동</string>
+    <string name="piko_welcome_title">Meloneko에 오신 것을 환영합니다</string>
+    <string name="piko_welcome_message">Meloneko 사용 경험을 개선하려면 Meloneko 설정으로 이동하여 원하는 대로 설정해 주세요</string>
+    <string name="piko_goto_piko_settings">Meloneko 설정으로 이동</string>
     <string name="piko_no_internet">인터넷에 연결해 주세요</string>
     <string name="piko_tap_here">여기를 탭하세요 !!</string>
     <!-- Action Bar Section -->

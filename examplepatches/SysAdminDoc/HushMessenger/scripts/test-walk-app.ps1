@@ -253,10 +253,29 @@ try {
         'The main page should pass its own step.'
     Assert-WalkApp ((Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml (Get-WalkFixtureXml 'settings-choices')) -like "*doesn't show what it should*") `
         'The Your choices page should not pass for the main page step.'
-    # A category page's own title reads "Privacy", which the main page's step must not take for its PRIVACY group name.
-    $privacyPage = (Get-WalkFixtureXml 'settings-home') -replace 'text="PRIVACY"', 'text="Privacy"'
+    # A category page's bar reads "Privacy" and its tabs hold a Privacy button, which the main page's step must not take
+    # for its own bar and Privacy row.
+    $privacyPage = (Get-WalkFixtureXml 'settings-home') -replace 'text="HushMessenger"', 'text="Privacy"'
     Assert-WalkApp ((Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $privacyPage) -like "*doesn't show what it should*") `
         'The Privacy page should not pass for the main page step.'
+    # The bar alone, with the category rows missing, is a broken main page.
+    $noRows = (Get-WalkFixtureXml 'settings-home') -replace 'content-desc="Privacy"', 'content-desc=""'
+    Assert-WalkApp ((Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $noRows) -like "*doesn't show what it should*") `
+        'A main page without its category rows should not pass.'
+    # The redesigned page as the S22 dumped it on 64f5ba19 (its bar and first group, trimmed).
+    $redesigned = '<?xml version=''1.0'' encoding=''UTF-8'' standalone=''yes'' ?><hierarchy rotation="0"><node index="0" text="" resource-id="" class="android.widget.LinearLayout" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[0,0][1080,2316]">' +
+        '<node index="0" text="" resource-id="" class="android.widget.ImageButton" package="com.facebook.orca" content-desc="Back" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[11,98][146,233]" />' +
+        '<node index="1" text="HushMessenger" resource-id="" class="android.widget.TextView" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[270,132][934,198]" />' +
+        '<node index="2" text="" resource-id="" class="android.widget.ImageButton" package="com.facebook.orca" content-desc="Search settings" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[934,98][1069,233]" />' +
+        '<node index="3" text="Privacy" resource-id="" class="android.widget.TextView" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[45,641][1035,740]" />' +
+        '<node index="4" text="" resource-id="" class="android.widget.Button" package="com.facebook.orca" content-desc="Privacy" checkable="false" checked="false" clickable="true" enabled="true" focusable="true" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[45,740][1035,886]"><node index="0" text="Privacy" resource-id="" class="android.widget.TextView" package="com.facebook.orca" content-desc="" checkable="false" checked="false" clickable="false" enabled="true" focusable="false" focused="false" scrollable="false" long-clickable="false" password="false" selected="false" bounds="[197,785][911,841]" /></node>' +
+        '</node></hierarchy>'
+    Assert-WalkApp ($null -eq (Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $redesigned)) `
+        'The redesigned main page, as the S22 showed it, should pass its own step.'
+    # The emulator's first walk of the redesign: the Privacy row had new settings, so TalkBack's name read "Privacy. New".
+    $newMark = $redesigned -replace 'content-desc="Privacy"', 'content-desc="Privacy. New"'
+    Assert-WalkApp ($null -eq (Test-WalkStepScreen -Definition $mainStep -Activity 'com.facebook.orca/app.hushmessenger.extension.SettingsActivity' -Xml $newMark)) `
+        'A Privacy row marked new should still pass the main page step.'
 
     # A patched APK is used again only for the same bundle, stock APK and key, and only while it's unchanged.
     $patchDir = Join-Path $work 'patched'

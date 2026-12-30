@@ -102,8 +102,10 @@ val xp138UnlockAllHeroes = rawResourcePatch(
             heroData27.isFile -> heroData27
             else -> get(XP138Heroes.HERO_DATA)
         }
-        val natives = listOf(get(XP135NativeEditor.ARM64), get(XP135NativeEditor.ARM32)).filter { it.isFile }
-        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
+        val natives = XP135NativeEditor.selectNativeLibraries(
+            get(XP135NativeEditor.ARM64),
+            get(XP135NativeEditor.ARM32),
+        )
         // Validate the original asset and native game logic before changing
         // either file. This remains opt-in and version-specific.
         val newHeroData = XP138Heroes.unlockAllHeroes(heroFile.readBytes())
@@ -137,8 +139,10 @@ val xp138FreeHeroStarUpgrades = rawResourcePatch(
             v27Star.isFile -> v27Star
             else -> get(XP138Heroes.HERO_STAR)
         }
-        val natives = listOf(get(XP135NativeEditor.ARM64), get(XP135NativeEditor.ARM32)).filter { it.isFile }
-        require(natives.isNotEmpty()) { "Missing libil2cpp.so (arm64-v8a or armeabi-v7a)" }
+        val natives = XP135NativeEditor.selectNativeLibraries(
+            get(XP135NativeEditor.ARM64),
+            get(XP135NativeEditor.ARM32),
+        )
         // Validate every source before modifying either file.
         val modifiedStars = XP138Heroes.freeStarUpgrades(starFile.readBytes())
         val patchedNatives = natives.map { lib ->

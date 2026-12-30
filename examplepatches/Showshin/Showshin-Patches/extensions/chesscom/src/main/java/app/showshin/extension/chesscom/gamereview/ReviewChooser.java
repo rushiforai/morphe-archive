@@ -49,16 +49,10 @@ public final class ReviewChooser {
      * (its engine), Stockfish on the computer only with the Game Review on your computer patch.
      */
     private static GameReview.Mode[] modes() {
-        List<GameReview.Mode> modes = new ArrayList<>();
-        modes.add(GameReview.Mode.CHESSCOM);
-        if (Features.stockfishPatched()) modes.add(GameReview.Mode.STOCKFISH);
-        if (GameReview.computerReview()) modes.add(GameReview.Mode.LAPTOP);
-        modes.add(GameReview.Mode.LICHESS);
-        modes.add(GameReview.Mode.CHESSIGMA);
-        return modes.toArray(new GameReview.Mode[0]);
+        return GameReview.enabledModes();
     }
 
-    private static String title(GameReview.Mode mode) {
+    public static String modeTitle(GameReview.Mode mode) {
         switch (mode) {
             case CHESSCOM: return "Chess.com";
             case STOCKFISH: return Strings.t("Phone");
@@ -68,7 +62,7 @@ public final class ReviewChooser {
         }
     }
 
-    private static String badge(GameReview.Mode mode) {
+    public static String modeBadge(GameReview.Mode mode) {
         switch (mode) {
             case CHESSCOM: return "Server";
             case STOCKFISH: return "Stockfish";
@@ -76,6 +70,10 @@ public final class ReviewChooser {
             case CHESSIGMA: return "Web";
             default: return "Online";
         }
+    }
+
+    public static View modeIcon(Context context, GameReview.Mode mode) {
+        return buildModeIcon(context, mode, accentColor(mode));
     }
 
     private static int accentColor(GameReview.Mode mode) {
@@ -121,24 +119,16 @@ public final class ReviewChooser {
         if (activity == null || method == null) return false;
 
         GameReview.Mode[] modes = modes();
+        if (modes.length == 0) return false;
+        if (modes.length == 1) {
+            dispatch(activity, modes[0], method, first, second, third);
+            return true;
+        }
         AlertDialog dialog = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
             .create();
         dialog.setView(buildSheet(activity, modes, picked -> {
             dialog.dismiss();
-            rememberReviewer(picked);
-            if (picked == GameReview.Mode.LICHESS) {
-                if (GameReview.lichessMethod() == null) {
-                    GameReview.askLichessMethod(activity, () -> lichess(activity, method, first, second, third));
-                } else {
-                    lichess(activity, method, first, second, third);
-                }
-            } else if (picked == GameReview.Mode.CHESSIGMA) {
-                chessigma(activity, second, third);
-            } else if (picked == GameReview.Mode.LAPTOP && !BridgeSettings.configured()) {
-                askComputer(activity);
-            } else {
-                review(picked, method, first, second, third);
-            }
+            dispatch(activity, picked, method, first, second, third);
         }));
         dialog.show();
         Window window = dialog.getWindow();
@@ -151,6 +141,24 @@ public final class ReviewChooser {
         return true;
     }
 
+    private static void dispatch(Activity activity, GameReview.Mode picked,
+                                 Method method, Object first, Object second, Object third) {
+        rememberReviewer(picked);
+        if (picked == GameReview.Mode.LICHESS) {
+            if (GameReview.lichessMethod() == null) {
+                GameReview.askLichessMethod(activity, () -> lichess(activity, method, first, second, third));
+            } else {
+                lichess(activity, method, first, second, third);
+            }
+        } else if (picked == GameReview.Mode.CHESSIGMA) {
+            chessigma(activity, second, third);
+        } else if (picked == GameReview.Mode.LAPTOP && !BridgeSettings.configured()) {
+            askComputer(activity);
+        } else {
+            review(picked, method, first, second, third);
+        }
+    }
+
     private interface OnPick {
         void onPick(GameReview.Mode mode);
     }
@@ -161,7 +169,7 @@ public final class ReviewChooser {
 
         LinearLayout sheet = new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackground(UiKit.rounded(context, UiKit.SURFACE, 18, UiKit.LINE));
+        sheet.setBackground(UiKit.rounded(context, UiKit.surface(), 18, UiKit.line()));
         sheet.setClipToOutline(true);
         sheet.setPadding(Utils.dp(14), Utils.dp(16), Utils.dp(14), Utils.dp(14));
 
@@ -204,7 +212,7 @@ public final class ReviewChooser {
     private static View buildTile(Context context, GameReview.Mode mode, boolean isLast, int accent, OnPick onPick) {
         int color = accentColor(mode);
         FrameLayout card = new FrameLayout(context);
-        card.setBackground(UiKit.ripple(context, UiKit.ELEVATED, 14, 0));
+        card.setBackground(UiKit.ripple(context, UiKit.elevated(), 14, 0));
 
         LinearLayout tile = new LinearLayout(context);
         tile.setOrientation(LinearLayout.VERTICAL);
@@ -215,7 +223,7 @@ public final class ReviewChooser {
         tile.addView(icon, new LinearLayout.LayoutParams(Utils.dp(30), Utils.dp(30)));
 
         TextView name = new TextView(context);
-        name.setText(title(mode));
+        name.setText(modeTitle(mode));
         name.setTextColor(UiKit.TEXT);
         name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         name.setTypeface(Typeface.DEFAULT_BOLD);
@@ -228,7 +236,7 @@ public final class ReviewChooser {
         tile.addView(name, np);
 
         TextView sub = new TextView(context);
-        sub.setText(badge(mode));
+        sub.setText(modeBadge(mode));
         sub.setTextColor(UiKit.MUTED);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
         sub.setGravity(Gravity.CENTER);

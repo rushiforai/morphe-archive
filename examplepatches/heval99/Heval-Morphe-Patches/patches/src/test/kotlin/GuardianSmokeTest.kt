@@ -7,12 +7,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -21,7 +17,6 @@ import org.junit.jupiter.api.io.TempDir
 import app.template.patches.guardian.misc.nags.GUARDIAN_NAG_CATEGORIES
 import app.template.patches.guardian.misc.nags.GUARDIAN_STOCK_MESSAGES
 import app.template.patches.guardian.misc.nags.HIDE_MESSAGES_METHOD
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -40,20 +35,6 @@ class GuardianSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef(): MethodReference? =
-        (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? =
-        (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Instruction.typeRef(): String? =
-        ((this as? ReferenceInstruction)?.reference as? TypeReference)?.type
-
-    private fun Instruction.stringRef(): String? =
-        ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringRef() }
 
     private fun Method.calls(predicate: (MethodReference) -> Boolean): Boolean =
         instructions().any { insn -> insn.methodRef()?.let(predicate) == true }
@@ -241,8 +222,6 @@ class GuardianSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_analytics_collection_deactivated") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }

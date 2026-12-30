@@ -223,6 +223,13 @@ final class ToolbarMenu {
                     comeBack(pane, dialog, tries + 1);
                     return;
                 }
+                if (!pane.hasWindowFocus() && ActionsEditor.syncsMenuSince(chosenWhen)) {
+                    // Choose actions showed Sync's own pop-up menu, which takes focus as a sheet
+                    // would. Taken for a sheet, the menu closed itself and the window the
+                    // pop-up hangs from with it, so nothing appeared at all.
+                    closeAfterSyncsMenu(pane, dialog, 0);
+                    return;
+                }
                 if (!pane.hasWindowFocus()) {
                     // Another sheet came up over it, which Sync opens in place of this one: the
                     // menu's Sort opens the sort sheet. Closed, as Sync meant it to be.
@@ -243,6 +250,25 @@ final class ToolbarMenu {
                 Logger.printInfo(() -> "expressive: could not bring a toolbar menu back: " + ex);
             }
         }, 100);
+    }
+
+    /**
+     * Waits for Sync's own pop-up menu to close, then closes the menu it was chosen from: what
+     * that lists was read before any action was turned on or off.
+     */
+    private static void closeAfterSyncsMenu(View pane, Dialog dialog, int tries) {
+        pane.postDelayed(() -> {
+            try {
+                if (!dialog.isShowing() || !pane.isAttachedToWindow()) return;
+                if (pane.hasWindowFocus() || tries > 3000) {
+                    gone(dialog);
+                    return;
+                }
+                closeAfterSyncsMenu(pane, dialog, tries + 1);
+            } catch (Throwable ex) {
+                Logger.printInfo(() -> "expressive: could not close a menu after Sync's: " + ex);
+            }
+        }, 200);
     }
 
     /** Material's accelerating easing, for what leaves the screen. */

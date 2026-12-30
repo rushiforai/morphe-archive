@@ -151,12 +151,16 @@ final class Chapters {
         }
 
         // An intro at the very start is sometimes filed as "credits". Use it when a chapter has the same length.
-        if (best(list, "intro", duration) == null) {
+        // It also replaces a listed intro that no chapter confirms and that has no more votes: those times are for another release.
+        Lookup.Segment intro = best(out, "intro", duration);
+        if (intro == null || near(chapters, intro.end, 5) == null) {
             for (Lookup.Segment s : list) {
                 if (!s.type.equals("outro") || s.start >= 1 || s.end < 30 || s.end > 150) continue;
+                if (intro != null && intro.votes > s.votes) break;
                 for (int i = 0; i < 2 && i + 1 < chapters.size(); i++) {
                     double from = chapters.get(i), to = chapters.get(i + 1);
                     if (Math.abs(to - from - s.end) > 6) continue;
+                    out.removeIf((o) -> o.type.equals("intro"));
                     out.add(new Lookup.Segment("intro", from, to, s.source, s.votes));
                     break;
                 }

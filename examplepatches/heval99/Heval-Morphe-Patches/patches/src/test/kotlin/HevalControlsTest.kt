@@ -39,6 +39,7 @@ import app.template.patches.sofascore.misc.screenshot.DISABLE_SCREENSHOT_PROMPT
 import app.template.patches.sofascore.misc.sharing.CLEAN_SHARE_LINKS
 import app.template.patches.sofascore.misc.theme.AMOLED_BLACK
 import app.template.patches.sofascore.misc.video.TURN_OFF_VIDEO_AUTOPLAY
+import app.template.patches.sofascore.misc.memory.LOW_MEMORY_MODE
 import app.template.patches.sofascore.misc.widget.SLOWER_WIDGET_REFRESH
 import app.template.patches.sofascore.spoiler.SPOILER_FEATURES
 import app.template.patches.sofascore.misc.dates.DATE_ORDER_FEATURES
@@ -186,6 +187,39 @@ class HevalControlsTest {
     }
 
     @Test
+    fun namedAppIconsExist() {
+        val icons = mapOf(
+            "sofascore" to app.template.patches.sofascore.sports.SPORT_FEATURES.map { it.second } +
+                app.template.patches.sofascore.sports.START_SPORT_FEATURES.map { it.second } + MAIN_TAB_FEATURES,
+            "fotmob" to app.template.patches.fotmob.tabs.MAIN_TAB_FEATURES + app.template.patches.fotmob.tabs.START_TAB_FEATURES,
+            "365scores" to app.template.patches.scores365.tabs.MAIN_TAB_FEATURES,
+            "truecaller" to listOf(
+                "assistant_tab", "blocking_tab", "messages_tab", "premium_tab", "you_tab", "scam_feed", "profile_premium_banner",
+                "profile_fraud_insurance", "profile_watch", "profile_invite", "profile_help",
+            ).map { HevalFeature("truecaller.hide_$it", "x", "", "Tabs").inItsList() },
+            "samsungkeyboard" to listOf("galaxy_ai", "translate", "store_links")
+                .map { HevalFeature("samsungkeyboard.hide_$it", "x", "", "Toolbar").inItsList() },
+        ).mapKeys { (slug, _) -> File(repoRoot(), "apks/$slug/base.apk") }.filterKeys { it.exists() }
+        org.junit.jupiter.api.Assumptions.assumeTrue(icons.isNotEmpty(), "skipping: no base.apk present")
+        icons.forEach { (apk, features) -> assertAppIcons(apk, features) }
+    }
+
+    @Test
+    fun checklistsMatchFixture() {
+        fun tab(id: String, title: String) = HevalFeature(
+            "demo.hide_$id", "Hide $title on team pages", "", "Pages", default = false, checklist = "Hide team page tabs", label = title,
+        )
+        val features = listOf(tab("media", "Media"), tab("squad", "Squad"), tab("news", "News"), HevalFeature("demo.plain", "Plain", "Stock.", "Pages"))
+        val fixture = File(repoRoot(), "extensions/hevalcontrols/core/src/test/resources/registry-v1-checklists.txt")
+        assertTrue(fixture.isFile, "missing ${fixture.path}")
+        assertEquals(fixture.readText(Charsets.UTF_8).replace("\r\n", "\n"), HevalRegistryCodec.encode(features))
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Hide tabs") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", label = "A") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Tabs", label = "A") }
+        assertThrows<IllegalArgumentException> { HevalFeature("demo.a", "A", "", "X", checklist = "Hide tabs", label = "A", choice = "B") }
+    }
+
+    @Test
     fun everySectionTitleHasAHomeGroup() {
         // Every section constant of the apps with Patch settings is in HevalGroup.BY_CATEGORY, so the patch never meets an
         // unfiled row (it refuses one) and the screen never falls back to its word guess. A literal category or a seventh
@@ -214,6 +248,39 @@ class HevalControlsTest {
         val unknown = HevalFeature("demo.unknown", "Unknown", "", "Somewhere new")
         assertEquals(listOf(HevalGroup.CONTENT, HevalGroup.CONTENT, ""), HevalGroup.filed(listOf(own, table, unknown)).map { it.group })
         assertEquals("", HevalGroup.of(unknown))
+    }
+
+    @Test
+    fun rowsOfAListFollowIt() {
+        fun row(id: String) = HevalFeature(id = id, name = "Row", description = "Does it.", category = "Unheard of")
+        val filed = HevalGroup.filed(listOf("app.list_only", "app.first", "app.list_sport", "app.list", "app.last", "app.lone_only", "app.list_only_sport").map(::row))
+        assertEquals(listOf("app.first", "app.list", "app.list_only", "app.list_only_sport", "app.list_sport", "app.last", "app.lone_only"), filed.map { it.id })
+    }
+
+    @Test
+    fun sectionsAndFilterRowsHaveOneOrder() {
+        fun row(id: String, category: String = HevalGroup.MATCH_FILTERS) = HevalFeature(id = id, name = "Row", description = "Does it.", category = category)
+        // As the patcher registers them today: patches by name, each after what it needs.
+        val registered = listOf(
+            row("app.hide_women"), row("app.hide_youth"), row("app.tab_b", "Match page"), row("app.quick_hide"), row("app.hidden_competitions"),
+            row("app.tab_a", "Match page"), row("app.hidden_countries"), row("app.hidden_countries_only"), row("app.hidden_countries_sport"),
+            row("app.hide_finished"), row("app.kickoff_hours"), row("app.other", "Unheard of"),
+        )
+        val expected = listOf(
+            "hidden_competitions", "hide_women", "hide_youth", "hidden_countries", "hidden_countries_only", "hidden_countries_sport",
+            "hide_finished", "kickoff_hours", "quick_hide", "tab_b", "tab_a", "other",
+        ).map { "app.$it" }
+        assertEquals(expected, HevalGroup.filed(registered).map { it.id })
+        assertEquals(expected.toSet(), HevalGroup.filed(registered.reversed()).map { it.id }.toSet())
+        assertEquals("app.hidden_competitions", HevalGroup.filed(registered.reversed()).first().id)
+        // The four sports apps use the same section, so that the same filter is in the same place.
+        assertEquals(
+            setOf(HevalGroup.MATCH_FILTERS),
+            setOf(
+                app.template.patches.sofascore.controls.SofascoreControlsCategory.LEAGUES, app.template.patches.fotmob.controls.FotMobControlsCategory.LEAGUES,
+                app.template.patches.flashscore.controls.FlashscoreControlsCategory.LEAGUES, app.template.patches.scores365.controls.Scores365ControlsCategory.LEAGUES,
+            ),
+        )
     }
 
     @Test
@@ -264,6 +331,12 @@ class HevalControlsTest {
     fun listFeatureValidation() {
         val list = HevalListFeature("demo.countries", "Hidden countries", "", "Leagues")
         assertEquals(HevalFeatureKind.LIST, list.kind)
+        // Hours and words are lists that only name another kind (HoursAndWordsTest reads the same records).
+        for ((kind, field) in listOf(HevalFeatureKind.HOURS to "hours", HevalFeatureKind.WORDS to "words")) {
+            val feature = HevalListFeature("demo.kind", "Kind", "", "X", kind = kind)
+            assertEquals("demo.kind\tKind\t\tX\t0\t0\t0\t\t$field", HevalRegistryCodec.encode(listOf(feature)).lines()[1])
+        }
+        assertThrows<IllegalArgumentException> { HevalListFeature("demo.kind", "Kind", "", "X", kind = HevalFeatureKind.PAGE) }
         assertEquals(false, list.default)
         assertEquals(false, list.buildTimeOnly)
         assertEquals(HevalFeatureKind.SWITCH, HevalFeature("demo.a", "A", "", "X").kind)
@@ -282,8 +355,9 @@ class HevalControlsTest {
     @Test
     fun sofascoreRowsKeepTheirIdsAndArePlain() {
         val features = listOf(HIDE_AI_INSIGHTS, HIDE_MATCH_CHAT, HIDE_BETTING_CONTENT, HIDDEN_COUNTRIES, HIDDEN_COMPETITIONS, QUICK_HIDE,
-            BLOCK_MARKETING_NOTIFICATIONS, DISABLE_RATING_PROMPTS, AMOLED_BLACK, SLOWER_WIDGET_REFRESH, TURN_OFF_VIDEO_AUTOPLAY,
-            COMPACT_MATCH_LISTS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS, DISABLE_SCREENSHOT_PROMPT) +
+            BLOCK_MARKETING_NOTIFICATIONS, DISABLE_RATING_PROMPTS, AMOLED_BLACK, SLOWER_WIDGET_REFRESH, LOW_MEMORY_MODE, TURN_OFF_VIDEO_AUTOPLAY,
+            COMPACT_MATCH_LISTS, KEEP_SCREEN_ON, CLEAN_SHARE_LINKS, DISABLE_SCREENSHOT_PROMPT,
+            app.template.patches.sofascore.details.CALENDAR_TV) +
             MAIN_TAB_FEATURES + MATCH_TAB_FEATURES.map { it.second } + SPORT_FEATURES.map { it.second } +
             START_SPORT_FEATURES.map { it.second } + DATE_ORDER_FEATURES +
             PROMO_POPUP_FEATURES.map { it.second } + PROMO_SECTION_FEATURES.map { it.second } + ANIMATION_FEATURES + SPOILER_FEATURES
@@ -292,8 +366,9 @@ class HevalControlsTest {
             "minifootball", "table_tennis", "beach_volley", "waterpolo", "cycling", "aussie_rules", "floorball", "bandy")
         val shipped = listOf(
             "hide_ai_insights", "hide_match_chat", "hide_betting_content", "hidden_countries", "hidden_competitions", "quick_hide",
-            "block_marketing_notifications", "disable_rating_prompts", "amoled_black", "slower_widget_refresh",
+            "block_marketing_notifications", "disable_rating_prompts", "amoled_black", "slower_widget_refresh", "low_memory_mode",
             "turn_off_video_autoplay", "compact_match_lists", "keep_screen_on", "clean_share_links", "disable_screenshot_prompt",
+            "calendar_tv",
             "animations_off", "animations_fast", "spoiler_free", "spoiler_notifications", "spoiler_lists", "spoiler_widget",
             "spoiler_match_page", "spoiler_standings", "spoiler_keep_final", "spoiler_events", "spoiler_competitions",
         ) + listOf("favorites", "feed", "fantasy", "games", "featured").map { "hide_main_tab_$it" } +
@@ -356,6 +431,22 @@ class HevalControlsTest {
             assertTrue(text.length <= 90, "${feature.id}: description too long (${text.length}): $text")
             assertTrue(feature.name.length <= 40, "${feature.id}: name too long: ${feature.name}")
             assertTrue(!technical.containsMatchIn(text), "${feature.id}: technical words: $text")
+        }
+    }
+
+    /** The calendar and news rows (2026-12-27): their ids, off or empty at first, plain, and the same name in every app. */
+    @Test
+    fun calendarAndNewsRowsArePlain() {
+        val calendar = listOf(app.template.patches.sofascore.details.CALENDAR_TV, app.template.patches.fotmob.matches.CALENDAR_TV_CHANNELS)
+        val news = listOf(app.template.patches.sofascore.misc.news.HIDE_NEWS_WORDS, app.template.patches.flashscore.misc.news.HIDE_NEWS_WORDS)
+        assertEquals(listOf("sofascore.calendar_tv", "fotmob.calendar_tv"), calendar.map { it.id })
+        assertEquals(listOf("sofascore.hide_news_words", "flashscore.hide_news_words"), news.map { it.id })
+        for (rows in listOf(calendar, news)) assertEquals(1, rows.map { it.name }.distinct().size, "one name in every app")
+        news.forEach { assertEquals(app.template.patches.shared.hevalcontrols.HevalFeatureKind.WORDS, it.kind, "${it.id}: kind") }
+        (calendar + news).forEach { feature ->
+            assertTrue(!feature.default && !feature.calm && !feature.restartRequired, "${feature.id} must be off by default and work at once")
+            val text = feature.description
+            assertTrue(text.endsWith('.') && ". " !in text && text.length <= 90 && feature.name.length <= 40, "${feature.id}: ${feature.name} / $text")
         }
     }
 

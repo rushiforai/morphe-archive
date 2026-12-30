@@ -17,6 +17,7 @@ import java.util.List;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.settings.ButtonsEditor;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.actions.ActionChoices;
 import app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen;
 
@@ -380,8 +381,7 @@ public final class NavButtons {
             default: name = "outline_settings_24"; break;
         }
         try {
-            int id = context.getResources().getIdentifier(name, "drawable",
-                    context.getPackageName());
+            int id = Ids.drawable(name);
             return id == 0 ? null : context.getDrawable(id).mutate();
         } catch (Throwable ex) {
             return null;

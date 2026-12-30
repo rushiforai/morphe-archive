@@ -218,31 +218,36 @@ final class EdgeBlurView extends View {
         int rh = atTop ? h + Math.round(TOP_PAD_DP * density) : h;
         int nw = Math.max(1, Math.round(w * BLUR_SCALE));
         int nh = Math.max(1, Math.round(rh * BLUR_SCALE));
-        backdrop.setPosition(0, 0, nw, nh);
-        RecordingCanvas rc = backdrop.beginRecording(nw, nh);
+        if (!HeaderBlurController.enterRecording(this)) return;
         try {
-            rc.scale(nw / (float) w, nh / (float) rh);
-            rc.translate(-originX, -originY);
-            for (int i = 0; i < index; i++) {
-                View child = parent.getChildAt(i);
-                if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
-                if (child instanceof EdgeBlurView) continue;
-                if (!intersects(child, originX, originY, w, rh)) continue;
-                int save = rc.save();
-                rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
-                child.draw(rc);
-                rc.restoreToCount(save);
-            }
-            // Videos are holes in the recording: fill them with copies where those work, then
-            // the base color (for the window's background) everywhere but uncopied videos.
-            if (snapshots != null) {
-                snapshots.draw(rc);
-                snapshots.drawBase(rc, backgroundColor());
-            } else {
-                rc.drawColor(backgroundColor(), PorterDuff.Mode.DST_OVER);
+            backdrop.setPosition(0, 0, nw, nh);
+            RecordingCanvas rc = backdrop.beginRecording(nw, nh);
+            try {
+                rc.scale(nw / (float) w, nh / (float) rh);
+                rc.translate(-originX, -originY);
+                for (int i = 0; i < index; i++) {
+                    View child = parent.getChildAt(i);
+                    if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
+                    if (child instanceof EdgeBlurView || HeaderBlurController.isRecording(child)) continue;
+                    if (!intersects(child, originX, originY, w, rh)) continue;
+                    int save = rc.save();
+                    rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
+                    child.draw(rc);
+                    rc.restoreToCount(save);
+                }
+                // Videos are holes in the recording: fill them with copies where those work, then
+                // the base color (for the window's background) everywhere but uncopied videos.
+                if (snapshots != null) {
+                    snapshots.draw(rc);
+                    snapshots.drawBase(rc, backgroundColor());
+                } else {
+                    rc.drawColor(backgroundColor(), PorterDuff.Mode.DST_OVER);
+                }
+            } finally {
+                backdrop.endRecording();
             }
         } finally {
-            backdrop.endRecording();
+            HeaderBlurController.exitRecording(this);
         }
         if (atTop) {
             drawLevels(canvas, w, h, rh, nw, nh);

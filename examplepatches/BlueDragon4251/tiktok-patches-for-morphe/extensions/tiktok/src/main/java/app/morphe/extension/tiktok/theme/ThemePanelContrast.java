@@ -51,6 +51,8 @@ final class ThemePanelContrast {
         View host = root.findViewById(0x7f0a625f);
         if (host == null) return;
         ThemePanelContrast panel = new ThemePanelContrast(root.getContext());
+        if (panel.activityTabs(host)) return;
+        panel.profileViews(host);
         panel.activitySettings(host);
         if (host.findViewById(0x7f0a1a66) == null) return;
         // Some builds inset the ComposeView itself, others inset an unnamed intermediate
@@ -62,6 +64,135 @@ final class ThemePanelContrast {
             content = (View) content.getParent();
         }
     }
+    // Activity and New followers use a separate horizontal tab strip above
+    // a pager. The status inset belongs to the unnamed page, not the list.
+    private boolean activityTabs(View host) {
+        View scroll = host.findViewById(0x7f0a4e0d); // qzp
+        if (!(scroll instanceof ViewGroup) || !(scroll.getParent() instanceof ViewGroup)
+                || !scroll.isShown()) return false;
+        ViewGroup page = (ViewGroup) scroll.getParent();
+        View tabs = scroll.findViewById(0x7f0a4e0c);
+        View pager = page.findViewById(0x7f0a4e0e);
+        View back = page.findViewById(0x7f0a4e09);
+        if (tabs == null || pager == null || pager.getParent() != page
+                || back == null || back.getParent() != page) return false;
+        View activity = tabs.findViewById(0x7f0a7ffd);
+        View followers = tabs.findViewById(0x7f0a8014);
+        if (activity == null || followers == null
+                || !(activity.findViewById(0x7f0a7fff) instanceof TextView)
+                || !(followers.findViewById(0x7f0a8016) instanceof TextView)) return false;
+        plane(host);
+        plane(page);
+        plane(scroll);
+        plane(tabs);
+        plane(back);
+        tintBacking(activity);
+        tintBacking(followers);
+        caption(activity, 0x7f0a7fff, text);
+        caption(followers, 0x7f0a8016, text);
+        symbol(activity, 0x7f0a7ffb, text);
+        symbol(back, 0x7f0a4e08, text);
+        View marker = activity.findViewById(0x7f0a7ffe);
+        if (marker != null) tintBacking(marker, text);
+        View second = named(followers, "tab_followers_indicator");
+        if (second != null) tintBacking(second, text);
+        View all = pager.findViewById(0x7f0a6d46);
+        if (all != null && all.findViewById(0x7f0a923b) instanceof TextView) {
+            caption(all, 0x7f0a923b, secondary);
+            symbol(all, 0x7f0a3818, secondary);
+        }
+        systemBars(host.getRootView());
+        return true;
+    }
+
+    // The title and list live in separate branches of the same host. The empty
+    // state replaces the entire list, including its adapter and row backgrounds.
+    private void profileViews(View host) {
+        View header = host.findViewById(0x7f0a865c);
+        if (header == null || !(header.getParent() instanceof ViewGroup)) return;
+        ViewGroup page = (ViewGroup) header.getParent();
+        View list = page.findViewById(0x7f0a9ab9);
+        View empty = page.findViewById(0x7f0a7b66);
+        boolean rows = list instanceof ViewGroup && list.isShown();
+        boolean blank = empty != null && empty.isShown() && empty.findViewById(0x7f0a3731) instanceof ImageView
+                && empty.findViewById(0x7f0a8692) instanceof TextView
+                && empty.findViewById(0x7f0a4e40) instanceof TextView;
+        if (!rows && !blank) return;
+        plane(host);
+        plane(page);
+        if (rows) {
+            backTo(list, page);
+            ViewGroup group = (ViewGroup) list;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View row = group.getChildAt(i);
+                if (row.getId() != 0x7f0a655a) continue;
+                // Keep the avatar, unread-row shape and the native relation button intact.
+                tintBacking(row);
+                caption(row, 0x7f0a9072, text);
+            }
+        }
+        if (blank) {
+            backTo(empty, page);
+            caption(empty, 0x7f0a8692, text);
+            caption(empty, 0x7f0a4e40, secondary);
+            symbol(empty, 0x7f0a3731, secondary);
+        }
+        View note = page.findViewById(0x7f0a5427);
+        if (note != null) {
+            tintBacking(note);
+            caption(note, 0x7f0a933b, text);
+            symbol(note, 0x7f0a3e3f, text);
+        }
+        systemBars(host.getRootView());
+    }
+
+    private void systemBars(View root) {
+        View nav = root.findViewById(android.R.id.navigationBarBackground);
+        if (nav != null) plane(nav);
+        ThemeEngine.updateSystemBarIconContrast(root, ThemeEngine.backgroundColor(root.getContext()), surface);
+    }
+
+    private void caption(View row, int id, int color) {
+        View label = row.findViewById(id);
+        if (label instanceof TextView && !(label instanceof EditText) && !(label instanceof Button))
+            ink((TextView) label, color);
+    }
+
+    private void symbol(View row, int id, int color) {
+        View image = row.findViewById(id);
+        if (image instanceof ImageView) glyph((ImageView) image, color);
+    }
+
+    private void backTo(View child, View parent) {
+        for (int i = 0; i < 6 && child != null && child != parent; i++) {
+            plane(child);
+            child = child.getParent() instanceof View ? (View) child.getParent() : null;
+        }
+    }
+
+    static void avatarPreview(View root) {
+        View panel = root.findViewById(0x7f0a284f);
+        if (panel == null || panel.findViewById(0x7f0a284e) == null) return;
+        View share = panel.findViewById(0x7f0a284b);
+        if (share == null || share.getParent() != panel) return;
+        ThemePanelContrast theme = new ThemePanelContrast(root.getContext());
+        theme.plane(panel);
+        theme.symbol(panel, 0x7f0a16f3, theme.text);
+        theme.plane(share);
+        theme.caption(share, 0x7f0a74d1, theme.text);
+        View list = share.findViewById(0x7f0a14fa);
+        if (list instanceof ViewGroup) {
+            theme.backTo(list, share);
+            ViewGroup items = (ViewGroup) list;
+            for (int i = 0; i < items.getChildCount(); i++) {
+                View row = items.getChildAt(i);
+                theme.tintBacking(row);
+                theme.caption(row, 0x7f0a7470, theme.text);
+            }
+        }
+        theme.systemBars(root);
+    }
+
     // Activity center uses both an embedded site and native subpages. The same Android
     // host also shows account settings, so require a matching header and its sibling.
     private void activitySettings(View host) {
@@ -167,9 +298,17 @@ final class ThemePanelContrast {
                 restore(root);
                 return;
             }
+            // Only rescan windows already identified as the post-save dialog.
+            // The recipient adapter can populate or recycle rows after focus changes.
+            Saved state = CHANGES.get(root);
+            if (state != null && state.downloadSheet && nativeSheet(root)) return;
             ThemePanelContrast panel = new ThemePanelContrast(root.getContext());
             // Search can reset the same navigation inset even if Friends is off screen.
             panel.bottomInset(root);
+            View front = ProfileContrast.frontProfile(root);
+            panel.detailInset(root, front != null ? front : panel.detailPlayer(root));
+            View profileBar = root.findViewById(ThemeNavigation.PROFILE_HEADER);
+            if (panel.onscreen(profileBar) && root.hasWindowFocus()) panel.systemBars(root);
             // The chat and search overlays are siblings of the pager. Other pages can
             // retain thousands of views (and consume a recursive scan's visit budget).
             int[] targets = {0x7f0a1523, 0x7f0a4b47, 0x7f0a29ed, 0x7f0a2ef2, 0x7f0a2d3a, 0x7f0a2f69};
@@ -256,12 +395,209 @@ final class ThemePanelContrast {
             View container = node.findViewById(0x7f0a19d9);
             View strip = container == null ? null : container.findViewById(0x7f0a6dc1);
             if (onscreen(strip) && strip instanceof ViewGroup && strip.findViewById(0x7f0a19d7) != null) {
-                plane(strip);
+                feedStrip(strip, node);
                 playlist((ViewGroup) strip, 0);
+                actionLabel(strip.findViewById(0x7f0a125d), surface | Color.BLACK,
+                        ThemeEngine.dividerColor(strip.getContext())); // fto, play all
+            }
+            // Same host, different content. This is the suggested search below
+            // the caption, distinct from a playlist and from the video itself.
+            View query = container == null ? null : container.findViewById(0x7f0a2b85);
+            if (onscreen(query)) {
+                View row = query.findViewById(0x7f0a70cb);
+                if (row != null && row.findViewById(0x7f0a70ca) instanceof TextView
+                        && row.findViewById(0x7f0a19d1) instanceof ImageView) {
+                    feedStrip(query, node);
+                    caption(row, 0x7f0a70ca, text);
+                    symbol(row, 0x7f0a19d1, text);
+                    symbol(query, 0x7f0a7003, text);
+                }
             }
             return;
         }
 
+    }
+
+    // Both strips sit over actual video pixels. Avoid stacking opaque parents
+    // behind them, but leave the player, seek bar, and widget host alone.
+    private void feedStrip(View strip, View host) {
+        int alpha = Math.max(158, Math.min(179, Color.alpha(surface)));
+        plane(strip, (surface & 0x00ffffff) | (alpha << 24));
+        View parent = strip;
+        for (int i = 0; i < 5 && parent != host && parent.getParent() instanceof View; i++) {
+            parent = (View) parent.getParent();
+            if (parent.getBackground() != null) plane(parent, Color.TRANSPARENT);
+        }
+    }
+
+    // In SplashActivity, search/profile detail uses a separate wxg host. The
+    // same ID also labels the author, so resolve it from the seek bar upwards.
+    private View detailPlayer(View root) {
+        View seek = root.findViewById(0x7f0a71f8); // xp8
+        if (seek == null || (seek.findViewById(0x7f0a993f) == null
+                && part(seek, "video_seek_bar") == null)) return null;
+        View player = seek;
+        for (int i = 0; i < 3 && player.getParent() instanceof ViewGroup; i++) {
+            player = (View) player.getParent();
+            if (player.getId() == 0x7f0a6dd0) break;
+        }
+        if (player.getId() != 0x7f0a6dd0) return null;
+        View feed = detailSlot(player, 0x7f0a69fc); // w7z
+        View footer = detailSlot(player, 0x7f0a0dae); // ev_
+        if (feed == null || footer == null) return null;
+        // A retained player can still have a full visible rect under its sibling.
+        View profile = detailProfile(root, player);
+        if (profile != null) return profile;
+        if (!onscreen(seek) || !onscreen(player) || bounds.width() < root.getWidth() * .85f) return null;
+        if (!(feed instanceof ViewGroup) || !onscreen(feed) || !onscreen(footer)) return null;
+        // A56 48.4.2 binds the collapsed comment editor deep inside ev_.
+        // Resolve its own row even when resource-name lookup is unavailable.
+        View wrap = detailSlot(footer, 0x7f0a6d92); // wvs
+        View row = detailSlot(wrap, 0x7f0a56f2); // sn9
+        View bottom = detailSlot(row, 0x7f0a1ab4); // hdd
+        if (bottom == null) bottom = part(part(part(footer, "wvs"), "sn9"), "hdd");
+        View strip = detailSlot(bottom, 0x7f0a0dba);
+        if (strip == null) strip = part(bottom, "ev1");
+        View box = strip == null ? null : strip.findViewById(0x7f0a184c);
+        View field = box == null ? null : box.findViewById(0x7f0a184e);
+        View top = detailSlot(player, 0x7f0a2f67); // l9l
+        View search = part(top, "q9k");
+        View query = part(search, "q9m");
+        if (!onscreen(query) && !onscreen(field)) return null;
+
+        // Only the detail feed gets the existing author/caption span and shadow rules.
+        FeedOverlayContrast.refresh((ViewGroup) feed);
+        if (onscreen(query)) {
+            tintBacking(query, 0x99000000);
+            detailLabel(query.findViewById(0x7f0a922b)); // tv_search_sug_word
+            View action = part(search, "tv_bar_search");
+            detailLabel(action != null ? action : part(top, "tv_bar_search"));
+            View lens = part(query, "oim");
+            if (lens instanceof ImageView) icon((ImageView) lens, true, Color.WHITE);
+        }
+        if (onscreen(field) && field.getParent() == box && onscreen(strip)) {
+            // The footer covers the entire video. Only the short input strip may be opaque.
+            View fill = box.findViewById(0x7f0a4329); // oyb, preserve rounded corners
+            if (fill != null && fill.getParent() == box && strip.getHeight() > 0
+                    && strip.getHeight() <= player.getHeight() / 8
+                    && strip.getWidth() >= player.getWidth() * .85f) plane(strip);
+            if (fill != null) tintBacking(fill, surface | Color.BLACK);
+            if (field instanceof TextView) {
+                tintBacking(field, surface | Color.BLACK);
+                editor((TextView) field);
+            }
+            View tools = box.findViewById(0x7f0a3720); // mp1
+            if (tools == null) tools = part(strip, "mp1");
+            if (onscreen(tools)) {
+                symbol(tools, 0x7f0a3f88, text); // o_8
+                symbol(tools, 0x7f0a3ec0, text); // o4t
+                symbol(tools, 0x7f0a3dba, text); // nxq
+            }
+        }
+        return player;
+    }
+
+    // The measured player and public profile put their slots one or two
+    // levels below each page. Avoid searching the retained feed and profile grid.
+    private static View detailSlot(View page, int id) {
+        if (!(page instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) page;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.getId() == id) return child;
+            if (!(child instanceof ViewGroup)) continue;
+            ViewGroup wrap = (ViewGroup) child;
+            for (int j = 0; j < wrap.getChildCount(); j++) {
+                View slot = wrap.getChildAt(j);
+                if (slot.getId() == id) return slot;
+            }
+        }
+        return null;
+    }
+
+    private View detailProfile(View root, View player) {
+        if (!(player.getParent() instanceof ViewGroup)) return null;
+        ViewGroup pages = (ViewGroup) player.getParent();
+        boolean playerVisible = onscreen(player) && bounds.width() >= root.getWidth() * .85f;
+        for (int i = pages.getChildCount() - 1; i >= 0; i--) {
+            View profile = pages.getChildAt(i);
+            if (profile.getId() != 0x7f0a64fe || !onscreen(profile)
+                    || bounds.width() < root.getWidth() * .85f) continue;
+            if (playerVisible && (profile.getZ() < player.getZ() ||
+                    (profile.getZ() == player.getZ() && i < pages.indexOfChild(player)))) continue;
+            View bar = detailSlot(profile, 0x7f0a5249); // rs0
+            View body = detailSlot(profile, 0x7f0a1ab4); // hdd
+            if (!onscreen(bar) || !onscreen(body)) continue;
+            View refresh = detailSlot(body, 0x7f0a69fc);
+            View content = detailSlot(refresh, 0x7f0a64fe);
+            if (content == null) content = detailSlot(refresh, 0x7f0a6f4e); // alternate x7s
+            View identity = detailSlot(content, 0x7f0a6501);
+            if (identity == null || !ThemeNativeTargets.header(bar)) continue;
+            View status = detailSlot(profile, 0x7f0a7b2e);
+            if (onscreen(status)) plane(status, ThemeEngine.backgroundColor(root.getContext()) | Color.BLACK);
+            if (onscreen(identity)) {
+                detailName(identity.findViewById(0x7f0a6553), text); // vbq
+                detailName(identity.findViewById(0x7f0a651c), secondary); // va9
+            }
+            return profile;
+        }
+        return null;
+    }
+
+    private void detailName(View slot, int color) {
+        if (!onscreen(slot)) return;
+        if (slot instanceof TextView && !(slot instanceof EditText) && !(slot instanceof Button)) {
+            ink((TextView) slot, color);
+        } else if (slot instanceof ViewGroup) {
+            ViewGroup row = (ViewGroup) slot;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View label = row.getChildAt(i);
+                if (label instanceof TextView && "TuxTextView".equals(label.getClass().getSimpleName())
+                        && onscreen(label)) ink((TextView) label, color);
+            }
+        }
+    }
+
+    private void detailLabel(View view) {
+        if (view instanceof TextView && !(view instanceof EditText) && onscreen(view)) {
+            ink((TextView) view, Color.WHITE);
+            shadow((TextView) view);
+        }
+    }
+
+    // Only the uncovered navigation inset below the measured player may be
+    // painted. Never cover playback pixels, an IME, or a full-height app view.
+    static int detailBarHeight(int height, int bottom, int navigation, boolean ime) {
+        int gap = height - bottom;
+        if (ime || navigation <= 0 || gap <= 0 || gap > height / 8 || gap > navigation + 2) return 0;
+        return Math.min(gap, navigation);
+    }
+
+    private void detailInset(View root, View player) {
+        Saved state = CHANGES.get(root);
+        int height = root.getHeight(), size = 0;
+        if (player != null && Build.VERSION.SDK_INT >= 30 && root.hasWindowFocus()
+                && player.getGlobalVisibleRect(bounds) && bounds.width() >= root.getWidth() * .95f) {
+            android.view.WindowInsets insets = root.getRootWindowInsets();
+            if (insets != null) {
+                size = detailBarHeight(height, bounds.bottom,
+                        insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom,
+                        insets.isVisible(android.view.WindowInsets.Type.ime()));
+            }
+        }
+        if (size == 0) {
+            if (state != null) state.removeDetailBar(root);
+            return;
+        }
+        ThemeEngine.updateSystemBarIconContrast(root, ThemeEngine.backgroundColor(root.getContext()), surface);
+        if (state == null) state = save(root);
+        int color = surface | Color.BLACK;
+        if (state.detailBar == null) {
+            state.detailBar = new ColorDrawable(color);
+            root.getOverlay().add(state.detailBar);
+        }
+        if (state.detailBar.getColor() != color) state.detailBar.setColor(color);
+        state.detailBar.setBounds(0, height - size, root.getWidth(), height);
     }
 
     private void bottomInset(View root) {
@@ -422,12 +758,168 @@ final class ThemePanelContrast {
         if (label instanceof TextView) ink((TextView) label, color);
     }
 
+    // The history and autocomplete adapters are siblings of the LIVE renderer.
+    // Bind only their native rows. Spans on 08dT carry the highlighted query.
+    private void searchRows(View body, int id) {
+        View found = body.findViewById(id);
+        if (!(found instanceof ViewGroup) || !onscreen(found)) return;
+        ViewGroup list = (ViewGroup) found;
+        plane(list);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View item = list.getChildAt(i);
+            if (id == 0x7f0a358b) {
+                View row = item.findViewById(0x7f0a70da);
+                if (row == null) continue;
+                tintBacking(item);
+                tintBacking(row);
+                caption(row, 0x7f0a93f2, text);
+                symbol(row, 0x7f0a70a9, secondary);
+                symbol(row, 0x7f0a3e90, secondary);
+            } else if (item.getId() == 0x7f0a7ea1) {
+                tintBacking(item);
+                caption(item, 0x7f0a93f4, text);
+                View lens = item.findViewById(0x7f0a7ae1);
+                if (lens instanceof ImageView) {
+                    tintBacking(lens);
+                    glyph((ImageView) lens, text);
+                }
+                symbol(item, 0x7f0a27e3, secondary);
+            } else if (item.getId() == 0x7f0a6de3) {
+                tintBacking(item);
+                caption(item, 0x7f0a91ca, secondary);
+            }
+        }
+    }
+
+    // The Top page nests a short user list among video cards. The Users page
+    // uses the same rows directly in its recycler. Never recolor their photos,
+    // relation buttons, thumbnail masks, or the inactive pages retained by the pager.
+    private void searchResults(View body) {
+        View results = body.findViewById(0x7f0a43c9);
+        if (!onscreen(results)) return;
+        View tabs = results.findViewById(0x7f0a5358);
+        View pages = results.findViewById(0x7f0a9b13);
+        if (!(tabs instanceof ViewGroup) || !(pages instanceof ViewGroup)) return;
+        // The first result page can already be visible while no tab reports
+        // selection. Only use the Top fallback with its own visible user block.
+        View first = null;
+        if (onscreen(pages.findViewById(0x7f0a70eb)) && pages.getScrollX() == 0
+                && tabs.getScrollX() == 0 && !hasSelection(tabs, 0)) {
+            first = tabs;
+            for (int i = 0; i < 4 && first instanceof ViewGroup; i++) {
+                first = ((ViewGroup) first).getChildAt(0);
+            }
+        }
+        searchTabs((ViewGroup) tabs, 0, false, first);
+        ViewGroup pager = (ViewGroup) pages;
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            View page = pager.getChildAt(i);
+            if (page.getId() != 0x7f0a7098 || !onscreen(page)) continue;
+            View list = page.findViewById(0x7f0a45e9);
+            if (!(list instanceof ViewGroup)) continue;
+            ViewGroup items = (ViewGroup) list;
+            for (int j = 0; j < items.getChildCount(); j++) {
+                View item = items.getChildAt(j);
+                if (item.getId() == 0x7f0a70eb) {
+                    caption(item, 0x7f0a70ea, text);
+                    caption(item, 0x7f0a70ed, secondary);
+                    symbol(item, 0x7f0a40d0, secondary);
+                    View nested = item.findViewById(0x7f0a70e8);
+                    if (nested instanceof ViewGroup) userMatches((ViewGroup) nested, 0);
+                } else if (item.getId() == 0x7f0a7177) { // xlq: video hit, with or without a description
+                    View footer = item.findViewById(0x7f0a1fec);
+                    View meta = footer == null ? null : footer.findViewById(0x7f0a0863);
+                    if (meta != null && meta.findViewById(0x7f0a0864) instanceof TextView)
+                        caption(meta, 0x7f0a9232, secondary); // publish time under the author name
+                } else if (item.getId() == View.NO_ID && item instanceof ViewGroup
+                        && item.findViewById(0x7f0a7033) != null) {
+                    if (!ownsPlane(list)) plane(list);
+                    userMatches((ViewGroup) item, 0);
+                }
+            }
+        }
+    }
+
+    private static boolean hasSelection(View node, int depth) {
+        if (node.isActivated() || node.isSelected()) return true;
+        if (!(node instanceof ViewGroup) || depth >= 4) return false;
+        ViewGroup group = (ViewGroup) node;
+        for (int i = 0; i < group.getChildCount(); i++)
+            if (hasSelection(group.getChildAt(i), depth + 1)) return true;
+        return false;
+    }
+
+    private void searchTabs(ViewGroup tabs, int depth, boolean active, View first) {
+        if (depth > 3) return;
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            View child = tabs.getChildAt(i);
+            boolean selected = child == first || active || child.isSelected() || child.isActivated();
+            if (child instanceof TextView && child.getId() == View.NO_ID) {
+                ink((TextView) child, selected ? text : secondary);
+                tabMarker(tabs.getChildCount() == 1 && "03IB".equals(tabs.getClass().getSimpleName())
+                        ? tabs : child, selected);
+            } else if (child instanceof ViewGroup) {
+                searchTabs((ViewGroup) child, depth + 1, selected, first);
+            }
+        }
+    }
+
+    // rzb draws its own black underline. Anchor the replacement to the actual
+    // slot so it follows horizontal scrolling, selection changes and RTL.
+    private void tabMarker(View label, boolean selected) {
+        Saved state = CHANGES.get(label);
+        if (!selected || !label.isShown() || label.getWidth() == 0 || label.getHeight() == 0) {
+            if (state != null) state.removeMarker(label);
+            return;
+        }
+        if (state == null) state = save(label);
+        if (state.marker == null) {
+            state.marker = new ColorDrawable(text);
+            label.getOverlay().add(state.marker);
+        } else if (state.marker.getColor() != text) state.marker.setColor(text);
+        int height = Math.max(1, Math.round(2 * label.getResources().getDisplayMetrics().density));
+        state.marker.setBounds(0, Math.max(0, label.getHeight() - height), label.getWidth(), label.getHeight());
+    }
+
+    private void userMatches(ViewGroup group, int depth) {
+        if (depth > 4) return;
+        if (group.getId() == 0x7f0a7033) {
+            View labels = group.findViewById(0x7f0a4321);
+            if (labels == null) return;
+            tintBacking(group);
+            caption(labels, 0x7f0a939a, text);
+            caption(labels, 0x7f0a8cdf, secondary);
+            caption(labels, 0x7f0a8e13, secondary);
+            return;
+        }
+        tintBacking(group);
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child instanceof ViewGroup) userMatches((ViewGroup) child, depth + 1);
+        }
+    }
+
     private void suggestions(View host) {
         View header = host.findViewById(0x7f0a8824);
         View list = host.findViewById(0x7f0a2f54);
         if (header == null || list == null || header.getParent() != list.getParent()) return;
         View search = header.findViewById(0x7f0a294b);
         if (search instanceof EditText) editor((EditText) search);
+        symbol(header, 0x7f0a0f84, secondary); // f_z clears only the typed query
+        // The small gap before the suggestion heading belongs to lxw, not to
+        // either recycler. It stays white even after me3 and lxs have rebound.
+        View suggestions = list.findViewById(0x7f0a330f);
+        if (onscreen(suggestions) && suggestions.findViewById(0x7f0a330b) != null
+                && suggestions.findViewById(0x7f0a3313) != null) plane(suggestions);
+        // Edge-to-edge: qgi is inset at both ends, its l95 parent paints the gaps.
+        if (host.getParent() instanceof View) {
+            View surround = (View) host.getParent();
+            if (surround.getId() == 0x7f0a2f56 && host.getHeight() < surround.getHeight()) plane(surround);
+        }
+        systemBars(host.getRootView());
+        searchRows(list, 0x7f0a358b); // me3, recent searches
+        searchRows(list, 0x7f0a69c6); // w6i, typeahead
+        searchResults(list);
         View live = list.findViewById(0x7f0a6d95);
         if (!(live instanceof ViewGroup) || !onscreen(live) || !ThemeEngine.isDarkUi(host.getContext())) return;
         ViewGroup items = (ViewGroup) live;
@@ -473,10 +965,26 @@ final class ThemePanelContrast {
             state.liveColor = color;
         }
         static void button(View view, int surface, int text) {
+            palette(view, surface, text, false);
+        }
+
+        static void palette(View view, int surface, int text, boolean heading) {
             Saved state = CHANGES.get(view);
             if (state == null) state = save(view);
-            if (state.buttonEffect && state.layerBg == surface && state.layerFg == text) return;
-            android.graphics.RuntimeShader shader = new android.graphics.RuntimeShader(
+            if (state.paletteEffect && state.layerBg == surface && state.layerFg == text
+                    && state.headingEffect == heading) return;
+            // ybb is the complete, flat post-save title strip. Sample its empty
+            // margin on the same scanline so both light and dark native glyphs
+            // resolve to the requested ink, even after TUX repaints the text.
+            android.graphics.RuntimeShader shader = new android.graphics.RuntimeShader(heading ?
+                    "uniform shader src; uniform float3 bg; uniform float3 fg;" +
+                    "float luma(half4 c){ return dot(c.rgb, float3(0.299,0.587,0.114))/max(0.001,c.a); }" +
+                    "half4 main(float2 p){ half4 c=src.eval(p); if(c.a < 0.02) return c;" +
+                    "half4 edge=src.eval(float2(2.0,p.y)); if(edge.a < 0.02) return half4(fg*c.a,c.a);" +
+                    "float ref=luma(edge); float d=luma(c)-ref;" +
+                    "float span=d<0.0 ? ref-0.02 : 0.96-ref;" +
+                    "float mask=clamp(abs(d)/max(0.025,span),0.0,1.0);" +
+                    "return half4(mix(bg,fg,mask)*c.a,c.a); }" :
                     "uniform shader src; uniform float3 bg; uniform float3 fg;" +
                     "half4 main(float2 p){ half4 c=src.eval(p); if(c.a < 0.02) return c;" +
                     "float3 rgb=c.rgb/c.a; float v = min(min(rgb.r,rgb.g),rgb.b);" +
@@ -486,12 +994,13 @@ final class ThemePanelContrast {
             view.setRenderEffect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "src"));
             state.layerBg = surface;
             state.layerFg = text;
-            state.buttonEffect = true;
+            state.paletteEffect = true;
+            state.headingEffect = heading;
         }
         static void clear(View view) { view.setRenderEffect(null); }
     }
 
-    private void editor(EditText field) {
+    private void editor(TextView field) {
         ink(field, text);
         ColorStateList hint = field.getHintTextColors();
         Saved state = CHANGES.get(field);
@@ -510,7 +1019,7 @@ final class ThemePanelContrast {
             for (View window : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
                 if (window == owner || !window.isShown() || !window.isAttachedToWindow()
                         || !owner.getContext().getPackageName().equals(window.getContext().getPackageName())) continue;
-                if (!searchSheet(owner, window)) {
+                if (!nativeSheet(window) && !searchSheet(owner, window)) {
                     shareControls(window);
                 }
             }
@@ -567,7 +1076,258 @@ final class ThemePanelContrast {
         return id == 0 ? null : root.findViewById(id);
     }
 
+    // Both the account picker and the dialog after saving a video use this
+    // shell. Identify the content before changing any part of the window.
+    private static boolean nativeSheet(View window) {
+        // A window can contain several TuxNavBars, including hidden ones. Start
+        // at the actual app carousel and resolve its own enclosing sheet.
+        View carousel = window.findViewById(0x7f0a14fa);
+        if (carousel instanceof ViewGroup && carousel.isShown()
+                && downloadShare(window, (ViewGroup) carousel)) return true;
+        // The post-save dialog can initially contain just the toolbar. On
+        // this path use only the fixed system title in its dedicated slot.
+        View title = window.findViewById(0x7f0a5257);
+        if (title instanceof TextView && !(title instanceof EditText) && title.isShown()) {
+            View bar = above(title, "ybb");
+            if (bar instanceof ViewGroup && bar.findViewById(ThemeNavigation.CONTENT) != null
+                    && ("Teilen bei".contentEquals(((TextView) title).getText())
+                    || "Share to".contentEquals(((TextView) title).getText()))) {
+                if ("default".equals(ThemeStateStore.currentPreset(window.getContext()))) return true;
+                ThemePanelContrast panel = new ThemePanelContrast(window.getContext());
+                panel.sheetBacking(window, bar);
+                panel.downloadHeading((ViewGroup) bar, (TextView) title);
+                run(window, Area.SHARE);
+                panel.systemBars(window);
+                observeDownload(window);
+                return true;
+            }
+        }
+        View header = window.findViewById(ThemeNavigation.CONTENT);
+        if (header == null) return false;
+        View sheet = header;
+        for (int i = 0; i < 5 && !"yau".equals(name(sheet)); i++) {
+            if (!(sheet.getParent() instanceof View)) return false;
+            sheet = (View) sheet.getParent();
+        }
+        if (!(sheet instanceof ViewGroup) || !"yau".equals(name(sheet))) return false;
+        View body = named(sheet, "yax");
+        View row = body == null ? null : named(body, "ntz");
+        if (row == null || named(row, "e33") == null || !(named(row, "pcf") instanceof TextView)
+                || !(row.getParent() instanceof ViewGroup)) return false;
+        ThemePanelContrast panel = new ThemePanelContrast(window.getContext());
+        // ybb contains just the native title and close button. Both can paint
+        // black again after their setters run. Transform that black-on-white
+        // layer in one pass, before applying the sheet tint to its ancestors.
+        View bar = named(sheet, "ybb");
+        boolean nativeBar = bar != null && bar.getParent() == sheet
+                && bar.findViewById(ThemeNavigation.CONTENT) == header
+                && named(header, "rsd") instanceof TextView && named(header, "rsp") != null
+                && Build.VERSION.SDK_INT >= 33 && bar.isHardwareAccelerated();
+        if (nativeBar) {
+            try {
+                LiveInk.button(bar, panel.text, panel.surface | Color.BLACK);
+            } catch (RuntimeException | LinkageError unavailable) {
+                nativeBar = false;
+            }
+        }
+        if (!nativeBar) panel.sheetHeader(header);
+        panel.sheetBacking(window, nativeBar ? sheet : header);
+        ViewGroup list = (ViewGroup) row.getParent();
+        panel.plane(body);
+        panel.plane(list);
+        int caption = named(row, "pcf").getId();
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View item = list.getChildAt(i);
+            if (item.getId() != row.getId()) continue;
+            panel.tintBacking(item);
+            panel.caption(item, caption, panel.text);
+            // The add-account vector shares its slot with the other rows' photos.
+            View image = named(item, "e33");
+            if (image instanceof ImageView
+                    && ((ImageView) image).getDrawable() instanceof android.graphics.drawable.VectorDrawable)
+                panel.icon((ImageView) image, true);
+        }
+        panel.systemBars(window);
+        panel.sheetInset(window, sheet);
+        return true;
+    }
+
+    // 48.4.2: an app carousel and a separate recipient list below it.
+    private static void observeDownload(View window) {
+        Saved state = CHANGES.get(window);
+        if (state == null) state = save(window);
+        if (state.downloadSheet) return;
+        state.downloadSheet = true;
+        CommentSurface.watch(window);
+    }
+
+    private static View above(View view, String id) {
+        for (int i = 0; i < 10 && view != null && view.getParent() instanceof View; i++) {
+            view = (View) view.getParent();
+            if (id.equals(name(view))) return view;
+        }
+        return null;
+    }
+
+    private static View part(View group, String name) {
+        if (group == null) return null;
+        View direct = directChild(group, name);
+        return direct != null ? direct : named(group, name);
+    }
+
+    private static boolean downloadShare(View window, ViewGroup carousel) {
+        View apps = above(carousel, "y66");
+        View content = above(apps, "iud");
+        View sheet = above(content, "yau");
+        View bar = part(sheet, "ybb");
+        if (!(bar instanceof ViewGroup) || !bar.isShown()) return false;
+        TextView heading = visibleTitle(bar, 0);
+        View recipients = part(content, "hd5");
+        View title = part(content, "xv6");
+        View gap = part(content, "ipe");
+        if (heading == null || (!(recipients instanceof ViewGroup)
+                && !(title instanceof TextView && gap != null))) return false;
+        if ("default".equals(ThemeStateStore.currentPreset(window.getContext()))) return true;
+        observeDownload(window);
+        ThemePanelContrast panel = new ThemePanelContrast(window.getContext());
+        panel.sheetBacking(window, bar);
+        panel.downloadHeading((ViewGroup) bar, heading);
+        panel.backTo(content, sheet);
+        panel.plane(apps);
+        panel.plane(carousel);
+        for (int i = 0; i < carousel.getChildCount(); i++) {
+            panel.caption(carousel.getChildAt(i), 0x7f0a7470, panel.text); // y6a, leave y69 intact
+        }
+        if (gap != null) panel.plane(gap);
+        if (title instanceof TextView) {
+            panel.plane(title);
+            panel.ink((TextView) title, panel.text);
+        }
+        if (recipients instanceof ViewGroup) panel.recipientRows((ViewGroup) recipients);
+        panel.systemBars(window);
+        panel.sheetInset(window, sheet);
+        return true;
+    }
+
+    // A cached toolbar can have the same title id as the currently visible
+    // one. Stay inside the confirmed ybb subtree and skip inactive branches.
+    private static TextView visibleTitle(View node, int depth) {
+        if (depth > 8 || node.getVisibility() != View.VISIBLE || node.getAlpha() == 0f) return null;
+        if (node.getId() == 0x7f0a5257 && node instanceof TextView && !(node instanceof EditText))
+            return (TextView) node;
+        if (node instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) node;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView title = visibleTitle(group.getChildAt(i), depth + 1);
+                if (title != null) return title;
+            }
+        }
+        return null;
+    }
+
+    private void downloadHeading(ViewGroup bar, TextView label) {
+        if (label instanceof EditText) return;
+        for (View part = label; part != bar && part.getParent() instanceof View; part = (View) part.getParent()) {
+            if (part == label || part.getBackground() != null) plane(part, Color.TRANSPARENT);
+        }
+        ink(label, text);
+        // Keep a readable native fallback if the renderer cannot run AGSL.
+        // This strip is below the rounded handle and outside both item lists.
+        plane(bar);
+        if (Build.VERSION.SDK_INT >= 33 && bar.isHardwareAccelerated()) {
+            try {
+                LiveInk.palette(bar, surface | Color.BLACK, text, true);
+                return;
+            } catch (RuntimeException | LinkageError unavailable) { }
+        }
+        sheetGlyphs(bar.findViewById(0x7f0a5259));
+    }
+
+    private void recipientRows(ViewGroup list) {
+        plane(list);
+        int base = surface | Color.BLACK;
+        int divider = ThemeEngine.dividerColor(list.getContext());
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View row = list.getChildAt(i);
+            if (!"nsj".equals(name(row))) continue;
+            tintBacking(row, base);
+            caption(row, 0x7f0a5240, text); // rrr
+            View line = directChild(row, "n25");
+            if (line != null) tintBacking(line, divider);
+            actionLabel(row.findViewById(0x7f0a106f), base, divider); // fgb, only inside this recipient row
+        }
+    }
+
+    private void actionLabel(View button, int base, int neutralTint) {
+        if (!(button instanceof TextView) || button instanceof EditText) return;
+        tintBacking(button, neutralTint);
+        ColorStateList tint = button.getBackgroundTintList();
+        int fill = tint == null || button.getBackground() == null ? base : ThemeEngine.compositeOver(
+                tint.getColorForState(button.getDrawableState(), tint.getDefaultColor()), base);
+        ink((TextView) button, ThemeEngine.ensureContrast(text, fill, 4.5));
+    }
+
+    // Retain rounded corners and leave the dimmed area above if1 transparent.
+    private void sheetBacking(View window, View part) {
+        while (part != null && part != window && !"hkb".equals(name(part))) {
+            tintBacking(part, surface | Color.BLACK);
+            if ("if1".equals(name(part)) || !(part.getParent() instanceof View)) break;
+            part = (View) part.getParent();
+        }
+    }
+
+    private void sheetHeader(View header) {
+        caption(header, 0x7f0a5257, text);
+        View close = header.findViewById(0x7f0a5263);
+        sheetGlyphs(header.findViewById(0x7f0a5259));
+        sheetGlyphs(close);
+        if (close instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) close;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View control = group.getChildAt(i);
+                if (control instanceof ImageView) glyph((ImageView) control, text);
+            }
+        }
+    }
+
+    // A popup can repaint TUX title and close glyphs after their text/tint
+    // callbacks. Mask only the two transparent slots in the confirmed picker.
+    private void sheetGlyphs(View slot) {
+        if (slot == null || !slot.isHardwareAccelerated() || slot.getBackground() != null) return;
+        Saved s = CHANGES.get(slot);
+        if (s != null && s.layer && s.layerFg == text && slot.getLayerType() == View.LAYER_TYPE_HARDWARE) return;
+        if (slot.getLayerType() != View.LAYER_TYPE_NONE && (s == null || !s.layer)) return;
+        if (s == null) s = save(slot);
+        android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setColorFilter(new android.graphics.PorterDuffColorFilter(text, android.graphics.PorterDuff.Mode.SRC_IN));
+        slot.setLayerType(View.LAYER_TYPE_HARDWARE, paint);
+        s.layer = true;
+        s.layerFg = text;
+    }
+
+    // Android 15+ edge-to-edge dialog windows can lack a navigationBarBackground.
+    // Back only the inset directly below the sheet, never the scrim or the keyboard.
+    private void sheetInset(View window, View sheet) {
+        Saved state = CHANGES.get(window);
+        android.graphics.Rect visible = new android.graphics.Rect();
+        int bottom = sheet.getGlobalVisibleRect(visible) ? visible.bottom : 0;
+        int height = window.getHeight();
+        if (visible.width() < window.getWidth() * .95f || bottom >= height
+                || height - bottom > height / 8) {
+            if (state != null) state.removeInset(window);
+            return;
+        }
+        if (state == null) state = save(window);
+        if (state.inset == null) {
+            state.inset = new ColorDrawable(surface | Color.BLACK);
+            window.getOverlay().add(state.inset);
+        }
+        if (state.inset.getColor() != (surface | Color.BLACK)) state.inset.setColor(surface | Color.BLACK);
+        state.inset.setBounds(0, bottom, window.getWidth(), height);
+    }
+
     static void recognizeDialog(View window) {
+        if (nativeSheet(window)) return;
         // Only fixed TikTok headings, no matching on recipient names or text in input fields.
         java.util.ArrayDeque<View> queue = new java.util.ArrayDeque<>();
         queue.add(window);
@@ -656,7 +1416,7 @@ final class ThemePanelContrast {
         secondary = ThemeEngine.secondaryTextColor(context);
     }
 
-    private static String name(View view) {
+    static String name(View view) {
         int id = view.getId();
         if ((id >>> 24) != 0x7f) return "";
         String cached = NAMES.get(id);
@@ -669,10 +1429,17 @@ final class ThemePanelContrast {
     }
 
     private static boolean child(ViewGroup group, String id) {
+        return directChild(group, id) != null;
+    }
+
+    private static View directChild(View parent, String id) {
+        if (!(parent instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) parent;
         for (int i = 0; i < group.getChildCount(); i++) {
-            if (id.equals(name(group.getChildAt(i)))) return true;
+            View child = group.getChildAt(i);
+            if (id.equals(name(child))) return child;
         }
-        return false;
+        return null;
     }
 
     // Both the sheet and its nested list are ku8 -> qb_. Only the outer pair
@@ -756,17 +1523,19 @@ final class ThemePanelContrast {
         }
     }
 
-    private void tintBacking(View view) {
+    private void tintBacking(View view) { tintBacking(view, surface); }
+
+    private void tintBacking(View view, int color) {
         if (view.getBackground() == null) return;
         ColorStateList current = view.getBackgroundTintList();
         Saved state = CHANGES.get(view);
         boolean ours = state != null && state.fill != null && state.fill == current;
-        if (ours && current.getDefaultColor() == surface) return;
+        if (ours && current.getDefaultColor() == color) return;
         if (current != null && !ours && !neutral(current.getDefaultColor())) return;
         if (state == null) state = save(view);
         if (state.plane != null && state.plane == view.getBackground()) return;
         if (!ours) state.nativeFill = current;
-        view.setBackgroundTintList(state.fill = ColorStateList.valueOf(surface));
+        view.setBackgroundTintList(state.fill = ColorStateList.valueOf(color));
     }
 
     private void visit(View view, Area area, int depth) {
@@ -777,6 +1546,16 @@ final class ThemePanelContrast {
         if (view instanceof EditText) {
             if (area == Area.SEARCH && id.equals("k4b")) editor((EditText) view);
             return;
+        }
+        // Some post-save dialogs are first recognized through the generic
+        // share path. The anonymous TuxNavBar would otherwise stop traversal.
+        if (area == Area.SHARE && view instanceof ViewGroup && id.equals("ybb")) {
+            TextView title = visibleTitle(view, 0);
+            if (title != null && view.findViewById(ThemeNavigation.CONTENT) != null
+                    && ("Teilen bei".contentEquals(title.getText()) || "Share to".contentEquals(title.getText()))) {
+                downloadHeading((ViewGroup) view, title);
+                return;
+            }
         }
         if (cls.equals("TuxNavBar")) {
             ThemeNativeTargets.header(view);
@@ -964,9 +1743,12 @@ final class ThemePanelContrast {
     }
 
     private void plane(View view) {
+        plane(view, surface | Color.BLACK);
+    }
+
+    private void plane(View view, int color) {
         Saved state = CHANGES.get(view);
         Drawable current = view.getBackground();
-        int color = surface | 0xff000000;
         if (state != null && state.plane != null && current == state.plane
                 && state.plane.getColor() == color && view.getBackgroundTintList() == null) return;
         if (state == null) state = save(view);
@@ -1024,15 +1806,30 @@ final class ThemePanelContrast {
         android.graphics.ColorFilter filter, appliedFilter, nativeFilter;
         int filterColor, liveWidth, liveColor, oldShadow, layerBg, layerFg;
         float oldRadius, radius, dx, dy;
-        boolean layer, buttonEffect;
+        boolean layer, paletteEffect, headingEffect, downloadSheet;
         SearchLens lens;
         ColorStateList nativeHint, hint;
-        ColorDrawable plane;
+        ColorDrawable plane, inset, marker, detailBar;
         Drawable nativePlane;
+        void removeMarker(View label) {
+            if (marker != null) label.getOverlay().remove(marker);
+            marker = null;
+        }
+        void removeInset(View window) {
+            if (inset != null) window.getOverlay().remove(inset);
+            inset = null;
+        }
+        void removeDetailBar(View root) {
+            if (detailBar != null) root.getOverlay().remove(detailBar);
+            detailBar = null;
+        }
         void restore(View view) {
+            removeDetailBar(view);
+            removeInset(view);
+            removeMarker(view);
             if (layer && view.getLayerType() == View.LAYER_TYPE_HARDWARE) view.setLayerType(View.LAYER_TYPE_NONE, null);
             if (lens != null) view.getOverlay().remove(lens);
-            if ((buttonEffect || liveWidth > 0) && Build.VERSION.SDK_INT >= 33) LiveInk.clear(view);
+            if ((paletteEffect || liveWidth > 0) && Build.VERSION.SDK_INT >= 33) LiveInk.clear(view);
             if (radius > 0 && view instanceof TextView) {
                 TextView label = (TextView) view;
                 if (label.getShadowRadius() == radius && label.getShadowColor() == Color.BLACK) {
@@ -1043,8 +1840,8 @@ final class ThemePanelContrast {
                 view.setBackground(nativePlane);
                 view.setBackgroundTintList(nativeFill);
             }
-            if (hint != null && ((EditText) view).getHintTextColors() == hint) {
-                ((EditText) view).setHintTextColor(nativeHint);
+            if (hint != null && ((TextView) view).getHintTextColors() == hint) {
+                ((TextView) view).setHintTextColor(nativeHint);
             }
             if (label != null && ((TextView) view).getTextColors() == label) ((TextView) view).setTextColor(nativeLabel);
             if (appliedFilter != null && ((ImageView) view).getColorFilter() == appliedFilter) {

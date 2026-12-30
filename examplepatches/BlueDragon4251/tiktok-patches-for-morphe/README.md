@@ -8,17 +8,23 @@ See [test coverage](docs/tiktok-48.4.2.md) and [on-device theme checks](docs/the
 
 ## Available patches
 
-The catalog contains 37 patches. The full acceptance run also enables **Automatic clear display**,
-**Diagnostic tools** and **Theme engine**, which are off by default. It includes the two
-stable Morphe extras **Change installer source** and **Disable Play Store updates**.
+BlueIT 1.5.0 includes **43 patches**. Choose any of the six [optional BlueIT tools](docs/blueit-tools.md)
+in Morphe, then enable them in **BlueIT Service → BlueIT tools**.
+
+The stable desktop acceptance run enables all 43 patches and the two Morphe extras **Change installer source**
+and **Disable Play Store updates**. All six new patches are opt-in. **Automatic clear display**,
+**Diagnostic tools** and **Theme engine** also default to off.
 
 <!-- PATCHES_START EXPANDED -->
 | Patch | Description |
 |---|---|
+| `Account guard` | Shows the active identity and asks for a second tap on recognized social actions. |
 | `Advanced feed filter` | Adds BlueIT feed rules for promotional music, LIVE replays, and minimum like/view ratio. |
 | `Always show publish date` | Always shows the publish date in video author information. Thanks to lyyako for the original implementation. |
 | `Automatic clear display` | Automatically enters TikTok clear-display mode after a configurable delay for each newly played video. |
+| `Automatic part finder` | Finds numbered parts by the same creator among loaded posts. |
 | `BlueIT Service` | Adds the BlueIT Service settings menu to TikTok. |
+| `Comment update tracker` | Marks new visible comments and replies since the last visit and saves discussion bookmarks. |
 | `Copy comments without username` | Copies only the comment text without including the creator's username. |
 | `Custom offline videos limit` | Adds a custom entry to TikTok's offline videos menu with a configurable limit of up to 500 videos. |
 | `Diagnostic tools` | Adds optional Morphe diagnostic logging, filtered reports, and local Java crash capture. |
@@ -35,20 +41,23 @@ stable Morphe extras **Change installer source** and **Disable Play Store update
 | `Feed tab navigation` | Controls which loaded top and bottom navigation tabs remain visible, blocks newly added tabs when requested, and can hide the Tako AI bubble. |
 | `Fix Google login` | Restores Google account sign-in after patching. |
 | `Gesture remapper` | Remaps TikTok feed single tap, double tap, left/right seek, and long-press gestures. |
-| `Hide CAPTCHA popups` | Adds a default-off setting to hide browsing and LIVE puzzle dialogs while preserving login and account verification. |
 | `Hide already seen videos` | Keeps a local BlueIT watch-history and filters videos you already watched from newly loaded feed batches. |
+| `Hide CAPTCHA popups` | Adds a default-off setting to hide browsing and LIVE puzzle dialogs while preserving login and account verification. |
 | `Hide floating promotions` | Removes floating promotional badges, coin icons, and timer banners from the Home feed. |
 | `Hide quick comment reactions` | Hides TikTok's exposed quick emoji row in supported comment inputs. |
 | `Hold-and-slide 2x lock` | Enables TikTok's native hold, slide down, and release gesture to lock 2x speed. |
+| `In-video search` | Finds words in available timed subtitles and seeks to the selected line. |
+| `Interactive theme editor` | Picks visible elements to edit colors, contrast, opacity and corners with importable theme rules. |
 | `Open external links directly` | Opens profile and story website links in the system browser instead of TikTok's in-app browser. Thanks to lyyako for the original implementation. |
 | `Original Photo Mode downloader` | Downloads the original Photo Mode CDN assets instead of keeping TikTok's rendered copies when enabled. |
 | `Playback speed` | Enables playback-speed controls for all videos and remembers the selected speed between videos. |
 | `Remember clear display` | Remembers TikTok's clear-display state between videos. |
 | `Resume videos after scrolling` | Continues supported videos from where playback stopped when returning after a scroll. |
-| `SIM spoof` | Spoofs SIM country and operator information retrieved by TikTok, with country presets for easier setup. |
 | `Sanitize sharing links` | Removes tracking parameters from TikTok links before they are shared. |
-| `Show seekbar` | Shows TikTok's native video seekbar where it would normally be hidden. |
 | `Show seekbar thumbnail` | Shows TikTok's video preview thumbnail while dragging the seekbar. |
+| `Show seekbar` | Shows TikTok's native video seekbar where it would normally be hidden. |
+| `SIM spoof` | Spoofs SIM country and operator information retrieved by TikTok, with country presets for easier setup. |
+| `Smart share history` | Shows locally confirmed previous sends for the current video and recipient. |
 | `Stop video looping` | Stops videos at the end instead of replaying them. |
 | `Theme engine` | Applies runtime-selectable BlueIT themes to TikTok TUX/Compose colors and classic surfaces. |
 | `Translate comments` | Adds comment translation controls using TikTok's translation system, with selectable language exclusions. |
@@ -57,8 +66,8 @@ stable Morphe extras **Change installer source** and **Disable Play Store update
 ## Install or update
 
 1. Add `https://github.com/BlueDragon4251/tiktok-patches-for-morphe` as a patch source in Morphe Manager or refresh the existing online source. For local imports, download the `.mpp` from the [latest release](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/releases/latest) and replace the old local source.
-2. Select the original global TikTok **48.4.2** or **46.7.3** single APK. Both are stable targets in 1.4.0. No experimental toggle is needed.
-3. Choose the patches you want. To reproduce the Galaxy A56 selection, enable all 37 BlueIT patches and **Disable Play Store updates** from Morphe.
+2. Select the original global TikTok **48.4.2** or **46.7.3** single APK. Both are stable targets in 1.5.0. No experimental toggle is needed.
+3. Choose the patches you want. On the Galaxy A56, we tested all 43 BlueIT patches with Morphe's **Disable Play Store updates** patch.
 
 ## Acceptance fixtures
 

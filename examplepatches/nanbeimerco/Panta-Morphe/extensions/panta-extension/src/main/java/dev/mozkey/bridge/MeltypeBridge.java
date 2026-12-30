@@ -244,6 +244,20 @@ public final class MeltypeBridge {
     }
 
     /**
+     * For the typo correction by taps: "0" when the letter before the tab in {@code rawUtf8},
+     * which breaks the romaji, is not one of an English word. "1" until the words are loaded.
+     */
+    public static byte[] englishWordStartForNative(byte[] rawUtf8) {
+        CompositionDetector det = detector;
+        String s = rawUtf8 == null ? "" : new String(rawUtf8, StandardCharsets.UTF_8);
+        int at = s.indexOf('\t');
+        boolean english = det == null || at < 1
+            || det.words.breaksInEnglish(new LanguageMemory.View(useLearning ? memory : null, precedingEnglish),
+                s.substring(0, at) + s.substring(at + 1), at - 1);
+        return (english ? "1" : "0").getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
      * Maps a codepoint range [startCp, endCp) in the romaji-converted reading back to the
      * corresponding slice of {@code fullRawUtf8} (e.g. "kyouhasharur" [4, 8) -> "sharur").
      */

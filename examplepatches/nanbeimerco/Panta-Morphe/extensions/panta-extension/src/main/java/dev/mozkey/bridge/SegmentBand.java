@@ -237,6 +237,42 @@ final class SegmentBand extends View {
         host.bandResized();
     }
 
+    // Kana of the sentence in color, just put right by a typo correction (-1: none).
+    private int markFrom = -1, markLen;
+
+    /** Colors [length] kana from [start] on. */
+    void setMark(int start, int length) {
+        if (start == markFrom && length == markLen) return;
+        markFrom = start;
+        markLen = length;
+        invalidate();
+    }
+
+    private static final int MARK_COLOR = 0xFF22B455;
+
+    /** Behind a part of a segment, [from] on in the sentence: its marked kana, or all of it (kanji). */
+    private void drawMark(Canvas c, String[] part, int from, float x, float w, float bb) {
+        if (markFrom < 0 || markLen <= 0) return;
+        String reading = part[1].isEmpty() ? part[0] : part[1];
+        int len = reading.codePointCount(0, reading.length());
+        int a = Math.max(0, markFrom - from), b = Math.min(len, markFrom + markLen - from);
+        if (a >= b) return;
+        float l = x, r = x + w;
+        if (part[1].isEmpty()) {
+            float at = x + (w - base.measureText(part[0])) / 2;
+            l = at + base.measureText(part[0], 0, part[0].offsetByCodePoints(0, a));
+            r = at + base.measureText(part[0], 0, part[0].offsetByCodePoints(0, b));
+        }
+        Paint.FontMetrics fm = base.getFontMetrics();
+        fill.setStyle(Paint.Style.FILL);
+        fill.setColor((MARK_COLOR & 0x00FFFFFF) | 0x73000000);
+        rect.set(l - dp(1), bb + fm.ascent + dp(2), r + dp(1), bb + fm.descent);
+        c.drawRoundRect(rect, dp(4), dp(4), fill);
+        fill.setColor(MARK_COLOR);
+        rect.set(l, bb + fm.descent - dp(2), r, bb + fm.descent);
+        c.drawRect(rect, fill);
+    }
+
     private boolean ghostShown() {
         return ghost != null && n > 0 && pendingSegs == null;
     }
@@ -2201,11 +2237,15 @@ final class SegmentBand extends View {
         float cx = x + (w - partW[i]) / 2;
         float bb = baseBaseline(y);
         float rb = y + chipH - (chipH < dp(47.5f) ? dp(3) : dp(4)) - dp(22) - ruby.getFontMetrics().descent + dp(1);
-        base.setColor(fg);
-        ruby.setColor(rubyFg);
+        int at = st[i];
         for (String[] part : parts[i]) {
             float bw = base.measureText(part[0]), rw = ruby.measureText(part[1]);
             float col = Math.max(bw, rw);
+            drawMark(c, part, at, cx, col, bb);
+            String kana = part[1].isEmpty() ? part[0] : part[1];
+            at += kana.codePointCount(0, kana.length());
+            base.setColor(fg);
+            ruby.setColor(rubyFg);
             c.drawText(part[0], cx + (col - bw) / 2, bb, base);
             if (!part[1].isEmpty()) c.drawText(part[1], cx + (col - rw) / 2, rb, ruby);
             cx += col;

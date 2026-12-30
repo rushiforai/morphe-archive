@@ -13,6 +13,7 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.opcode
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.string
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
@@ -34,37 +35,84 @@ private object LocalRequestWrapper : Fingerprint(
     ),
 )
 
+private object LocalRequestWrapper459 : Fingerprint(
+    isStatic = true,
+    parameters = listOf("L"),
+    returnType = "L",
+    filters = listOf(
+        string("path undefined"),
+        opcode(Opcode.NEW_INSTANCE, location = MatchAfterImmediately()),
+        methodCall(name = "<init>", parameters = listOf("L", "L", "Ljava/lang/String;", "Ljava/lang/String;"), location = MatchAfterImmediately()),
+        opcode(Opcode.RETURN_OBJECT, location = MatchAfterImmediately()),
+    ),
+)
+
+private object TaskBuilder459 : Fingerprint(
+    isStatic = true,
+    parameters = listOf(CALLABLE, "I", "I"),
+    returnType = "L",
+    filters = listOf(
+        methodCall(name = "<init>", parameters = listOf(CALLABLE, "I", "I", "Z"), opcode = Opcode.INVOKE_DIRECT),
+    ),
+)
+
 /** Lets a content-specific request factory deliver its ordinary offline result to its own callbacks. */
 internal fun MutableMethod.returnOfflineRequestIf(index: Int, predicateCall: String) {
-    val wrapper = LocalRequestWrapper.originalMethod
+    val legacyWrapper = LocalRequestWrapper.originalMethodOrNull
+    if (legacyWrapper != null) {
+        if (returnType != legacyWrapper.returnType && returnType != legacyWrapper.definingClass) {
+            throw PatchException("Expected a local content request factory: $this")
+        }
+        val factory = Fingerprint(
+            parameters = listOf("L", CALLABLE),
+            returnType = legacyWrapper.returnType,
+            filters = listOf(
+                methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(CALLABLE, "I")),
+                opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+                methodCall(reference = legacyWrapper, location = MatchAfterImmediately()),
+            ),
+        ).originalMethod
+        val taskFactory = Fingerprint(
+            definingClass = legacyWrapper.parameterTypes.single().toString(),
+            name = "<clinit>",
+            filters = listOf(fieldAccess(type = factory.parameterTypes.first().toString(), opcode = Opcode.SPUT_OBJECT)),
+        ).instructionMatches.single().fieldReference
+        // Both temporaries on the disabled branch die at return. Only the predicate must
+        // preserve live registers on the original branch.
+        addInstructionsAtControlFlowLabel(
+            index,
+            """
+            $predicateCall
+            move-result t0
+            if-eqz t0, :piko_original
+            sget-object v0, $taskFactory
+            sget-object v1, $UTILS_DESCRIPTOR/OfflineRequest;->REQUEST:$CALLABLE
+            invoke-static {v0, v1}, $factory
+            move-result-object v0
+            return-object v0
+            :piko_original
+            nop
+            """.trimIndent(),
+        )
+        return
+    }
+
+    val wrapper = LocalRequestWrapper459.originalMethod
     if (returnType != wrapper.returnType && returnType != wrapper.definingClass) {
         throw PatchException("Expected a local content request factory: $this")
     }
-    val factory = Fingerprint(
-        parameters = listOf("L", CALLABLE),
-        returnType = wrapper.returnType,
-        filters = listOf(
-            methodCall(opcode = Opcode.INVOKE_VIRTUAL, parameters = listOf(CALLABLE, "I")),
-            opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-            methodCall(reference = wrapper, location = MatchAfterImmediately()),
-        ),
-    ).originalMethod
-    val taskFactory = Fingerprint(
-        definingClass = wrapper.parameterTypes.single().toString(),
-        name = "<clinit>",
-        filters = listOf(fieldAccess(type = factory.parameterTypes.first().toString(), opcode = Opcode.SPUT_OBJECT)),
-    ).instructionMatches.single().fieldReference
-    // Both temporaries on the disabled branch die at return. Only the predicate must
-    // preserve live registers on the original branch.
+    val taskBuilder = TaskBuilder459.originalMethod
     addInstructionsAtControlFlowLabel(
         index,
         """
         $predicateCall
         move-result t0
         if-eqz t0, :piko_original
-        sget-object v0, $taskFactory
-        sget-object v1, $UTILS_DESCRIPTOR/OfflineRequest;->REQUEST:$CALLABLE
-        invoke-static {v0, v1}, $factory
+        sget-object v0, $UTILS_DESCRIPTOR/OfflineRequest;->REQUEST:$CALLABLE
+        const/4 v1, 0x2
+        invoke-static {v0, v1, v1}, $taskBuilder
+        move-result-object v0
+        invoke-static {v0}, $wrapper
         move-result-object v0
         return-object v0
         :piko_original

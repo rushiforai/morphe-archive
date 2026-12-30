@@ -209,8 +209,8 @@ internal class ReelAboveSheetsSites(
  * extension right before the show. The opener keeps the viewer's buttons in its one field of their
  * type.
  *
- * The clips viewer's More helper is the one class loading [LONG_PRESS_MENU] up to 457. On 458 the
- * tag is loaded by a lambda the helper makes for the long press, and the helper is the one class
+ * The clips viewer's More helper's long press tag, [LONG_PRESS_MENU], is loaded by a lambda the
+ * helper makes for the long press, and the helper is the one class
  * that lambda calls which keeps the viewer's buttons and shows a menu it answers. Every More menu of a
  * reel, the "..." button's, the long press's and the reduced one, goes through the one method of the
  * helper answering a menu that keeps a bottom sheet builder in one field, which shows it with the
@@ -587,7 +587,8 @@ private fun Method.recipe(): CommentsRecipe? {
         }
         if (writes.size != 4 || writes.map { it.first.type } != listOf("Z", "I", "F", "Z")) return@mapNotNull null
         val (dim, mode, height, pinned) = writes
-        // 457 keeps a 1 it set up near the top in the flag's register, so a flag read before the max counts too.
+        // Every 460 build keeps a 1 it set up near the top in the flag's register (LX/0UeW;->A00 on 386614099
+        // loads it at instruction 22), so a flag read before the max counts too.
         fun value(register: Int) = constants[register] ?: constantBefore(code, max, register)
         if (value(dim.second) != 0 || value(pinned.second) != 1) return@mapNotNull null
         if (height.second != (result as OneRegisterInstruction).registerA) return@mapNotNull null
@@ -713,8 +714,9 @@ private fun moreSites(pins: SheetPins): MoreSites {
         classDef.methods.any { it.implementation != null && loadsString(it, LONG_PRESS_MENU) }
     }
     val loader = loaders.singleOrNull() ?: stop("expected one class loading \"$LONG_PRESS_MENU\", the clips viewer's More helper, found ${loaders.size}")
-    // Up to 457 the helper loads the tag itself. 458 moved its long press into a lambda it makes, which calls back into it.
-    val helper = if (keeps(loader.type, pins.chrome) != null) loader else moreHelperCalledBy(loader, pins)
+    // A lambda the helper makes for its long press loads the tag and calls back into it (a merged Function0 keeping
+    // only Objects on all four 460 builds, LX/0S24 on 386614099).
+    val helper = moreHelperCalledBy(loader, pins)
     val chrome = keeps(helper.type, pins.chrome) ?: stop("expected the More helper ${helper.type} to keep the viewer's buttons ${pins.chrome} in one field")
     val shows = menuShows(helper, pins)
     val (method, show) = shows.singleOrNull() ?: stop("expected the More helper ${helper.type} to show one menu it answers, keeping a builder, found ${shows.size}")
@@ -857,7 +859,7 @@ private fun moreHelperCalledBy(loader: ClassDef, pins: SheetPins): ClassDef {
         .mapNotNull { classDefByOrNull(it) }
         .filter { menuShows(it, pins).isNotEmpty() }
     return called.singleOrNull()
-        ?: stop("expected ${loader.type}, loading \"$LONG_PRESS_MENU\", to keep the viewer's buttons ${pins.chrome} in one field or to call one More helper that does, found ${called.size}")
+        ?: stop("expected ${loader.type}, loading \"$LONG_PRESS_MENU\", to call one More helper keeping the viewer's buttons ${pins.chrome} in one field, found ${called.size}")
 }
 
 /** The builder's fields the bottom sheet fragment the built sheet keeps sizes the sheet by. */

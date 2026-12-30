@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.2.0
+
+### ✨ New Features
+
+* **Instagram:** Update target support to `459.1.0.56.68` (`386514750`), complete rebrand to **Meloneko**, and refine dialog card styling (`1665a52`, `0180a19`)
+* **Liquid Glass navigation bar:** Integrate the `southstar21` Liquid Glass engine with **Glass Garage**, **Glass Studio**, **Droplet style**, live **Bottom edge blur** toggle, **Reels seekbar placement**, and a grouped **Meloneko Glass extras** panel (Share menu, Comments with ambient light & deep blur, 3-line/generic & modal sheets, DM thread, Story bar, secondary headers, and feed pills) ([#43](https://github.com/kuntal-devrat/Melo/pull/43))
+* **Upload at full quality:** Add full-quality upload support for media and Instants ([#30](https://github.com/kuntal-devrat/Melo/pull/30))
+* **Rounded media corners in feed, story and reels:** Add rounded reel corners and per-surface presets (**Less Rounded** `16 dp`, **Medium** `24 dp`, **High** `30 dp`) ([#30](https://github.com/kuntal-devrat/Melo/pull/30), [#40](https://github.com/kuntal-devrat/Melo/pull/40))
+* **Stories & highlights:** Add missing icons to Story and Highlight menu options ([#37](https://github.com/kuntal-devrat/Melo/pull/37))
+
+### 🐛 Bug Fixes
+
+* **Liquid Glass (Search freeze):** Stop `HeaderBlurController.TopShift` revert loop from freezing the Search / Explore tab (~5s draw stall on Samsung), report rollback layout changes, hold `pendingKeep`/`anchor` weakly, and add `MAX_RELAID_STREAK = 6` circuit breaker in `LiquidGlassController` ([#47](https://github.com/kuntal-devrat/Melo/pull/47), fixes [#26](https://github.com/kuntal-devrat/Melo/issues/26))
+* **Save deleted messages:** Avoid ART `VerifyError` on Android 17 (SDK 37) in the `DirectItemDbHide` hook by clearing `tempReg` to `null` on the null `DirectSQLiteDiskIO` path ([#45](https://github.com/kuntal-devrat/Melo/pull/45), fixes [#44](https://github.com/kuntal-devrat/Melo/issues/44))
+* **Liquid Glass (Instants):** Restore `FloatingAboveBar` base-margin tracking and resting pill-top clamp so Instants stay anchored above the floating bar ([#43](https://github.com/kuntal-devrat/Melo/pull/43))
+* **Rounded corners & navigation insets:** Fix Story corners delay, drop duplicate radius writes, reorder settings, and trim duplicate navigation-bar bottom insets inside bottom sheets ([#40](https://github.com/kuntal-devrat/Melo/pull/40), fixes [#38](https://github.com/kuntal-devrat/Melo/issues/38), [#39](https://github.com/kuntal-devrat/Melo/issues/39))
+* **Mappings download:** Download experiment mappings from the Melo repository, create parent directories, and validate/stage before replacing ([#35](https://github.com/kuntal-devrat/Melo/pull/35), fixes [#34](https://github.com/kuntal-devrat/Melo/issues/34))
+* **Keep chats read locally:** Persist locally read DMs across refresh and restart, advance the in-thread read cursor locally in ghost mode, and roll back the watermark on failed uploads ([#25](https://github.com/kuntal-devrat/Melo/pull/25), fixes [#22](https://github.com/kuntal-devrat/Melo/issues/22))
+* **Instants & Profile:** Deduplicate Instants entries and fix profile friendship chip placement ([#23](https://github.com/kuntal-devrat/Melo/pull/23), fixes [#21](https://github.com/kuntal-devrat/Melo/issues/21))
+* **Profile:** Assign generated view IDs before adding views to `ConstraintLayout` ([#20](https://github.com/kuntal-devrat/Melo/pull/20), fixes [#18](https://github.com/kuntal-devrat/Melo/issues/18))
+* **Theme:** Make buttons follow active Material You colors ([#19](https://github.com/kuntal-devrat/Melo/pull/19))
+* **Glass blur:** Add defensive visibility, pager, and re-entrancy guards ([#32](https://github.com/kuntal-devrat/Melo/pull/32))
+
+### ⚡ Performance Improvements & Sync
+
+* **Save Instants:** Fix Saved Instants lag, search freeze, and scroll reset; serialize vault DB operations, keep confirmed deletes, and preserve scroll anchor ([#33](https://github.com/kuntal-devrat/Melo/pull/33), fixes [#31](https://github.com/kuntal-devrat/Melo/issues/31))
+* **Upstream sync:** Sync recent fixes and improvements from Piko and `southstar21` ([#32](https://github.com/kuntal-devrat/Melo/pull/32))
+
 ## v0.1.7
 
 #### New Features

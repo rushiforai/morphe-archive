@@ -24,16 +24,10 @@ class LwpPlusSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
-
     private fun Method.calls(owner: String, name: String): Boolean = instructions().any {
         val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
         ref?.definingClass == owner && ref.name == name
     }
-
-    private fun Instruction.field(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
 
     /** Opcode and reference of each instruction (registers are checked separately where they matter). */
     private fun List<Instruction>.shape(): List<String> = map { insn ->
@@ -57,7 +51,7 @@ class LwpPlusSmokeTest {
         val insns = stock(clinit).instructions()
         return insns.withIndex().mapNotNull { (i, insn) ->
             val name = ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string ?: return@mapNotNull null
-            val field = insns.drop(i + 1).first { it.opcode == Opcode.SPUT_OBJECT && it.field()?.definingClass == clinit.definingClass }.field()!!
+            val field = insns.drop(i + 1).first { it.opcode == Opcode.SPUT_OBJECT && it.fieldRef()?.definingClass == clinit.definingClass }.fieldRef()!!
             name to field
         }.toMap()
     }
@@ -77,15 +71,15 @@ class LwpPlusSmokeTest {
         val inserted = insns.subList(stockInsns.size - 1, insns.size - 1)
         val load = inserted.first()
         assertEquals(Opcode.SGET_OBJECT, load.opcode, "$label: alias does not load the target")
-        assertEquals(fields.getValue(target).name, load.field()!!.name, "$label: loads the wrong constant")
+        assertEquals(fields.getValue(target).name, load.fieldRef()!!.name, "$label: loads the wrong constant")
         val register = (load as OneRegisterInstruction).registerA
         assertEquals(
             aliases.map { fields.getValue(it).name },
             inserted.drop(1).map { insn ->
                 assertEquals(Opcode.SPUT_OBJECT, insn.opcode, "$label: alias is not a sput-object")
                 assertEquals(register, (insn as OneRegisterInstruction).registerA, "$label: alias stores another register")
-                assertEquals(clinit.definingClass, insn.field()!!.definingClass, "$label: alias writes another class")
-                insn.field()!!.name
+                assertEquals(clinit.definingClass, insn.fieldRef()!!.definingClass, "$label: alias writes another class")
+                insn.fieldRef()!!.name
             },
             "$label: aliased fields",
         )
@@ -135,7 +129,7 @@ class LwpPlusSmokeTest {
             AccessFlags.STATIC.isSet(m.accessFlags) && m.returnType == "V" &&
                 m.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT) &&
                 m.instructions().any {
-                    it.opcode == Opcode.SGET_OBJECT && it.field()?.let { f ->
+                    it.opcode == Opcode.SGET_OBJECT && it.fieldRef()?.let { f ->
                         f.definingClass == initialization.definingClass && f.name == initialization.name
                     } == true
                 }

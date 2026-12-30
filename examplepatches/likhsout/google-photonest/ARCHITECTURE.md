@@ -1,6 +1,6 @@
 # Architecture
 
-> Applies to `gphotos-ultimate` at bundle version `1.2.x` (**22 selectable patches**, `8.0.0–8.4.0`). GPL-3.0 derivative of
+> Applies to `google-photonest` (**19 selectable patches**, `8.0.0–8.4.0`). GPL-3.0 derivative of
 > `Akash-Sriram/morphe-google-photos` (MGP), itself derived from `RookieEnough/De-Vanced`, built on the
 > Morphe patch engine (`app.morphe:morphe-patcher` 2.0.1, plugin `app.morphe.patches` 2.0.0).
 
@@ -42,7 +42,7 @@ in L3. Anything else is a build-time or runtime crash waiting for the next Photo
 
 ### 2.1 Shipped patches (what Morphe Manager lists)
 
-The bundle ships **22 individually selectable patches**: **16 core MGP v1.20 patches** (`Morphe settings`, `MicroG support`, `Spoof features`, `Phenotype flag manager`, `Toolkit bindings`, `DCIM & backup control`, `Timeline folder filter`, `Restore Made for You & creation downloads`, `External storage & USB media scanner`, `Remove telemetry & analytics`, `Share privacy & EXIF scrubber`, `Auto-download AI models`, `Story fonts & Memory carousel`, `Floating tab bar`, `AMOLED dark theme`, `Custom branding`) plus **6 opt-in Ultimate suite patches** (all `default = false`): `Full-Speed Background Network`, `Backup Health & Pipeline Ledger`, `Storage Rescue Planner`, `Library Power`, `Comfort & Cleanup`, and `Flag Snapshots & Diff`.
+The bundle ships **19 individually selectable patches**: **16 core MGP v1.20 patches** (`Morphe settings`, `MicroG support`, `Spoof features`, `Phenotype flag manager` — which also includes `Flag Snapshots & Diff` and `Comfort & Cleanup`, `Toolkit bindings`, `DCIM & backup control`, `Timeline folder filter`, `Restore Made for You & creation downloads`, `External storage & USB media scanner`, `Remove telemetry & analytics`, `Share privacy & EXIF scrubber`, `Auto-download AI models`, `Story fonts & Memory carousel`, `Floating tab bar`, `AMOLED dark theme`, `Custom branding`) plus **3 opt-in extra suite patches** (all `default = false`): `Full-Speed Background Network`, `Backup Health & Pipeline Ledger` (which also includes `Storage Rescue Planner`), and `Library Power`.
 
 Shared helper consolidation keeps patch-time resolution uniform across `GooglePhotos`: `BindingHelpers.kt` (`googlephotos/misc/`) and `BytecodeUtils.kt` (`util/`), plus `PhenotypeFlagManagerPatch` / `SettingsPatch` / `ToolkitBindingsPatch` driving runtime bindings.
 
@@ -168,23 +168,22 @@ must therefore guard its own call sites — a setting that is read but never enf
 placeholder. `Setting.parent(...)` gives cascading availability so a sub-toggle cannot be live while its
 section master switch is off.
 
-`MorpheSettingsScreen.createRootView` builds the page imperatively. Current section order and anchors:
+`MorpheSettingsScreen.createRootView` builds the page imperatively. Current section order:
 
-| # | Section | Anchor |
+| # | Section | Contents |
 |:--:|---|---|
-| 0 | Overview banner card | before all sections (live Backup, Speed & Toolkit chips) |
-| 1 | Backup & Storage | first `createSectionHeader` block |
-| 2 | Network & Transfer Speed | opt-in Full-Speed Background Network + Schedule & Guards |
-| 3 | Backup Health | opt-in Backup errors console + Pipeline & Storage Ledger |
-| 4 | Comfort & Cleanup | opt-in Quiet Google Photos declutter dialog (7 filters) |
-| 5 | Timeline & Photos View | device folder timeline filter |
-| 6 | Interface & Navigation | Floating Menu Bar style |
-| 7 | Flags & Experiments | Flag Manager, Curated Presets, Flag Snapshots & Diff, Reset |
-| 8 | Toolkit & Media Management | Native Toolkit + Cache Cleaner |
-| 9 | On-Device AI & Models | AI & ML Model Manager |
-| 10 | Diagnostics & Logs | Diagnostics Viewer & Session Logs |
-| 11 | Creations Registry | MFY exported creations ledger |
-| 12 | About Morphe | last |
+| 0 | Storage & Library overview | card above all categories |
+| 1 | Favorites | up to 8 rows pinned by press-and-hold; open by default |
+| 2 | Backup & Storage | backup profile, photos-only upload, Backup delay & guards, DCIM folders, Backup Health, Storage Rescue |
+| 3 | Network & Transfer Speed | opt-in Full-Speed Background Network + schedule |
+| 4 | Library & Timeline | timeline folders, USB scanner, Smart Views & Date Audit, Quiet Google Photos |
+| 5 | Privacy & Clean Share | link and EXIF cleaning, Recents privacy shield, biometric lock |
+| 6 | Interface & Experiments | floating menu bar, App icon, dynamic color, Curated Presets |
+| 7 | Tools, AI & Diagnostics | Google Photos Toolkit, Toolkit shortcut in albums |
+| 8 | Advanced | settings export / import, pipeline ledger, flag manager and snapshots, cache cleaner, AI models, diagnostics, resets |
+| 9 | About | version hero (tap to copy build info), developer, GitHub repository, project website, report an issue, credits & license; always last |
+
+Categories 2 to 9 are closed when the screen opens. Rows of a patch that is not included are hidden.
 
 ---
 

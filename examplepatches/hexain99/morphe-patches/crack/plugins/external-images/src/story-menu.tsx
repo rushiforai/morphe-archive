@@ -1,6 +1,6 @@
 // An item in the menu that "…" opens on a story's page.
 //
-// In Crack, both layouts of the page get the menu from useStoryUserActions (module 7495),
+// In Crack, both layouts of the page get the menu from useStoryUserActions (module 7489),
 // whose onPressActions passes the items to ActionSheet.show (module 4950) before it returns. The
 // items are ActionSheetItem elements (module 4966), which close the sheet before their onPress.
 import type { IconProps } from '../../lib/crack.ts';

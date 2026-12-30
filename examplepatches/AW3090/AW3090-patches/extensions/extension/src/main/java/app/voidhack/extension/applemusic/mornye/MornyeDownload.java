@@ -74,7 +74,9 @@ public final class MornyeDownload {
 
     // ---- Mornye chạy theo Apple Music ----
 
-    private static boolean warmed;
+    // Task đã làm nóng Mornye. Tiến trình có thể còn sống nhờ nhạc nền sau khi vuốt tắt app,
+    // nên không dùng cờ theo tiến trình: mở lại app là một task mới và phải mở Mornye lại.
+    private static int warmedTask = -1;
 
     private static SharedPreferences preferences(Context context) {
         return context.getSharedPreferences("voidhack_mornye", Context.MODE_PRIVATE);
@@ -131,8 +133,10 @@ public final class MornyeDownload {
      * trong nền, sẵn sàng khi bạn bấm "Tải xuống qua Mornye".
      */
     private static void warmUp(Activity activity) {
-        if (warmed || !enabled(activity)) return;
-        warmed = true;
+        if (!enabled(activity) || activity.getTaskId() == warmedTask) return;
+        // Màn hình phụ mở trong task riêng không tính là mở lại app.
+        if (warmedTask != -1 && !activity.isTaskRoot()) return;
+        warmedTask = activity.getTaskId();
         activity.getWindow().getDecorView().postDelayed(() -> launchBriefly(activity,
                 () -> Toast.makeText(activity, MornyeText.get(activity, "launched"), Toast.LENGTH_SHORT).show(),
                 () -> {

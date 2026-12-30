@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.Test;
@@ -103,6 +104,18 @@ public class CompetitionFilterTest {
         assertEquals("A|B", CountryFilter.nameOf("A|B|3"));
         assertEquals("Plain", CountryFilter.nameOf("Plain"));
         assertNull(CountryFilter.nameOf(null));
+    }
+
+    @Test
+    public void bundledLeaguesAreTheFirstOptions() throws Exception {
+        // The shape of 246's res/raw/leagues_with_transfers.json (it starts with a byte order mark).
+        Map<String, String> seeds = CountryData.parseBundled("\uFEFF[{\"Name\":\"Premier League\",\"Id\":47,\"CountryCode\":\"ENG\"},"
+                + "{\"Name\":\"Bundesliga 2\",\"Id\":146,\"CountryCode\":\"GER\"},{\"Name\":\"World Cup\",\"Id\":77,\"CountryCode\":\"INT\"},"
+                + "{\"Name\":\"No id\",\"CountryCode\":\"ENG\"}]");
+        assertEquals(2, seeds.size());
+        assertEquals("England \u00b7 Premier League", seeds.get("47"));
+        assertEquals("ENG", CountryData.code(null, 47));
+        assertNull("INT can be national teams or clubs", CountryData.code(null, 77));
     }
 
     @Test

@@ -242,7 +242,8 @@ public class HookFlags {
         return features;
     }
 
-    public static boolean hideInboxSuggestions(String category) {        // The same response also carries pending follow requests.
+    public static boolean hideInboxSuggestions(String category) {
+        // The same response also carries pending follow requests.
         return hideSuggestedAccounts && ("message_suggestions".equals(category)
                 || "people_who_follow_you".equals(category)
                 || "suggested_accounts_to_follow".equals(category));

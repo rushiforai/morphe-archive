@@ -42,7 +42,7 @@ internal val TIME_FORMAT_CALLS = listOf(
 @Suppress("unused")
 val twentyFourHourTimePatch = fotMobControls.featurePatch(
     TIME_24_HOUR,
-    default = false,
+    default = true,
 ) {
     classDefBy(FOTMOB_HOUR_FORMAT)
 

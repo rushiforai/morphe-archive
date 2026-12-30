@@ -29,6 +29,7 @@ import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import app.southstar21.extension.shared.liquidglass.GlassShaders;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.instagram.Health;
 
@@ -158,7 +159,8 @@ final class LiquidGlassDrawable extends Drawable {
 
     private final RectF pill = new RectF();
     private final RectF fullPill = new RectF();
-    private float minimize;
+    /** How shrunk the bar is, across and down: the same but for a moment in Jelly mode. */
+    private float minimize, minimizeDown;
     private boolean southstar21;
     /** iOS style: 0..1 while the bar is pressed, its glass bending more and over a wider rim. */
     private float liquid;
@@ -398,10 +400,13 @@ final class LiquidGlassDrawable extends Drawable {
     RectF getPill() {
         RectF full = getFullPill();
         pill.set(full);
-        if (minimize > 0f) {
-            float s = currentScale();
-            float w = full.width() * s;
-            float h = full.height() * s;
+        if (capsule != null && !capsule.expressive().bounds().isEmpty()) {
+            pill.set(capsule.expressive().bounds());
+            return pill;
+        }
+        if (minimize != 0f || minimizeDown != 0f) {
+            float w = full.width() * scaleX();
+            float h = full.height() * scaleY();
             pill.set(full.centerX() - w / 2f, full.bottom - h, full.centerX() + w / 2f, full.bottom);
         }
         if (swell != 1f) {
@@ -429,14 +434,29 @@ final class LiquidGlassDrawable extends Drawable {
         invalidateSelf();
     }
 
+    /** The size of what's on the bar, over its full size. */
     float currentScale() {
+        return minimize == minimizeDown ? scaleX() : (scaleX() + scaleY()) / 2f;
+    }
+
+    float scaleX() {
         return 1f - (1f - style.shrunkScale) * minimize;
+    }
+
+    float scaleY() {
+        return 1f - (1f - style.shrunkScale) * minimizeDown;
     }
 
     /** {@code progress} 0 = full bar, 1 = shrunk while scrolling. */
     void setMinimize(float progress) {
-        if (minimize == progress) return;
-        minimize = progress;
+        setMinimize(progress, progress);
+    }
+
+    /** The same with a width and a height of its own. */
+    void setMinimize(float across, float down) {
+        if (minimize == across && minimizeDown == down) return;
+        minimize = across;
+        minimizeDown = down;
         invalidateSelf();
     }
 
@@ -460,6 +480,12 @@ final class LiquidGlassDrawable extends Drawable {
         backdropStale = false;
         recordAgain = stale;
         style = styleSource.get();
+        if (style.expressive != ExpressiveLayout.NONE && capsule != null) {
+            // Its shapes, and nothing of the page behind them.
+            discardRecordings();
+            capsule.expressive().draw(canvas);
+            return;
+        }
         getPill();
         if (pill.width() <= 0 || pill.height() <= 0) return;
         float radius = cornerRadius();
@@ -657,11 +683,9 @@ final class LiquidGlassDrawable extends Drawable {
                 // The edge blur sits between content and bar; the glass blurs on its own.
                 if (child instanceof EdgeBlurView) continue;
                 if (!intersects(child, originX - pad, originY - pad, w, h)) continue;
-                int save = rc.save();
-                rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
                 RenderLoop.recorded(child);
-                child.draw(rc);
-                rc.restoreToCount(save);
+                // Without its videos' own views, which would move their surfaces (see Siblings).
+                Siblings.draw(rc, child, true);
             }
             // Videos playing under the bar are holes in the recording: fill them with copies
             // where those work, then the base color (for the window's background) everywhere

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string]$BaseApk = 'C:\Users\ElectroUndead\Projects\gboard-voice-patches\build-cache\gboard-18.8.3-arm64-v8a.apk',
-    [string]$UpstreamMpp = 'C:\Users\ElectroUndead\Projects\gboard-voice-patches\build-cache\patches-4.26.0.mpp',
+    [string]$UpstreamMpp = 'C:\Users\ElectroUndead\Projects\gboard-voice-patches\build-cache\patches-4.27.2.mpp',
     [string]$OutApk = 'C:\Users\ElectroUndead\Desktop\Gboard-GigaAM\Gboard-18.8.3-Samsung-GigaAM-Dev-signed.apk',
     [string]$PackageName = 'gboardsamsung.com.google.android.inputmethod.latin',
     [int]$VersionCode = 176125100,
@@ -51,7 +51,7 @@ try {
             & $gradlew ':patches:buildAndroid'
             if ($LASTEXITCODE -ne 0) { throw "Gradle :patches:buildAndroid failed" }
         }
-        $ourMpp = (Get-ChildItem "$repoRoot\patches\build\libs\*.mpp" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+        $ourMpp = (Get-ChildItem "$repoRoot\patches\build\libs\*.mpp" | Where-Object { $_.Name -notmatch '-(sources|javadoc)\.mpp$' } | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
         if (-not $ourMpp) { throw "No .mpp found in patches/build/libs" }
         Write-Host "[build-apk] Our MPP: $ourMpp"
 

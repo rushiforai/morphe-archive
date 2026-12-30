@@ -2,12 +2,28 @@
 // Stories: the Ghost mode tab (GhostPlayPatch and its dialogs).
 import "./playback.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { ART, AV, def, V } from "../core.js";
+import { ART, AV, PREF, V, def } from "../core.js";
 import { PARTS } from "../parts.js";
-import { SCN_HOLD, scen, part7, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
-  miniVideo } from "./kit.js";
-import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, chips7, sb7, fingerOn, search7, pb7, player7, next7 } from "./kit-more.js";
+import {
+  KEEP,
+  SCN_HOLD,
+  at,
+  buzz,
+  device,
+  fingerTo,
+  later,
+  miniSeek,
+  miniTime,
+  miniVideo,
+  pairPill,
+  part7,
+  scStretch,
+  scen,
+  situation,
+  tapF,
+} from "./kit.js";
+import { DLG7_BOX, midOf, pageRows, sheet7, toast7 } from "../demos/more.js";
+import { big7, chips7, fingerOn, ico7, next7, pb7, player7, row7, sb7, search7, top7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { ghostIco7 } from "./playback.js";
 
@@ -219,13 +235,14 @@ const HG_PX = 184 / 400;
 const hgFmt = s => (Math.round(s * 100) / 100).toFixed(2) + "x";
 function holdg7(box, c) {
   const o = { on: true, swipe: true, lock: true, launcher: true, haptic: true, slots: 4, max: 4, min: .25, step: .25, dist: 18, badgeAlways: false, unlockOnChange: true, plan: "swipe", drag: 1, ...c };
-  const hold = +V("morphe_speed_tap_and_hold") || 2;
+  const hold = +(V("morphe_speed_tap_and_hold") ?? 2); // 0: YouTube's tap and hold is off, and the hold gesture never starts
   box.innerHTML = device("land", `<div class="vid7" style="position:absolute;inset:0;background:${ART[3]};transition:background .3s"></div><div class="ctl7" style="position:absolute;inset:0;transition:opacity .3s">${miniSeek(35)}${miniTime("2:41 / 12:07")}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), W = dev.clientWidth, H = dev.clientHeight, dx = (o.plan === "left" ? -60 : o.plan === "swipe" ? 70 : 0) * o.drag, // the whole drag stays on the phone: a finger that left the glass holds nothing
     x0 = Math.min(W - 14 - Math.max(0, dx), Math.max(14 - Math.min(0, dx), W * .42)), y0 = H * (o.plan === "launcher" ? .62 : .5); // (the launcher: pressed lower, so the drag up stays clear of the speed pill at the top)
   const pill = t => { let p = dev.querySelector(".hg7"); if (!t) { p?.remove(); return; } if (!p) { dev.insertAdjacentHTML("beforeend", `<div class="toastin hg7" style="top:8%"></div>`); p = dev.querySelector(".hg7"); } p.textContent = t; };
   const badge = (t) => { let b = dev.querySelector(".hb7"); if (!t) { b?.remove(); return; } if (!b) { dev.insertAdjacentHTML("beforeend", `<div class="hb7 new7" style="position:absolute;left:50%;top:6%;translate:-50% 0;display:flex;gap:2px;align-items:center;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.6);font-size:13px;font-weight:600;z-index:3;transition:opacity .3s">${ico7("lock", 14)}<span></span></div>`); b = dev.querySelector(".hb7"); } b.querySelector("span").textContent = t; };
   const L0 = o.plan === "launcher" ? 250 : 0; // (the launcher stories hold the player 0.9 s first: the engine's opening rule)
+  if (!hold) { pairPill("Tap and hold speed is 0: the hold gesture is off"); at(150, () => fingerTo(f, x0, y0)); at(400, () => f.classList.add("hold")); at(2000, () => f.classList.remove("hold", "show")); return ""; }
   at(150 + L0, () => fingerTo(f, x0, y0));
   at(400 + L0, () => { f.classList.add("hold"); pill(o.on ? hgFmt(hold) : `${hold}x ▶▶`); });
   let speed = hold;
@@ -261,7 +278,7 @@ function holdg7(box, c) {
   if (o.plan === "launcher") {
     const L = L0; at(0, KEEP);
     at(650 + L, () => fingerTo(f, x0, y0 - 18, 300));
-    if (!o.launcher) { at(1600 + L, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
+    if (!o.launcher || o.acts && !o.acts.length) { at(1600 + L, () => { f.classList.remove("hold", "show"); pill(""); }); return ""; }
     // the launcher's places hold what Action 1 to 5 are set to (RadialLayout: the first place on the left)
     // each action once, in slot order (HoldGestureController.launcherActions: a slot repeating an earlier slot's action
     // adds no place), and the finger lifts on the place of the picked slot's action
@@ -327,6 +344,16 @@ function holdg7(box, c) {
 const HG_ACT = { SCREEN_LOCK: ["lock", "Lock screen"], LOOP: ["loop", "Loop video"], SCREENSHOT: ["image", "Save frame"], WATCH_LATER: ["clock", "Save to Watch later"], TIMESTAMP_URL: ["link", "Copy link at current time"], TRANSCRIPT_SEARCH: ["trsearch", "Search transcript"] };
 const HG_SLOTS = ["SCREEN_LOCK", "LOOP", "SCREENSHOT", "WATCH_LATER", "TIMESTAMP_URL"]; // Action 1 to 5 by default (Settings.java)
 const hgActs = () => HG_SLOTS.map((d, i) => V(`morphe_hold_gesture_launcher_slot_${i + 1}`) || d);
+const hgSlots = () => +V("morphe_hold_gesture_launcher_slot_count") || 4;
+// Launcher actions (LauncherAction.fromSettings): the list's actions, each once, Search transcript only while it is on
+const hgListed = v => [...new Set(String(v || "").split(",").map(s => s.trim()))].filter(a => HG_ACT[a] && (a !== "TRANSCRIPT_SEARCH" || V("morphe_transcript_search")));
+// a Morphe from before that list still has Action 1 to 5 (app-pre.js takes removedIn off the rows it shows)
+function hgPlaces() {
+  const slot = PREF.morphe_hold_gesture_launcher_slot_1;
+  if (slot && !slot.removedIn) return { acts: hgActs(), slots: hgSlots() };
+  const acts = hgListed(V("morphe_hold_gesture_launcher_actions"));
+  return { acts, slots: acts.length };
+}
 const hgLabel = a => a === "LOOP" && V("morphe_loop_video") ? "Stop looping" : (HG_ACT[a] || HG_ACT.LOOP)[1];
 // (the snackbars once the hand has lifted away, never over it)
 function hgRun(dev, a, L = 0) {
@@ -344,7 +371,7 @@ function hgRun(dev, a, L = 0) {
 }
 const HG_SENS = { LOW: 26, NORMAL: 18, HIGH: 12 }, HG_STEP = { STEP_005: .05, STEP_010: .1, STEP_025: .25, STEP_050: .5 };
 const hgNow = () => ({ swipe: !!V("morphe_hold_gesture_speed_swipe"), lock: !!V("morphe_hold_gesture_lock"), launcher: !!V("morphe_hold_gesture_launcher"), haptic: !!V("morphe_hold_gesture_haptic_feedback"),
-  slots: +V("morphe_hold_gesture_launcher_slot_count") || 4, max: +V("morphe_hold_gesture_speed_max") || 4, min: +V("morphe_hold_gesture_speed_min") || .25,
+  ...hgPlaces(), max: +V("morphe_hold_gesture_speed_max") || 4, min: +V("morphe_hold_gesture_speed_min") || .25,
   step: HG_STEP[V("morphe_hold_gesture_speed_step")] || .25, dist: HG_SENS[V("morphe_hold_gesture_speed_sensitivity")] || 18, badgeAlways: !!V("morphe_hold_gesture_lock_badge_always"), unlockOnChange: !!V("morphe_hold_gesture_unlock_on_video_change") });
 scen("seekbar", "hold_gesture", (box, on) => (situation("Holding the video, then dragging right"), holdg7(box, { ...hgNow(), on: !!on, plan: "swipe" })));
 SCN_HOLD.morphe_hold_gesture_speed_swipe = 5300;
@@ -359,15 +386,16 @@ SCN_HOLD.morphe_hold_gesture_lock = 3200; SCN_HOLD.morphe_hold_gesture_lock_badg
 scen("seekbar", "hold_gesture_lock", (box, on) => (situation("Holding, then dragging down"), holdg7(box, { ...hgNow(), lock: !!on, plan: "lock" })));
 scen("seekbar", "hold_gesture_lock_badge_always", (box, on) => (situation("A locked speed, then the controls hide"), holdg7(box, { ...hgNow(), lock: true, badgeAlways: !!on, plan: "badge" })));
 scen("seekbar", "hold_gesture_unlock_on_video_change", (box, on) => (situation("A locked speed, then the next video"), holdg7(box, { ...hgNow(), lock: true, unlockOnChange: !!on, plan: "change" })));
-scen("seekbar", "hold_gesture_launcher", (box, on) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), launcher: !!on, plan: "launcher" })));
-scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), slots: +v || 4, plan: "launcher" })));
+scen("seekbar", "hold_gesture_launcher", (box, on) => { const now = hgNow(); if (!now.acts.length) pairPill("The launcher is not shown without actions");
+  return situation("Holding, then dragging up"), holdg7(box, { ...now, launcher: !!on, plan: "launcher" }); });
+scen("seekbar", "hold_gesture_launcher_slot_count", (box, v) => (situation("Holding, then dragging up"), holdg7(box, { ...hgNow(), acts: hgActs(), slots: +v || 4, plan: "launcher" })));
 // Action 1 to 5 (list pickers: what each place of the launcher runs): the same hold and drag up, the finger lifts on
 // that place, and what it ran shows. The launcher has at least as many places as the one shown (a place past
 // Number of actions is not offered: LauncherSlotAvailability).
 for (let n = 1; n <= 5; n++) {
   SCN_HOLD[`morphe_hold_gesture_launcher_slot_${n}`] = 4000;
   scen("seekbar", `hold_gesture_launcher_slot_${n}`, (box, v) => { const acts = hgActs(); acts[n - 1] = v || HG_SLOTS[n - 1];
-    situation("Holding, dragging up, then lifting on the place"); return holdg7(box, { ...hgNow(), acts, slots: Math.max(n, hgNow().slots), pick: n - 1, plan: "launcher" }); });
+    situation("Holding, dragging up, then lifting on the place"); return holdg7(box, { ...hgNow(), acts, slots: Math.max(n, hgSlots()), pick: n - 1, plan: "launcher" }); });
 }
 // Player button action (GhostPlayPatch.onPlayerButtonShortClick, Morphe 2.6): a video playing in Ghost mode, its player
 // button tapped. Toggle Ghost mode takes this video out of Ghost mode (the ghost crossed out, "Ghost mode OFF for this
@@ -443,11 +471,34 @@ scen("player", "video_bookmarks_library", box => {
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { ghTap, holdg7, HG_ACT, hgNow };
-expose({ ghTop7: () => ghTop7, ghWatch7: () => ghWatch7, ghGo: () => ghGo, ghTap: () => ghTap,
-  GH_ON_MSG: () => GH_ON_MSG, GH_HIST: () => GH_HIST, ghCard: () => ghCard, ghHist7: () => ghHist7,
-  ghSettings7: () => ghSettings7, GH_HROW: () => GH_HROW, replay7: () => replay7, HG_PX: () => HG_PX,
-  hgFmt: () => hgFmt, holdg7: () => holdg7, HG_ACT: () => HG_ACT, HG_SLOTS: () => HG_SLOTS, hgActs: () => hgActs,
-  hgLabel: () => hgLabel, hgRun: () => hgRun, HG_SENS: () => HG_SENS, HG_STEP: () => HG_STEP, hgNow: () => hgNow,
-  bmBtn7: () => bmBtn7, bmPlayer7: () => bmPlayer7, bmSheet7: () => bmSheet7 },
-  { replay7: v => (replay7 = v), holdg7: v => (holdg7 = v), hgRun: v => (hgRun = v) });
+export { ghTap, hgListed, hgNow, holdg7 };
+expose({
+  GH_HIST: () => GH_HIST,
+  GH_HROW: () => GH_HROW,
+  GH_ON_MSG: () => GH_ON_MSG,
+  HG_ACT: () => HG_ACT,
+  HG_PX: () => HG_PX,
+  HG_SENS: () => HG_SENS,
+  HG_SLOTS: () => HG_SLOTS,
+  HG_STEP: () => HG_STEP,
+  bmBtn7: () => bmBtn7,
+  bmPlayer7: () => bmPlayer7,
+  bmSheet7: () => bmSheet7,
+  ghCard: () => ghCard,
+  ghGo: () => ghGo,
+  ghHist7: () => ghHist7,
+  ghSettings7: () => ghSettings7,
+  ghTap: () => ghTap,
+  ghTop7: () => ghTop7,
+  ghWatch7: () => ghWatch7,
+  hgActs: () => hgActs,
+  hgFmt: () => hgFmt,
+  hgLabel: () => hgLabel,
+  hgListed: () => hgListed,
+  hgNow: () => hgNow,
+  hgPlaces: () => hgPlaces,
+  hgRun: () => hgRun,
+  hgSlots: () => hgSlots,
+  holdg7: () => holdg7,
+  replay7: () => replay7,
+});

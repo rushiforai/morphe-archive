@@ -1,5 +1,6 @@
 package app.template.patches.camscanner.misc.gms
 
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 import app.template.patches.shared.misc.gms.GmsCoreScope
 import app.template.patches.shared.misc.gms.gmsCoreSupportPatch
@@ -8,10 +9,10 @@ import app.template.patches.shared.misc.gms.gmsCoreSupportPatch
 // that goes to CamScanner's server). Google Play services ties that token to the original signing
 // certificate, so the re-signed app needs MicroG RE, which spoofs it (emulator 2026-11-28: the
 // button opens MicroG RE's account picker). With this patch, push (FCM) is routed to MicroG RE
-// too; that path was not runtime-tested, and there is no "Spoof signature" here. The "Push via
-// Google Play services" option (signInOnly) keeps push on Google Play services and sends only the
-// sign-in to MicroG RE. Off by default: the app works without an account, and the extension asks
-// the user to install MicroG RE on every launch until it is installed.
+// too; that path was not runtime-tested. The "Push via Google Play services" option (signInOnly)
+// keeps push on Google Play services and sends only the sign-in to MicroG RE. Brings both spoof
+// patches along like CamScanner's other patches (#287). Off by default: the app works without an
+// account, and the extension asks the user to install MicroG RE on every launch until it is installed.
 @Suppress("unused")
 val gmsCoreSupportPatch = gmsCoreSupportPatch(
     fromPackageName = "com.intsig.camscanner",
@@ -20,6 +21,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
     mainActivityOnCreateFingerprint = MainActivityOnCreateFingerprint,
     compatibility = COMPATIBILITY_CAMSCANNER,
     default = false,
+    dependencies = setOf(resignedBuildPatch),
     // No clone: the provider authorities (com.intsig.provider.Documents / .CSOpenApi) are not under
     // the package name, so the rename keeps them and the clone cannot be installed next to the
     // stock app; the dex hard-codes content://com.intsig.provider.* URIs, and the Firebase config

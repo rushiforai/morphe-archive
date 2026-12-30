@@ -48,7 +48,8 @@ public class CrashGuardTest {
 
     private static final class FakeClock implements CrashGuard.Clock {
         long wall = 1_000_000L;
-        long elapsed = 10_000L;
+        // Hours after the phone started, as usual.
+        long elapsed = 10_000_000L;
 
         @Override
         public long wallMillis() {
@@ -244,5 +245,14 @@ public class CrashGuardTest {
         assertFalse(CrashGuard.enteredSafeModeThisStart());
         // The streak stays at the threshold, so the next start tries again.
         assertEquals(String.valueOf(CrashGuard.THRESHOLD), records.files.get(CrashGuard.CRASH_STREAK));
+    }
+
+    @Test
+    public void resumeSaysWhenItCouldNotBeSaved() {
+        store.externalWrite("_safe_mode", true);
+        store.refuseCommits = true;
+        assertFalse(CrashGuard.resume(false));
+        assertFalse(CrashGuard.resume(true));
+        assertTrue(HevalSettings.isSafeMode());
     }
 }

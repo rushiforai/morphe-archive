@@ -16,6 +16,7 @@ import android.os.Build;
 import android.view.View;
 import android.view.ViewGroup;
 import app.southstar21.extension.instagram.compat.Yields;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.Dims;
 
@@ -389,11 +390,9 @@ final class EdgeBlurView extends View {
                 View child = parent.getChildAt(i);
                 if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
                 if (child instanceof EdgeBlurView) continue;
-                int save = rc.save();
-                rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
                 RenderLoop.recorded(child);
-                child.draw(rc);
-                rc.restoreToCount(save);
+                // Without its videos' own views, which would move their surfaces (see Siblings).
+                Siblings.draw(rc, child, true);
             }
             // Videos are holes in the recording: fill them with copies where those work, then
             // the base color (for the window's background) everywhere but uncopied videos.

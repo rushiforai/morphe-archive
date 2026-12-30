@@ -28,6 +28,11 @@ private val GMA_LOADERS = listOf(
     listOf("${GMA}banner/AdView;") to GMA_LOAD_CALLBACK,
 )
 
+// Without a load no network is needed, but MobileAds.initialize still starts all of them, and one
+// (Moloco) sometimes crashed the app on a first start. This is the SDK's own switch to leave them
+// out; the SDK itself still starts and calls the app back.
+private const val GMA_CONFIG = "${GMA}initialization/InitializationConfig;"
+
 // Parth Ads, CREX's own ad exchange (parthadex.com house and direct-sold ads). The class name is
 // kept; every public load method takes one of its typed *LoadCallback listeners.
 private const val PARTH_AD_REQUEST = "Lcom/parth/ads/AdRequest;"
@@ -74,6 +79,12 @@ val disableAdsPatch = bytecodePatch(
             }
             if (neutered == 0) throw PatchException("No GMA load entry point found on ${owners.joinToString()}")
         }
+
+        // 1b. The networks behind GMA mediation are not started.
+        val adaptersDisabled = mutableClassDefBy(GMA_CONFIG).methods.singleOrNull {
+            it.name == "getMediationAdapterInitializationDisabled" && it.returnType == "Z" && it.parameterTypes.isEmpty()
+        } ?: throw PatchException("No mediation switch found on $GMA_CONFIG")
+        adaptersDisabled.returnEarly(true)
 
         // 2. Parth Ads: banner, inline/native, interstitial, app-open, prediction and poll ads.
         neuter(PARTH_AD_REQUEST, "Parth ad load") { method ->

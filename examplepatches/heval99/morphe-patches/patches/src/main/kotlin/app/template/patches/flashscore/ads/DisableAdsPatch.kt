@@ -1,14 +1,28 @@
 package app.template.patches.flashscore.ads
 
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.template.patches.flashscore.premium.subscriptionKeyField
 import app.template.patches.flashscore.shared.ForcedConfigValue
 import app.template.patches.flashscore.shared.forceRemoteConfigValues
 import app.template.patches.shared.Constants.COMPATIBILITY_FLASHSCORE
 import app.template.patches.shared.addInstructionsChecked
+import app.template.patches.shared.addInstructionsWithLabelsChecked
+import app.template.patches.shared.requireNoBranchTargetAt
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 // Since 26.11.4 R8 repackages Google's next-generation Mobile Ads SDK into ads_mobile_sdk.* (only
 // AdActivity and a few internal classes keep their names), so the SDK surface can no longer be
@@ -25,10 +39,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 //   4. The video player never receives a VMAP response, so IMA video ads are never requested.
 //   5. Meta Audience Network's content provider (manifest-declared, auto-starts the SDK) returns
 //      early, so that SDK is not started at process start.
+//   6. The Settings screen's "Upgrade to Flashscore+ / Remove banner ads" row stays hidden: there are
+//      no banners left to remove. A real subscriber's "manage" row is untouched.
 // The Google SDK itself may still initialise (its app-side caller is an R8-merged lambda with no
 // stable anchor); with no ad requested it shows nothing.
 private const val ADS_HELPER_NAME = "morpheAdsGet"
 private const val ADS_ENABLED = "ADS_ENABLED"
+private const val UPGRADE_OFFER_HELPER_NAME = "morpheUpgradeOfferState"
+private const val SETTINGS_ACTIVITY = "Leu/livesport/LiveSport_cz/view/settings/SettingsActivity;"
 private val FORCED_KEYS = linkedMapOf(
     ADS_ENABLED to ForcedConfigValue.FALSE,
     "ADS_AMAZON_ENABLED" to ForcedConfigValue.FALSE,
@@ -113,5 +131,75 @@ val disableAdsPatch = bytecodePatch(
                 return v0
             """.trimIndent()
         )
+
+        // 6. The upgrade row.
+        hideUpgradeOffer()
     }
+}
+
+/**
+ * The Settings screen's flow collector casts the row's state and hides the row when it is HIDDEN. The
+ * state goes through a helper right after that cast: SUBSCRIBE becomes HIDDEN, the rest passes.
+ */
+private fun BytecodePatchContext.hideUpgradeOffer() {
+    val state = UpgradeOfferStateFingerprint.classDef.type
+    val constants = UpgradeOfferStateFingerprint.method.implementation!!.instructions.toList()
+    val hidden = subscriptionKeyField(state, constants, "HIDDEN")
+    val subscribe = subscriptionKeyField(state, constants, "SUBSCRIBE")
+    if (hidden == null || subscribe == null) throw PatchException("Disable ads: $state has no HIDDEN or SUBSCRIBE field")
+
+    // The only class holding the Settings activity whose method compares the state with HIDDEN and
+    // sets a view's visibility.
+    val renderers = mutableListOf<Pair<ClassDef, Method>>()
+    classDefForEach { classDef ->
+        if (classDef.fields.any { it.type == SETTINGS_ACTIVITY }) {
+            classDef.methods.filter { it.rendersUpgradeOffer(hidden) }.forEach { renderers += classDef to it }
+        }
+    }
+    val (rendererClass, renderer) = renderers.singleOrNull()
+        ?: throw PatchException("Disable ads: ${renderers.size} upgrade row renderers, expected one")
+
+    val mutableClass = mutableClassDefBy(rendererClass)
+    val method = mutableClass.methods.single {
+        it.name == renderer.name && it.returnType == renderer.returnType &&
+            it.parameterTypes.map(CharSequence::toString) == renderer.parameterTypes.map(CharSequence::toString)
+    }
+    val casts = method.implementation!!.instructions.withIndex().filter { (_, insn) ->
+        insn.opcode == Opcode.CHECK_CAST && ((insn as ReferenceInstruction).reference as TypeReference).type == state
+    }
+    val cast = casts.singleOrNull()
+        ?: throw PatchException("Disable ads: ${casts.size} casts to $state in the upgrade row renderer, expected one")
+    val register = (cast.value as OneRegisterInstruction).registerA
+
+    val helper = ImmutableMethod(
+        rendererClass.type, UPGRADE_OFFER_HELPER_NAME, listOf(ImmutableMethodParameter(state, null, null)), state,
+        AccessFlags.PRIVATE.value or AccessFlags.STATIC.value or AccessFlags.SYNTHETIC.value,
+        null, null, MutableMethodImplementation(2),
+    ).toMutable()
+    helper.addInstructionsWithLabelsChecked(
+        0,
+        """
+            sget-object v0, $subscribe
+            if-ne p0, v0, :keep
+            sget-object p0, $hidden
+            :keep
+            return-object p0
+        """.trimIndent()
+    )
+    mutableClass.methods.add(helper)
+
+    method.requireNoBranchTargetAt(cast.index + 1, "upgrade row state")
+    method.addInstructionsChecked(
+        cast.index + 1,
+        """
+            invoke-static/range { v$register .. v$register }, ${rendererClass.type}->$UPGRADE_OFFER_HELPER_NAME($state)$state
+            move-result-object v$register
+        """.trimIndent()
+    )
+}
+
+private fun Method.rendersUpgradeOffer(hidden: FieldReference): Boolean {
+    val references = implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference } ?: return false
+    return references.any { it is FieldReference && it == hidden } &&
+        references.any { it is MethodReference && it.name == "setVisibility" && it.definingClass == "Landroid/view/View;" }
 }

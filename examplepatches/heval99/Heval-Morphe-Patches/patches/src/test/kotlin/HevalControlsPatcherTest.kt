@@ -25,13 +25,18 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-private const val PKG = "com.rawcam.app"
+private const val PKG = "me.kavishdevar.librepods"
+private const val VERSION = "1.0.4-play"
+private const val VERSION_CODE = 100040301
+
+/** A plain stock screen of that app that a Root Mount install can open as our settings screen. */
+private const val MOUNT_HOST = "com.mikepenz.aboutlibraries.ui.LibsActivity"
 private const val EXTENSION = "Lapp/template/extension/hevalcontrols/"
 
 /**
- * Runs the Heval Controls host and a test-only feature patch through the real patcher. Heval
- * Controls is not wired to any app yet, so the patches are built here and never enter the bundle;
- * any small APK in `apks/` works (Native Camera, ~3 MB).
+ * Runs the Heval Controls host and a test-only feature patch through the real patcher. The patches
+ * are built here and never enter the bundle; any small APK in `apks/` works that has a component
+ * factory and a plain screen of its own for the mount host (LibrePods, ~11 MB).
  */
 class HevalControlsPatcherTest {
 
@@ -61,17 +66,18 @@ class HevalControlsPatcherTest {
     private var gated: String? = null
 
     private fun patch(run: String): List<ClassDef> {
-        val apk = File(repoRoot(), "apks/nativecamera/base.apk")
+        val apk = File(repoRoot(), "apks/librepods/base.apk")
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         val host = hevalControlsPatch(
             Compatibility(
-                name = "Native Camera",
+                name = "LibrePods",
                 packageName = PKG,
-                apkFileType = ApkFileType.APKM,
+                apkFileType = ApkFileType.APK,
                 appIconColor = 0xD0BCFF,
-                targets = listOf(AppTarget(version = "1.4.8", versionCode = 60)),
+                targets = listOf(AppTarget(version = VERSION, versionCode = VERSION_CODE)),
             ),
+            mountHost = MOUNT_HOST,
         )
         val featurePatch = host.featurePatch(feature) {
             // Any concrete boolean method of the app with a local register.
@@ -92,7 +98,7 @@ class HevalControlsPatcherTest {
             apk = apk,
             workDir = workDir.resolve(run),
             pkg = PKG,
-            version = "1.4.8",
+            version = VERSION,
             patchNames = setOf("Patch settings", feature.name),
             allPatches = setOf(host.patch, featurePatch),
         )
@@ -106,17 +112,15 @@ class HevalControlsPatcherTest {
         // The extension classes are merged into the emitted dex.
         listOf(
             "HevalSettings;", "Registry;", "RegistryCodec;", "CrashGuard;", "InitProvider;", "PrefsStore;",
-            "Sections;", "ui/HevalControlsActivity;", "ui/ListPicker;", "ui/OptionImageLoader;", "ui/Views;", "ui/Palette;",
+            "ui/HevalControlsActivity;", "ui/ListPicker;", "ui/OptionImageLoader;", "ui/Views;", "ui/Palette;",
             "ui/Diagnostics;", "ui/Icons;", "ui/CalmMode;", "ui/ImageRefresh;", "ui/RowInfo;",
+            "ui/Preview;", "ui/PreviewScene;", "ui/PreviewPictures;",
             "Groups;", "SettingsLayout;", "SettingsSearch;", "SettingsTransfer;",
         ).forEach { assertTrue("$EXTENSION$it" in byType, "$EXTENSION$it is not in the patched dex") }
 
-        // Readability (2026-11-11): the secondary text colour, two-line descriptions, the row "on" marker,
-        // and the section rules (spoilers first, collapsed unless on, "N of M on") used by the screen.
+        // Readability (2026-11-11): the secondary text colour and two-line descriptions.
         assertTrue(byType.getValue("${EXTENSION}ui/Palette;").fields.any { it.name == "secondary" && it.type == "I" })
-        val views = byType.getValue("${EXTENSION}ui/Views;")
-        assertTrue(views.methods.any { it.name == "description" && it.returnType == "Landroid/widget/TextView;" })
-        assertTrue(views.methods.any { it.name == "onMarker" && it.returnType == "Landroid/view/View;" })
+        assertTrue(byType.getValue("${EXTENSION}ui/Views;").methods.any { it.name == "description" && it.returnType == "Landroid/widget/TextView;" })
         // The activity and its inner classes (FeatureRow, ChoiceRow, ...).
         val activityCalls = classes.filter { it.type.startsWith("${EXTENSION}ui/HevalControlsActivity") }.flatMap { it.methods }.flatMap { method ->
             method.implementation?.instructions?.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }.orEmpty()
@@ -131,10 +135,13 @@ class HevalControlsPatcherTest {
         assertTrue(activityCalls.none { it.definingClass == "${EXTENSION}HevalSettings;" && it.name == "isEnabled" },
             "HevalControlsActivity calls HevalSettings.isEnabled, which marks a hook as reached")
         // Issue #274: the info button of a cut description and its full-text dialog.
-        listOf("isCut", "text", "label").forEach { name ->
+        listOf("isCut", "notes", "label").forEach { name ->
             assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/RowInfo;" && it.name == name },
                 "HevalControlsActivity does not call RowInfo.$name")
         }
+        // Issue #275: the dialog draws the settings that have a scene.
+        assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/PreviewScene;" && it.name == "of" })
+        assertTrue(activityCalls.any { it.definingClass == "${EXTENSION}ui/Preview;" && it.name == "<init>" })
 
         // Registry getters were rewritten.
         val registry = byType.getValue("${EXTENSION}Registry;")
@@ -148,8 +155,11 @@ class HevalControlsPatcherTest {
         val switchRecord = encoded.lines().single { it.startsWith("${feature.id}\t") }.split('\t')
         assertEquals("", switchRecord[8], encoded)
         assertEquals(HevalGroup.NAVIGATION, switchRecord.getOrNull(13), encoded)
-        assertEquals("1.4.8 (60)", registry.constString("patchedAppVersion"))
+        assertEquals("$VERSION ($VERSION_CODE)", registry.constString("patchedAppVersion"))
         assertTrue(registry.constString("bundleVersion").isNotBlank())
+
+        // A mount install keeps the stock manifest: the app's own factory opens our screen as this one.
+        assertMountHost(classes, MOUNT_HOST)
 
         // The feature's method starts with the gate.
         val (type, name) = gated!!.split("->")

@@ -1,5 +1,6 @@
 package app.morphe.extension.syncforreddit.ui.expressive;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -214,7 +215,21 @@ public final class Threads {
     public static int previewPanel(int sync) {
         if (!ExpressiveConfig.styled()) return sync;
         boolean dark = ExpressiveLook.dark();
-        return dark ? Colors.containerHighest(true) : Colors.containerHigh(false);
+        // A see-through step of the words' color, laid over whatever the row stands on. An
+        // opaque tone stood apart from an ordinary segment and vanished on a highlighted one,
+        // which is what a comment opened from its own link is drawn as (seen on a Fold, dark
+        // mode), and on a segment drawn in a color chosen in Theme management.
+        return Colors.withAlpha(Colors.onSurface(dark), dark ? 0x24 : 0x14);
+    }
+
+    /**
+     * The number badge on a preview's picture: the same step as the panel, but solid, since a
+     * see-through badge laid over a picture all but disappears into it.
+     */
+    public static int previewBadge(int sync) {
+        if (!ExpressiveConfig.styled()) return sync;
+        boolean dark = ExpressiveLook.dark();
+        return Colors.blend(Colors.segment(dark), Colors.onSurface(dark), dark ? 0.16f : 0.08f);
     }
 
     /** Whether replies step in rather than carry Sync's lines: comments as groups, and the switch. */
@@ -572,7 +587,7 @@ public final class Threads {
             }
             return left;
         }
-        if (row instanceof TextView && row.getClass().getSimpleName().equals("LoadingTextView")) {
+        if (row instanceof TextView && Ids.className(row).equals("LoadingTextView")) {
             return ((TextView) row).getTotalPaddingLeft();
         }
         return -1;
@@ -612,6 +627,14 @@ public final class Threads {
                 continue;
             }
             ViewGroup.MarginLayoutParams at = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
+            if (wanted && above == null) {
+                // The top row on the screen has nothing above it to measure from, so its room
+                // is left as it is. Taking it away as the row above scrolled off moved the list
+                // by 8dp, which brought that row back and the room with it: a slow drag over
+                // collapsed threads went back and forth on the spot (issue #95).
+                above = row;
+                continue;
+            }
             Integer own = topMargins.get(row);
             int base = own != null ? own : at.topMargin;
             int want = base;
@@ -743,10 +766,10 @@ public final class Threads {
             // move, with the inside corners of its steps filled round and a fine line between
             // each comment.
             java.util.Collections.sort(rows, (a, b) -> Float.compare(a.getY(), b.getY()));
-            // Fainter than a divider anywhere else: it only marks where one comment ends.
-            int variant = Colors.outlineVariant(dark);
-            line.setColor((variant & 0x00FFFFFF) | ((dark ? 0x80 : 0x99) << 24));
-            float hair = Math.max(1f, density * 0.5f);
+            // A divider in the outline variant, a dp thick: at 60% and half a dp it was too
+            // faint to see where one comment ended.
+            line.setColor(Colors.outlineVariant(dark) | 0xFF000000);
+            float hair = Math.max(1f, density);
             View above = null;
             RectF aboveSegment = new RectF();
             path.reset();

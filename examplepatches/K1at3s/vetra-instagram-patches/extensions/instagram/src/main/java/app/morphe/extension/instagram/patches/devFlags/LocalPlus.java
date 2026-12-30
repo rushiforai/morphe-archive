@@ -18,7 +18,8 @@ import app.morphe.extension.instagram.settings.Settings;
  * <p>
  * Server-side entitlements can still refuse a benefit (the app asks for data the account did
  * not buy), so these only open the client gates.
- * ponytail: flag ids are for IG 459; a new IG version may move or rename them.
+ * The flag ids are for Instagram 459, a new version may move or drop them. Several enable flags are
+ * already gone there (story peek, viewer search, bio and chat fonts): only {@link #gate} opens those.
  */
 public final class LocalPlus {
     public enum Feature {

@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import app.southstar21.extension.youtubemusic.YouTubeMusicHooks;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** A patch's page in the menu, built from its {@link PatchSettings}, and the rows on it kept up to date. */
 @SuppressWarnings("deprecation")
@@ -52,7 +53,7 @@ final class MenuPatchPages {
         // A moving picture of the patch, then its name and what it's for; plain words if it has none.
         View art = Arts.of(activity, patch, null);
         if (art != null) {
-            list.addView(ArtHeader.build(activity, art, Art.HEIGHT_DP, patch.title, SettingsMenu.shortDescription(patch.description)));
+            list.addView(ArtHeader.build(activity, art, Art.HEIGHT_DP, patch.title, SettingsMenu.shortDescription(Tr.t(patch.description))));
             menu.watch(art);
         } else {
             list.addView(menu.bigTitle(patch.title, patch.description));
@@ -66,8 +67,9 @@ final class MenuPatchPages {
         if (patch.master != null) {
             // While it's off: what that means, under its card.
             boolean more = patch.settings().size() > 1;
-            TextView hint = menu.footnote("While it's off, YouTube Music works as if the patch weren't there."
-                    + (more ? " Your settings here are kept." : ""));
+            TextView hint = menu.footnote(more
+                    ? "While it's off, YouTube Music works as if the patch weren't there. Your settings here are kept."
+                    : "While it's off, YouTube Music works as if the patch weren't there.");
             hint.setVisibility(patch.master.get() ? View.GONE : View.VISIBLE);
             offHint = hint;
             // A page with only that switch has the page's own "?" at the top for what the patch does:
@@ -78,7 +80,7 @@ final class MenuPatchPages {
             BooleanSetting masterSetting = patch.master;
             SpringSwitch toggle = new SpringSwitch(activity, menu.dark, pal().accent);
             toggle.setChecked(masterSetting.get(), false);
-            toggle.setContentDescription(patch.title);
+            toggle.setContentDescription(Tr.t(patch.title));
             toggle.setListener(enabled -> {
                 masterSetting.set(enabled, activity);
                 menu.restart.trackChange(masterSetting, !enabled, enabled);
@@ -108,7 +110,7 @@ final class MenuPatchPages {
                 TextView status = (TextView) sub;
                 // How much of it is on, in the accent like every value.
                 status.setTextColor(pal().accentInk);
-                pageRefresh.add(() -> status.setText(patch.statusText()));
+                pageRefresh.add(() -> status.setText(Tr.t(patch.statusText())));
             }
         }
         LinearLayout.LayoutParams mainLp = SettingsMenu.matchWrap();
@@ -117,7 +119,7 @@ final class MenuPatchPages {
         if (offHint != null) list.addView(offHint, SettingsMenu.matchWrap());
 
         List<Runnable> statusRefresh = new ArrayList<>(pageRefresh);
-        addGroups(list, patch.groups(), dependent);
+        addGroups(list, patch::groups, dependent);
         pageRefresh.addAll(statusRefresh);
         if (patch.master != null) {
             menu.setEnabled(dependent, patch.master.get());
@@ -176,7 +178,9 @@ final class MenuPatchPages {
      * {@code dependent} so the patch's switch can grey them out. A setting that only shows while a
      * switch above it in the same card is on sits indented under it, and folds away with it.
      */
-    void addGroups(LinearLayout list, List<SettingsGroup> groups, List<View> dependent) {
+    void addGroups(LinearLayout list, java.util.function.Supplier<List<SettingsGroup>> now, List<View> dependent) {
+        List<SettingsGroup> groups = now.get();
+        List<TextView> footers = new ArrayList<>();
         bound = new ArrayList<>();
         pageRefresh = new ArrayList<>();
         Map<BooleanSetting, List<View>> folds = new HashMap<>();
@@ -218,12 +222,21 @@ final class MenuPatchPages {
             }
             list.addView(groupCard);
             dependent.add(groupCard);
-            if (!TextUtils.isEmpty(group.footer)) {
-                View footer = menu.footnote(group.footer);
-                list.addView(footer);
-                dependent.add(footer);
-            }
+            TextView footer = menu.footnote(group.footer);
+            footer.setVisibility(TextUtils.isEmpty(group.footer) ? View.GONE : View.VISIBLE);
+            list.addView(footer);
+            dependent.add(footer);
+            footers.add(footer);
         }
+        // The small print can depend on a setting: it changes with it.
+        onPageChange(() -> {
+            List<SettingsGroup> fresh = now.get();
+            for (int i = 0; i < fresh.size() && i < footers.size(); i++) {
+                String text = fresh.get(i).footer;
+                footers.get(i).setVisibility(TextUtils.isEmpty(text) ? View.GONE : View.VISIBLE);
+                if (!TextUtils.isEmpty(text)) footers.get(i).setText(Tr.t(text));
+            }
+        });
     }
 
     /**

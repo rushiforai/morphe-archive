@@ -229,6 +229,9 @@ internal class HermesBytecode(val bytes: ByteArray) {
         }
     }
 
+    /** The string with this [id], or null when there is none. */
+    fun stringOrNull(id: Int): String? = if (id in 0 until stringCount) string(id) else null
+
     /** Ids of every string-table entry equal to [value]. */
     fun stringIds(value: String): List<Int> = (0 until stringCount).filter { string(it) == value }
 

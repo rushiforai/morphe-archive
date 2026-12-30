@@ -36,6 +36,11 @@ public final class Feature {
     /** A multi-select "pick items to hide" list. */
     public static final String KIND_LIST = "list";
     /**
+     * A list ({@link #isList()}) that holds a time range ({@link QuietHours}) or the user's own words
+     * ({@link NameRules}). The row asks for them in a dialog instead of opening a picker. Added 2026-12-24.
+     */
+    public static final String KIND_HOURS = "hours", KIND_WORDS = "words";
+    /**
      * A row that opens a settings page of the app's own extension (for example the floating bar's
      * "Navigation bar" page). Not a switch: never on, never saved, never exported; the page keeps
      * its own values. {@link #page} names the class that builds the page.
@@ -72,7 +77,7 @@ public final class Feature {
     public final boolean buildTimeOnly;
     /** Ids of features that must be on for this one to take effect. */
     public final List<String> dependencies;
-    /** {@link #KIND_SWITCH}, {@link #KIND_LIST} or {@link #KIND_PAGE}. */
+    /** {@link #KIND_SWITCH}, {@link #KIND_LIST} (or {@link #KIND_HOURS}, {@link #KIND_WORDS}) or {@link #KIND_PAGE}. */
     public final String kind;
 
     /**
@@ -110,6 +115,16 @@ public final class Feature {
 
     /** Extra search words, space separated (synonyms a user may type), or empty. Added 2026-12-19. */
     public final String keywords;
+
+    /**
+     * Title of a checklist this switch belongs to, or empty. Switches of one category that share a title are
+     * shown as ONE row ("Hide team page tabs: Media, Fantasy") that opens a list of {@link #label}s to tick, any
+     * number of them. The switches, their ids and saved choices are unchanged. Added 2026-12-23.
+     */
+    public final String checklist;
+
+    /** The option's short name in its checklist ("Media"); empty without a checklist. */
+    public final String label;
 
     public Feature(String id, String name, String description, String category, boolean defaultEnabled,
                    boolean restartRequired, boolean buildTimeOnly, List<String> dependencies) {
@@ -149,19 +164,29 @@ public final class Feature {
     public Feature(String id, String name, String description, String category, boolean defaultEnabled,
                    boolean restartRequired, boolean buildTimeOnly, List<String> dependencies, String kind, String icon,
                    String choice, boolean calm, String page, String group, String keywords) {
+        this(id, name, description, category, defaultEnabled, restartRequired, buildTimeOnly, dependencies, kind, icon,
+                choice, calm, page, group, keywords, "", "");
+    }
+
+    public Feature(String id, String name, String description, String category, boolean defaultEnabled,
+                   boolean restartRequired, boolean buildTimeOnly, List<String> dependencies, String kind, String icon,
+                   String choice, boolean calm, String page, String group, String keywords, String checklist, String label) {
         if (!isValidId(id)) throw new IllegalArgumentException("Invalid feature id");
-        boolean list = KIND_LIST.equals(kind);
+        boolean list = isListKind(kind);
         boolean isPage = KIND_PAGE.equals(kind);
         if (list && buildTimeOnly) throw new IllegalArgumentException("A list feature cannot be build-time-only");
         if (isPage && (buildTimeOnly || !isValidPageClass(page))) {
             throw new IllegalArgumentException("A page feature needs a page class and cannot be build-time-only");
         }
-        this.kind = list ? KIND_LIST : isPage ? KIND_PAGE : KIND_SWITCH;
+        this.kind = list ? kind : isPage ? KIND_PAGE : KIND_SWITCH;
         this.page = isPage ? page : "";
         this.icon = icon == null ? "" : icon;
         // A choice option is a runtime switch: a list, a page or a patch-time-only row cannot join one.
         this.choice = list || isPage || buildTimeOnly || choice == null ? "" : choice;
         this.calm = calm && !list && !isPage && !buildTimeOnly;
+        // Like a choice option, and never both.
+        this.checklist = list || isPage || buildTimeOnly || !this.choice.isEmpty() || checklist == null ? "" : checklist;
+        this.label = this.checklist.isEmpty() ? "" : label == null || label.isEmpty() ? (name == null || name.isEmpty() ? id : name) : label;
         this.id = id;
         this.name = name == null || name.isEmpty() ? id : name;
         this.description = description == null ? "" : description;
@@ -177,9 +202,23 @@ public final class Feature {
                 : Collections.unmodifiableList(new ArrayList<>(dependencies));
     }
 
-    /** Whether this is a "pick items to hide" list rather than a switch. */
+    /** Whether this holds a set of entries (picked items, hours or words) rather than being a switch. */
     public boolean isList() {
-        return KIND_LIST.equals(kind);
+        return isListKind(kind);
+    }
+
+    static boolean isListKind(String kind) {
+        return KIND_LIST.equals(kind) || KIND_HOURS.equals(kind) || KIND_WORDS.equals(kind);
+    }
+
+    /** Whether the row asks for two times. */
+    public boolean isHours() {
+        return KIND_HOURS.equals(kind);
+    }
+
+    /** Whether the row asks for the user's own words. */
+    public boolean isWords() {
+        return KIND_WORDS.equals(kind);
     }
 
     /** Whether this row opens an app page rather than being a switch or a list. */

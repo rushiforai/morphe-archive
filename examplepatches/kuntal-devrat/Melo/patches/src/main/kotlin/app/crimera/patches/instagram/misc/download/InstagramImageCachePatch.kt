@@ -41,7 +41,6 @@ internal val instagramImageCachePatch = patch {
             filters = listOf(
                 string("DiskCacheImageLoader.diskCacheLookup"),
                 fieldAccess(opcode = Opcode.IGET_OBJECT, type = IMAGE_URL),
-                methodCall(opcode = Opcode.INVOKE_INTERFACE, parameters = emptyList(), returnType = "L"),
                 methodCall(opcode = Opcode.INVOKE_INTERFACE, parameters = listOf(STRING, MAP)),
                 fieldAccess(opcode = Opcode.IGET_OBJECT, type = OBJECT),
                 string("scan"),
@@ -51,20 +50,20 @@ internal val instagramImageCachePatch = patch {
                 string("DiskCacheImageLoader.readBytesFromDiskCacheEntry"),
             ),
         ).match()
-        val image = disk.instructionMatches[2]
-        val read = disk.instructionMatches[3]
-        val optional = disk.instructionMatches[4]
-        val json = disk.instructionMatches[6]
+        val image = disk.instructionMatches[1]
+        val read = disk.instructionMatches[2]
+        val optional = disk.instructionMatches[3]
+        val json = disk.instructionMatches[5]
         val readBytes = disk.instructionMatches.last()
         val instructions = disk.method.implementation!!.instructions.toList()
-        val imageRegister = image.instruction.registersUsed.single()
-        if (disk.instructionMatches[1].instruction.registersUsed.first() != imageRegister ||
-            disk.instructionMatches[8].instruction.registersUsed.single() != imageRegister
-        ) throw PatchException("Expected the same ImageUrl for the cache lookup and content ID")
+        val imageRegister = image.instruction.registersUsed.first()
+        if (disk.instructionMatches[7].instruction.registersUsed.single() != imageRegister) {
+            throw PatchException("Expected the same ImageUrl for the cache lookup and content ID")
+        }
         val (cacheRegister, keyRegister, _) = read.instruction.registersUsed
         // The host keeps the ImageUrl live through the lookup and uses it to check content_id.
         if (instructions.subList(image.index + 1, read.index)
-                .any { it.registersUsed.firstOrNull() == imageRegister }) {
+                .any { it.opcode.setsRegister() && it.registersUsed.firstOrNull() == imageRegister }) {
             throw PatchException("Instagram image URL register changed before the cache lookup")
         }
         val metadata = instructions.subList(optional.index + 1, json.index)
@@ -83,7 +82,7 @@ internal val instagramImageCachePatch = patch {
             "invoke-static {v$imageRegister, v$cacheRegister, v$keyRegister}, $CACHE->observe($OBJECT$OBJECT$STRING)V",
         )
 
-        val contentId = disk.instructionMatches[8].methodReference
+        val contentId = disk.instructionMatches[7].methodReference
         for ((name, getter) in mapOf("address" to "$IMAGE_URL->getUrl()$STRING", "contentId" to contentId.toString())) {
             Fingerprint(definingClass = CACHE, name = name).method.addInstructions(
                 0,

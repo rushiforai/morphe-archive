@@ -55,6 +55,8 @@ public final class GlassBackdrop {
 
     private final int[] lastOffset = new int[2];
 
+    private int drop;
+
     private boolean located;
 
     private final int[] childPosition = new int[2];
@@ -234,9 +236,15 @@ public final class GlassBackdrop {
                 this.childPosition[0] + view.getWidth(), this.childPosition[1] + view.getHeight());
     }
 
+    /** How far below its view the bar is drawn, so the glass shows the page that is really behind it. */
+    void setDrop(float pixels) {
+        this.drop = Math.round(pixels);
+    }
+
     private void locate(View source, View bar) {
         source.getLocationOnScreen(this.sourcePosition);
         bar.getLocationOnScreen(this.barPosition);
+        this.barPosition[1] += this.drop;
     }
 
     private static boolean holdsShownBlurBlocker(ViewGroup group) {

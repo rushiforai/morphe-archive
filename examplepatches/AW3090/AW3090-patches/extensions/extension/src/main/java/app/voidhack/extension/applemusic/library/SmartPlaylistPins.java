@@ -1,10 +1,10 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -52,7 +52,7 @@ public final class SmartPlaylistPins {
             try {
                 capture((Context) MusicReflection.invoke("android.app.ActivityThread", "currentApplication"));
             } catch (ReflectiveOperationException | RuntimeException error) {
-                Log.w(TAG, "Cannot obtain pin context", error);
+                PatchLog.w(TAG, "Cannot obtain pin context", error);
             }
         }
         return application;
@@ -153,7 +153,7 @@ public final class SmartPlaylistPins {
             return fromStore ? refreshPinned(incoming, fresh, SmartPlaylistPins::itemId)
                     : mergeWithReorderedOrder(incoming, fresh, SmartPlaylistPins::itemId);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
-            Log.w(TAG, "Cannot display local pins", error);
+            PatchLog.w(TAG, "Cannot display local pins", error);
             return raw;
         }
     }
@@ -189,7 +189,7 @@ public final class SmartPlaylistPins {
             List<?> after = merge(model, before, true);
             if (after != before) set.invoke(holder, after);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
-            Log.w(TAG, "Cannot refresh " + fieldName, error);
+            PatchLog.w(TAG, "Cannot refresh " + fieldName, error);
         }
     }
 
@@ -214,7 +214,7 @@ public final class SmartPlaylistPins {
                 invoke.setAccessible(true);
                 invoke.invoke(onSuccess);
             } catch (ReflectiveOperationException | RuntimeException error) {
-                Log.w(TAG, "Cannot complete local unpin", error);
+                PatchLog.w(TAG, "Cannot complete local unpin", error);
             }
         };
         if (Looper.myLooper() == Looper.getMainLooper()) remove.run();

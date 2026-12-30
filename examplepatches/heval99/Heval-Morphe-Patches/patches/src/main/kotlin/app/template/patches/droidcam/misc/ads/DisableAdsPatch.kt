@@ -97,7 +97,7 @@ internal fun BytecodePatchContext.disableDroidCamAds() {
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads.",
+    description = "Removes all ads. Rewarded videos no longer give rewards.",
 ) {
     compatibleWith(COMPATIBILITY_DROIDCAM)
 

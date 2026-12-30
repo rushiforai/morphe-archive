@@ -46,7 +46,7 @@ private fun MutableMethod.callsAnyOf(targets: Set<String>): Boolean =
 @Suppress("unused")
 val enableProPatch = bytecodePatch(
     name = "Enable Pro",
-    description = "Unlocks premium features and plugins."
+    description = "Unlocks premium features, plugins and the ad-free option."
 ) {
     compatibleWith(COMPATIBILITY_JETAUDIO)
 

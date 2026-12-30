@@ -7,9 +7,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
+import java.util.Properties
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
+private const val DIAGNOSTICS = "Lapp/voidhack/extension/applemusic/diagnostics/PatchDiagnostics;"
 private const val SETTINGS = "Lapp/voidhack/extension/applemusic/library/PatchSettings;"
 
 private object SettingsCreated : Fingerprint(
@@ -43,6 +45,8 @@ internal fun settingsStrings(feature: String, file: String) = resourcePatch {
     }
 }
 
+private object AppleMusicBuild
+
 private val settingsResources = resourcePatch {
     dependsOn(settingsStrings("settings", "strings"))
     execute {
@@ -54,10 +58,32 @@ private val settingsResources = resourcePatch {
                 .use { input -> destination.outputStream().use { input.copyTo(it) } }
         }
     }
+
+    // Runs after every patch has executed, so the list is complete.
+    finalize {
+        val version = checkNotNull(
+            AppleMusicBuild::class.java.getResourceAsStream("/applemusic/settings/build-info.properties"),
+        ).bufferedReader().use { reader -> Properties().apply { load(reader) } }
+        get("assets/voidhack/diagnostics/build-info.json", false).apply { parentFile.mkdirs() }.writeText(
+            """{"patchVersion":"${version.getProperty("patchVersion")}","gitCommit":"${version.getProperty("gitCommit")}","appliedPatches":${AppliedPatches.take(packageMetadata)}}""",
+        )
+    }
 }
 
 internal val appleMusicSettingsPatch = bytecodePatch {
     dependsOn(appleMusicLibraryBindings, settingsResources)
+
+    finalize {
+        val onCreate = mutableClassDefBy("Lcom/apple/android/music/AppleMusicApplication;").methods.single {
+            it.name == "onCreate" && it.parameterTypes.isEmpty()
+        }
+        fun hook(name: String) = "invoke-static/range {p0 .. p0}, $DIAGNOSTICS->$name(Landroid/app/Application;)V"
+        checkNotNull(onCreate.implementation).instructions.withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_VOID }
+            .reversed()
+            .forEach { (index, _) -> onCreate.addInstruction(index, hook("ensureCrashHandler")) }
+        onCreate.addInstruction(0, hook("install"))
+    }
 
     execute {
         SettingsCreated.method.addInstruction(

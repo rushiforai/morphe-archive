@@ -4,6 +4,8 @@ import app.morphe.patcher.patch.*
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.smali.ExternalLabel
+import com.android.tools.smali.dexlib2.Opcode
 import me.toidicakhia.patches.shared.Constants.WARP_COMPATIBILITY
 import me.toidicakhia.patches.shared.option.choiceOption
 
@@ -49,6 +51,30 @@ val tunnelProtocolPatch = patch(
             AppConfigurationConstructorFingerprint.method.addInstructions(
                 0,
                 "sget-object p22, Luniffi/warp_mobile/WarpTunnelProtocol;->$enumField:Luniffi/warp_mobile/WarpTunnelProtocol;",
+            )
+
+            // TunnelProtocolActivity reads WarpDataStore.e() (user_forced_tunnel_protocol pref) to
+            // tick the picker and AppConfigurationManager compares it against the server value.
+            // The pref is never written by this patch, so fall back to the forced enum when unset;
+            // otherwise the picker keeps showing Auto while connections use the forced protocol.
+            val warpDataStore = mutableClassDefBy("Lcom/cloudflare/app/data/WarpDataStore;")
+            val forcedGetter = warpDataStore.methods.firstOrNull {
+                it.name == "e" &&
+                    it.parameterTypes.isEmpty() &&
+                    it.returnType == "Luniffi/warp_mobile/WarpTunnelProtocol;"
+            } ?: throw PatchException("$PATCH: WarpDataStore.e() not found")
+            val getterInstructions = forcedGetter.implementation!!.instructions
+            val returnIndex = getterInstructions.indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+            if (returnIndex < 0) {
+                throw PatchException("$PATCH: WarpDataStore.e() return not found")
+            }
+            forcedGetter.addInstructions(
+                returnIndex,
+                """
+                    if-nez v0, :forced_protocol
+                    sget-object v0, Luniffi/warp_mobile/WarpTunnelProtocol;->$enumField:Luniffi/warp_mobile/WarpTunnelProtocol;
+                """.trimIndent(),
+                ExternalLabel("forced_protocol", returnIndex),
             )
         }
 

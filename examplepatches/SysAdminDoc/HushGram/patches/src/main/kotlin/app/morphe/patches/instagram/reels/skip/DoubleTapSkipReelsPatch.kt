@@ -38,17 +38,15 @@ internal const val EDGE = "$REEL_SKIP->edge(F)F"
 internal const val EDGE_DOUBLE = "$REEL_SKIP->edgeDouble(D)D"
 
 /**
- * Whether a reel gets double tap to skip, read by DoubleTapToSkipUseCase_getUiState for each reel
- * (08LX.A0R on 456's 386214574; 455 had 0x81123c00016519, 454 0x811254000164c9). Off on the accounts that don't have it,
- * which is most of them.
+ * Whether a reel gets double tap to skip, read by the double tap use case for each reel (0Blu.A0R on
+ * 386614099). Off on the accounts that don't have it, which is most of them.
  */
 // 460 moved it from 459's 0x8111850001647c.
 internal const val SKIP_FLAG = 0x81114900016413L
 
 /**
  * How far a double tap skips, in seconds: read where the gesture navigator works out a double tap
- * (ClipsGestureNavigator_onDoubleTapToSkip) and again by the use case. 455 had 0x84123c00020472, and
- * the edge below 0x84123c00000471. 454 had 0x84125400020474 and 0x84125400000473.
+ * and again by the use case.
  */
 // 460 moved it from 459's 0x84118500020455.
 internal const val SECONDS_FLAG = 0x84114900020457L
@@ -57,7 +55,10 @@ internal const val SECONDS_FLAG = 0x84114900020457L
 // 460 moved it from 459's 0x84118500000454.
 internal const val EDGE_FLAG = 0x84114900000456L
 
-/** What a fraction is read as: a float on some 454 builds, a double on others. */
+/**
+ * What a fraction is read as: a double on 460's 386614098 to 386614101, and in the navigator a float
+ * on its 386614048 to 386614051 (0Rr4.invoke on 386614049, which multiplies the seconds by 1000f).
+ */
 private val FRACTION = setOf("F", "D")
 
 /** Told the way each double tap skip went, so the arrows can show it (#691). */
@@ -73,9 +74,8 @@ internal const val LONGER = "$REEL_SKIP->longer(I)I"
 internal val SKIP_WAYS = listOf("FORWARD", "BACKWARD")
 
 /**
- * The gesture navigator's double tap case, the one method reading [EDGE_FLAG] (0JfN.invoke on 456's
- * 386214574, 0IwA.invoke on 386214562; 455 also traced ClipsGestureNavigator_doubleTapToSkipDirection
- * there, which 456 dropped), found by [type], [name] and its [parameters], and the two fields, one
+ * The gesture navigator's double tap case, the one method reading [EDGE_FLAG] (0Rs8.invoke on
+ * 386614099), found by [type], [name] and its [parameters], and the two fields, one
  * per way, it reads after the seek ([fields], as references).
  */
 internal class SkipTurns(val type: String, val name: String, val parameters: List<String>, val returnType: String, val fields: Set<String>)

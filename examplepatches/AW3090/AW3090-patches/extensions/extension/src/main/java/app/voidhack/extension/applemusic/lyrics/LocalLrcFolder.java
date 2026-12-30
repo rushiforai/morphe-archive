@@ -1,10 +1,10 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
-import android.util.Log;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -357,10 +357,10 @@ final class LocalLrcFolder {
             scanDirectory(ctx, treeUri, rootDocId, "", "", 0, out);
             return out;
         } catch (SecurityException e) {
-            Log.w(TAG, "Lost read permission for local LRC folder: " + treeUri, e);
+            PatchLog.w(TAG, "Lost read permission for local LRC folder: " + treeUri, e);
             return null;
         } catch (RuntimeException e) {
-            Log.w(TAG, "Failed scanning local LRC folder: " + treeUri, e);
+            PatchLog.w(TAG, "Failed scanning local LRC folder: " + treeUri, e);
             return null;
         }
     }
@@ -396,7 +396,7 @@ final class LocalLrcFolder {
                 }
             }
         } catch (RuntimeException e) {
-            Log.w(TAG, "Failed listing child documents in local LRC folder", e);
+            PatchLog.w(TAG, "Failed listing child documents in local LRC folder", e);
         }
 
         if (subDirs != null) {
@@ -460,7 +460,7 @@ final class LocalLrcFolder {
             LocalLrcParser.DecodedText decoded = LocalLrcParser.decodeBytes(bytes);
             return decoded != null ? decoded.text : null;
         } catch (IOException | RuntimeException e) {
-            Log.w(TAG, "Failed reading local lyrics file from folder: " + entry.docId, e);
+            PatchLog.w(TAG, "Failed reading local lyrics file from folder: " + entry.docId, e);
             return null;
         }
     }

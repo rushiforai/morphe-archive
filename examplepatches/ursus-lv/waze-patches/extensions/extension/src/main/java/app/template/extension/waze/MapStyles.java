@@ -28,8 +28,6 @@ import java.util.Map;
  * Waze copies its map styles from the APK to its own folder after an installation or update, and
  * reads them from there. This class writes the changed values to that copy. The originals are
  * always read from the APK, so they are never lost.
- *
- * The names below are for Waze 5.29.5.0.
  */
 @SuppressWarnings("unused")
 public final class MapStyles {

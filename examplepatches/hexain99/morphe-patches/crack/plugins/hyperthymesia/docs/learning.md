@@ -47,8 +47,8 @@ The draft, Crack's summaries, and cues are never sent.
 
 A room that knows up to 120 rows sends them all. A room that knows more sends 120:
 
-1. **The always-on list.** Up to 12 memories on it, then the 5 oldest relationships that neither the model nor the player decided about, whatever the batch is about. A character who left long ago is whom the list is for, and no batch would bring them up. This also fills the list of a chat that learned before it existed, a few characters a batch. Old promises have no such place; a [review](#reviewing-the-stored-memories) reads them all at once.
-2. **Ranked rows, best first.** The room's rows are ranked against the batch and the context turn. With semantic search off, by the words of each row's title and body. With semantic search on, by the chosen encoder alone, on the device or at the cloud pack's connection, without the composer's cutoff and limit.
+1. **The always-on list.** Every memory on it, so the model can take off what no longer matters, then the 5 oldest relationships that neither the model nor the player decided about, whatever the batch is about. A character who left long ago is whom the list is for, and no batch would bring them up. This also fills the list of a chat that learned before it existed, a few characters a batch. Old promises have no such place; a [review](#reviewing-the-stored-memories) reads them all at once.
+2. **Ranked rows, best first.** The room's rows are ranked against the batch and the context turn. With semantic search off, by the words of each row's title and body. With semantic search on, by the chosen encoder alone, on the device or at the cloud pack's connection, without the composer's cutoff.
 3. **What each of these rows links to directly**, right after it: the rows its roles name, such as who took part in a scene or whom a promise binds, and a promise together with its phase.
 4. **The rows the story changed last**, for the slots left.
 
@@ -56,7 +56,7 @@ A promise and its recorded phase go together or not at all, so a request never t
 
 A room with semantic search on never ranks by words. Rows without a vector (those not encoded yet, and the rows that are no entries, such as a promise's phase or a promise that was kept) come only by a link or as the newest. While the encoder cannot encode (paused, failed, or a failed cloud request), nothing is ranked, the request holds the newest rows, and no other connection stands in for the encoder. Other chats' rows are never ranked or sent. A batch still makes one generative request.
 
-The model returns observations per line plus a short Korean summary (one or two sentences) for the change history. Before storing, Hyperthymesia checks every observation. One that fails any check makes the whole answer unusable. Standard one-shot learning then asks once more (see [Unusable answers](#unusable-answers)); agentic learning refuses the submission with the reasons, so the model fixes it in the same run (see [Agentic learning](#agentic-learning)):
+The model returns observations per line plus a short Korean summary (one or two sentences) for the change history. Before storing, Hyperthymesia checks every observation. One that fails any check makes the whole answer unusable. Standard one-shot learning then asks once more and tells the model why (see [Unusable answers](#unusable-answers)); agentic learning refuses the submission with the reasons, so the model fixes it in the same run (see [Agentic learning](#agentic-learning)):
 
 - Every line of the batch is listed once, in order, by its number.
 - Each excerpt appears in its line, allowing for differences in whitespace, line breaks, and quote marks.
@@ -81,7 +81,8 @@ An entity is who someone is, so a story that changes them changes it. When the m
 
 The same answer marks the memories that go with every message ([Recall](recall.md#the-always-on-list)). It costs no request of its own, only the tokens of its rules and marks.
 
-- **The model decides** which memories: the characters the story changed and the promises still open. It gives only what goes on or comes off. A chat that learned before the list existed gets it too, from the relationships it knows.
+- **The model decides** which memories: the characters the story changed, the promises still open, and any other fact that would make the story go wrong if it were forgotten, such as a lasting injury, fear, secret, or rule. It leaves out what happened once and changed nothing. It gives only what goes on or comes off. A chat that learned before the list existed gets it too, from the relationships it knows.
+- **How much it holds:** the list has no size limit, and each request, a review's too, says so. Which of its memories go with a message is decided [when one is sent](recall.md#choosing-by-the-scene). A list made under the former limit of 300 or 600 characters grows as new facts are learned. For the older facts it left out, run a [review](#reviewing-the-stored-memories): a batch rarely marks a fact its lines are not about.
 - **The code checks** that the memory is known and that the player did not decide about it. A mark that fails is left out with a log entry, and the rest of the answer is stored. In agentic learning, `submit` says which were left out and why.
 - **The player's own.** What the player put on with "늘 붙이기" or took off with "목록에서 빼기" stays so. The request tells the model which those are (`list=player` and `list=removed`).
 - **One mark each.** A mark (`pinned:<memory>`) holds through every change of its memory and goes with it. Marks are part of the room's chain, so a rewind takes them back and a fork inherits them.
@@ -103,8 +104,11 @@ A batch rewrites a character only on a line it reads, and a chat that knows more
 
 In standard one-shot learning, an answer is unusable when it is not the requested JSON, skips a line, or holds an observation that fails a check, however many of its other observations pass. It stores no change and no summary, and the batch stays waiting at the last checkpoint.
 
-- The wake then asks about the batch once more, respecting an edit, a stop, or learning turned off in between. This costs one more generative request and may give different observations; a batch whose first answer passes still makes one.
-- After two unusable answers in a row, the room pauses until the player runs "지금 배우기" (the learning page explains the pause). Nothing of a failed answer is kept for repair.
+- The wake then asks about the batch once more, respecting an edit, a stop, or learning turned off in between. This costs one more generative request; a batch whose first answer passes still makes one.
+- That request is the same one with the refused answer and the reasons at its end, and asks for the whole corrected answer. The reasons name each failed observation by its line and place. An answer that is not JSON goes along in the same way.
+- The batch is asked about afresh, without the refused answer, when the chat, the memories, the prompt, or the model changed in between, so that the request is no longer the same. So it is when the answer was empty, or when it and the reasons exceed 30,000 code points, since a cut answer would be one the model never gave.
+- The corrected answer passes the same checks as any other, whole or not at all. The code does not judge whether it kept the observations that passed.
+- After two unusable answers in a row, the room pauses until the player runs "지금 배우기" (the learning page explains the pause). A refused answer is held in memory only, for the request that corrects it, and is never stored.
 
 ### Changes while the model answers
 

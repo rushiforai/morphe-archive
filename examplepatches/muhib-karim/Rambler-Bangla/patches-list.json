@@ -1,5 +1,5 @@
 {
-  "version": "44.4.12",
+  "version": "44.4.13",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -519,7 +519,7 @@
     },
     {
       "name": "Rambler Bangla Akkhor Keyboard Layout",
-      "description": "Adds the optional Akkhor Bengali keyboard layout (11-11-9 two-page Shift layout) under Bangla (Bangladesh) in Gboard's language settings. Stays unchecked/off by default so existing Bangla (Bangladesh) users keep their stock layout until they explicitly enable Akkhor. Hides the stock Bangla ZWNJ/ZWJ key (◀┆▶) by default on stock Bangla (Bangladesh) and Akkhor layouts with correct Spacebar width on the first layout pass; an optional toggle under Patches → Layout & Toolbar → Keyboard Layouts restores it. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
+      "description": "Adds the optional Akkhor Bengali keyboard layout (11-11-9 two-page Shift layout) under Bangla (Bangladesh) in Gboard's language settings. Stays unchecked/off by default so existing Bangla (Bangladesh) users keep their stock layout until they explicitly enable Akkhor. Hides the stock Bangla ZWNJ/ZWJ key (◀┆▶) by default on stock Bangla (Bangladesh) and Akkhor layouts; an optional toggle under Patches → Layout & Toolbar → Keyboard Layouts restores it. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

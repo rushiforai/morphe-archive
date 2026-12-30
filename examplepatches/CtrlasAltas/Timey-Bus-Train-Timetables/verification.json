@@ -1,0 +1,55 @@
+{
+  "version": "0.3.1",
+  "original_input_sha256": "99094e47454dea22cdceba18fad5418b52ac45ee3e042da702e21abd28157583",
+  "mpp_sha256": "17c76e24ad7b4622fffdce69616b9cb13a1f32c29a0517dda9f13014f3a76aa9",
+  "default_patch_result": {
+    "success": true,
+    "outputPath": "timey-patched-v031.apk",
+    "packageName": "com.ntacticsoftware.rigapublictransport",
+    "packageVersion": "4.4.3",
+    "isMount": false,
+    "appliedPatches": [
+      "OpenFreeMap",
+      "Remove ads"
+    ],
+    "failedPatches": [],
+    "stepResults": [
+      {
+        "step": "PATCHING",
+        "success": true
+      },
+      {
+        "step": "REBUILDING",
+        "success": true
+      }
+    ]
+  },
+  "apk_test_sha256": "3bdb92fcf3803575651319f8658c32d87a105c575c39b78ab49850cad4c603d5",
+  "mpp_and_rebuilt_apk_zip_crc": "passed",
+  "bundle_assets_byte_match": "passed, every asset in rebuilt APK",
+  "hermes_ad_prefix_and_footer": "passed, unchanged from prior 0.3.0 patched APK",
+  "dex_comparison_to_0.3.0": {
+    "unchanged": [
+      "classes.dex",
+      "classes2.dex",
+      "classes3.dex",
+      "classes4.dex",
+      "classes5.dex",
+      "classes6.dex",
+      "classes7.dex",
+      "classes8.dex"
+    ],
+    "changed": [
+      "classes9.dex"
+    ]
+  },
+  "ad_patch_source": "byte identical to 0.3.0 and alpha3",
+  "patch_catalog": "exactly two patches, OpenFreeMap and Remove ads, both default on",
+  "removed_stop_fallback": "no patch entry, source, runtime class, endpoint, or bundled map asset related to removed fallback",
+  "js_adapter_tests": "passed, real Canvas2D marker rasterization, map engine mock callbacks, cache limit, icon fallback, theme rebuild",
+  "device_test_alpha3": "user reported fully working",
+  "device_test_0.3.1": "Maintainer confirmed everything working on Android after installing this exact release; the reported working configuration also included a separate PairIP-related patch from Doom's Morphe Patches v1.25.0. Standalone operation on a physical device without that additional patch has not been confirmed. Independent device access was not available during the build.",
+  "webgl_render_test": "not run; local Chromium executable missing",
+  "build_warnings": "deprecated Android method overrides and D8 missing java.lang.Object library superclass warning; successful compile",
+  "notes": "APK output is unsigned, not distributed. No license verification patch or third-party Morphe patches included."
+}

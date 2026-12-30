@@ -1032,7 +1032,23 @@ SOFTWARE.
 
 ---
 
-## 9. Build & Patching Tooling Dependencies
+## 9. Letter tables of the key repair (「隣のキーの押し間違いを直す」, inside `libmozkey.so`)
+
+- **What they are**: how often a romaji letter follows the few letters before it, and the same for
+  the letters of English words. They hold probabilities of letters only, no sentences.
+- **Source**: the web part (llm-jp-corpus-v3) of
+  [zenz-v2.5-dataset](https://huggingface.co/datasets/Miwa-Keita/zenz-v2.5-dataset) by Keita Miwa. Its
+  Wikipedia part is not used.
+- **License**: Open Data Commons Attribution License (ODC-BY) v1.0 —
+  https://opendatacommons.org/licenses/by/1-0/ — also subject to the
+  [Common Crawl terms of use](https://commoncrawl.org/terms-of-use).
+- **Indication of Changes**: the readings were turned into romaji letters and counted.
+- The English table also counts the English words of Meltype (section 6).
+- **Privacy Note**: the repair runs entirely on-device; what you type is not added to the tables.
+
+---
+
+## 10. Build & Patching Tooling Dependencies
 
 - **Morphe (`app.morphe.patches` / `morphe-patcher`)**: https://github.com/MorpheApp — GNU General Public License v3.0
 - **Google Gson (`com.google.code.gson:gson`)**: https://github.com/google/gson — Apache License 2.0

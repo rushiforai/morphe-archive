@@ -285,6 +285,20 @@ test('an intro filed as credits is used as the intro', () => {
   assert.deepEqual(plain(segs.map((s) => [s.type, Math.round(s.start), Math.round(s.end)])), [['intro', 49, 148], ['outro', 3308, 3446]]);
 });
 
+test('an intro filed as credits replaces a listed intro from another release', () => {
+  // House of Cards S4E12.
+  const duration = 2768.566;
+  const chapters = [0, 98.307, 435.268, 1174.965, 1656.238, 2356.938, 2627.5];
+  const intro = (votes, starts = chapters) => mergeSegments([alignToChapters([
+    { type: 'intro', start: 62.3, end: 159.5, votes }, { type: 'outro', start: 0, end: 102.019, votes: 1 },
+    { type: 'outro', start: 2633.543, end: duration, votes: 11 },
+  ], starts, duration)], duration).filter((s) => s.type === 'intro').map((s) => [s.start, s.end]);
+  assert.deepEqual(plain(intro(1)), [[0, 98.307]]);
+  assert.deepEqual(plain(intro(2)), [[62.3, 159.5]]); // more votes
+  assert.deepEqual(plain(intro(1, [0, 98.307, 160, 2627.5])), [[62.3, 159.5]]); // confirmed by a chapter
+  assert.deepEqual(plain(intro(1, [])), [[62.3, 159.5]]);
+});
+
 test('credits in the first half are ignored', () => {
   const segs = mergeSegments([S3E10.list], S3E10.duration);
   assert.deepEqual(plain(segs.map((s) => s.start)), [3266.241]);

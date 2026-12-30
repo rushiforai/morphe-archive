@@ -17,7 +17,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_CCLEANER
 @Suppress("unused")
 val enablePremiumPatch = bytecodePatch(
     name = "Enable Premium",
-    description = "Unlocks the premium features.",
+    description = "Unlocks the premium features. Some home cards still act as in the free version.",
 ) {
     compatibleWith(COMPATIBILITY_CCLEANER)
 

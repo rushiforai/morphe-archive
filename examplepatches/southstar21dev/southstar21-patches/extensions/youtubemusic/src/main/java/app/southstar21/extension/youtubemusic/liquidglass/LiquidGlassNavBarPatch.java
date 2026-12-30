@@ -1,6 +1,9 @@
 package app.southstar21.extension.youtubemusic.liquidglass;
 
 import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,6 +46,19 @@ public final class LiquidGlassNavBarPatch {
      */
     public static boolean active() {
         return isIncluded() && !standingDown();
+    }
+
+    /** How far the mini player shows, as the glass goes by: 1 at rest, 0 with the player open. */
+    public static float miniPlayerShown() {
+        return Dock.shown;
+    }
+
+    /**
+     * The progress ring the docked mini player has around its album art, for one drawn elsewhere.
+     * {@code ring} is the middle of its line.
+     */
+    public static void drawCoverRing(Canvas canvas, Paint paint, RectF ring, float density, float progress, float alpha) {
+        MiniPlayerBackground.drawRing(canvas, paint, ring, density, GlassLook.RING_RED, progress, alpha);
     }
 
     /** Set once the glass bar is up: from then on the content runs on under the bar. */
@@ -108,8 +124,10 @@ public final class LiquidGlassNavBarPatch {
                 return miniPlayer;
             }
             Dock.resting = true;
-            // The mini player's glass (4dp below its top) lines up with the bar's pill.
-            return Math.round(Dock.TOP_INSET_DP * density) - Dock.barPadTop;
+            // The mini player's glass (4dp below its top) lines up with the bar's pill, in the
+            // middle of it where the look made the pill taller or shorter than the 64dp glass.
+            float extra = (NavbarStyle.get().heightDp - 64) / 2f;
+            return Math.round((Dock.TOP_INSET_DP - extra) * density) - Dock.barPadTop;
         } catch (Throwable t) {
             Log.e(TAG, "miniPlayerHeight", t);
             return miniPlayer;
@@ -123,6 +141,13 @@ public final class LiquidGlassNavBarPatch {
     public static int songBarTop() {
         return Dock.songBarTop;
     }
+
+    /** The song's title in the glass bar above the tabs, or null. */
+    public static View songTitle() {
+        return songTitle.get();
+    }
+
+    static java.lang.ref.WeakReference<View> songTitle = new java.lang.ref.WeakReference<>(null);
 
     /** Called by YouTubeMusicHooks whenever the main activity gains or loses focus. */
     public static void onMainActivityReady(Activity activity) {
@@ -146,12 +171,16 @@ public final class LiquidGlassNavBarPatch {
             View layout = findView(activity, "watch_while_layout");
             if (layout != null) layout.requestLayout();
             if (!installMiniPlayer(activity, bar, controller.lens())) retryMiniPlayer(activity, bar, controller.lens());
+            WarmUp.start(activity.getWindow().getDecorView());
             Log.d(TAG, "Installed on " + bar);
         } catch (Throwable t) {
             // Never take the app down over a cosmetic patch.
             Log.e(TAG, "Failed to install liquid glass tab bar", t);
         }
     }
+
+    /** The mini player's glass now: only one on a page, or two would wrap each other's background. */
+    private static java.lang.ref.WeakReference<MiniPlayerGlass> miniPlayerGlass;
 
     /**
      * The mini player above the bar gets the same glass. False if the player page isn't there
@@ -163,7 +192,11 @@ public final class LiquidGlassNavBarPatch {
             int miniPlayerId = Res.id(activity, "mini_player");
             if (!(page instanceof ViewGroup) || miniPlayerId == 0) return false;
             int artId = Res.id(activity, "watch_fragment_container");
-            new MiniPlayerGlass(activity, (ViewGroup) page, miniPlayerId, artId).install(bar, lens);
+            MiniPlayerGlass before = miniPlayerGlass == null ? null : miniPlayerGlass.get();
+            if (before != null && before.isOn(page)) before.remove();
+            MiniPlayerGlass glass = new MiniPlayerGlass(activity, (ViewGroup) page, miniPlayerId, artId);
+            miniPlayerGlass = new java.lang.ref.WeakReference<>(glass);
+            glass.install(bar, lens);
             // Without the album art's view there's nothing to dock: the mini player stays a glass
             // card above the bar.
             if (artId != 0) glassPage = new java.lang.ref.WeakReference<>(page);
@@ -193,17 +226,33 @@ public final class LiquidGlassNavBarPatch {
         });
     }
 
+    /** Goes up as the stored glass changes, for the menu's own picture of it (see StageForGarage). */
+    static int changes;
+
     /**
      * The settings menu switched between lightweight and full glass: every view is drawn again
      * (the glass reads the setting as it draws), and the bar's cast shadow follows.
      */
     public static void onGlassModeChanged(Activity activity) {
+        changes++;
         try {
             View bar = glassBar == null ? null : glassBar.get();
             if (bar != null) bar.invalidateOutline();
             invalidateAll(activity.getWindow().getDecorView());
         } catch (Throwable t) {
             Log.e(TAG, "Glass mode change", t);
+        }
+    }
+
+    /** Another look was stored: the bar and the mini player take it, without a restart. */
+    public static void onLookChanged(Activity activity) {
+        try {
+            NavbarStyle.reload();
+            onGlassModeChanged(activity);
+            View layout = findView(activity, "watch_while_layout");
+            if (layout != null) layout.requestLayout();
+        } catch (Throwable t) {
+            Log.e(TAG, "Glass look change", t);
         }
     }
 

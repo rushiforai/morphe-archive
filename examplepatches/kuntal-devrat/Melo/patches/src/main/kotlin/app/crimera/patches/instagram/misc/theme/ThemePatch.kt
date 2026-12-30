@@ -17,7 +17,7 @@ import app.morphe.patcher.patch.patch
 val themePatch =
     patch(
         name = "Theme",
-        description = "On Android 12 and later, use Melo settings to customize Material You colors and toggle AMOLED",
+        description = "On Android 12 and later, use Meloneko settings to customize Material You colors and toggle AMOLED",
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_INSTAGRAM)
@@ -38,10 +38,11 @@ val themePatch =
             val originalApi31Base = captureApi31Base()
 
             remapSurfaceAndMediaColors()
+            remapButtonAndLinkColors()
+            retintButtonSelectors()
             preserveCreationButtonContrast()
             preserveLightClipsComposerContrast()
             preserveLightStoryBackground()
-            preserveLightPrimaryButtonStates()
             preserveLightOverflowStampBackgrounds()
             applyLegacyTheme(amoled == true)
             writeMeloSplashThemes()

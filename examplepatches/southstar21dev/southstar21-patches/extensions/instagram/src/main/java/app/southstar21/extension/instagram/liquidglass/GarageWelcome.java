@@ -1,7 +1,5 @@
 package app.southstar21.extension.instagram.liquidglass;
 
-import static app.southstar21.extension.instagram.liquidglass.GlassGarage.ORANGE;
-import static app.southstar21.extension.instagram.liquidglass.GlassGarage.GREEN;
 
 import android.animation.ValueAnimator;
 import android.graphics.Canvas;
@@ -22,12 +20,13 @@ import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.ArrayList;
 import java.util.List;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The welcome note on the garage's first open. */
 final class GarageWelcome {
-    private final GlassGarage garage;
+    private final Garage garage;
 
-    GarageWelcome(GlassGarage garage) {
+    GarageWelcome(Garage garage) {
         this.garage = garage;
     }
 
@@ -66,24 +65,25 @@ final class GarageWelcome {
 
         LinearLayout from = new LinearLayout(garage.activity);
         from.setGravity(Gravity.CENTER_VERTICAL);
-        from.addView(garage.text("A note from", 13, garage.subColor, false));
+        from.addView(text("A note from", 13, garage.pal.sub, false));
         View logo = new View(garage.activity);
         logo.setBackground(new app.southstar21.extension.instagram.ui.Logo(garage.pal.dark));
-        logo.setContentDescription("southstar21");
+        logo.setContentDescription(Tr.t("southstar21"));
         LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(dp(146), dp(20));
         logoLp.setMarginStart(dp(4));
         from.addView(logo, logoLp);
         card.addView(from);
 
-        TextView title = Fluid.text(garage.activity, "Thanks for installing my patches!", 24, garage.textColor, Fluid.BOLD);
+        TextView title = Fluid.text(garage.activity, "Thanks for installing my patches!", 24, garage.pal.text, Fluid.BOLD);
         title.setLetterSpacing(-0.01f);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         titleLp.topMargin = dp(8);
         card.addView(title, titleLp);
 
-        TextView body = garage.text("This version brings the Glass garage, a new way to customize the navigation bar. "
-                + "Here's what you can do:", 15, garage.textColor, false);
+        TextView body = text(garage.kind.expressive ? "This is the Expressive garage, where you make the navigation bar "
+                + "your own. Here's what you can do:" : "This is the Glass garage, where you make the navigation bar your own. "
+                + "Here's what you can do:", 15, garage.pal.text, false);
         body.setLineSpacing(0f, 1.12f);
         LinearLayout.LayoutParams bodyLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -91,25 +91,26 @@ final class GarageWelcome {
         card.addView(body, bodyLp);
 
         String[][] features = {
-                {"A live stage", "Your real bar at the top, changing as you drag. Touch a setting and the stage "
-                        + "points at what it does."},
-                {"Your bar | New", "Drag the line across the stage to compare your bar with the new look."},
-                {"Starter builds", "Start from iOS, Clear, Frosted, Bold, Minimal or Neon and tweak from there."},
-                {"Help where it hides", "If one setting covers another, the garage tells you and fixes it in a tap."},
+                {"A live stage", "Your real bar at the top, changing as you drag. Tap its tabs to try it."},
+                {"Your bar and the new one", "Tap Compare on the stage and drag the line across to see both."},
+                {"Looks", "Start from a ready-made one, save your own, and share them as a short code."},
+                garage.kind.expressive
+                        ? new String[]{"Five bars", "Pick one, then set its colors, shape, size and bounce."}
+                        : new String[]{"Help where it hides", "If one setting covers another, the garage tells you and fixes it in a tap."},
         };
-        int[] colors = {garage.accent, SystemColors.INDIGO, ORANGE, GREEN};
+        int[] colors = {garage.accent, SystemColors.INDIGO, SystemColors.ORANGE, SystemColors.GREEN};
         List<View> rows = new ArrayList<>();
         for (int i = 0; i < features.length; i++) {
             LinearLayout row = new LinearLayout(garage.activity);
             // The tile's top lines up with the title, as in a list of what's new on iOS.
             row.setGravity(Gravity.TOP);
-            row.addView(new FeatureIcon(i, colors[i]), new LinearLayout.LayoutParams(dp(40), dp(40)));
+            row.addView(new FeatureIcon(i == 3 && !garage.kind.expressive ? 4 : i, colors[i]), new LinearLayout.LayoutParams(dp(40), dp(40)));
             LinearLayout words = new LinearLayout(garage.activity);
             words.setOrientation(LinearLayout.VERTICAL);
-            TextView name = garage.text(features[i][0], 15, garage.textColor, true);
+            TextView name = text(features[i][0], 15, garage.pal.text, true);
             name.setIncludeFontPadding(false);
             words.addView(name);
-            TextView say = garage.text(features[i][1], 13, garage.subColor, false);
+            TextView say = text(features[i][1], 13, garage.pal.sub, false);
             say.setLineSpacing(dp(1), 1f);
             say.setIncludeFontPadding(false);
             say.setPadding(0, dp(3), 0, 0);
@@ -124,7 +125,7 @@ final class GarageWelcome {
             rows.add(row);
         }
 
-        TextView foot = garage.text("Nothing changes on your bar until you tap Apply.", 13, garage.subColor, false);
+        TextView foot = text("Nothing changes on your bar until you tap Apply.", 13, garage.pal.sub, false);
         LinearLayout.LayoutParams footLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         footLp.topMargin = dp(16);
@@ -248,6 +249,14 @@ final class GarageWelcome {
                         canvas.drawRoundRect(rect, 2f, 2f, ink);
                     }
                     break;
+                case 3: // two bars of different shapes
+                    rect.set(3, 4.5f, 21, 10.5f);
+                    canvas.drawRoundRect(rect, 3f, 3f, ink);
+                    rect.set(3, 14f, 21, 20f);
+                    canvas.drawRoundRect(rect, 1.5f, 1.5f, ink);
+                    canvas.drawPoint(7.5f, 7.5f, ink);
+                    canvas.drawPoint(12f, 17f, ink);
+                    break;
                 default: // a warning sign
                     path.moveTo(12, 3.5f);
                     path.lineTo(21, 19.5f);
@@ -260,6 +269,10 @@ final class GarageWelcome {
             }
             canvas.restore();
         }
+    }
+
+    private TextView text(String s, float sp, int color, boolean bold) {
+        return Fluid.text(garage.activity, s, sp, color, bold ? Fluid.BOLD : Fluid.REGULAR);
     }
 
     private int dp(float value) {

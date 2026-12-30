@@ -95,7 +95,7 @@ private val floatingBarSettingsPatch = resourcePatch(
             }
             document.createElement(LIST).let { row ->
                 row.setAttribute("android:key", "${KEY}_glass")
-                row.setAttribute("android:title", "Bar background")
+                row.setAttribute("android:title", "Floating bar background")
                 row.setAttribute("android:summary", "%s")
                 row.setAttribute("android:entries", "@array/${KEY}_glass_entries")
                 row.setAttribute("android:entryValues", "@array/${KEY}_glass_values")
@@ -136,7 +136,7 @@ private val floatingBarSettingsPatch = resourcePatch(
             }
             document.createElement(LIST).let { row ->
                 row.setAttribute("android:key", "${KEY}_button_size")
-                row.setAttribute("android:title", "Floating button size")
+                row.setAttribute("android:title", "Size of the button beside the bar")
                 row.setAttribute("android:summary", "%s")
                 row.setAttribute("android:entries", "@array/${KEY}_button_size_entries")
                 row.setAttribute("android:entryValues", "@array/${KEY}_button_size_values")
@@ -146,7 +146,7 @@ private val floatingBarSettingsPatch = resourcePatch(
             }
             document.createElement(LIST).let { row ->
                 row.setAttribute("android:key", "${KEY}_button")
-                row.setAttribute("android:title", "How the button sits")
+                row.setAttribute("android:title", "Where the floating button sits")
                 row.setAttribute("android:summary", "%s")
                 row.setAttribute("android:entries", "@array/${KEY}_button_entries")
                 row.setAttribute("android:entryValues", "@array/${KEY}_button_values")
@@ -167,7 +167,7 @@ private val floatingBarSettingsPatch = resourcePatch(
             }
             document.createElement(LIST).let { row ->
                 row.setAttribute("android:key", "${KEY}_button_rail_order")
-                row.setAttribute("android:title", "Order in the side bar")
+                row.setAttribute("android:title", "Floating button's place in the side bar")
                 row.setAttribute("android:summary", "%s")
                 row.setAttribute("android:entries", "@array/${KEY}_button_rail_order_entries")
                 row.setAttribute("android:entryValues", "@array/${KEY}_button_rail_order_values")

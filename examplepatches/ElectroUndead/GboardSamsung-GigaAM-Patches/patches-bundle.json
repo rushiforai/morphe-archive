@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-29T09:05:00",
-  "description": "## v4.27.2-voice.17 (2026-12-29)\n\n- **Full-Dictionary YDIC Prefix Lookup & Typo Correction:** removed the 2048-entry prefix scan cap with a fast frequency index and binary prefix bounds (sub-millisecond top results across the entire dictionary) plus typo-correction lookup in the YDIC suggestion strip so single Cyrillic letters, common prefixes, and typos always show accurate suggestions.\n- **Native Toolbar Reveal on YDIC Dismiss (x):** tapping the x button on the YDIC strip (or typing Cyrillic tokens with no dictionary matches) when \"Hide stock Gboard suggestions\" is enabled now natively opens Gboard's clickable AccessPointsBar toolbar (Stickers, GIF, Clipboard) via AccessPointsManager instead of showing Google's stock words or leaving a blank bar.\n- **Cleaner Context Switching:** Enter newlines, Latin input, and empty fields reliably restore stock suggestions or toolbar shortcuts without lingering hidden candidates.",
-  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.17/patches-4.27.2-voice.17.mpp",
+  "created_at": "2026-12-29T11:45:00",
+  "description": "## v4.27.2-voice.18 (2026-12-29)\n\n- **Morphe Manager 2.14.0-dev.3+ / Patcher 2.10.0-dev.3+ Compatibility:** fixed `IllegalStateException: Helper assembler already supplied exception metadata` in `GboardBytecodeUtils.retainHelperExceptionMetadata` when newer Morphe dev patchers natively preserve `.catch` directives during helper method assembly, keeping manual fallback registration for stable Morphe.\n- **Verified Live:** 53/53 default patches applied cleanly with zero warnings on Gboard `18.8.3` (`arm64-v8a`) inside `Morphe Manager 2.14.0-dev.3`.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.18/patches-4.27.2-voice.18.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.17"
+  "version": "4.27.2-voice.18"
 }

@@ -3,13 +3,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 /*
@@ -27,14 +25,11 @@ private const val PERFORMANCE_DEACTIVATED = "firebase_performance_collection_dea
 private const val PERFORMANCE_ENABLED = "firebase_performance_collection_enabled"
 private const val BOOLEAN_TYPE = "Ljava/lang/Boolean;"
 
-private fun Instruction.stringValue(): String? =
-    ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
 /** Every (class, method) whose body holds a const-string accepted by [matches]. */
 private fun List<ClassDef>.holders(matches: (String) -> Boolean): List<Pair<ClassDef, Method>> =
     flatMap { classDef ->
         classDef.methods
-            .filter { method -> method.instructions().any { it.stringValue()?.let(matches) == true } }
+            .filter { method -> method.instructions().any { it.stringRef()?.let(matches) == true } }
             .map { classDef to it }
     }
 
@@ -57,7 +52,7 @@ private fun assertConfigReadsForced(classes: List<ClassDef>, key: String, value:
     var forced = 0
     for ((_, method) in readers) {
         val insns = method.instructions()
-        for (at in insns.indices.filter { insns[it].stringValue() == key }) {
+        for (at in insns.indices.filter { insns[it].stringRef() == key }) {
             // R8 may hoist the const-string far above its read: the read is the first invoke that
             // takes the key register as an argument, and its move-result-object follows at once.
             val keyRegister = (insns[at] as OneRegisterInstruction).registerA

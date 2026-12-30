@@ -198,6 +198,8 @@ public final class CommentTranslateButton {
             if (Settings.COMMENT_TRANSLATE_BUTTON_TURNED_ON.get() != ours) {
                 Settings.COMMENT_TRANSLATE_BUTTON_TURNED_ON.save(ours);
             }
+            // Turned on or off, a translate mark a comment kept from before is stale (#815).
+            if (value != null) CommentBatchTranslator.forgetAsked();
             // A null is TikTok erasing the toggle, which it does each time the comment page closes,
             // so it leaves the reader's off as it was.
             if (Boolean.TRUE.equals(value)) {
@@ -206,6 +208,10 @@ public final class CommentTranslateButton {
                 // that kept translating comments the reader had switched off (#815).
                 // Saved whatever it reads: paused, the mark reads off while its stored value is on.
                 if (header || aTap(source)) Settings.COMMENT_TRANSLATION_TURNED_OFF.save(false);
+                // The comments already on screen attached before this, and on TikTok's newer path
+                // nothing asks them to translate (#815). Asked once TikTok has stored the write and
+                // read the toggle again, which it does before this click returns.
+                if (header && isOn()) Utils.runOnMainThread(CommentBatchTranslator::translateAttachedNow);
             } else if (value != null && header && autoTranslating
                     && !Settings.COMMENT_TRANSLATION_TURNED_OFF.get()) {
                 // Only the reader's own off counts. TikTok's (its server sync) leaves the mark as
@@ -229,6 +235,7 @@ public final class CommentTranslateButton {
             // reads off while its stored value is on.
             boolean on = Boolean.TRUE.equals(Settings.COMMENT_BATCH_TRANSLATION.savedValue());
             Settings.COMMENT_TRANSLATION_TURNED_OFF.save(!on);
+            CommentBatchTranslator.forgetAsked();
         } catch (RuntimeException problem) {
             Logger.printException(() -> "Comment translate button: could not clear the off choice", problem);
         }
@@ -242,6 +249,12 @@ public final class CommentTranslateButton {
      * neither the button's switch nor Auto translate comments is on, or Hushfeed is paused.
      */
     public static boolean toggleOn(boolean tiktoks) {
+        boolean answer = answer(tiktoks);
+        toggleRead = answer;
+        return answer;
+    }
+
+    private static boolean answer(boolean tiktoks) {
         if (Utils.getContext() == null) return tiktoks;
         try {
             if (CommentBatchTranslator.translatesComments()) return true;
@@ -253,5 +266,18 @@ public final class CommentTranslateButton {
             Logger.printException(() -> "Comment translate button: could not read the toggle", problem);
             return tiktoks;
         }
+    }
+
+    /** What the toggle read as last, Hushfeed's answer included. TikTok reads it again after every write. */
+    private static volatile boolean toggleRead;
+
+    /**
+     * Whether the header's button has comment translation on: its switch is on and the toggle
+     * reads on. On TikTok's newer comment path the toggle alone translates nothing, since each
+     * comment waits for its translation controller to be asked (#282), so the comments that
+     * attach while this holds are asked the way Auto translate comments asks them (#815).
+     */
+    static boolean headerTranslates() {
+        return isOn() && toggleRead;
     }
 }

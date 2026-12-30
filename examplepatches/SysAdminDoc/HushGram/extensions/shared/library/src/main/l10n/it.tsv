@@ -4513,8 +4513,8 @@ Inset rounded media	Media arrotondati rientrati
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	Mostra ogni post, reel e storia arrotondati un po' più piccoli, con uno spazio largo quanto l'angolo a sinistra e a destra, così la forma arrotondata resta al centro. Tocchi e scorrimenti arrivano ancora dove li vedi.
 # context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
 Keyboard GIFs and stickers in chats	GIF e sticker della tastiera nelle chat
-# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
-Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	Ti permette di scegliere una GIF o uno sticker nella tastiera mentre scrivi in una chat. Una GIF dalla ricerca GIF della tastiera arriva subito nella chat e si riproduce lì. Tutto il resto apre la schermata di invio di Instagram e arriva quando tocchi Invia.
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; anything else (a sticker, a GIF from a keyboard with no GIF search link) goes into the chat as a short video message
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video.	Ti permette di scegliere una GIF o uno sticker nella tastiera mentre scrivi in una chat. Una GIF dalla ricerca GIF della tastiera arriva subito nella chat e si riproduce lì. Tutto il resto arriva nella chat come breve video.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	Impossibile aggiungere questa GIF o questo sticker
 # context: the short red line under a settings switch Meta can see, after a red ! mark
@@ -4525,3 +4525,9 @@ Meta can see when these are on. Using them can get your account suspended.	Meta 
 Meta can see the switches with a red !, so leave those off if you're worried.	Meta può vedere gli interruttori con un ! rosso, quindi lasciali spenti se sei preoccupato.
 # context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
 Turn on %s first.	Attiva prima %s.
+# context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
+Name size	Dimensione del nome
+How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Quanto è grande il nome sulla scheda di un post condiviso. Con l'impostazione standard ha la dimensione con cui lo disegna l'app per iPhone. Una modifica si vede nel prossimo post che condividi.
+# context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
+Glass top bars on Explore, profiles and Messages	Barre in alto di vetro in Esplora, nei profili e in Messaggi
+The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Le barre in alto di Esplora, dei profili e della posta in Messaggi diventano di vetro smerigliato come la barra in alto trasparente della Home, e ciò che scorre sotto si vede sfocato. La sfocatura richiede Android 12 o successivo.

@@ -14,7 +14,7 @@ private val WatchBannerToStringFingerprint = toStringFingerprint("WatchBannerUi(
 val hidePartnerPromotionsPatch = bytecodePatch(
     name = "Hide partner promotions",
     description = "Hides the \"Watch on\" streaming partner banners.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_EUROSPORT)
 

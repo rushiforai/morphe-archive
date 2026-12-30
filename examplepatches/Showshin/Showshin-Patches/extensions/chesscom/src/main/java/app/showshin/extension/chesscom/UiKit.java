@@ -24,6 +24,8 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.showshin.extension.chesscom.theme.Amoled;
+
 /**
  * Shared Chess Studio visual primitives (palette, tactile CTA, pill switch, sheets, icons)
  * consumed by Settings, ReviewChooser, ColorPicker, WebView bars, Logs and Crash screens.
@@ -32,10 +34,17 @@ public final class UiKit {
     public static final int BG = 0xFF201F1C;
     public static final int SURFACE = 0xFF2A2825;
     public static final int ELEVATED = 0xFF34322E;
+    public static final int WELL = 0xFF181714;
     public static final int LINE = 0xFF3A3733;
     public static final int TEXT = 0xFFFFFFFF;
     public static final int MUTED = 0xFFA5A29C;
     public static final int DANGER = 0xFFE57373;
+
+    public static int bg() { return Amoled.enabled() ? 0xFF000000 : BG; }
+    public static int surface() { return Amoled.enabled() ? 0xFF0E0E0E : SURFACE; }
+    public static int elevated() { return Amoled.enabled() ? 0xFF181818 : ELEVATED; }
+    public static int well() { return Amoled.enabled() ? 0xFF050505 : WELL; }
+    public static int line() { return Amoled.enabled() ? 0xFF222222 : LINE; }
 
     public static final String REPO_URL = "https://github.com/Showshin/Showshin-Patches";
 
@@ -111,7 +120,7 @@ public final class UiKit {
     public static LinearLayout card(Context context) {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(rounded(context, SURFACE, 14, LINE));
+        box.setBackground(rounded(context, surface(), 14, line()));
         box.setClipToOutline(true);
         return box;
     }
@@ -148,7 +157,7 @@ public final class UiKit {
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setGravity(Gravity.CENTER);
         btn.setPadding(dp(context, 14), dp(context, 11), dp(context, 14), dp(context, 11));
-        btn.setBackground(ripple(context, ELEVATED, 12, LINE));
+        btn.setBackground(ripple(context, elevated(), 12, line()));
         return btn;
     }
 
@@ -163,7 +172,7 @@ public final class UiKit {
             v = tv;
         }
         v.setContentDescription("Back");
-        v.setBackground(ripple(context, SURFACE, 10, LINE));
+        v.setBackground(ripple(context, surface(), 10, line()));
         v.setLayoutParams(new LinearLayout.LayoutParams(dp(context, 36), dp(context, 36)));
         if (onBack != null) v.setOnClickListener(view -> onBack.run());
         return v;
@@ -195,7 +204,7 @@ public final class UiKit {
                                          String secondaryLabel, Runnable onSecondary, int accent) {
         LinearLayout sheet = new LinearLayout(activity);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackground(rounded(activity, SURFACE, 20, LINE));
+        sheet.setBackground(rounded(activity, surface(), 20, line()));
         sheet.setClipToOutline(true);
         sheet.setPadding(dp(activity, 18), dp(activity, 18), dp(activity, 18), dp(activity, 16));
 

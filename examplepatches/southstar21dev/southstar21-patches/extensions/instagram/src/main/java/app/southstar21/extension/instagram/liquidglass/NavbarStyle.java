@@ -5,6 +5,8 @@ import app.southstar21.extension.instagram.compat.Yields;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 
+import app.southstar21.extension.instagram.settings.BooleanSetting;
+import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.ChoiceSetting;
 import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.Settings;
@@ -141,6 +143,16 @@ final class NavbarStyle {
     final boolean switchAfterGlide;
     /** A plain opaque pill: nothing behind the bar is recorded, blurred or bent. */
     final boolean solid;
+    /** The Material 3 Expressive bar ({@link ExpressiveLayout#TOOLBAR} and so on), or 0 for none. Always solid. */
+    final int expressive;
+    /** Which of {@link ExpressiveColors#NAMES} it takes its colors from. */
+    final int expressiveColors;
+    /** The color to make them from when that is Custom. */
+    final int expressiveSeed;
+    /** The rest of what the Expressive garage sets. */
+    final ExpressiveLook expressiveLook;
+    /** Whether the docked bar shows its tabs' names. */
+    final boolean expressiveNames;
     /** Demos only: the tilt the glint follows (radians) in place of the phone's, or NaN. */
     final float demoTilt;
     /** Demos only: the bar is over a video it can't see, as with Blur videos off. */
@@ -177,11 +189,21 @@ final class NavbarStyle {
         blurDp = i(LiquidGlassNavBarPatch.BLUR_RADIUS);
         refraction = i(LiquidGlassNavBarPatch.REFRACTION) / 100f;
         opacity = i(OPACITY) / 100f;
+        // The live bar only: glass standing down (see Yields) becomes the plain solid bar.
+        expressive = b(LiquidGlassNavBarPatch.SOLID) && b(LiquidGlassNavBarPatch.EXPRESSIVE)
+                ? choice(LiquidGlassNavBarPatch.EXPRESSIVE_BAR) + 1 : ExpressiveLayout.NONE;
+        expressiveColors = choice(LiquidGlassNavBarPatch.EXPRESSIVE_COLORS);
+        Integer seed = overrides != null ? overrides.get(LiquidGlassNavBarPatch.EXPRESSIVE_COLORS.customKey()) : null;
+        expressiveSeed = seed != null ? seed | 0xFF000000 : LiquidGlassNavBarPatch.EXPRESSIVE_COLORS.getCustomColor();
+        expressiveLook = expressive == ExpressiveLayout.NONE ? ExpressiveLook.PLAIN : new ExpressiveLook(this::of);
+        expressiveNames = b(LiquidGlassNavBarPatch.EXPRESSIVE_NAMES);
+        boolean plain = expressive == ExpressiveLayout.NONE;
         vibrancy = i(VIBRANCY) / 100f;
         edgeClarity = i(EDGE_CLARITY) / 100f;
         rim = i(RIM) / 100f;
         glare = i(GLARE) / 100f;
-        shadow = i(SHADOW) / 100f;
+        // The Expressive bars draw their own (see ExpressivePainter).
+        shadow = plain ? i(SHADOW) / 100f : 0f;
         Integer tintOverride = overrides != null ? overrides.get(TINT.key) : null;
         int tintIndex = tintOverride != null ? tintOverride : TINT.get();
         tintIndex = Math.max(0, Math.min(TINT_COLORS.length - 1, tintIndex));
@@ -189,16 +211,18 @@ final class NavbarStyle {
         tint = TINT.isCustom(tintIndex)
                 ? (customOverride != null ? customOverride | 0xFF000000 : TINT.getCustomColor())
                 : TINT_COLORS[tintIndex];
-        heightDp = i(HEIGHT);
+        // Their sizes are the Expressive garage's, not the Shape sliders'.
+        heightDp = plain ? i(HEIGHT) : expressiveLook.heightDp(expressive);
         sideMarginDp = i(SIDE_MARGIN);
-        bottomGapDp = i(BOTTOM_GAP);
-        roundness = i(ROUNDNESS) / 100f;
-        tabInsetDp = i(TAB_INSET);
+        bottomGapDp = plain ? i(BOTTOM_GAP) : docked() ? 0 : expressiveLook.gapDp;
+        roundness = plain ? i(ROUNDNESS) / 100f : 1f;
+        tabInsetDp = plain ? i(TAB_INSET) : Math.round(ExpressiveLayout.tabInsetDp(expressive) * expressiveLook.size);
         selectionShade = i(SELECTION_SHADE) / 100f;
         selectionWidthDp = i(SELECTION_WIDTH);
         selectionInsetDp = i(SELECTION_INSET);
         dropScale = i(DROP_SIZE) / 100f;
-        shrunkScale = i(SHRUNK_SIZE) / 100f;
+        // They fold to the open tab instead of getting smaller.
+        shrunkScale = plain ? i(SHRUNK_SIZE) / 100f : 1f;
         // The live bar is Solid while its glass stands down (see Yields); previews show what's picked.
         solid = b(LiquidGlassNavBarPatch.SOLID)
                 || (overrides == null && Yields.yields(Yields.Part.GLASS_BAR));
@@ -221,12 +245,28 @@ final class NavbarStyle {
         hideStatusBar = b(LiquidGlassNavBarPatch.HIDE_STATUS_BAR);
     }
 
+    /** The Expressive bar along the bottom edge: pages end above it. */
+    boolean docked() {
+        return expressive == ExpressiveLayout.DOCKED;
+    }
+
+    /** Whether this is one of the Expressive bars that float above the bottom of the screen. */
+    boolean floating() {
+        return expressive != ExpressiveLayout.NONE && !docked();
+    }
+
+    private int of(Setting setting) {
+        if (setting instanceof IntSetting) return i((IntSetting) setting);
+        if (setting instanceof ChoiceSetting) return choice((ChoiceSetting) setting);
+        return b((BooleanSetting) setting) ? 1 : 0;
+    }
+
     private int i(IntSetting setting) {
         Integer value = overrides != null ? overrides.get(setting.key) : null;
         return value != null ? value : setting.get();
     }
 
-    private boolean b(app.southstar21.extension.instagram.settings.BooleanSetting setting) {
+    private boolean b(BooleanSetting setting) {
         Integer value = overrides != null ? overrides.get(setting.key) : null;
         return value != null ? value != 0 : setting.get();
     }
@@ -260,13 +300,16 @@ final class NavbarStyle {
     // region Presets, defaults and demos
 
     /**
-     * Looks to apply in one tap from the preview, by name. Each starts from the defaults
-     * (the iOS look) and changes the values listed, by setting key.
+     * Looks to apply in one tap from the preview, by name. Each starts from the defaults and
+     * changes the values listed, by setting key. The first two are the defaults with one style or
+     * the other: which of them an untouched bar is depends on {@link LiquidGlassNavBarPatch#SOUTHSTAR21_STYLE}'s
+     * default, and the ones that don't name a style follow it.
      */
     static final java.util.Map<String, java.util.Map<String, Integer>> PRESETS = new java.util.LinkedHashMap<>();
 
     static {
-        PRESETS.put("iOS", new java.util.HashMap<>());
+        PRESETS.put("southstar21", preset("liquid_glass_southstar21_style", 1));
+        PRESETS.put("iOS", preset("liquid_glass_southstar21_style", 0));
         PRESETS.put("Clear", preset(
                 "liquid_glass_opacity", 55, "liquid_glass_blur_radius", 2, "liquid_glass_refraction", 80,
                 "liquid_glass_edge_clarity", 85, "liquid_glass_vibrancy", 140, "liquid_glass_rim", 120));
@@ -292,62 +335,55 @@ final class NavbarStyle {
 
     /** The look's stored values, by setting key (booleans as 0 or 1). */
     static java.util.Map<String, Integer> storedValues() {
+        return stored(lookSettings(), TINT);
+    }
+
+    /** What {@code settings} are set to, with {@code color}'s own custom color. */
+    static java.util.Map<String, Integer> stored(java.util.List<Setting> settings, ChoiceSetting color) {
         java.util.Map<String, Integer> current = new java.util.HashMap<>();
-        for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) {
+        for (Setting setting : settings) {
             if (setting instanceof IntSetting) current.put(setting.key, ((IntSetting) setting).get());
             else if (setting instanceof ChoiceSetting) current.put(setting.key, ((ChoiceSetting) setting).get());
-            else if (setting instanceof app.southstar21.extension.instagram.settings.BooleanSetting) {
-                current.put(setting.key, ((app.southstar21.extension.instagram.settings.BooleanSetting) setting).get() ? 1 : 0);
-            }
+            else if (setting instanceof BooleanSetting) current.put(setting.key, ((BooleanSetting) setting).get() ? 1 : 0);
         }
-        // The Custom tint's color, which presets leave alone.
-        current.put(TINT.customKey(), TINT.getCustomColor());
+        // The Custom color, which presets leave alone.
+        current.put(color.customKey(), color.getCustomColor());
         return current;
     }
 
-    /** Stores {@code values} (by setting key, as {@link #storedValues} gives them); others are left alone. */
-    static void store(java.util.Map<String, Integer> values) {
-        for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) {
+    /** Stores {@code values} (by setting key, as {@link #stored} gives them); others are left alone. */
+    static void store(java.util.Map<String, Integer> values, java.util.List<Setting> settings, ChoiceSetting color) {
+        for (Setting setting : settings) {
             Integer value = values.get(setting.key);
             if (value == null) continue;
             if (setting instanceof IntSetting) {
                 if (((IntSetting) setting).get() != value) ((IntSetting) setting).set(value);
             } else if (setting instanceof ChoiceSetting) {
                 if (((ChoiceSetting) setting).get() != value) ((ChoiceSetting) setting).set(value);
-            } else if (setting instanceof app.southstar21.extension.instagram.settings.BooleanSetting) {
-                app.southstar21.extension.instagram.settings.BooleanSetting b =
-                        (app.southstar21.extension.instagram.settings.BooleanSetting) setting;
-                if (b.get() != (value != 0)) b.set(value != 0);
+            } else if (setting instanceof BooleanSetting) {
+                if (((BooleanSetting) setting).get() != (value != 0)) ((BooleanSetting) setting).set(value != 0);
             }
         }
-        Integer custom = values.get(TINT.customKey());
-        if (custom != null && (custom | 0xFF000000) != TINT.getCustomColor()) TINT.setCustomColor(custom);
+        Integer custom = values.get(color.customKey());
+        if (custom != null && (custom | 0xFF000000) != color.getCustomColor()) color.setCustomColor(custom);
     }
 
-    /** The preset {@code current} (a full set of look values) is exactly, or null. */
-    static String presetMatching(java.util.Map<String, Integer> current) {
-        for (String name : PRESETS.keySet()) {
-            java.util.Map<String, Integer> expected = defaultValues();
-            expected.putAll(PRESETS.get(name));
-            // Only the settings: the Custom tint's color is no part of a preset.
-            boolean same = true;
-            for (java.util.Map.Entry<String, Integer> e : expected.entrySet()) {
-                if (!e.getValue().equals(current.get(e.getKey()))) {
-                    same = false;
-                    break;
-                }
-            }
-            if (same) return name;
+    /** What {@code settings} are when nobody has touched them. */
+    static java.util.Map<String, Integer> defaults(java.util.List<Setting> settings) {
+        java.util.Map<String, Integer> map = new java.util.HashMap<>();
+        for (Setting setting : settings) {
+            if (setting instanceof IntSetting) map.put(setting.key, ((IntSetting) setting).getDefault());
+            else if (setting instanceof ChoiceSetting) map.put(setting.key, ((ChoiceSetting) setting).getDefault());
+            else if (setting instanceof BooleanSetting) map.put(setting.key, ((BooleanSetting) setting).getDefault() ? 1 : 0);
         }
-        return null;
+        return map;
     }
 
-    /**
-     * The settings that make up the bar's look, which presets set and compare: the customize
-     * page's and the garage's settings.
-     */
-    static java.util.List<app.southstar21.extension.instagram.settings.Setting> lookSettings() {
-        return new java.util.ArrayList<>(LiquidGlassNavBarPatch.SETTINGS.customizeSettings);
+    /** The settings that make up a glass or solid bar's look; the Expressive ones' are {@link GarageKind}'s. */
+    static java.util.List<Setting> lookSettings() {
+        java.util.List<Setting> all = new java.util.ArrayList<>(LiquidGlassNavBarPatch.SETTINGS.customizeSettings);
+        all.removeAll(GarageKind.expressiveSettings());
+        return all;
     }
 
     private static NavbarStyle defaults;
@@ -364,19 +400,11 @@ final class NavbarStyle {
     }
 
     static java.util.Map<String, Integer> defaultValues() {
-        java.util.Map<String, Integer> map = new java.util.HashMap<>();
-        for (app.southstar21.extension.instagram.settings.Setting setting : lookSettings()) {
-            if (setting instanceof IntSetting) map.put(setting.key, ((IntSetting) setting).getDefault());
-            else if (setting instanceof ChoiceSetting) map.put(setting.key, ((ChoiceSetting) setting).getDefault());
-            else if (setting instanceof app.southstar21.extension.instagram.settings.BooleanSetting) {
-                map.put(setting.key, ((app.southstar21.extension.instagram.settings.BooleanSetting) setting).getDefault() ? 1 : 0);
-            }
-        }
-        return map;
+        return defaults(lookSettings());
     }
 
     /** The low and high a setting's demo sweeps between: enough to see, not the extremes. */
-    static int[] demoRange(app.southstar21.extension.instagram.settings.Setting setting) {
+    static int[] demoRange(Setting setting) {
         if (setting == LiquidGlassNavBarPatch.BLUR_RADIUS) return new int[]{0, 24};
         if (setting == OPACITY) return new int[]{40, 100};
         if (setting == VIBRANCY) return new int[]{60, 200};

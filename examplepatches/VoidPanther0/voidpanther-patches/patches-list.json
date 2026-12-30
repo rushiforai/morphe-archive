@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "2.2.0",
+  "version": "2.5.0",
   "patches": [
     {
       "name": "Add InAppWebView FileProvider",
@@ -112,7 +112,142 @@
     },
     {
       "name": "Block AnalyticsSDK hooks",
+      "description": "Blocks AnalyticsSDK activity notification tracking calls.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block AnalyticsSDK hooks",
       "description": "Blocks AnalyticsSDK hook calls by default..",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block CPU and memory telemetry",
+      "description": "Stops scheduled CPU and memory usage telemetry collection.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Fabric/Crashlytics SDK",
+      "description": "Prevents Fabric and Crashlytics initialization and event reporting.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block Java exception and crash handlers",
+      "description": "Prevents exception reporting handlers from installing and transmitting crashes.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block SDK report uploads",
+      "description": "Blocks SDK report and cold start upload transmissions.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -165,6 +300,33 @@
       "options": []
     },
     {
+      "name": "Block file observer registration",
+      "description": "Stops MobaFileObserver from tracking app asset modifications.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block in-app update manager",
       "description": "Blocks in-app update manager prompts by default..",
       "default": false,
@@ -192,8 +354,89 @@
       "options": []
     },
     {
+      "name": "Block location collection",
+      "description": "Stops GoogleLocationUtil from requesting device location.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block logcat collection",
+      "description": "Stops exception and crash reporters from draining logcat.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Block notification report callbacks",
       "description": "Blocks notification report callbacks by default..",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Block screenshot listener",
+      "description": "Prevents ScreenshotListener from registering screenshot callbacks.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -354,6 +597,33 @@
       "options": []
     },
     {
+      "name": "Bypass Vianet TLS certificate pinning",
+      "description": "Skips the OkHttp certificate pinner check so pinned hosts are accepted without validating the configured pins. Server-side TLS is unaffected.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Bypass WebView SSL errors",
       "description": "Accepts WebView SSL errors in AdvancedWebView so certificate errors do not block page loads.",
       "default": false,
@@ -427,6 +697,87 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass emulator and root detection",
+      "description": "Forces root and emulator detection checks to return false when enabled.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass forced Vianet in-app update",
+      "description": "Short-circuits the Play Core update callback and calls the app's normal completion handler directly so Splash resumes into the app instead of blocking on a forced update.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Bypass native library verification",
+      "description": "Forces dynamic library verification checks to succeed.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
               "description": null
             }
           ]
@@ -2946,6 +3297,114 @@
       "options": []
     },
     {
+      "name": "Disable Vianet Crashlytics registrar",
+      "description": "Returns an empty component list from the Crashlytics registrar so crash reporting services are not registered.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Vianet Firebase Analytics screen tracking",
+      "description": "Skips Firebase Analytics screen reporting calls so screen transitions are not reported to analytics.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Vianet GA4 event logging",
+      "description": "Drops events sent through the AppMeasurement event sink so GA4 analytics events are not logged locally.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable Vianet KYC update prompt flag",
+      "description": "Makes the login user model report that no KYC update is required, suppressing the client KYC prompt. Server-side KYC enforcement is unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable WorkManager diagnostics receiver",
       "description": "Disables the exported WorkManager diagnostics receiver used for debug dumps.",
       "default": false,
@@ -3270,33 +3729,6 @@
       "options": []
     },
     {
-      "name": "Disable fog of war",
-      "description": "Enables no-fog toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Disable in-app update prompt",
       "description": "Stops the in-app update check from reporting an available update.",
       "default": false,
@@ -3513,87 +3945,6 @@
       "options": []
     },
     {
-      "name": "Enable aim assist",
-      "description": "Enables aim assist toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable anti-AFK keep alive",
-      "description": "Enables anti-AFK keep-alive toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable anti-cheat report block",
-      "description": "Enables anti-cheat report blocking toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Enable app debugging",
       "description": "Adds android:debuggable to the application so a debugger can attach. The app may refuse to run on secure builds, and this is detectable server-side.",
       "default": false,
@@ -3639,519 +3990,6 @@
               "version": "2.0.5",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable attack speed boost",
-      "description": "Enables attack speed boost toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable auto basic attack",
-      "description": "Enables auto basic attack toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable auto enemy lock",
-      "description": "Enables auto-aim/auto-lock assist toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable auto recall low HP",
-      "description": "Enables auto-recall-on-low-HP toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable auto skill",
-      "description": "Enables auto-skill toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable camera zoom out",
-      "description": "Enables camera zoom-out toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable damage boost",
-      "description": "Enables damage boost toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable drone view camera",
-      "description": "Enables the drone/wide camera view toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable enemy defense zero",
-      "description": "Enables enemy defense-zero toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable expanded map view",
-      "description": "Enables expanded map view and wide camera settings by default for full-map awareness..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable fast recall",
-      "description": "Enables fast recall toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable fast respawn",
-      "description": "Enables fast respawn toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable fast skill cast",
-      "description": "Enables fast skill cast toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable god mode",
-      "description": "Enables god-mode toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable high in-game camera view",
-      "description": "Enables high/expanded in-game camera view by default for better battlefield visibility..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable hitbox extend",
-      "description": "Enables hitbox/range extend toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable magic damage boost",
-      "description": "Enables magic damage boost toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable map hack wide view",
-      "description": "Enables the wide map reveal/map hack toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable move speed boost",
-      "description": "Enables movement speed boost toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": 21,
               "description": null
             }
@@ -4215,14 +4053,14 @@
       "options": []
     },
     {
-      "name": "Enable no mana cost",
-      "description": "Enables no mana/energy cost toggle by default in the in-game settings..",
+      "name": "Fake Vianet package order status for UI",
+      "description": "Makes IPTV and package-renew response status getters return \"0\" so the client UI shows the success branch. UI-only: it does not provision packages, IPTV, or billing state on the server.",
       "default": false,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
           "description": null,
           "apkFileType": "XAPK",
           "appIconColor": null,
@@ -4230,10 +4068,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.38.12583",
+              "version": "3.2.3",
               "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -4242,14 +4080,14 @@
       "options": []
     },
     {
-      "name": "Enable no skill cooldown",
-      "description": "Enables no-cooldown toggle by default in the in-game settings..",
+      "name": "Fallback to app after Vianet update cancel or failure",
+      "description": "Forces the cancelled and failed in-app update result paths to the normal app-completion handler instead of calling finishAffinity, so dismissing the update still enters the app.",
       "default": false,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
           "description": null,
           "apkFileType": "XAPK",
           "appIconColor": null,
@@ -4257,172 +4095,10 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.2.38.12583",
+              "version": "3.2.3",
               "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable physical damage boost",
-      "description": "Enables physical damage boost toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable radar/map reveal",
-      "description": "Enables radar map reveal toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable super regen",
-      "description": "Enables super HP/mana regen toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable unlock FPS levels",
-      "description": "Enables FPS unlock toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable unlock skins/heroes client-side",
-      "description": "Enables client-side skin/hero unlock toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Enable wallhack vision",
-      "description": "Enables wallhack/see-through toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -4477,6 +4153,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Harden Vianet WebView settings",
+      "description": "Disables scripted pop-up windows, universal file-URL access, and file access on the Vianet WebView while leaving JavaScript and DOM storage enabled.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -4647,33 +4350,6 @@
       "options": []
     },
     {
-      "name": "Hide grass vision block",
-      "description": "Enables hide-grass toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide nickname locally",
       "description": "Hides your nickname locally in the in-game UI by default..",
       "default": false,
@@ -4774,6 +4450,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Ignore Vianet token-expired redirect",
+      "description": "Skips the LoginActivity launch in MainScreenActivity when the expired-token path runs. UI-only: server requests still require a valid session token.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]
@@ -4917,6 +4620,33 @@
       "options": []
     },
     {
+      "name": "Redirect Vianet API base URL",
+      "description": "Rewrites the Retrofit base URL to http://10.0.2.2:8080/ so API requests target a local proxy host.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove Foodmandu advertising ID permissions",
       "description": "Removes Google advertising ID and ad services permissions from the manifest. Ads and telemetry endpoints are unaffected.",
       "default": false,
@@ -4998,6 +4728,87 @@
       "options": []
     },
     {
+      "name": "Remove Vianet Authorization header",
+      "description": "Skips adding the Authorization header in the bearer auth interceptor so authenticated requests are sent without a token.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Vianet ad services permissions",
+      "description": "Removes the ad-services advertising ID and attribution permissions from the manifest.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Vianet platform header",
+      "description": "Skips adding the platform header in the request interceptor. The content-type header and request body are unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove ad services permissions",
       "description": "Removes Google ad services attribution and ad ID permissions from the manifest.",
       "default": false,
@@ -5052,224 +4863,35 @@
       "options": []
     },
     {
+      "name": "Route Vianet deep-link targets to NotificationActivity",
+      "description": "Forces every non-empty target_page deep link to match the Notification route so Splash opens NotificationActivity instead of falling back to MainActivity.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show FPS overlay",
       "description": "Enables FPS overlay toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show all player icons on minimap",
-      "description": "Enables minimap/entity icon visibility so player icons remain visible including hidden/brush states when offsets are supplied..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show enemy HP ESP",
-      "description": "Enables enemy HP/health display toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show enemy cooldowns",
-      "description": "Enables enemy cooldown display toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show enemy heroes on map",
-      "description": "Enables enemy hero visibility toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show enemy outline ESP",
-      "description": "Enables enemy outline ESP toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show hero icons ESP",
-      "description": "Enables hero icon/minimap ESP toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show monster/jungle ESP",
-      "description": "Enables monster and jungle ESP toggle by default in the in-game settings..",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.mobile.legends",
-          "name": "Mobile Legends: Bang Bang",
-          "description": null,
-          "apkFileType": "XAPK",
-          "appIconColor": null,
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.2.38.12583",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": 21,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Show tower range vision",
-      "description": "Enables tower range vision toggle by default in the in-game settings..",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -5476,6 +5098,168 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 24,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Spoof device identifiers",
+      "description": "Returns mock values for Android ID, MAC address and device identifiers.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.mobile.legends",
+          "name": "Mobile Legends: Bang Bang",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.2.38.12583",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 21,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress Vianet FCM push notifications",
+      "description": "Skips the FCM message handler so incoming push messages are not turned into system notifications.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress Vianet FCM token registration",
+      "description": "Skips the new-token callback so the Firebase messaging token is not sent to the app backend.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress Vianet dashboard notices",
+      "description": "Replaces the six server-driven dashboard notice messages with an empty string when the adapter binds them. UI-only: server data is unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Suppress Vianet router restart dialog",
+      "description": "Returns from the default dashboard click path before the router-restart \"Attention\" dialog is built. Other click cases and server-side router controls are unchanged.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unexport Vianet NotificationActivity",
+      "description": "Sets NotificationActivity exported to false in the manifest so external apps cannot launch it with forged extras. In-app notification launches keep working.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.app.vianet",
+          "name": "Vianet",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.2.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
               "description": null
             }
           ]

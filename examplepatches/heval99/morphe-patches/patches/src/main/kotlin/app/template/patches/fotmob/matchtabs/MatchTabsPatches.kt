@@ -46,6 +46,8 @@ internal val MATCH_TAB_FEATURES: List<HevalFeature> = HIDEABLE_TABS.map { tab ->
         id = tab.featureId,
         name = "Hide ${tab.label} tab",
         description = "Hides the ${tab.label} tab on match pages.",
+        checklist = "Hide match page tabs",
+        label = tab.label,
         category = FotMobControlsCategory.MATCH_PAGE,
         default = false,
     )
@@ -215,12 +217,12 @@ internal val matchTabsHookPatch = bytecodePatch(
 }
 
 // Several Patch settings switches in one patch (2026-12-01, 243): one per hideable match page tab, all
-// off by default and the patch off in Manager by default. The hiding itself is MatchTabs.add.
+// off by default. The hiding itself is MatchTabs.add.
 @Suppress("unused")
 val hideMatchTabsPatch = bytecodePatch(
     name = "Hide match tabs",
     description = "Adds switches to hide tabs on the match page.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_FOTMOB)
 

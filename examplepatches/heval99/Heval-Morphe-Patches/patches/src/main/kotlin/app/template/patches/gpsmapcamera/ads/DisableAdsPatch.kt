@@ -22,7 +22,7 @@ import app.template.patches.shared.misc.ads.neuterAdHooks
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads.",
+    description = "Removes all ads. Advanced search then needs Enable Premium.",
 ) {
     compatibleWith(COMPATIBILITY_GPSMAPCAMERA)
 

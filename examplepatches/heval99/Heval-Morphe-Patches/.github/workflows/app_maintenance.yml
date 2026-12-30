@@ -136,8 +136,6 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      # The Morphe Gradle plugin and libraries come from the MorpheApp GitHub Packages registry.
-      packages: read
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -154,10 +152,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Download Morphe CLI 2.7.0
+      - name: Download Morphe CLI 2.8.0
         run: |
-          curl -sSfL -o "$RUNNER_TEMP/morphe-cli.jar" https://github.com/MorpheApp/morphe-desktop/releases/download/v2.7.0/morphe-desktop-2.7.0-all.jar
-          echo "7d6a28a58bd772f80646f6c4aa3bf5fae7836ded0702705750a5bd5d6144b583  $RUNNER_TEMP/morphe-cli.jar" | sha256sum -c -
+          curl -sSfL -o "$RUNNER_TEMP/morphe-cli.jar" https://github.com/MorpheApp/morphe-desktop/releases/download/v2.8.0/morphe-desktop-2.8.0-all.jar
+          echo "75553a93e8fe8e12032a0e0ce1129191a8acd6e8198362e43dc2611214e5ead0  $RUNNER_TEMP/morphe-cli.jar" | sha256sum -c -
 
       # Developer APK -> digest, signer pin, package/version/ABI -> the Compatibility points at the new version
       # in this throwaway checkout (never committed).
@@ -177,8 +175,6 @@ jobs:
 
       - name: Build bundle
         if: env.status == 'ACQUIRED_VERIFIED'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew -Pkotlin.daemon.jvmargs=-Xmx4g -Dorg.gradle.jvmargs=-Xmx3g --no-daemon :patches:buildAndroid
 
       - name: Apply patches

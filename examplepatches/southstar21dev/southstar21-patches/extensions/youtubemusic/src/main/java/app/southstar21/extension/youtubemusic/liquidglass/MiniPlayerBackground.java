@@ -12,6 +12,8 @@ import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewParent;
 
+import app.southstar21.extension.youtubemusic.player.SeekBarColor;
+
 /**
  * The page's background: the glass capsule (or card) and the progress ring over YouTube
  * Music's own background, cross-faded.
@@ -39,6 +41,14 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
             original.setBounds(getBounds());
         }
         invalidateSelf();
+    }
+
+    /** Hands over the background it wraps, for another one that takes its place. */
+    Drawable takeOriginal() {
+        Drawable taken = original;
+        if (taken != null) taken.setCallback(null);
+        original = null;
+        return taken;
     }
 
     void setGlassAlpha(float alpha) {
@@ -71,7 +81,8 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
         // The ring fades by its paint's alpha: a layer to fade it was an offscreen pass the
         // size of the screen on every frame of the player opening and closing.
         if (host.docked) {
-            drawRing(canvas, glassAlpha);
+            DockJelly jelly = Dock.melting();
+            drawRing(canvas, jelly == null ? glassAlpha : glassAlpha * jelly.ringAlpha());
             return;
         }
         // The glass card fades through a layer, only as large as the card.
@@ -101,10 +112,15 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
      * wherever the backdrop shows, which a blur node would render again each time.
      */
     private final android.graphics.Bitmap[] bitmaps = new android.graphics.Bitmap[2];
+    /** How bright each row of those is (see CoverBlend). */
+    private final float[][] bright = new float[2][];
+    /** The bitmap last asked for: one asked for before it that comes later is left out. */
+    private int asked;
+    private int version;
     /** The backdrop's blur, in the small drawing (an eighth of the page each way). */
     private static final float BACKDROP_BLUR_DP = 20f;
     /** Darkens the backdrop, so white text and glass read over light covers too. */
-    private static final int BACKDROP_WASH = 0x8C000000;
+    static final int BACKDROP_WASH = 0x8C000000;
     private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private int current;
     private long fadeStart = -FADE_MS;
@@ -121,6 +137,31 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
     boolean hasBackdrop() {
         return bitmaps[current] != null
                 || (backdrops[current] != null && backdrops[current].hasDisplayList());
+    }
+
+    /** The backdrop showing, or fading in over the other: 0 or 1. */
+    int slot() {
+        return current;
+    }
+
+    /** One of the two backdrops' covers, darkened and blurred, where it's a bitmap; else null. */
+    android.graphics.Bitmap cover(int slot) {
+        return bitmaps[slot];
+    }
+
+    /** How bright each row of that cover is; null without the bitmap. */
+    float[] brightness(int slot) {
+        return bright[slot];
+    }
+
+    /** Changes with the backdrops' pictures. */
+    int version() {
+        return version;
+    }
+
+    /** How far the new backdrop has faded in. */
+    float fade() {
+        return Math.min(1f, (SystemClock.uptimeMillis() - fadeStart) / (float) FADE_MS);
     }
 
     /** Whether the new backdrop is still fading in. */
@@ -154,27 +195,85 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
         }
         if (backdropDirty && canRecord) {
             backdropDirty = false;
-            if (fading()) {
-                // A second image while fading in (YouTube Music sets a first version, then the
-                // full one): replaces the one fading in, the fade still starting from the old song.
-                record(current, a);
+            boolean had = hasBackdrop();
+            if (BlurredCover.supported()) {
+                render(a);
+                // The first one has none to stay until it's there: as a node for that moment.
+                if (!had) record(current, a);
             } else {
-                boolean had = hasBackdrop();
-                current ^= 1;
+                next();
                 record(current, a);
-                fadeStart = had ? SystemClock.uptimeMillis() : -FADE_MS;
             }
+            // What was just recorded reaches the glass and the queue sheet a frame later.
+            invalidateSelf();
         }
         backdropAlpha = alpha;
         paintBackdrop(canvas);
         if (fading()) invalidateSelf();
     }
 
+    /** Turns to the slot for a new cover, which fades in over the last one. */
+    private void next() {
+        // A second image while fading in (YouTube Music sets a first version, then the full one)
+        // replaces the one fading in, the fade still starting from the old song.
+        if (fading()) return;
+        boolean had = hasBackdrop();
+        current ^= 1;
+        fadeStart = had ? SystemClock.uptimeMillis() : -FADE_MS;
+    }
+
+    /** Has the cover made into a bitmap; the last one shows until it's there. */
+    @android.annotation.SuppressLint("NewApi")
+    private void render(View a) {
+        android.graphics.RenderNode cover = new android.graphics.RenderNode("FullPlayerCover");
+        cover.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                BACKDROP_BLUR_DP * host.density, BACKDROP_BLUR_DP * host.density,
+                android.graphics.Shader.TileMode.CLAMP));
+        draw(cover, a);
+        int ask = ++asked;
+        BlurredCover.render(cover, cover.getWidth(), cover.getHeight(), 0, (bitmap, rows) -> {
+            if (ask != asked) return;
+            // The first one takes the place of its own node, which looks the same.
+            boolean first = bitmaps[current] == null;
+            if (first && bitmap == null) return;
+            if (!first) next();
+            if (bitmap == null) {
+                bitmaps[current] = null;
+                bright[current] = null;
+                record(current, a);
+                invalidateSelf();
+                return;
+            }
+            bitmaps[current] = bitmap;
+            bright[current] = rows;
+            blurred[current].discardDisplayList();
+            backdrops[current].discardDisplayList();
+            version++;
+            invalidateSelf();
+        });
+    }
+
     @android.annotation.SuppressLint("NewApi")
     private void record(int index, View a) {
+        android.graphics.RenderNode cover = blurred[index];
+        draw(cover, a);
+        version++;
+        int w = cover.getWidth(), h = cover.getHeight();
+        android.graphics.RenderNode backdrop = backdrops[index];
+        backdrop.setPosition(0, 0, w, h);
+        android.graphics.RecordingCanvas bc = backdrop.beginRecording(w, h);
+        try {
+            bc.drawRenderNode(cover);
+        } finally {
+            backdrop.endRecording();
+        }
+    }
+
+    /** Draws the cover small into {@code cover}. */
+    @android.annotation.SuppressLint("NewApi")
+    private void draw(android.graphics.RenderNode cover, View a) {
         Rect b = getBounds();
         int w = Math.max(1, b.width() / 8), h = Math.max(1, b.height() / 8);
-        android.graphics.RenderNode cover = blurred[index];
         cover.setPosition(0, 0, w, h);
         android.graphics.RecordingCanvas rc = cover.beginRecording(w, h);
         try {
@@ -191,21 +290,6 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
             rc.drawColor(BACKDROP_WASH);
         } finally {
             cover.endRecording();
-        }
-        // Rendered once into a bitmap where that works; the node is only the fallback.
-        bitmaps[index] = BlurredCover.render(cover, w, h);
-        if (bitmaps[index] != null) {
-            cover.discardDisplayList();
-            backdrops[index].discardDisplayList();
-            return;
-        }
-        android.graphics.RenderNode backdrop = backdrops[index];
-        backdrop.setPosition(0, 0, w, h);
-        android.graphics.RecordingCanvas bc = backdrop.beginRecording(w, h);
-        try {
-            bc.drawRenderNode(cover);
-        } finally {
-            backdrop.endRecording();
         }
     }
 
@@ -231,7 +315,7 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
     private void paintBackdrop(Canvas canvas) {
         int now = current, before = current ^ 1;
         if (backdropAlpha <= 0f || !drawable(now)) return;
-        float t = Math.min(1f, (SystemClock.uptimeMillis() - fadeStart) / (float) FADE_MS);
+        float t = fade();
         Rect b = getBounds();
         if (t < 1f && drawable(before)) {
             drawSlot(canvas, before, backdropAlpha, b);
@@ -241,12 +325,12 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
         }
     }
 
-    private boolean drawable(int index) {
+    boolean drawable(int index) {
         return bitmaps[index] != null || (backdrops[index] != null && backdrops[index].hasDisplayList());
     }
 
     @android.annotation.SuppressLint("NewApi")
-    private void drawSlot(Canvas canvas, int index, float alpha, Rect b) {
+    void drawSlot(Canvas canvas, int index, float alpha, Rect b) {
         android.graphics.Bitmap bitmap = bitmaps[index];
         if (bitmap != null) {
             bitmapPaint.setAlpha(Math.round(alpha * 255));
@@ -277,9 +361,10 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
                 && canvas.isHardwareAccelerated()) {
             paintBackdrop(canvas);
         }
+        host.fullCover.drawUnder(canvas, own);
     }
 
-    private int withAlpha(int color, float alpha) {
+    private static int withAlpha(int color, float alpha) {
         return (color & 0x00FFFFFF) | (Math.round((color >>> 24) * alpha) << 24);
     }
 
@@ -307,12 +392,28 @@ final class MiniPlayerBackground extends Drawable implements Drawable.Callback {
         float r = Math.min(a.getWidth() * a.getScaleX(), a.getHeight() * a.getScaleY()) / 2f
                 + MiniPlayerGlass.RING_GAP_DP * host.density;
         ring.set(cx - r, cy - r, cx + r, cy + r);
-        ringPaint.setStrokeWidth(MiniPlayerGlass.RING_WIDTH_DP * host.density);
-        ringPaint.setColor(withAlpha(MiniPlayerGlass.RING_TRACK_COLOR, alpha));
-        canvas.drawOval(ring, ringPaint);
+        drawRing(canvas, ringPaint, ring, host.density, NavbarStyle.miniPlayer().ring, progress, alpha);
+    }
+
+    /** The progress ring around the docked art, in {@code color} ({@link GlassLook#RING_RED} and so on). */
+    static void drawRing(Canvas canvas, Paint paint, RectF ring, float density, int color, float progress, float alpha) {
+        if (color == GlassLook.RING_OFF) return;
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        float width = MiniPlayerGlass.RING_WIDTH_DP * density, gap = MiniPlayerGlass.RING_GAP_DP * density;
+        // Dark under the see-through track and the gap to the art: bits of the page showed there,
+        // sharp in the middle of the blur along the bottom.
+        float under = gap + width / 2f, r = ring.width() / 2f + width / 2f - under / 2f;
+        paint.setStrokeWidth(under);
+        paint.setColor(withAlpha(Color.BLACK, alpha));
+        canvas.drawCircle(ring.centerX(), ring.centerY(), r, paint);
+        paint.setStrokeWidth(width);
+        paint.setColor(withAlpha(MiniPlayerGlass.RING_TRACK_COLOR, alpha));
+        canvas.drawOval(ring, paint);
         if (progress > 0f) {
-            ringPaint.setColor(withAlpha(MiniPlayerGlass.RING_COLOR, alpha));
-            canvas.drawArc(ring, -90f, 360f * progress, false, ringPaint);
+            paint.setColor(withAlpha(color == GlassLook.RING_WHITE ? Color.WHITE
+                    : SeekBarColor.or(MiniPlayerGlass.RING_COLOR), alpha));
+            canvas.drawArc(ring, -90f, 360f * progress, false, paint);
         }
     }
 

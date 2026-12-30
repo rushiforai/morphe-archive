@@ -1,0 +1,42 @@
+name: Test pull request
+
+# release.yml already builds every push. This also covers pull requests from forks,
+# and uploads the patches file so it can be tested before merging.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test pull request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build
+        run: ./gradlew buildAndroid --no-daemon
+
+      - name: Upload patches file
+        uses: actions/upload-artifact@v7
+        with:
+          name: patches
+          path: |
+            patches/build/libs/patches-*.mpp
+            !patches/build/libs/*-sources.mpp
+            !patches/build/libs/*-javadoc.mpp
+          if-no-files-found: error

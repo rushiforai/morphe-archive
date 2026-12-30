@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.app.Dialog;
 import android.app.Fragment;
@@ -8,7 +9,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 
@@ -256,7 +256,7 @@ public final class LibraryTools extends Fragment {
     }
 
     private void fail(Exception exception, String outcome) {
-        Log.w(TAG, "Library operation failed", exception);
+        PatchLog.w(TAG, "Library operation failed", exception);
         finish();
         String cause = exception instanceof LibraryFailure
                 ? label(((LibraryFailure) exception).resource, ((LibraryFailure) exception).arguments)

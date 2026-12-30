@@ -17,16 +17,18 @@ import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.WeakHashMap;
 
 import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
+import app.template.extension.zalo.settings.NezumiPrefs;
 import app.template.extension.zalo.ui.ZaloUi;
 
 /**
  * Modern UI chat header (phase 4): the chat's ZdsActionBar takes the flat theme background of the main
  * header (hairline at the bottom, no shadow), dark title, subtitle and icons in the Light theme, and a round
- * avatar of the contact between the back button and the name.
+ * avatar of the contact or group (optional) between the back button and the name.
  *
  * <p>Zalo's own views stay where they are: the title and subtitle (the ones {@code ChatView.yc/zc/Ac/d8},
  * View online status privately and Custom accent color address) are only recoloured, and the avatar is one
@@ -127,6 +129,9 @@ public final class ModernChatHeader {
         private FrameLayout avatar;
         private String avatarFor;
         private boolean avatarFailed;
+        private boolean showAvatar;
+        /** Zalo's avatar module of a group still showing the default icon, until the group info is loaded. */
+        private Object pendingGroupAvatar;
         private final int titleId;
         private final int subtitleId;
         private final int middleId;
@@ -151,6 +156,7 @@ public final class ModernChatHeader {
         void activate(ModernChat.Look look, String conversationId) {
             this.look = look;
             this.conversation = conversationId;
+            showAvatar = NezumiPrefs.bool(bar.getContext(), NezumiPrefs.SHOW_HEADER_AVATAR, true);
             if (!active) {
                 stockElevation = bar.getElevation();
                 active = true;
@@ -378,12 +384,12 @@ public final class ModernChatHeader {
         // ---------- avatar ----------
 
         /**
-         * One round avatar in front of Zalo's middle container, for one-to-one chats. Idempotent: moves a view
+         * One round avatar in front of Zalo's middle container. Idempotent: moves a view
          * only when it is not where it belongs, so a layout pass does not cause another.
          */
         private void placeAvatar() {
             if (avatarFailed) return;
-            if (!ChatStyle.hasHeaderAvatar(conversation)) {
+            if (!ChatStyle.hasHeaderAvatar(conversation, showAvatar)) {
                 if (avatar != null) avatar.setVisibility(View.GONE);
                 return;
             }
@@ -398,6 +404,7 @@ public final class ModernChatHeader {
                     return;
                 }
             }
+            if (pendingGroupAvatar != null) retryGroupAvatar();
             int wanted = bar.indexOfChild(middle);
             if (avatar.getParent() == bar && bar.indexOfChild(avatar) == wanted - 1) {
                 avatar.setVisibility(View.VISIBLE);
@@ -421,12 +428,18 @@ public final class ModernChatHeader {
          * an avatar.
          */
         private FrameLayout createAvatar(String id) {
+            pendingGroupAvatar = null;
             try {
                 Context context = bar.getContext();
                 Class<?> type = Class.forName(AVATAR_VIEW, false, context.getClassLoader());
                 View view = (View) type.getConstructor(Context.class, android.util.AttributeSet.class).newInstance(context, null);
                 Object module = type.getMethod("getAvatar").invoke(view);
-                module.getClass().getMethod("A0", String.class).invoke(module, id);
+                if (!ChatStyle.isGroup(id)) {
+                    module.getClass().getMethod("A0", String.class).invoke(module, id);
+                } else if (!bindGroupAvatar(module, id)) {
+                    showGroupIcon(module, id);
+                    pendingGroupAvatar = module;
+                }
                 float scale = ChatStyle.avatarScale(dp(ChatStyle.HEADER_AVATAR_DP), dp(ChatStyle.AVATAR_SOURCE_DP));
                 FrameLayout host = new FrameLayout(context);
                 host.setClipChildren(true);
@@ -445,9 +458,49 @@ public final class ModernChatHeader {
                 return null;
             }
         }
+
+        private void retryGroupAvatar() {
+            try {
+                if (bindGroupAvatar(pendingGroupAvatar, conversation)) pendingGroupAvatar = null;
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+                pendingGroupAvatar = null;
+                NezumiLog.w(Patch.MODERN_UI, TAG, "group avatar unavailable, the default icon stays", failure);
+            }
+        }
+
+        /** {@code E0(int)}: Zalo's default group or community icon. */
+        private void showGroupIcon(Object module, String id) throws ReflectiveOperationException {
+            Object group = groupInfo(id);
+            boolean community = group != null && (Boolean) group.getClass().getMethod("D").invoke(group);
+            Context context = bar.getContext();
+            int icon = context.getResources().getIdentifier(community ? "ic_ava_community" : "ic_ava_group",
+                "drawable", context.getPackageName());
+            if (icon != 0) module.getClass().getMethod("E0", int.class).invoke(module, icon);
+        }
     }
 
     // ==================== helpers ====================
+
+    /** {@code j6c.f(id)}: the group info in Zalo's memory cache, or null. Never reads the database. */
+    private static Object groupInfo(String id) throws ReflectiveOperationException {
+        return Class.forName("j6c").getMethod("f", String.class).invoke(null, id);
+    }
+
+    /**
+     * {@code vd20.a(hx0, a1c)}, Zalo's own binding: the group photo ({@code a1c.N()}: has one), else the member
+     * collage ({@code a1c.I}). False when the group info has neither yet.
+     */
+    private static boolean bindGroupAvatar(Object module, String id) throws ReflectiveOperationException {
+        Object group = groupInfo(id);
+        if (group == null) return false;
+        Class<?> type = group.getClass();
+        if (!(Boolean) type.getMethod("N").invoke(group)) {
+            List<?> members = (List<?>) type.getField("I").get(group);
+            if (members == null || members.isEmpty()) return false;
+        }
+        Class.forName("vd20").getMethod("a", Class.forName("hx0"), type).invoke(null, module, group);
+        return true;
+    }
 
     /** A subtitle chip (typing, status) draws its own background and keeps its own colours. */
     private static boolean isChip(TextView subtitle) {

@@ -1,0 +1,5 @@
+hevalcontrols-registry:1
+demo.hide_media	Hide Media on team pages		Pages	0	0	0									Hide team page tabs	Media
+demo.hide_squad	Hide Squad on team pages		Pages	0	0	0									Hide team page tabs	Squad
+demo.hide_news	Hide News on team pages		Pages	0	0	0									Hide team page tabs	News
+demo.plain	Plain	Stock.	Pages	1	0	0	

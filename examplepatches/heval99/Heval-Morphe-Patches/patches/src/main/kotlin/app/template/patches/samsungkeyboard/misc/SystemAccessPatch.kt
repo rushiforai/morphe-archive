@@ -32,6 +32,7 @@ private val OWNERS = mapOf(
     "Landroid/telephony/TelephonyManager;" to "telephonyManager",
     "Landroid/view/ViewManager;" to "viewManager",
     "Landroid/view/WindowManager;" to "windowManager",
+    "Landroid/app/SemStatusBarManager;" to "semStatusBarManager",
 )
 
 /**
@@ -39,7 +40,8 @@ private val OWNERS = mapOf(
  * an ordinary app, and Android refuses it the hidden settings the system keyboard reads as it starts, the
  * broadcast to every user it sends as it shows, the system window sticker suggestions open as you type and the call
  * listener it registers as it starts. The serial number and IMEI its language pack downloads ask for are never read
- * (Android 13 has no getPrimaryImei: the download died on it). Every call SystemAccess has a method for moves (an
+ * (Android 13 has no getPrimaryImei: the download died on it). One UI's status bar control refuses the copy when a
+ * toolbar panel closes, which crashed the keyboard on Galaxy phones. Every call SystemAccess has a method for moves (an
  * instance call passes its receiver first); nothing else does. Its reflective write of its window's input features
  * goes through SystemAccess too (the spy bit needs a system permission: emoji and clipboard crashed on Android 13/14).
  */

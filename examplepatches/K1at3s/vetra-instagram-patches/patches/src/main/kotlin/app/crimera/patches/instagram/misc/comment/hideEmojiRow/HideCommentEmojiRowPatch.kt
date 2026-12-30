@@ -35,7 +35,7 @@ private object CommentThreadArgs : Fingerprint(
 @Suppress("unused")
 val hideCommentEmojiRowPatch = patch(
     name = "Hide the comment emoji row",
-    description = "Hides the row of emoji above the comment box. Starts off. Turn it on in Melo settings > Comments.",
+    description = "Hides the row of emoji above the comment box. Starts off. Turn it on in Vetra settings > Comments.",
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)
     dependsOn(settingsPatch)

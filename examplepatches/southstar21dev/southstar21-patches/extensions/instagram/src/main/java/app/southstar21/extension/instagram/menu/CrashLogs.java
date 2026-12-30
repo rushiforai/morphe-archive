@@ -16,6 +16,7 @@ import java.util.List;
 import app.southstar21.extension.instagram.Crashes;
 import app.southstar21.extension.instagram.ui.StoppedNote;
 import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Crash logs: every crash kept on the phone, newest first, and a page for each with its whole log
@@ -35,14 +36,14 @@ final class CrashLogs {
         if (entries.isEmpty()) return "None";
         boolean clock24 = android.text.format.DateFormat.is24HourFormat(context);
         String when = StoppedNote.when(entries.get(0).failure.time, System.currentTimeMillis(), clock24);
-        return entries.size() == 1 ? "1 crash, " + when : entries.size() + " crashes, the latest " + when;
+        return entries.size() == 1 ? Tr.f("1 crash, %s", when) : Tr.f("%1$s crashes, the latest %2$s", entries.size(), when);
     }
 
     View buildList() {
         Fluid.Palette p = menu.pal();
         LinearLayout list = menu.pageList();
         List<Crashes.Entry> entries = Crashes.entries();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(menu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(menu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.crashes(menu.activity, entries.size()), "Crash logs",
                 "When Instagram closes unexpectedly, where it crashed is kept here. Open one to read its log, copy it, "
                         + "or send it in a bug report.", null, null));
@@ -65,8 +66,9 @@ final class CrashLogs {
         }
         list.addView(card);
         if (!entries.isEmpty()) {
-            list.addView(menu.sectionFooter("The last " + entries.size() + (entries.size() == 1 ? " crash is" : " crashes are")
-                    + " kept, up to 20. A bug report sends the crashes of the last day, without anything personal."));
+            list.addView(menu.sectionFooter(Tr.n(entries.size(),
+                    "The last 1 crash is kept, up to 20. A bug report sends the crashes of the last day, without anything personal.",
+                    "The last %s crashes are kept, up to 20. A bug report sends the crashes of the last day, without anything personal.")));
         }
 
         list.addView(menu.sectionHeader("After a crash"));
@@ -100,12 +102,12 @@ final class CrashLogs {
         LinearLayout list = menu.pageList();
         String when = StoppedNote.when(e.failure.time, System.currentTimeMillis(), clock24);
         list.addView(menu.bigTitle(e.kind, capital(when) + ". " + (Crashes.UNKNOWN_PATCH_TITLE.equals(e.failure.patch)
-                ? "Nothing in it points at a patch." : "It looks like " + e.failure.patch + " was involved.")));
+                ? Tr.t("Nothing in it points at a patch.") : Tr.f("It looks like %s was involved.", Tr.t(e.failure.patch)))));
 
         LinearLayout actions = new LinearLayout(menu.activity);
         TextView copy = Fluid.button(menu.activity, p, "Copy log", false, () -> {
             copy(e.text(clock24));
-            Toast.makeText(menu.activity, "Copied", Toast.LENGTH_SHORT).show();
+            Toast.makeText(menu.activity, Tr.t("Copied"), Toast.LENGTH_SHORT).show();
         });
         TextView report = Fluid.button(menu.activity, p, "Report", true, () -> menu.pageBuilders.reportCrash(
                 Crashes.UNKNOWN_PATCH_TITLE.equals(e.failure.patch) ? null : e.failure.patch));
@@ -123,6 +125,7 @@ final class CrashLogs {
         LinearLayout card = menu.cardView();
         TextView log = Fluid.text(menu.activity, e.text(clock24), 12, p.text, Typeface.MONOSPACE);
         log.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        log.setTextDirection(View.TEXT_DIRECTION_LTR);
         log.setLineSpacing(0, 1.25f);
         log.setTextIsSelectable(true);
         log.setPadding(menu.dp(16), menu.dp(14), menu.dp(16), menu.dp(14));

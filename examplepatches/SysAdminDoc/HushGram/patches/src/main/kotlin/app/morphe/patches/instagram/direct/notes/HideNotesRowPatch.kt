@@ -64,10 +64,9 @@ internal const val MAP_SHOWN = "$NOTES_ROW->mapShown(I)I"
 
 /**
  * The Compose trace key of the method turning your notes into the row's items, the one place the Map
- * bubble is added (toNotesTrayUiState in NotesTrayComposeItem.kt, `LX/0P93;->A01` on 386214574). 456
- * dropped the trace names this patch knew both methods by; their keys are the ones 455 had. 460 took one
- * of the method's five booleans away, which gave it a new key: `LX/0G5f;->A02` on 386614099 loads it where
- * 459's `LX/0NJ1;->A02` loaded 0xc1b4a3f7, and it's the one place making the bubble's item.
+ * bubble is added (toNotesTrayUiState in NotesTrayComposeItem.kt). 460 took one of the method's five
+ * booleans away, which gave it a new key: `LX/0G5f;->A02` on 386614099 loads it where 459's
+ * `LX/0NJ1;->A02` loaded 0xc1b4a3f7, and it's the one place making the bubble's item.
  */
 internal const val NOTES_TRAY_KEY = 0xd0016879.toInt()
 
@@ -133,9 +132,8 @@ internal class NotesSectionsSite(
 
 /**
  * Finds the one place your messages name their sections, failing before anything changes when an
- * update moved it, since that's a build this patch hasn't seen: in the method holding [INBOX_DIFF]
- * (or, when it builds none, the one static method it calls that does), the one construction of a
- * set from an array of an enum whose setup names [NOTES_SECTION] once.
+ * update moved it, since that's a build this patch hasn't seen: in the method holding [INBOX_DIFF],
+ * the one construction of a set from an array of an enum whose setup names [NOTES_SECTION] once.
  * That enum has to be the one the inbox's section lookup (the method holding
  * [INBOX_SECTION_MARKER]) takes first, and the set has to be the one it checks: the set's class
  * keeps a [BIT_SET] its constructor fills, and the lookup's class reads one to decide each section.
@@ -147,25 +145,8 @@ internal fun findNotesSections(patch: String = PATCH): NotesSectionsSite {
     fun refuse(detail: String): Nothing = throw PatchException("$patch: $detail")
 
     val inboxDiff = uniqueMethod(patch, "inbox generator holding \"$INBOX_DIFF\"", InboxDiffFingerprint)
-    // 451 builds the set in the diff update itself. 452 moved it into a static factory the diff
-    // update calls with the inbox's mode (07SN.A00(05Ok)07SY), whose every mode jumps to the one
-    // construction, so when the diff update builds none the one method it calls that does is used.
-    val diff = inboxDiff.takeIf { setConstructions(it).isNotEmpty() } ?: run {
-        val builders = inboxDiff.instructions().asSequence()
-            .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
-            .mapNotNull { it.methodCalled() }.distinctBy { it.toString() }
-            .mapNotNull { called ->
-                classDefByOrNull(called.definingClass)?.methods?.firstOrNull { method ->
-                    method.name == called.name && method.returnType == called.returnType &&
-                        method.parameterTypes.map(CharSequence::toString) == called.parameterTypes.map(CharSequence::toString)
-                }
-            }
-            .filter { setConstructions(it).isNotEmpty() }.toList()
-        if (builders.size > 1) {
-            refuse("expected ${inboxDiff.definingClass}->${inboxDiff.name} to call one method building the inbox's sections, found ${builders.size}")
-        }
-        builders.singleOrNull() ?: inboxDiff
-    }
+    // 460 builds the set in the diff update itself (07Mt.A02 and its twins on the four builds).
+    val diff = inboxDiff
     val code = diff.instructions()
     val where = "${diff.definingClass}->${diff.name}"
     val constructions = setConstructions(diff)
@@ -395,14 +376,14 @@ internal class MapIntroCountRead(val type: String, val name: String, val paramet
  * Every place Instagram reads how many times its introduction to the map has shown, as a number (#995).
  * The count is a user preference kept in a static field of the class whose setup names [MAP_INTRO_COUNT].
  * The introduction's own check stops showing it once the count reaches three, the notes row's map once it
- * reaches one. Most 457 builds read it in one getter that unboxes the Number the preference hands back
- * (`LX/034Z;->A00` on 386314341), and the checks call that. 386314340 has no getter: the notes row's check
- * unboxes the Number itself (`LX/04O6;->A04`) and the introduction's check asks a shared helper for the int
- * (`LX/0029;->A04` in `LX/0XzH;->A00`). So each use of the field is read: handed to a call returning an int,
- * or a Number unboxed right after, it's a read; handed to a call returning nothing, it's a write (dismissing
- * the introduction adds one). A read whose preference is then handed to such a write, before anything else
- * lands in its register, is that dismissal reading the count to add one to it (459's 386513440 inlines it in
- * a lambda, `LX/0TrI;->invoke`), so it's left alone and the hook's answer is never written back. Any other
+ * reaches one. 386614100 and 386614101 read it in one getter answering the int (`LX/0Y1g;->A00` on
+ * 386614100), and the checks call that. 386614098 and 386614099 have no getter: each check reads the field
+ * and asks a shared helper for the int (`LX/0NEK;->A04` and `LX/0Vuh;->A00` on 386614099). So each use of
+ * the field is read: handed to a call returning an int, or a Number unboxed right after, it's a read; handed
+ * to a call returning nothing, it's a write (dismissing the introduction adds one). A read whose preference
+ * is then handed to such a write, before anything else lands in its register, is that dismissal reading the
+ * count to add one to it (a lambda, `LX/0SYr;->invoke` on 386614100), so it's left alone and the hook's
+ * answer is never written back. Any other
  * use, no read at all, or other than one such preference stops the patch before anything changes.
  */
 internal fun findMapIntroCount(): List<MapIntroCountRead> {

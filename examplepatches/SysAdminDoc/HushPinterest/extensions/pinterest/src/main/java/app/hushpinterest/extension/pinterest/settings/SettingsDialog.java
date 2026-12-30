@@ -466,14 +466,15 @@ public final class SettingsDialog extends DialogFragment {
         TextView title = new TextView(context);
         title.setText(L10n.t(context, "About your account"));
         title.setTextColor(palette.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        // The same sizes as a row's name and line, so the card reads like the rest of the page.
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, ScreenColors.TITLE_SP);
+        title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         title.setAccessibilityHeading(true);
         texts.addView(title);
         TextView text = new TextView(context);
         text.setText(shortRiskText());
         text.setTextColor(palette.summary);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, ScreenColors.SUMMARY_SP);
         texts.addView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         // Side by side at the card's end; stacked when large text leaves no room for both.

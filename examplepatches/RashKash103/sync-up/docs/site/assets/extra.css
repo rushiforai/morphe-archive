@@ -1,0 +1,195 @@
+/* Badges: a patch's default state, the version it arrived in, and the like. */
+.su-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 1.2rem; }
+.su-badge {
+  display: inline-flex; align-items: center; gap: .3em;
+  padding: .15em .7em; border-radius: 999px;
+  font-size: .72rem; font-weight: 600; line-height: 1.6; white-space: nowrap;
+  background: var(--md-default-fg-color--lightest); color: var(--md-default-fg-color);
+}
+.md-typeset a.su-badge { color: inherit; text-decoration: none; }
+.md-typeset a.su-badge:hover { filter: brightness(1.08); }
+.su-on { background: #d4f0dc; color: #14532d; }
+.su-off { background: #e5e7eb; color: #374151; }
+.su-version { background: #e0e7ff; color: #3730a3; }
+.su-pre { background: #fef3c7; color: #92400e; }
+.su-stable { background: #dbeafe; color: #1e3a8a; }
+.su-experimental { background: #fde2e2; color: #991b1b; }
+.su-options { background: #ede9fe; color: #5b21b6; }
+[data-md-color-scheme="slate"] .su-on { background: #14532d; color: #d4f0dc; }
+[data-md-color-scheme="slate"] .su-off { background: #374151; color: #e5e7eb; }
+[data-md-color-scheme="slate"] .su-version { background: #312e81; color: #e0e7ff; }
+[data-md-color-scheme="slate"] .su-pre { background: #78350f; color: #fef3c7; }
+[data-md-color-scheme="slate"] .su-stable { background: #1e3a8a; color: #dbeafe; }
+[data-md-color-scheme="slate"] .su-experimental { background: #7f1d1d; color: #fde2e2; }
+[data-md-color-scheme="slate"] .su-options { background: #4c1d95; color: #ede9fe; }
+/* In a table of patches the badges sit in a cell of their own. */
+.md-typeset table .su-badges { margin: 0; gap: .25rem; }
+
+/* A patch's settings: one card per row, as the app draws it, with its badges. */
+.su-category {
+  margin: 1.6rem 0 .5rem; font-size: .7rem; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--md-accent-fg-color, var(--md-primary-fg-color));
+}
+.md-typeset .su-setting {
+  border: 1px solid var(--md-default-fg-color--lightest); border-radius: .8rem;
+  padding: .7rem .9rem; margin: 0 0 .6rem;
+}
+.md-typeset .su-setting > :last-child { margin-bottom: 0; }
+.md-typeset .su-setting:target { border-color: var(--md-accent-fg-color); }
+.su-setting-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; }
+.su-setting-title { font-weight: 700; }
+.md-typeset .su-setting-head .su-badges { margin: 0; gap: .25rem; }
+.md-typeset .su-setting > p { margin: .45rem 0 .55rem; }
+.su-kind { background: #e0f2fe; color: #075985; }
+.su-private { background: #f1f5f9; color: #334155; }
+[data-md-color-scheme="slate"] .su-private { background: #334155; color: #f1f5f9; }
+.su-kind.su-secret { background: #fee2e2; color: #991b1b; }
+.su-kind.su-file { background: #fef3c7; color: #92400e; }
+[data-md-color-scheme="slate"] .su-kind.su-secret { background: #7f1d1d; color: #fee2e2; }
+[data-md-color-scheme="slate"] .su-kind.su-file { background: #78350f; color: #fef3c7; }
+.su-sync { background: #fce7f3; color: #9d174d; }
+[data-md-color-scheme="slate"] .su-private { background: #f1f5f9; color: #334155; }
+[data-md-color-scheme="slate"] .su-private { background: #334155; color: #f1f5f9; }
+.su-sync { background: #831843; color: #fce7f3; }
+.su-default { background: #ecfccb; color: #3f6212; }
+[data-md-color-scheme="slate"] .su-kind { background: #0c4a6e; color: #e0f2fe; }
+[data-md-color-scheme="slate"] .su-default { background: #365314; color: #ecfccb; }
+/* A choice's options as one joined block of rows, the default in the badges' green. */
+.md-typeset .su-choices {
+  margin: .7rem 0 .8rem; border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: .55rem; overflow: hidden;
+}
+.su-choice {
+  display: flex; align-items: center; gap: .6rem; padding: .38rem .7rem; font-size: .72rem;
+  border-top: 1px solid var(--md-default-fg-color--lightest);
+}
+.su-choice:first-child { border-top: 0; }
+.su-choice.su-chosen { background: #ecfccb; color: #3f6212; font-weight: 600; }
+[data-md-color-scheme="slate"] .su-choice.su-chosen { background: #365314; color: #ecfccb; }
+.su-choice small {
+  margin-left: auto; font-size: .55rem; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; opacity: .85;
+}
+
+/* A switch: On and Off side by side in one row. */
+.md-typeset .su-choices.su-split { display: flex; }
+.su-split .su-choice { flex: 1; border-top: 0; }
+.su-split .su-choice + .su-choice { border-left: 1px solid var(--md-default-fg-color--lightest); }
+
+/* Pictures: tapping an option shows its own. Hidden radios ahead of the block say which. */
+/* Fixed in the middle of the window, so focusing one never scrolls the page. */
+.su-pick { position: fixed; top: 50%; left: 0; width: 1px; height: 1px; margin: 0;
+  opacity: 0; pointer-events: none; }
+.su-picker label.su-choice { cursor: pointer; }
+.su-picker label.su-nopic { cursor: default; }
+/* Every picture sits in the same cell, so the block is as tall as the tallest one and
+   switching between them never moves anything below. */
+.su-pics { margin: .2rem 0 .8rem; display: grid; }
+.md-typeset .su-pic { grid-area: 1 / 1; visibility: hidden; margin: 0; }
+.md-typeset .su-pic img, .md-typeset .su-pic video {
+  display: block; width: 100%; border-radius: .55rem;
+  border: 1px solid var(--md-default-fg-color--lightest);
+}
+.md-typeset .su-pic figcaption { font-size: .62rem; color: var(--md-default-fg-color--light);
+  margin-top: .25rem; text-align: center; }
+.su-pick:nth-of-type(1):checked ~ .su-pics .su-pic:nth-of-type(1) { visibility: visible; }
+.su-pick:nth-of-type(1):checked ~ .su-choices .su-choice:nth-of-type(1) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(1):checked ~ .su-choices .su-choice:nth-of-type(1):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(2):checked ~ .su-pics .su-pic:nth-of-type(2) { visibility: visible; }
+.su-pick:nth-of-type(2):checked ~ .su-choices .su-choice:nth-of-type(2) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(2):checked ~ .su-choices .su-choice:nth-of-type(2):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(3):checked ~ .su-pics .su-pic:nth-of-type(3) { visibility: visible; }
+.su-pick:nth-of-type(3):checked ~ .su-choices .su-choice:nth-of-type(3) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(3):checked ~ .su-choices .su-choice:nth-of-type(3):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(4):checked ~ .su-pics .su-pic:nth-of-type(4) { visibility: visible; }
+.su-pick:nth-of-type(4):checked ~ .su-choices .su-choice:nth-of-type(4) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(4):checked ~ .su-choices .su-choice:nth-of-type(4):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(5):checked ~ .su-pics .su-pic:nth-of-type(5) { visibility: visible; }
+.su-pick:nth-of-type(5):checked ~ .su-choices .su-choice:nth-of-type(5) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(5):checked ~ .su-choices .su-choice:nth-of-type(5):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(6):checked ~ .su-pics .su-pic:nth-of-type(6) { visibility: visible; }
+.su-pick:nth-of-type(6):checked ~ .su-choices .su-choice:nth-of-type(6) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(6):checked ~ .su-choices .su-choice:nth-of-type(6):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(7):checked ~ .su-pics .su-pic:nth-of-type(7) { visibility: visible; }
+.su-pick:nth-of-type(7):checked ~ .su-choices .su-choice:nth-of-type(7) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(7):checked ~ .su-choices .su-choice:nth-of-type(7):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(8):checked ~ .su-pics .su-pic:nth-of-type(8) { visibility: visible; }
+.su-pick:nth-of-type(8):checked ~ .su-choices .su-choice:nth-of-type(8) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(8):checked ~ .su-choices .su-choice:nth-of-type(8):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(9):checked ~ .su-pics .su-pic:nth-of-type(9) { visibility: visible; }
+.su-pick:nth-of-type(9):checked ~ .su-choices .su-choice:nth-of-type(9) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(9):checked ~ .su-choices .su-choice:nth-of-type(9):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(10):checked ~ .su-pics .su-pic:nth-of-type(10) { visibility: visible; }
+.su-pick:nth-of-type(10):checked ~ .su-choices .su-choice:nth-of-type(10) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(10):checked ~ .su-choices .su-choice:nth-of-type(10):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(11):checked ~ .su-pics .su-pic:nth-of-type(11) { visibility: visible; }
+.su-pick:nth-of-type(11):checked ~ .su-choices .su-choice:nth-of-type(11) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(11):checked ~ .su-choices .su-choice:nth-of-type(11):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:nth-of-type(12):checked ~ .su-pics .su-pic:nth-of-type(12) { visibility: visible; }
+.su-pick:nth-of-type(12):checked ~ .su-choices .su-choice:nth-of-type(12) { box-shadow: inset 3px 0 0 var(--md-accent-fg-color, #7c4dff); }
+.su-pick:nth-of-type(12):checked ~ .su-choices .su-choice:nth-of-type(12):not(.su-chosen) { background: var(--md-accent-fg-color--transparent, #f5f2ff); }
+.su-pick:focus-visible ~ .su-choices { outline: 2px solid var(--md-accent-fg-color); }
+
+/* Whole screens: phone-sized, swiped sideways. */
+.md-typeset .su-strip { display: flex; gap: .6rem; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin: .2rem 0 .8rem; padding-bottom: .3rem; }
+.md-typeset .su-strip figure { flex: none; width: 42%; max-width: 12rem; margin: 0;
+  scroll-snap-align: start; text-align: center; }
+.md-typeset .su-strip img { width: 100%; border-radius: .8rem; border: 3px solid #222; display: block; }
+.md-typeset .su-strip figcaption { font-size: .65rem; margin-top: .2rem; }
+
+/* Pages inside pages: a rail down the side, indented by depth, under a breadcrumb. */
+.md-typeset .su-group.su-inner {
+  border-left: 3px solid #c4b5fd;
+  padding-left: .9rem; margin-left: .15rem;
+}
+.md-typeset .su-group.su-inner.su-depth-2 { margin-left: .9rem; }
+.md-typeset .su-group.su-inner.su-depth-3 { margin-left: 1.65rem; }
+.md-typeset .su-crumb {
+  margin: 1.4rem 0 -.6rem; font-size: .66rem; color: var(--md-default-fg-color--light);
+}
+.su-inside {
+  margin-left: .5rem; padding: .05em .55em; border-radius: 999px; font-weight: 600;
+  background: var(--md-accent-fg-color--transparent, #f3effc);
+}
+.md-typeset .su-inside a { color: inherit; }
+.su-needs { background: #ffedd5; color: #9a3412; }
+.su-opens { background: #ede9fe; color: #5b21b6; }
+[data-md-color-scheme="slate"] .su-needs { background: #7c2d12; color: #ffedd5; }
+[data-md-color-scheme="slate"] .su-opens { background: #4c1d95; color: #ede9fe; }
+[data-md-color-scheme="slate"] .md-typeset .su-group.su-inner { border-left-color: #6d28d9; }
+
+/* Open in Sync: a round link in the card's corner, which Sync answers on a phone. A mouse
+   means a computer, which has nothing to open it with, so it is not shown there. */
+.md-typeset .su-setting { position: relative; }
+.md-typeset .su-setting:has(.su-open) .su-setting-head { padding-right: 2.1rem; }
+.md-typeset a.su-open {
+  position: absolute; top: .55rem; right: .6rem; width: 1.6rem; height: 1.6rem;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  font-size: .8rem; font-weight: 700; text-decoration: none;
+  background: var(--md-accent-fg-color--transparent, #f3effc);
+  color: var(--md-accent-fg-color, #7c4dff);
+}
+@media (hover: hover) and (pointer: fine) {
+  .md-typeset a.su-open { display: none; }
+  .md-typeset .su-setting:has(.su-open) .su-setting-head { padding-right: 0; }
+}
+
+/* Inline icons from docs/site/icons/. */
+.su-icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -.2em; }
+.md-typeset a.su-open .su-icon { width: .95rem; height: .95rem; }
+
+/* A page's own pictures, shown whole rather than one option at a time. */
+.md-typeset .su-pic.su-page-pic { display: block; visibility: visible; margin: 1rem 0; max-width: 28rem; }
+.md-typeset .su-page-strip figure { width: 70%; max-width: 20rem; }
+.md-typeset .su-page-strip .su-pic { display: block; visibility: visible; }
+
+/* The Ko-fi button on the home page: filled in a deeper shade of Ko-fi's coral, dark enough for white words, so in either scheme it reads as
+   a button to press rather than an outlined one that looks turned off. */
+.md-typeset .md-button.su-kofi {
+  background: #d6403d; border-color: #d6403d; color: #fff;
+}
+.md-typeset .md-button.su-kofi:hover, .md-typeset .md-button.su-kofi:focus {
+  background: #bb3330; border-color: #bb3330; color: #fff;
+}
+.md-typeset .md-button.su-kofi .twemoji { vertical-align: -0.15em; }

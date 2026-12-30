@@ -36,6 +36,8 @@ final class AutoNextReel {
     /** A jump from the end to the start right after the user seeked is the user's, not the end of the reel. */
     private static final long SEEK_IGNORE_MS = 1500;
     private static final long DEBOUNCE_MS = 1500;
+    /** Two button taps closer than this count as one: the list is still scrolling. */
+    private static final long BUTTON_DEBOUNCE_MS = 600;
     /** A swipe skips items that do not snap (ads). Further than this is a wrong target, not a skip. */
     private static final int MAX_STEP = 3;
 
@@ -105,7 +107,7 @@ final class AutoNextReel {
             if (video == null || !video.isShown()
                     || !MorpheSettings.isEnabled(video.getContext(), MorpheSettings.AUTO_NEXT_REEL)) return;
             VideoFeatures.log("Auto next: the app reported the end of " + idOf(video), null);
-            advance(video);
+            advance(video, 1);
         } catch (Throwable t) {
             VideoFeatures.log("Auto next reel failed", t);
         }
@@ -170,7 +172,7 @@ final class AutoNextReel {
         }
         stoppedTicks = !playing && position >= total - 200 ? stoppedTicks + 1 : 0;
         last = position;
-        if (looped || stoppedTicks == STOPPED_TICKS) advance(video);
+        if (looped || stoppedTicks == STOPPED_TICKS) advance(video, 1);
     }
 
     private static String idOf(View video) {
@@ -181,7 +183,32 @@ final class AutoNextReel {
         }
     }
 
-    private static void advance(View video) throws Exception {
+    /** True when the video is a reel, so there is a next one to move to. */
+    static boolean isReel(View video) {
+        try {
+            View child = video;
+            while (child.getParent() instanceof View) {
+                View parent = (View) child.getParent();
+                if (parent.getClass().getName().equals("X.10O")) {
+                    return !(Boolean) parent.getClass().getMethod("ASw").invoke(parent)
+                            && child.getHeight() >= parent.getHeight() * 0.8f;
+                }
+                child = parent;
+            }
+        } catch (Throwable t) {
+            VideoFeatures.log("Auto next: could not read the reel list", t);
+        }
+        return false;
+    }
+
+    /** The user's Next (1) and Previous (-1) buttons: move without waiting for the end. */
+    static void move(View video, int direction) throws Exception {
+        if (SystemClock.uptimeMillis() - lastAdvance < BUTTON_DEBOUNCE_MS) return;
+        lastAdvance = 0;
+        advance(video, direction);
+    }
+
+    private static void advance(View video, int direction) throws Exception {
         long now = SystemClock.uptimeMillis();
         if (now - lastAdvance < DEBOUNCE_MS) return;
 
@@ -231,13 +258,15 @@ final class AutoNextReel {
             return;
         }
         List<?> items = (List<?>) list;
-        int next = current + 1;
-        while (next < items.size() && next <= current + MAX_STEP && !snappable(items.get(next))) next++;
-        if (next >= items.size() || next > current + MAX_STEP) {
-            VideoFeatures.log("Auto next: no reel after " + current + " of " + items.size(), null);
+        int next = current + direction;
+        while (next >= 0 && next < items.size() && Math.abs(next - current) <= MAX_STEP && !snappable(items.get(next))) {
+            next += direction;
+        }
+        if (next < 0 || next >= items.size() || Math.abs(next - current) > MAX_STEP) {
+            VideoFeatures.log("Auto next: no reel " + (direction > 0 ? "after " : "before ") + current + " of " + items.size(), null);
             return;
         }
-        VideoFeatures.log("Reel ended at index " + current + ", moving to " + next, null);
+        VideoFeatures.log("Moving from reel at index " + current + ", moving to " + next, null);
         handler.getClass().getMethod("A05", int.class).invoke(handler, next);
         lastAdvance = now;
     }

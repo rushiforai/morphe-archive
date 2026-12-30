@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.app.Fragment;
 import android.app.FragmentManager;
@@ -16,7 +17,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.widget.Toast;
 
 import java.io.File;
@@ -211,7 +211,7 @@ public final class SmartPlaylistArtwork extends Fragment {
             if (!image.equals(file(context, id))) accents.remove(name);
             return accent;
         } catch (RuntimeException | OutOfMemoryError error) {
-            Log.w(TAG, "Cannot sample cover", error);
+            PatchLog.w(TAG, "Cannot sample cover", error);
             return null;
         } finally {
             if (sample != null) sample.recycle();
@@ -246,7 +246,7 @@ public final class SmartPlaylistArtwork extends Fragment {
             deletePortraits(context, square.getName(), target);
             return target;
         } catch (IOException | RuntimeException | LinkageError | OutOfMemoryError error) {
-            Log.w(TAG, "Cannot render portrait", error);
+            PatchLog.w(TAG, "Cannot render portrait", error);
             return null;
         } finally {
             if (portrait != null) portrait.recycle();
@@ -457,7 +457,7 @@ public final class SmartPlaylistArtwork extends Fragment {
     }
 
     private static void failed(Context context, Throwable error) {
-        Log.w("SmartPlaylists", "Cannot import artwork", error);
+        PatchLog.w("SmartPlaylists", "Cannot import artwork", error);
         Toast.makeText(context, LibraryStrings.text(context, "smart_artwork_failed"), Toast.LENGTH_LONG).show();
     }
 }

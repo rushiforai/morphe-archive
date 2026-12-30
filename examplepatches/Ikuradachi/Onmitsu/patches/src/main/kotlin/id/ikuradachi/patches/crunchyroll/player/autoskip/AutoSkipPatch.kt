@@ -50,7 +50,7 @@ val autoSkipPatch = bytecodePatch(
 
     val skipIntro = booleanOption(
         key = "skipIntro",
-        default = true,
+        default = false,
         title = "Auto-skip intros",
         description = "Automatically skip opening/intro segments.",
     )
@@ -74,7 +74,7 @@ val autoSkipPatch = bytecodePatch(
     )
     val skipPromo = booleanOption(
         key = "skipPromo",
-        default = false,
+        default = true,
         title = "Auto-skip promos",
         description = "Automatically skip promotional segments.",
     )

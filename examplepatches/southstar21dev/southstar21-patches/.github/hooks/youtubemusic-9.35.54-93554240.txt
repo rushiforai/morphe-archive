@@ -1,0 +1,23 @@
+# Optional hooks expected on YouTube Music 9.35.54 (version code 93554240): one `<patch>/<hook>: ok|missing` per line.
+# Checked by .github/scripts/check_hooks.sh in the verify workflow.
+Playback/playing song: ok
+Notification tweaks/audio quality: ok
+Player tweaks/time text: ok
+Player tweaks/seek bar: ok
+Player tweaks/seek bar color: ok
+Player tweaks/playback speed: ok
+Player tweaks/plain seek bar: ok
+Player tweaks/player state: ok
+Player tweaks/player touches: ok
+Player tweaks/button labels: ok
+Player tweaks/button sizes: ok
+Player tweaks/layout style: ok
+Player tweaks/button order: ok
+Player tweaks/fades: ok
+Player tweaks/playback state: ok
+Player tweaks/square album art: ok
+Player tweaks/album from the title: ok
+Disable dynamic player color/cover shade: ok
+Disable dynamic player color/panel name: ok
+Library tweaks/downloads tab: ok
+Library tweaks/library items: ok

@@ -310,16 +310,16 @@
     <string name="piko_navigation_tab_profile">Profil</string>
     <string name="piko_navigation_tab_notifications">Notifications</string>
     <string name="piko_navigation_tab_create">Créer</string>
-    <string name="piko_navigation_settings_lockout_title">Aucun bouton paramètres de Melo</string>
-    <string name="piko_navigation_settings_lockout_message">Cette configuration supprime toutes les entrées des paramètres de Melo des onglets visibles. Vous pouvez toujours ouvrir les paramètres de Melo en appuyant longuement sur l\'icône de l\'application, puis en sélectionnant \'Paramètres de Melo\'.</string>
+    <string name="piko_navigation_settings_lockout_title">Aucun bouton paramètres de Meloneko</string>
+    <string name="piko_navigation_settings_lockout_message">Cette configuration supprime toutes les entrées des paramètres de Meloneko des onglets visibles. Vous pouvez toujours ouvrir les paramètres de Meloneko en appuyant longuement sur l\'icône de l\'application, puis en sélectionnant \'Paramètres de Meloneko\'.</string>
     <!-- Information Section -->
     <string name="piko_category_about">À propos</string>
-    <string name="piko_export_pref">Exporter les paramètres Melo</string>
-    <string name="piko_import_pref">Importer les paramètres Melo</string>
-    <string name="piko_reset_pref">Réinitialiser les paramètres de Melo</string>
-    <string name="piko_reset_pref_confirm">Réinitialiser les paramètres de Melo ?</string>
-    <string name="piko_reset_pref_success">Réinitialisation des paramètres de Melo</string>
-    <string name="piko_reset_pref_failed">Échec de la réinitialisation des paramètres de Melo</string>
+    <string name="piko_export_pref">Exporter les paramètres Meloneko</string>
+    <string name="piko_import_pref">Importer les paramètres Meloneko</string>
+    <string name="piko_reset_pref">Réinitialiser les paramètres de Meloneko</string>
+    <string name="piko_reset_pref_confirm">Réinitialiser les paramètres de Meloneko ?</string>
+    <string name="piko_reset_pref_success">Réinitialisation des paramètres de Meloneko</string>
+    <string name="piko_reset_pref_failed">Échec de la réinitialisation des paramètres de Meloneko</string>
     <string name="piko_app_version">Version de l\'application: %s</string>
     <string name="piko_patch_version">Version du patch: %s</string>
     <string name="piko_patch_info_title">Informations sur le patch</string>
@@ -338,7 +338,7 @@
     <string name="piko_ok">OK</string>
     <string name="piko_reset">Réinitialiser</string>
     <string name="piko_cancel">Annuler</string>
-    <string name="piko_debug">Débogage de Melo</string>
+    <string name="piko_debug">Débogage de Meloneko</string>
     <string name="piko_debug_desc">Ajoute une option de débogage sur certains composants pour les tests</string>
     <string name="piko_export_experiment_list">Exporter la liste des expériences</string>
     <string name="piko_export_experiment_mappings">Exporter les mappages des expériences</string>
@@ -361,9 +361,9 @@
     <string name="piko_array_recmd_flag_state_enable">Activer</string>
     <string name="piko_array_recmd_flag_state_disable">Désactiver</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Bienvenue sur Melo</string>
-    <string name="piko_welcome_message">Pour améliorer votre expérience avec Melo, veuillez visiter les paramètres de Melo et ajuster vos préférences</string>
-    <string name="piko_goto_piko_settings">Accéder aux paramètres de Melo</string>
+    <string name="piko_welcome_title">Bienvenue sur Meloneko</string>
+    <string name="piko_welcome_message">Pour améliorer votre expérience avec Meloneko, veuillez visiter les paramètres de Meloneko et ajuster vos préférences</string>
+    <string name="piko_goto_piko_settings">Accéder aux paramètres de Meloneko</string>
     <string name="piko_no_internet">Veuillez vous connecter à Internet</string>
     <string name="piko_tap_here">Appuyez ici !!</string>
     <!-- Action Bar Section -->

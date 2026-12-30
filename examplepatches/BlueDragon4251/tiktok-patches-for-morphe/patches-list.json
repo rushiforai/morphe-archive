@@ -1,9 +1,42 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "appNames": {
     "com.zhiliaoapp.musically": "TikTok"
   },
   "patches": [
+    {
+      "name": "Account guard",
+      "description": "Shows the active identity and asks for a second tap on recognized social actions.",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2",
+          "46.7.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false
+            },
+            {
+              "version": "46.7.3",
+              "experimental": false
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
     {
       "name": "Advanced feed filter",
       "description": "Adds BlueIT feed rules for promotional music, LIVE replays, and minimum like/view ratio.",
@@ -105,10 +138,77 @@
       "options": []
     },
     {
+      "name": "Automatic part finder",
+      "description": "Finds numbered parts by the same creator among loaded posts.",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2",
+          "46.7.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false
+            },
+            {
+              "version": "46.7.3",
+              "experimental": false
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "BlueIT Service",
       "description": "Adds the BlueIT Service settings menu to TikTok.",
       "use": true,
       "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2",
+          "46.7.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false
+            },
+            {
+              "version": "46.7.3",
+              "experimental": false
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Comment update tracker",
+      "description": "Marks new visible comments and replies since the last visit and saves discussion bookmarks.",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": {
@@ -829,6 +929,72 @@
       "options": []
     },
     {
+      "name": "In-video search",
+      "description": "Finds words in available timed subtitles and seeks to the selected line.",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2",
+          "46.7.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false
+            },
+            {
+              "version": "46.7.3",
+              "experimental": false
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Interactive theme editor",
+      "description": "Picks visible elements to edit colors, contrast, opacity and corners with importable theme rules.",
+      "use": false,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2",
+          "46.7.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false
+            },
+            {
+              "version": "46.7.3",
+              "experimental": false
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Open external links directly",
       "description": "Opens profile and story website links in the system browser instead of TikTok's in-app browser. Thanks to lyyako for the original implementation.",
       "use": true,
@@ -1095,6 +1261,39 @@
       "name": "Show seekbar thumbnail",
       "description": "Shows TikTok's video preview thumbnail while dragging the seekbar.",
       "use": true,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2",
+          "46.7.3"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false
+            },
+            {
+              "version": "46.7.3",
+              "experimental": false
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Smart share history",
+      "description": "Shows locally confirmed previous sends for the current video and recipient.",
+      "use": false,
       "dependencies": [
         "BytecodePatch"
       ],

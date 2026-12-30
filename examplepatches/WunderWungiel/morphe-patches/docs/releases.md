@@ -29,6 +29,14 @@ Manager reads `CHANGELOG.md` from `main` and shows an update for a patched app o
 
 The release workflow therefore stops before publishing if a commit since the last release names an unknown app, and warns if a commit names none. If the wrong commit is already on `main`, run the workflow with **Release even if a commit names an app that Manager does not know**, then correct the name in `CHANGELOG.md` on `main`.
 
+## App updates
+
+The **App updates** workflow runs daily and compares the versions in `patches-list.json` with the Play Store. It keeps one issue with the `app-update` label open per outdated app and closes it on the next run after a release supports that version. To skip a version, close its issue by hand; the next version opens a new one. Apps that stay on an old version on purpose are listed in `IGNORED` in `.github/scripts/check_app_updates.py`.
+
+To only print the result, run `python3 .github/scripts/check_app_updates.py`.
+
+The Play Store has no official API for this, so the script reads the app's page. The workflow fails if it finds no version there, for example after Google changed the page. A staged rollout can also make the Play Store show a new version later than other sites. GitHub pauses scheduled workflows in public repositories after 60 days without activity; enable the workflow again under **Actions**.
+
 ## Signing releases
 
 A signed release lets Manager refuse a bundle that was changed or swapped after publishing. Releases stay unsigned until this is set up once:

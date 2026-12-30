@@ -345,9 +345,28 @@ public final class EdgeArchiveLocalSearch {
         return match.matches() ? "https://bbs.eddibb.cc/test/read.cgi/liveedge/" + match.group(1) + "/" : null;
     }
 
+    /** Native Edge DAT files are CP932; imported archive files can also be UTF-8. */
+    private static BufferedReader datReader(File dat) throws java.io.IOException {
+        java.nio.charset.Charset charset = StandardCharsets.UTF_8;
+        try (java.io.InputStream input = new FileInputStream(dat)) {
+            byte[] sample = new byte[8192];
+            int count = input.read(sample);
+            if (count > 0) {
+                // Decode a whole-line prefix where possible, never reject UTF-8
+                // merely because the sample ends in a partial code point.
+                int end = count;
+                while (end > 0 && sample[end - 1] != '\n') end--;
+                java.nio.ByteBuffer bytes = java.nio.ByteBuffer.wrap(sample, 0, end > 0 ? end : count);
+                java.nio.charset.CharsetDecoder decoder = charset.newDecoder();
+                java.nio.charset.CoderResult result = decoder.decode(bytes, java.nio.CharBuffer.allocate(count), end > 0 || count < sample.length);
+                if (result.isError()) charset = java.nio.charset.Charset.forName("MS932");
+            }
+        }
+        return new BufferedReader(new InputStreamReader(new FileInputStream(dat), charset));
+    }
+
     private static String firstDatTitle(File dat) {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                new FileInputStream(dat), StandardCharsets.UTF_8))) {
+        try (BufferedReader reader = datReader(dat)) {
             String first = reader.readLine();
             if (first == null) return "";
             String[] fields = first.split("<>", -1);
@@ -360,7 +379,7 @@ public final class EdgeArchiveLocalSearch {
 
     private static String findBody(File dat, String needle, long perFileLimit) {
         if (perFileLimit <= 0) return null;
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(dat), StandardCharsets.UTF_8))) {
+        try (BufferedReader reader = datReader(dat)) {
             String line;
             long read = 0;
             while ((line = reader.readLine()) != null && read < perFileLimit) {

@@ -1,3 +1,8 @@
+// Based on JoFSlash/morphe-patches (GPL-3.0), https://github.com/JoFSlash/morphe-patches:
+// patches/src/main/kotlin/app/jofslash/patches/listonic/prompts/HidePromptsPatch.kt,
+// patches/src/main/kotlin/app/jofslash/patches/listonic/assistant/HideAssistantSuggestionsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: re-anchored on 9.27.1, split into separate patches.
+
 package app.template.patches.listonic.layout
 
 import app.morphe.patcher.patch.bytecodePatch

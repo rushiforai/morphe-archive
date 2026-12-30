@@ -8,7 +8,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -34,10 +33,6 @@ class TruecallerAnnounceSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
 
     private fun com.android.tools.smali.dexlib2.iface.instruction.Instruction.methodRef(): MethodReference? =
         (this as? ReferenceInstruction)?.reference as? MethodReference

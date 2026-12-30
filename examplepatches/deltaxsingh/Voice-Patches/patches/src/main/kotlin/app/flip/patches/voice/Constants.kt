@@ -10,8 +10,8 @@ internal const val DEFAULT_PATCHED_PACKAGE = "app.morphe.googlevoice"
 /** SHA-1 of the certificate Google signs Voice with (checked on APKMirror, same key as YouTube). */
 internal const val VOICE_SIGNATURE = "24bb24c05e47e0aefa68a58a766179d9b613a600"
 
-/** MicroG RE (the GmsCore that Morphe Manager installs) uses this vendor prefix. */
-internal const val GMS_VENDOR = "app.revanced"
+/** Morphe MicroG 8 (the GmsCore that Morphe Manager installs) uses this vendor prefix. */
+internal const val GMS_VENDOR = "app.morphe"
 internal const val GMS_PACKAGE = "$GMS_VENDOR.android.gms"
 
 object Constants {

@@ -22,12 +22,118 @@ public final class NativeUploadHistory {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final AtomicBoolean BUSY = new AtomicBoolean();
     private static final ThreadLocal<String> TITLE = new ThreadLocal<>();
+    private static final int VIEW_IMAGE = 0x7e484904;
+    public static void addImageMenu(Menu menu) {
+        if (menu.findItem(VIEW_IMAGE) == null) menu.add(0, VIEW_IMAGE, 0, "ビューアで表示");
+    }
+
+    /** Use the actual adapter order and clicked position, including reverse sort. */
+    public static boolean viewImage(Object owner, MenuItem item) {
+        if (item.getItemId() != VIEW_IMAGE) return false;
+        Activity activity = Haiagaru.toolbarActivity(owner);
+        if (activity == null) return true;
+        try {
+            android.widget.AdapterView.AdapterContextMenuInfo info =
+                    (android.widget.AdapterView.AdapterContextMenuInfo)item.getMenuInfo();
+            BaseAdapter adapter = (BaseAdapter)get(owner, "e");
+            openPreview(activity, adapter, info.position);
+        } catch (Exception error) { report(error); }
+        return true;
+    }
+
+    /** Native 191 row has a separate thumbnail and URL text view. */
+    public static void bindLegacyRow(Object rawAdapter, Object binding, Object row) {
+        try {
+            BaseAdapter adapter = (BaseAdapter) rawAdapter;
+            android.view.View thumbnail = (android.view.View) ResponseArchiveEntry.field(binding, "c");
+            android.view.View url = (android.view.View) ResponseArchiveEntry.field(binding, "b");
+            android.view.View root = (android.view.View) ResponseArchiveEntry.field(binding, "a");
+            thumbnail.setFocusable(false);
+            thumbnail.setOnClickListener(view -> {
+                Activity activity = NativeToolTabs.activity(view.getContext());
+                if (activity == null) return;
+                int position = positionOf(adapter, row);
+                if (position >= 0) openPreview(activity, adapter, position);
+            });
+            url.setFocusable(false);
+            url.setOnClickListener(view -> {
+                android.view.ViewParent parent = root.getParent();
+                while (parent != null && !(parent instanceof android.widget.AdapterView)) parent = parent.getParent();
+                if (!(parent instanceof android.widget.AdapterView)) return;
+                android.widget.AdapterView<?> list = (android.widget.AdapterView<?>) parent;
+                int position = list.getPositionForView(root);
+                if(position >= 0) list.performItemClick(root, position, list.getItemIdAtPosition(position));
+            });
+            android.view.View.OnLongClickListener longPress = view -> {
+                android.view.ViewParent parent = root.getParent();
+                while (parent != null && !(parent instanceof android.widget.AdapterView)) parent = parent.getParent();
+                if (!(parent instanceof android.widget.AdapterView)) return false;
+                android.widget.AdapterView<?> list = (android.widget.AdapterView<?>) parent;
+                int position = list.getPositionForView(root);
+                android.widget.AdapterView.OnItemLongClickListener listener = list.getOnItemLongClickListener();
+                return position >= 0 && listener != null && listener.onItemLongClick(list, root, position, list.getItemIdAtPosition(position));
+            };
+            thumbnail.setOnLongClickListener(longPress);
+            url.setOnLongClickListener(longPress);
+            thumbnail.setContentDescription("画像をビューアで表示");
+        } catch (Exception error) { report(error); }
+    }
+
+    private static int positionOf(BaseAdapter adapter, Object selected) {
+        for (int i = 0; i < adapter.getCount(); i++) if (adapter.getItem(i) == selected) return i;
+        return -1;
+    }
+
+    private static void openPreview(Activity activity, BaseAdapter adapter, int position) {
+        try {
+            ArrayList<String> links = new ArrayList<>();
+            int selected = -1;
+            for (int i = 0; i < adapter.getCount(); i++) {
+                String link = PreviewUrls.normalize(string(adapter.getItem(i), "link"));
+                if (!MediaGallery.supported(link)) continue;
+                if (i == position) selected = links.size();
+                links.add(link);
+            }
+            if (selected >= 0) {
+                activity.startActivity(new android.content.Intent().setClassName(activity,
+                        "jp.syoboi.a2chMate.activity.ImagesViewer2Activity")
+                        .putStringArrayListExtra("links", links).putExtra("index", selected)
+                        .putExtra("forwardTabletHome", false));
+            } else Toast.makeText(activity, "表示できる画像がありません", Toast.LENGTH_SHORT).show();
+        } catch (Exception error) { report(error); }
+    }
+
+    public static Object composeThumbnail242(Object modifier, Context context, List<?> rows, int position) {
+        return composeThumbnail(modifier, context, rows, position, true);
+    }
+
+    public static Object composeThumbnail226(Object modifier, Context context, List<?> rows, int position) {
+        return composeThumbnail(modifier, context, rows, position, false);
+    }
+
+    private static Object composeThumbnail(Object modifier, Context context, List<?> rows, int position, boolean modern) {
+        try {
+            ClassLoader loader = context.getClassLoader();
+            Class<?> modifierType = loader.loadClass(modern ? "o.jExternalSyntheticLambda0" : "o.setAdVideoPlaybackListener");
+            Class<?> callbackType = loader.loadClass(modern ? "o.zzcbx" : "o.binderDied");
+            Object click = loader.loadClass(modern ? "o.zzbli" : "o.initSingleCardInThreeCardStyle")
+                    .getConstructor(Context.class, List.class, int.class).newInstance(context, rows, position);
+            if (modern) {
+                Method clickable = loader.loadClass("o.setOnScrollChangeListener").getMethod("b", modifierType,
+                        boolean.class, callbackType, boolean.class, loader.loadClass("o.SlowMotionDataSegment"), callbackType, int.class);
+                return clickable.invoke(null, modifier, true, null, true, null, click, 0xef);
+            }
+            Method clickable = loader.loadClass("o.createFragmentContainer").getMethod("b", modifierType, callbackType, callbackType);
+            return clickable.invoke(null, modifier, null, click);
+        } catch (Exception error) { report(error); return modifier; }
+    }
+
     private NativeUploadHistory() { }
 
     private static boolean newest() {
-        Activity a = Haiagaru.toolbarActivity(null);
-        return a != null && a.getSharedPreferences("haiagaru_upload_history", 0)
-                .getBoolean("newestFirst", false);
+        Context context = Haiagaru.applicationContextForExtension();
+        return context == null || context.getSharedPreferences("haiagaru_upload_history", 0)
+                .getBoolean("newestFirst", true);
     }
 
     public static String title(String original) {
@@ -37,8 +143,9 @@ public final class NativeUploadHistory {
 
     /** Only called with native display copies, never the service's persisted list. */
     public static void sort(List<?> rows) {
-        if (rows != null && newest()) {
-            Collections.sort((List<Object>) rows, (a, b) -> Long.compare(time(b), time(a)));
+        if (rows != null) {
+            boolean descending = newest();
+            Collections.sort((List<Object>) rows, (a, b) -> descending ? Long.compare(time(b), time(a)) : Long.compare(time(a), time(b)));
         }
     }
 

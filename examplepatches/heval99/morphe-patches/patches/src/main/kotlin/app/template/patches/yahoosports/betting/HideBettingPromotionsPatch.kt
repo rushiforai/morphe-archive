@@ -11,7 +11,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_YAHOO_SPORTS
 @Suppress("unused")
 val hideBettingPromotionsPatch = bytecodePatch(
     name = "Hide betting promotions",
-    description = "Hides sportsbook promotions."
+    description = "Hides sportsbook promotions. The Betting tab is in Hide main tabs."
 ) {
     compatibleWith(COMPATIBILITY_YAHOO_SPORTS)
 

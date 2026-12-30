@@ -7,8 +7,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
-import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
@@ -44,10 +44,12 @@ class PolnewsSmokeTest {
         firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
 
     @Test
-    fun `Disable telemetry stops Gemius, drops the analytics component and sets the switches`() {
+    fun `all patches of the app work together`() {
         val root = repoRoot()
         val apk = File(root, "apks/polnews/base.apk")
 
+        // The APK lives in the gitignored apks/ directory. Skip rather than fail when it is
+        // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
         val classes = applyPatches(
@@ -55,10 +57,22 @@ class PolnewsSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = VERSION,
-            patchNames = setOf("Disable telemetry"),
+            patchNames = setOf(
+                "Disable telemetry",
+                "Disable ads",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkTelemetry(classes) },
+            { checkAds(classes) },
+        )
+    }
+
+    /** Disable telemetry stops Gemius, drops the analytics component and sets the switches. */
+    private fun checkTelemetry(classes: List<ClassDef>) {
         // 1. Gemius audience: all three sendEvent overrides return at once.
         for (type in GEMIUS_EVENTS) {
             val send = classes.type(type).methods.single {
@@ -86,8 +100,6 @@ class PolnewsSmokeTest {
             .filter { it.name == "AndroidManifest.xml" && it.readText().contains("firebase_crashlytics_collection_enabled") }
             .firstOrNull() ?: error("no decoded AndroidManifest.xml with the telemetry meta-data under $workDir")
         val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifestFile).documentElement
-        fun Element.children(tag: String) =
-            getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
         val application = manifest.children("application").single()
         val metaData = application.children("meta-data")
             .filter { it.parentNode == application }
@@ -97,22 +109,8 @@ class PolnewsSmokeTest {
         }
     }
 
-    @Test
-    fun `Disable ads adds the blocking shouldInterceptRequest to the WebViewClient`() {
-        val root = repoRoot()
-        val apk = File(root, "apks/polnews/base.apk")
-
-        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
-
-        val classes = applyPatches(
-            apk = apk,
-            workDir = workDir,
-            pkg = PKG,
-            version = VERSION,
-            patchNames = setOf("Disable ads"),
-            allPatches = loadAllPatches(newestPatchBundle(root)),
-        )
-
+    /** Disable ads adds the blocking shouldInterceptRequest to the WebViewClient. */
+    private fun checkAds(classes: List<ClassDef>) {
         // The extension is merged into the emitted dex.
         classes.type(AD_BLOCK)
 

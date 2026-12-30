@@ -167,6 +167,19 @@ final class RamblerPauseResumeRuntime {
         }
     }
 
+    /** Returns the captured text buffered across paused segments so far, or empty string. */
+    static String currentCapturedText() {
+        List<String> copy;
+        synchronized (LOCK) {
+            if (TEXT_SEGMENTS.isEmpty()) {
+                return "";
+            }
+            copy = new ArrayList<String>(TEXT_SEGMENTS);
+        }
+        String joined = joinSegments(copy, null);
+        return joined == null ? "" : joined.trim();
+    }
+
     static void setListener(Listener l) {
         listener = l;
     }

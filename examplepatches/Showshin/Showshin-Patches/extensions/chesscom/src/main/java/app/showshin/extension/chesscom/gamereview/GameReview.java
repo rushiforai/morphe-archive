@@ -10,9 +10,11 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -43,7 +45,74 @@ public final class GameReview {
     private GameReview() {}
 
     /** Who reviews the next game, picked in the review chooser. */
-    enum Mode { CHESSCOM, STOCKFISH, LAPTOP, LICHESS, CHESSIGMA }
+    public enum Mode { CHESSCOM, STOCKFISH, LAPTOP, LICHESS, CHESSIGMA }
+
+    private static final String REVIEW_HIDDEN_SOURCES = "review_hidden_sources";
+
+    /** All review sources available in this build and current settings. */
+    public static Mode[] availableModes() {
+        List<Mode> list = new ArrayList<>();
+        list.add(Mode.CHESSCOM);
+        if (Features.stockfishPatched()) list.add(Mode.STOCKFISH);
+        if (computerReview()) list.add(Mode.LAPTOP);
+        list.add(Mode.LICHESS);
+        list.add(Mode.CHESSIGMA);
+        return list.toArray(new Mode[0]);
+    }
+
+    private static Set<String> hiddenSources() {
+        SharedPreferences preferences = Features.preferences();
+        String raw = preferences == null ? "" : preferences.getString(REVIEW_HIDDEN_SOURCES, "");
+        if (raw == null || raw.isEmpty()) return Collections.emptySet();
+        Set<String> hidden = new HashSet<>();
+        for (String part : raw.split(",")) {
+            if (!part.isEmpty()) hidden.add(part);
+        }
+        return hidden;
+    }
+
+    /** Enabled review sources; falls back to all available if none remain enabled. */
+    public static Mode[] enabledModes() {
+        Mode[] all = availableModes();
+        Set<String> hidden = hiddenSources();
+        if (hidden.isEmpty()) return all;
+        List<Mode> kept = new ArrayList<>();
+        for (Mode m : all) {
+            if (!hidden.contains(m.name())) kept.add(m);
+        }
+        return kept.isEmpty() ? all : kept.toArray(new Mode[0]);
+    }
+
+    public static boolean sourceEnabled(Mode target) {
+        for (Mode m : enabledModes()) {
+            if (m == target) return true;
+        }
+        return false;
+    }
+
+    /** Toggles one review source on/off, keeping at least one source enabled. */
+    public static boolean toggleSource(Mode target) {
+        Mode[] current = enabledModes();
+        boolean wasOn = false;
+        for (Mode m : current) {
+            if (m == target) { wasOn = true; break; }
+        }
+        if (wasOn && current.length <= 1) return false;
+        Set<String> nextOn = new HashSet<>();
+        for (Mode m : current) nextOn.add(m.name());
+        if (wasOn) nextOn.remove(target.name());
+        else nextOn.add(target.name());
+        StringBuilder sb = new StringBuilder();
+        for (Mode m : availableModes()) {
+            if (!nextOn.contains(m.name())) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(m.name());
+            }
+        }
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) preferences.edit().putString(REVIEW_HIDDEN_SOURCES, sb.toString()).apply();
+        return true;
+    }
 
     private static final String REVIEW_SCREEN = "com.chess.gamereview.v2.GameReviewActivity";
 
@@ -192,8 +261,8 @@ public final class GameReview {
         // Book, Brilliant, Great, Best and Miss keep chess.com's marks; so does Good, also the mark
         // of a game phase Lichess colors as good (85% or more), and Excellent where it shows.
         if (name.equals("BOOK") || name.equals("BRILLIANT") || name.equals("GREAT_FIND")
-            || name.equals("GREAT") || name.equals("TRICKY") || name.equals("BEST")
-            || name.equals("GOOD")) return null;
+            || name.equals("GREAT") || name.equals("TRICKY")
+            || name.equals("BEST") || name.equals("GOOD")) return null;
         if (name.equals("EXCELLENT") && shows(classification)) return null;
         return shows(classification) ? name.toLowerCase(Locale.ROOT) : "";
     }
@@ -243,6 +312,8 @@ public final class GameReview {
     private static final String GREAT_MOVES = "review_great";
     /** Whether a review also marks chess.com's Tricky (!?) moves (strict tactical trap probe). */
     private static final String TRICKY_MOVES = "review_tricky";
+    /** Experimental Lite (SmallNet) Stockfish binary for local phone Game Review. */
+    private static final String LITE_ENGINE = "review_lite_engine";
 
     /**
      * Whether a review marks Great moves. It needs the engine's second-best line, so the review asks
@@ -272,6 +343,25 @@ public final class GameReview {
         if (preferences != null) preferences.edit().putBoolean(TRICKY_MOVES, tricky).apply();
     }
 
+    /** Whether local phone Game Review uses the experimental Lite (SmallNet) Stockfish binary. */
+    public static boolean liteEngine() {
+        SharedPreferences preferences = Features.preferences();
+        return preferences != null && preferences.getBoolean(LITE_ENGINE, false);
+    }
+
+    public static void setLiteEngine(boolean lite) {
+        SharedPreferences preferences = Features.preferences();
+        if (preferences != null) preferences.edit().putBoolean(LITE_ENGINE, lite).apply();
+        if (lite && reviewDepthIndex() == 0) setReviewDepthIndex(1);
+    }
+
+    /** True when libstockfish_lite.so is present and executable in this build's native library dir. */
+    public static boolean hasLiteBinary(Context context) {
+        if (context == null) return false;
+        java.io.File bin = new java.io.File(context.getApplicationInfo().nativeLibraryDir, "libstockfish_lite.so");
+        return bin.canExecute();
+    }
+
     /** How hard Stockfish on this phone looks. */
     public static int reviewDepthIndex() {
         return depthIndex(REVIEW_DEPTH);
@@ -298,9 +388,12 @@ public final class GameReview {
         return Math.max(0, Math.min(REVIEW_DEPTHS.length - 1, index));
     }
 
-    /** The budget for a review: the phone's depth, or your computer's when it reviews. */
+    /** The budget for a review: the phone's depth (Lite floors at Standard), or your computer's when it reviews. */
     static String reviewDepth(Mode mode) {
-        return REVIEW_DEPTHS[mode == Mode.LAPTOP ? computerDepthIndex() : reviewDepthIndex()];
+        if (mode == Mode.LAPTOP) return REVIEW_DEPTHS[computerDepthIndex()];
+        int idx = reviewDepthIndex();
+        if (liteEngine() && idx < 1) idx = 1;
+        return REVIEW_DEPTHS[idx];
     }
 
     private static final String REVIEW_ENGINES = "review_engines";
@@ -319,7 +412,7 @@ public final class GameReview {
     /** The engines a review runs with now. */
     public static int reviewEngines(Context context) {
         int chosen = reviewEnginesSetting();
-        return chosen > 0 ? chosen : FishnetSearch.defaultEngines(context);
+        return chosen > 0 ? chosen : FishnetSearch.defaultEngines(context, liteEngine());
     }
 
     public static int savedReviews() {

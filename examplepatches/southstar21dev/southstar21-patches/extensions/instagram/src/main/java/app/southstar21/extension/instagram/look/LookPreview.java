@@ -670,14 +670,14 @@ final class LookPreview extends View {
     /** The top left of Home: the logo, a greeting or the user's own text. */
     private void homeHeader(Canvas c) {
         if (header == LookSettings.HEADER_LOGO) {
-            // Instagram's name is a picture, so it keeps its own look.
-            sayIn(c, "Instagram", 16f, 42f, 21f, p.text, BOLD);
+            // Instagram's name is a picture in one color, which goes with the icons.
+            sayIn(c, "Instagram", 16f, 42f, 21f, p.icon, BOLD);
             return;
         }
         String s = header == LookSettings.HEADER_GREETING ? HomeHeader.greetingText() : headerText.trim();
         if (s.isEmpty()) {
             // The app keeps the logo while there is no text.
-            sayIn(c, "Instagram", 16f, 42f, 21f, p.text, BOLD);
+            sayIn(c, "Instagram", 16f, 42f, 21f, p.icon, BOLD);
             return;
         }
         float size = 19f * textScale;

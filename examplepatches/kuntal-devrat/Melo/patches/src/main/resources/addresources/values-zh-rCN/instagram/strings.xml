@@ -310,16 +310,16 @@
     <string name="piko_navigation_tab_profile">个人资料</string>
     <string name="piko_navigation_tab_notifications">通知</string>
     <string name="piko_navigation_tab_create">创建</string>
-    <string name="piko_navigation_settings_lockout_title">将隐藏 Melo 设置按钮</string>
-    <string name="piko_navigation_settings_lockout_message">更改后，所有可见标签页都将不再显示 Melo 设置入口。你仍可长按应用图标，选择“Melo 设置”。</string>
+    <string name="piko_navigation_settings_lockout_title">将隐藏 Meloneko 设置按钮</string>
+    <string name="piko_navigation_settings_lockout_message">更改后，所有可见标签页都将不再显示 Meloneko 设置入口。你仍可长按应用图标，选择“Meloneko 设置”。</string>
     <!-- Information Section -->
     <string name="piko_category_about">关于</string>
-    <string name="piko_export_pref">导出 Melo 设置</string>
-    <string name="piko_import_pref">导入 Melo 设置</string>
-    <string name="piko_reset_pref">重置 Melo 设置</string>
-    <string name="piko_reset_pref_confirm">重置 Melo 设置？</string>
-    <string name="piko_reset_pref_success">已重置 Melo 设置</string>
-    <string name="piko_reset_pref_failed">重置 Melo 设置失败</string>
+    <string name="piko_export_pref">导出 Meloneko 设置</string>
+    <string name="piko_import_pref">导入 Meloneko 设置</string>
+    <string name="piko_reset_pref">重置 Meloneko 设置</string>
+    <string name="piko_reset_pref_confirm">重置 Meloneko 设置？</string>
+    <string name="piko_reset_pref_success">已重置 Meloneko 设置</string>
+    <string name="piko_reset_pref_failed">重置 Meloneko 设置失败</string>
     <string name="piko_app_version">应用版本：%s</string>
     <string name="piko_patch_version">补丁版本：%s</string>
     <string name="piko_patch_info_title">补丁信息</string>
@@ -338,7 +338,7 @@
     <string name="piko_ok">确定</string>
     <string name="piko_reset">重置</string>
     <string name="piko_cancel">取消</string>
-    <string name="piko_debug">Melo debug</string>
+    <string name="piko_debug">Meloneko debug</string>
     <string name="piko_debug_desc">为部分组件添加调试选项，方便测试</string>
     <string name="piko_export_experiment_list">导出实验功能列表</string>
     <string name="piko_export_experiment_mappings">导出实验功能映射</string>
@@ -361,9 +361,9 @@
     <string name="piko_array_recmd_flag_state_enable">启用</string>
     <string name="piko_array_recmd_flag_state_disable">禁用</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">欢迎使用 Melo</string>
-    <string name="piko_welcome_message">前往 Melo 设置，按自己的喜好调整各项功能</string>
-    <string name="piko_goto_piko_settings">前往 Melo 设置</string>
+    <string name="piko_welcome_title">欢迎使用 Meloneko</string>
+    <string name="piko_welcome_message">前往 Meloneko 设置，按自己的喜好调整各项功能</string>
+    <string name="piko_goto_piko_settings">前往 Meloneko 设置</string>
     <string name="piko_no_internet">请连接网络</string>
     <string name="piko_tap_here">点击这里！！</string>
     <!-- Action Bar Section -->

@@ -86,6 +86,11 @@ final class CountryIcons implements HevalSettings.OptionImageProvider {
         return FLAG_URL.replace("%s", code);
     }
 
+    /** The ISO code of a FIFA code, or null. */
+    static String iso(String code) {
+        return ISO.get(code.toUpperCase(Locale.ROOT));
+    }
+
     static String icon(String key) {
         if (key == null) return null;
         switch (key) {

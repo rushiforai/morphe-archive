@@ -58,10 +58,25 @@ public class RecommendedFlags {
                 "80122::1"); // igd_webp_device_gallery::webp_compression_quality
         UNAVAILABLE_FLAGS_458 = Collections.unmodifiableSet(unavailable);
     }
+    // Checked against assets/params_map.txt of 459.1.0.56.68.
+    private static final Set<String> UNAVAILABLE_FLAGS_459;
+    static {
+        Set<String> unavailable = new HashSet<>(UNAVAILABLE_FLAGS_458);
+        Collections.addAll(unavailable,
+                "105130", // ig_stories_close_friends_self_remove
+                "106589::4", // ig_aura_unlimited_audience_lists::is_shortcut_pill_enabled
+                "106589::12", // ig_aura_unlimited_audience_lists::is_create_list_shortcut_pill_enabled
+                // ig_android_aura_story_peeks: the per-surface support flags and the upgrade row
+                "107913::12", "107913::25", "107913::26", "107913::27", "107913::28", "107913::29",
+                "107913::31", "107913::43",
+                "125481::2"); // ig_android_consumer_subs_chat_fonts::is_rendering_enabled
+        UNAVAILABLE_FLAGS_459 = Collections.unmodifiableSet(unavailable);
+    }
     private static final Set<Runnable> changeListeners = new CopyOnWriteArraySet<>();
 
     static Set<String> unavailableFlags() {
         String version = Utils.getAppVersionName();
+        if ("459.1.0.56.68".equals(version)) return UNAVAILABLE_FLAGS_459;
         if ("458.0.0.58.163".equals(version)) return UNAVAILABLE_FLAGS_458;
         return "456.0.0.53.78".equals(version) ? UNAVAILABLE_FLAGS_456 : Set.of();
     }

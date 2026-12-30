@@ -10,14 +10,14 @@ import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYR
 val seekIntervalPatch = bytecodePatch(
     name = "Seek interval",
     description = "Customizes the double-tap and rewind/fast-forward seek interval in the video player.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
     category("Player")
 
     val seekIntervalSeconds = intOption(
         key = "seekIntervalSeconds",
-        default = 10,
+        default = 5,
         title = "Seek interval (seconds)",
         description = "Number of seconds to rewind or fast-forward when double-tapping or pressing skip buttons.",
         validator = { it != null && it > 0 },

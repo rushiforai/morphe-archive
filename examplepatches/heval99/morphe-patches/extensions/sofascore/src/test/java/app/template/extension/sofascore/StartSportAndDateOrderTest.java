@@ -34,6 +34,20 @@ public class StartSportAndDateOrderTest {
     }
 
     @Test
+    public void onlyAStartSportReplacesTheStoredOneAndOnlyOnce() {
+        StartSport.chosenByApp();
+        assertEquals("football", StartSport.selected("football"));
+        assertNull(StartSport.selected(null));
+        StartSport.pendingForTests();
+        assertNull(StartSport.selected("football"));
+        assertEquals("football", StartSport.selected("football"));
+        // A notification opened another sport first: that one stays.
+        StartSport.pendingForTests();
+        StartSport.chosenByApp();
+        assertEquals("tennis", StartSport.selected("tennis"));
+    }
+
+    @Test
     public void dateOrderChoosesTheLocale() {
         Locale stock = Locale.GERMANY;
         assertSame(stock, DateOrder.choose(false, false, false, stock));

@@ -1,5 +1,6 @@
 {
-  "_comment": "Public maintenance configuration. github: the developer's own release channel (asset_regex = the APK we verify, exclude_name_regex = channels to skip). excluded: targets that are intentionally not updated, with the reason shown on the dashboard. fdroid: packages whose F-Droid listing is a useful mirror. Aptoide is never used.",
+  "_comment": "The one source map. github: the developer's own release channel (asset_regex = the APK we verify, exclude_name_regex = channels to skip, version_only = the releases tell the version, the APK is never taken from there). excluded: targets that are intentionally not updated, with the reason shown on the dashboard. fdroid: packages whose F-Droid listing is a useful mirror. Aptoide is never used.",
+  "_comment_direct_links": "Developer download links for declarations whose APK comes from the developer, not Play: COMPATIBILITY constant -> {url, slug}. Keyed by constant because two declarations can share a package (AdGuard phone and TV). The workflow does not read them: the links carry no version.",
   "github": {
     "com.brave.browser": {
       "github": "brave/brave-browser",
@@ -9,10 +10,35 @@
     "eu.faircode.email": {
       "github": "M66B/FairEmail",
       "asset_regex": "github-release\\.apk$"
+    },
+    "com.adguard.android": {
+      "github": "AdguardTeam/AdguardForAndroid",
+      "version_only": true,
+      "exclude_name_regex": "(?i)nightly|beta|\\brc\\b"
+    }
+  },
+  "direct_links": {
+    "COMPATIBILITY_ADGUARD": {
+      "url": "https://agrd.io/apk",
+      "slug": "adguard"
+    },
+    "COMPATIBILITY_ADGUARD_TV": {
+      "url": "https://agrd.io/tvapk",
+      "slug": "adguard-tv"
+    },
+    "COMPATIBILITY_EXPERTPLAYER": {
+      "url": "https://iptv-expert.app/apk",
+      "slug": "expertplayer"
     }
   },
   "excluded": {
-    "net.osmand": "frozen on 5.4.11: 5.5.x is fully obfuscated and Enable Premium cannot be re-anchored"
+    "net.osmand": "frozen on 5.4.11 (2026-12-03): 5.5.x is fully obfuscated and Enable Premium cannot be re-anchored"
+  },
+  "_comment_play_country": "Play serves a page without a version, or none, where an app is not offered: the store country to ask instead of us. Checked with repeated requests on 2026-12-25; Flashscore had no us listing the week before.",
+  "play_country": {
+    "de.transfermarkt.v2": "dk",
+    "dk.tv2.nyhedscenter": "dk",
+    "eu.livesport.FlashScore_com": "dk"
   },
   "fdroid": [],
   "play_public": true,

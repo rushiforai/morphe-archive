@@ -1,5 +1,7 @@
 package app.template.patches.camscanner.misc.signature
 
+import app.morphe.patcher.patch.bytecodePatch
+import app.template.patches.camscanner.misc.installer.spoofInstallSourcePatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 import app.template.patches.shared.misc.signature.spoofSignaturePatch
 
@@ -27,3 +29,12 @@ val spoofSignaturePatch = spoofSignaturePatch(
     description = "Fixes CamScanner's signature checks and its cloud scanner after re-signing.",
     applicationClass = "Lcom/intsig/camscanner/launch/CsApplication;",
 )
+
+/**
+ * What every re-signed CamScanner needs, applied with any of its patches (issue #287): the native scan engine checks the
+ * signature when it starts (AppUtil -> ScannerEngine.initEngine), and without "Spoof signature" no filter does anything.
+ * Being on by default is not enough: a patch selection saved before these two existed leaves them out.
+ */
+internal val resignedBuildPatch = bytecodePatch {
+    dependsOn(spoofSignaturePatch, spoofInstallSourcePatch)
+}

@@ -2,11 +2,15 @@ package app.southstar21.extension.instagram.liquidglass;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -24,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.southstar21.extension.shared.liquidglass.Jelly;
 import app.southstar21.extension.shared.settings.Motion;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,6 +44,7 @@ import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.ui.StudioBase;
 import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.instagram.ui.Restart;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The Liquid Glass page (the Glass studio): the real glass of the header, Reels, the share menu and
@@ -124,6 +130,7 @@ final class GlassStudio extends StudioBase {
         settings.add(LiquidGlassNavBarPatch.REELS_LIGHT_BAR);
         settings.add(LiquidGlassNavBarPatch.REELS_FULL_SCREEN);
         settings.add(LiquidGlassNavBarPatch.REELS_GLASS_SEEK);
+        settings.add(LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS);
         settings.add(LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS);
         settings.add(LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS);
         settings.add(GlassLook.SHARE_ROUND);
@@ -133,6 +140,7 @@ final class GlassStudio extends StudioBase {
         settings.add(LiquidGlassNavBarPatch.GLASS_CHATS);
         settings.add(LiquidGlassNavBarPatch.CHATS_BLUR);
         settings.add(LiquidGlassNavBarPatch.FROSTED_EDGES);
+        settings.add(LiquidGlassNavBarPatch.JELLY);
         for (Setting s : settings) stored.put(s.key, read(s));
         draft.putAll(stored);
     }
@@ -152,7 +160,8 @@ final class GlassStudio extends StudioBase {
     /** The place whose page has {@code s}, or -1 for a setting on the home page. */
     private static int pageOf(Setting s) {
         if (s == null || s == LiquidGlassNavBarPatch.EFFECTS.enabled || s == GlassLook.FROST || s == GlassLook.MILK
-                || s == GlassLook.RIM || s == LiquidGlassNavBarPatch.FROSTED_EDGES) return -1;
+                || s == GlassLook.RIM || s == LiquidGlassNavBarPatch.FROSTED_EDGES
+                || s == LiquidGlassNavBarPatch.JELLY) return -1;
         if (s == LiquidGlassNavBarPatch.GLASS_CHATS || s == LiquidGlassNavBarPatch.CHATS_BLUR) return CHATS;
         for (int i = 0; i < 4; i++) {
             if (s == GlassLook.PART_OWN[i] || s == GlassLook.PART_FROST[i] || s == GlassLook.PART_MILK[i]
@@ -167,6 +176,7 @@ final class GlassStudio extends StudioBase {
                 || s == LiquidGlassNavBarPatch.REELS_FROSTED_STRIP
                 || s == LiquidGlassNavBarPatch.REELS_CLEAR_GLASS || s == LiquidGlassNavBarPatch.REELS_GLASS_SEEK
                 || s == LiquidGlassNavBarPatch.REELS_LIGHT_BAR
+                || s == LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS
                 || s == LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS
                 || s == LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS
                 || s == GlassLook.REELS_STRIP) return GlassLook.REELS;
@@ -432,7 +442,7 @@ final class GlassStudio extends StudioBase {
     private void buildContent(LinearLayout list) {
         list.addView(GlassIconHero.create(activity),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(GlassIconHero.HEIGHT_DP)));
-        subtitle = addPageHead(list, "Liquid Glass", "");
+        subtitle = addPageHead(list, LiquidGlassNavBarPatch.EFFECTS.pageTitle, "");
 
         // Centered under the header, as every page's title is.
         if (subtitle.getParent() instanceof LinearLayout) {
@@ -469,8 +479,13 @@ final class GlassStudio extends StudioBase {
         if (status != null) list.addView(status);
 
         // Room under the subtitle, so the phones don't press onto it.
-        LinearLayout.LayoutParams carouselLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(282));
-        carouselLp.topMargin = dp(12);
+        // The box reaches into the room its phones keep for their shadows, above and below, so
+        // the page doesn't cut them off; everything else stays where it was.
+        int room = dp(PhoneFrame.SHADOW_ROOM_DP);
+        LinearLayout.LayoutParams carouselLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(282) + 2 * room);
+        carouselLp.topMargin = dp(12) - room;
+        carouselLp.bottomMargin = -room;
         list.addView(carousel(), carouselLp);
         list.addView(carouselControls());
 
@@ -490,17 +505,30 @@ final class GlassStudio extends StudioBase {
         feel.addView(feelNote);
         list.addView(feel, cardLp(0));
 
+        // How it moves, in every place.
+        list.addView(heading("Motion", ""));
+        LinearLayout motion = card();
+        motion.addView(jellyRow());
+        list.addView(motion, cardLp(0));
+        String rests = jellyRests();
+        if (rests != null) {
+            TextView why = Fluid.text(activity, rests, 13, p.sub, Typeface.DEFAULT);
+            why.setLineSpacing(0, 1.2f);
+            why.setPadding(dp(32), dp(10), dp(32), 0);
+            list.addView(why);
+        }
+
         // Every place the glass can be: a switch each, and a tap opens its page.
         list.addView(heading("Where it shows", ""));
         LinearLayout places = card();
         tabRow = openRow("tabs", "Tab bar", null, this::openGarage);
-        tabRow.setContentDescription("Tab bar, opens the Glass garage");
+        tabRow.setContentDescription(Tr.t("Tab bar, opens the Glass garage"));
         places.addView(tabRow);
         for (int i = 0; i <= CHATS; i++) {
             final int which = i;
             BooleanSetting on = i == CHATS ? LiquidGlassNavBarPatch.GLASS_CHATS : ON[i];
             placeRows[i] = openRow(PAGE_ICONS[i], PAGE_NAMES[i], syncedSwitch(on, PAGE_NAMES[i]), () -> openPart(which));
-            placeRows[i].setContentDescription(PAGE_NAMES[i] + ", opens its page");
+            placeRows[i].setContentDescription(Tr.f("%s, opens its page", Tr.t(PAGE_NAMES[i])));
             places.addView(placeRows[i]);
         }
         SpringSwitch edges = syncedSwitch(LiquidGlassNavBarPatch.FROSTED_EDGES, "Screen edges");
@@ -573,7 +601,7 @@ final class GlassStudio extends StudioBase {
         SpringSwitch sw = new SpringSwitch(activity, p.dark, p.accent);
         sw.setChecked(b(s), false);
         sw.setListener(checked -> put(s, checked ? 1 : 0));
-        sw.setContentDescription(name);
+        sw.setContentDescription(Tr.t(name));
         List<SpringSwitch> list = switches.get(s);
         if (list == null) {
             list = new ArrayList<>();
@@ -587,6 +615,35 @@ final class GlassStudio extends StudioBase {
         return Fluid.switchRow(activity, p, name, sub, syncedSwitch(s, name));
     }
 
+    /** Jelly mode's switch, with its tag after the name. */
+    private View jellyRow() {
+        BooleanSetting s = LiquidGlassNavBarPatch.JELLY;
+        LinearLayout row = toggle(s, s.title, s.summary);
+        LinearLayout words = (LinearLayout) row.getChildAt(0);
+        View name = words.getChildAt(0);
+        words.removeViewAt(0);
+        LinearLayout titleRow = new LinearLayout(activity);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        // Only the name gives way when both don't fit.
+        titleRow.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams badgeLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        badgeLp.setMarginStart(dp(8));
+        titleRow.addView(Fluid.badge(activity, p, s.badge), badgeLp);
+        words.addView(titleRow, 0, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /** Why Jelly mode does nothing right now, or null while it works. */
+    private String jellyRests() {
+        if (!Jelly.supported()) return "Jelly mode needs Android 10 or newer.";
+        if (Jelly.failed()) return "Jelly mode ran into a problem and is off until Instagram restarts.";
+        if (Jelly.saving(activity)) return "Jelly mode rests while battery saver is on.";
+        return Jelly.animates(activity) ? null : "Jelly mode rests while Android's animations are off.";
+    }
+
     private String masterSub() {
         return b(LiquidGlassNavBarPatch.EFFECTS.enabled) ? "On"
                 : "Off for now: the header, Reels, sheets and chats look like Instagram's own.";
@@ -595,9 +652,9 @@ final class GlassStudio extends StudioBase {
     /** The title's line, the Apply button and the master card, from the draft. */
     private void updateStatus() {
         int count = changes();
-        subtitle.setText(count == 0 ? "Glass on the header, Reels, sheets and chats. Most of it shows right away."
-                : count + (count == 1 ? " change" : " changes") + " not applied yet");
-        apply.setText(count == 0 ? "Apply" : "Apply " + count + (count == 1 ? " change" : " changes"));
+        subtitle.setText(count == 0 ? Tr.t("Glass on the header, Reels, sheets and chats. Most of it shows right away.")
+                : Tr.n(count, "1 change not applied yet", "%s changes not applied yet"));
+        apply.setText(count == 0 ? Tr.t("Apply") : Tr.n(count, "Apply 1 change", "Apply %s changes"));
         apply.setTextColor(count == 0 ? p.sub : Color.WHITE);
         apply.setBackground(Fluid.pill(count == 0 ? p.idle : p.accent));
     }
@@ -615,15 +672,15 @@ final class GlassStudio extends StudioBase {
                 : b(LiquidGlassNavBarPatch.CHATS_BLUR) ? "Top and message bars, messages blurred" : "Top and message bars");
         setRowValue(edgesRow, b(LiquidGlassNavBarPatch.FROSTED_EDGES) ? "Home and Search, top and bottom" : "Off");
         List<String> own = new ArrayList<>();
-        for (int i = 0; i < 4; i++) if (b(GlassLook.PART_OWN[i])) own.add(NAMES[i]);
-        feelNote.setText(own.isEmpty() ? "Every place uses this feel. Chats take the header's."
-                : join(own) + (own.size() == 1 ? " has" : " have") + " a feel of its own, set on "
-                + (own.size() == 1 ? "its page." : "their pages."));
+        for (int i = 0; i < 4; i++) if (b(GlassLook.PART_OWN[i])) own.add(Tr.t(NAMES[i]));
+        feelNote.setText(own.isEmpty() ? Tr.t("Every place uses this feel. Chats take the header's.")
+                : Tr.f(own.size() == 1 ? "%s has a feel of its own, set on its page."
+                : "%s have a feel of its own, set on their pages.", Tr.list(own)));
     }
 
     private String ownSub(int part) {
         return b(GlassLook.PART_OWN[part]) ? "Its own Frost, Milk and Rim light, below"
-                : "Off, it uses the feel on the Liquid Glass page";
+                : "Off, it uses the feel on the Glass settings page";
     }
 
     /** A place's row: what's on, in a few words. */
@@ -632,48 +689,77 @@ final class GlassStudio extends StudioBase {
         List<String> on = new ArrayList<>();
         switch (part) {
             case GlassLook.HEADER:
-                on.add(b(GlassLook.EDGE_ONLY) ? "Edge only" : "Reach " + v(GlassLook.HEADER_REACH));
-                if (b(LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS)) on.add("glass buttons");
-                if (b(LiquidGlassNavBarPatch.WHITE_HEADER_TITLE)) on.add("white title");
+                on.add(b(GlassLook.EDGE_ONLY) ? Tr.t("Edge only") : Tr.f("Reach %s", v(GlassLook.HEADER_REACH)));
+                if (b(LiquidGlassNavBarPatch.GLASS_HEADER_BUTTONS)) on.add(Tr.t("glass buttons"));
+                if (b(LiquidGlassNavBarPatch.WHITE_HEADER_TITLE)) on.add(Tr.t("white title"));
                 break;
             case GlassLook.REELS:
-                on.add(b(LiquidGlassNavBarPatch.REELS_FULL_SCREEN) ? "Full screen" : "Under the clock");
-                if (b(LiquidGlassNavBarPatch.REELS_FROSTED_STRIP)) on.add("frosted strip");
-                if (b(LiquidGlassNavBarPatch.REELS_GLASS_SEEK)) on.add("glass seek bar");
+                if (!glassBar()) return "Needs the Liquid Glass bar";
+                if (!LiquidGlassNavBarPatch.BLUR_VIDEOS.get()) return "Needs Blur videos behind the bar";
+                on.add(Tr.t(b(LiquidGlassNavBarPatch.REELS_FULL_SCREEN) ? "Full screen" : "Under the clock"));
+                if (b(LiquidGlassNavBarPatch.REELS_FROSTED_STRIP)) on.add(Tr.t("frosted strip"));
+                if (b(LiquidGlassNavBarPatch.REELS_GLASS_SEEK)) on.add(Tr.t("glass seek bar"));
                 break;
             case GlassLook.SHARE:
-                on.add("Roundness " + v(GlassLook.SHARE_ROUND));
-                if (b(GlassLook.SHARE_BUTTONS)) on.add("glass buttons");
+                on.add(Tr.f("Roundness %s", v(GlassLook.SHARE_ROUND)));
+                if (b(GlassLook.SHARE_BUTTONS)) on.add(Tr.t("glass buttons"));
                 break;
             default:
-                on.add("Roundness " + v(GlassLook.COMMENTS_ROUND));
-                if (b(GlassLook.COMMENTS_FIELD)) on.add("glass text field");
+                on.add(Tr.f("Roundness %s", v(GlassLook.COMMENTS_ROUND)));
+                if (b(GlassLook.COMMENTS_FIELD)) on.add(Tr.t("glass text field"));
                 break;
         }
-        if (b(GlassLook.PART_OWN[part])) on.add("own feel");
-        return join(on);
+        if (b(GlassLook.PART_OWN[part])) on.add(Tr.t("own feel"));
+        return Tr.list(on);
     }
 
-    /** The words given, with commas and an "and" before the last. */
-    private static String join(List<String> words) {
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < words.size(); i++) {
-            if (i > 0) out.append(i == words.size() - 1 ? " and " : ", ");
-            out.append(words.get(i));
+    private static boolean glassBar() {
+        return LiquidGlassNavBarPatch.SETTINGS.isActive() && !LiquidGlassNavBarPatch.solidNow();
+    }
+
+    /** Why the glass on Reels does nothing with the bar as it is, or null when it works. */
+    private static String reelsNote() {
+        if (LiquidGlassNavBarPatch.SOLID.get() && LiquidGlassNavBarPatch.SETTINGS.isActive()) {
+            return "Your bar isn't Liquid Glass now, so only Light bar on Reels and Seek bar on every reel do "
+                    + "anything here. Full screen has its own switch for your bar: Full screen Reels, on the "
+                    + "Navigation bar page.";
         }
-        return out.toString();
+        if (!glassBar()) {
+            return "Your bar isn't Liquid Glass now, so only Light bar on Reels and Seek bar on every reel do "
+                    + "anything here. Pick Liquid Glass on the Style page for the rest.";
+        }
+        if (!LiquidGlassNavBarPatch.BLUR_VIDEOS.get()) {
+            return "The glass here needs Blur videos behind the bar, on the Navigation bar page. Until then only "
+                    + "Light bar on Reels and Seek bar on every reel do anything.";
+        }
+        return null;
+    }
+
+    /** Greys out a row that does nothing with the bar as it is. */
+    private static View greyed(View row, boolean grey) {
+        if (!grey) return row;
+        row.setAlpha(0.45f);
+        disable(row);
+        return row;
+    }
+
+    private static void disable(View view) {
+        view.setEnabled(false);
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) disable(group.getChildAt(i));
     }
 
     /** The tab bar's editor, the Glass garage, while the bar is Liquid Glass. */
     private void openGarage() {
-        if (!LiquidGlassNavBarPatch.SETTINGS.isActive() || LiquidGlassNavBarPatch.solidNow()) {
-            android.widget.Toast.makeText(activity, "The tab bar isn't glass now. Pick Liquid Glass on the "
-                    + "Navigation bar page to tune it here.", android.widget.Toast.LENGTH_LONG).show();
+        if (!glassBar()) {
+            android.widget.Toast.makeText(activity, Tr.t("The tab bar isn't glass now. Pick Liquid Glass on the "
+                    + "Style page to tune it here."), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        GlassGarage.open(activity, null, () -> {
+        Garage.open(activity, null, () -> {
             if (!closing) updatePlaces();
-        });
+        }, null);
     }
 
     // endregion
@@ -700,10 +786,17 @@ final class GlassStudio extends StudioBase {
             compareLp.topMargin = 0;
             page.addView(compareButton(), compareLp);
         }
+        String needs = which == GlassLook.REELS ? reelsNote() : null;
+        boolean inert = needs != null;
+        if (inert) {
+            TextView why = Fluid.text(activity, needs, 13, p.sub, Typeface.DEFAULT);
+            why.setPadding(dp(32), dp(14), dp(32), dp(4));
+            page.addView(why);
+        }
         LinearLayout onCard = card();
         onCard.addView(toggle(which == CHATS ? LiquidGlassNavBarPatch.GLASS_CHATS : ON[which],
                 which == CHATS ? "Glass chats" : ON_NAMES[which], null));
-        page.addView(onCard, cardLp(18));
+        page.addView(greyed(onCard, inert), cardLp(18));
 
         LinearLayout settingsCard = card();
         if (which == GlassLook.HEADER) {
@@ -717,22 +810,24 @@ final class GlassStudio extends StudioBase {
             settingsCard.addView(shownWhen(toggle(LiquidGlassNavBarPatch.WHITE_HEADER_TITLE, "White title",
                     "Once posts scroll under it"), LiquidGlassNavBarPatch.HEADER_BLUR));
         } else if (which == GlassLook.REELS) {
-            settingsCard.addView(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_FROSTED_STRIP, "Frosted strip",
-                    "Off, the reel stays sharp behind the bar"), LiquidGlassNavBarPatch.REELS_BLUR));
-            settingsCard.addView(shownWhen(slider(GlassLook.REELS_STRIP, "Strip height"),
-                    LiquidGlassNavBarPatch.REELS_FROSTED_STRIP), sliderLp());
-            settingsCard.addView(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_CLEAR_GLASS, "Clear glass",
-                    "The bar turns clearer over a reel"), LiquidGlassNavBarPatch.REELS_BLUR));
+            settingsCard.addView(greyed(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_FROSTED_STRIP, "Frosted strip",
+                    "Off, the reel stays sharp behind the bar"), LiquidGlassNavBarPatch.REELS_BLUR), inert));
+            settingsCard.addView(greyed(shownWhen(slider(GlassLook.REELS_STRIP, "Strip height"),
+                    LiquidGlassNavBarPatch.REELS_FROSTED_STRIP), inert), sliderLp());
+            settingsCard.addView(greyed(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_CLEAR_GLASS, "Clear glass",
+                    "The bar turns clearer over a reel"), LiquidGlassNavBarPatch.REELS_BLUR), inert));
             settingsCard.addView(toggle(LiquidGlassNavBarPatch.REELS_LIGHT_BAR, "Light bar on Reels",
                     "In light mode, with dark icons"));
-            settingsCard.addView(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_FULL_SCREEN, "Full screen",
-                    "Up behind the status bar"), LiquidGlassNavBarPatch.REELS_BLUR));
-            settingsCard.addView(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_GLASS_SEEK, "Glass seek bar",
-                    "With a lens as you drag it"), LiquidGlassNavBarPatch.REELS_BLUR));
-            settingsCard.addView(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS, "Seek bar haptics",
-                    "Ticks as you drag it"), LiquidGlassNavBarPatch.REELS_GLASS_SEEK));
+            settingsCard.addView(greyed(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_FULL_SCREEN, "Full screen",
+                    "Up behind the status bar"), LiquidGlassNavBarPatch.REELS_BLUR), inert));
+            settingsCard.addView(greyed(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_GLASS_SEEK, "Glass seek bar",
+                    "With a lens as you drag it"), LiquidGlassNavBarPatch.REELS_BLUR), inert));
+            settingsCard.addView(greyed(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_SEEK_HAPTICS, "Seek bar haptics",
+                    "Ticks as you drag it"), LiquidGlassNavBarPatch.REELS_GLASS_SEEK), inert));
             settingsCard.addView(toggle(LiquidGlassNavBarPatch.REELS_SEEK_ALWAYS, "Seek bar on every reel",
                     "Short reels too"));
+            settingsCard.addView(greyed(shownWhen(toggle(LiquidGlassNavBarPatch.REELS_GLASS_BUTTONS, "Play and mute buttons",
+                    "Clear glass in the middle of a reel"), LiquidGlassNavBarPatch.REELS_BLUR), inert));
         } else if (which == GlassLook.SHARE) {
             settingsCard.addView(slider(GlassLook.SHARE_ROUND, "Roundness"), sliderLp());
             settingsCard.addView(toggle(GlassLook.SHARE_BUTTONS, "Glass buttons", "Add to story, Copy link and the rest"));
@@ -756,7 +851,7 @@ final class GlassStudio extends StudioBase {
             feel.addView(shownWhen(slider(GlassLook.PART_MILK[which], "Milk"), GlassLook.PART_OWN[which]), sliderLp());
             feel.addView(shownWhen(slider(GlassLook.PART_RIM[which], "Rim light"), GlassLook.PART_OWN[which]),
                     sliderLp());
-            page.addView(feel, cardLp(0));
+            page.addView(greyed(feel, inert), cardLp(0));
         } else {
             TextView note = Fluid.text(activity, "Chats use the header's feel.", 13, p.sub, Typeface.DEFAULT);
             note.setPadding(dp(32), dp(14), dp(32), dp(8));
@@ -794,7 +889,7 @@ final class GlassStudio extends StudioBase {
         preview.setScaleY(scale);
         clip.addView(preview, new FrameLayout.LayoutParams(dp(300), dp(554)));
         frame.addView(clip, new FrameLayout.LayoutParams(dp(142), dp(262)));
-        frame.setContentDescription(NAMES[which] + " preview");
+        frame.setContentDescription(Tr.f("%s preview", Tr.t(NAMES[which])));
         holder.addView(frame, new FrameLayout.LayoutParams(dp(150), dp(270), Gravity.CENTER_HORIZONTAL));
         return holder;
     }
@@ -912,6 +1007,13 @@ final class GlassStudio extends StudioBase {
             final int which = i;
             FrameLayout frame = new FrameLayout(activity) {
                 @Override
+                public boolean dispatchTouchEvent(MotionEvent e) {
+                    // The room around the phone is only for its shadow.
+                    if (e.getActionMasked() == MotionEvent.ACTION_DOWN && !PhoneFrame.onPhone(this, e)) return false;
+                    return super.dispatchTouchEvent(e);
+                }
+
+                @Override
                 public boolean onInterceptTouchEvent(MotionEvent e) {
                     // The previews only show: a tap picks the part.
                     return true;
@@ -942,9 +1044,12 @@ final class GlassStudio extends StudioBase {
             PhoneFrame phone = new PhoneFrame(activity, screen, p.dark, dp(266), dp(300));
             phone.setElevation(dp(10));
             frame.addView(phone, new FrameLayout.LayoutParams(phone.fullWidth(), dp(266), Gravity.CENTER));
-            frame.setContentDescription(NAMES[i] + " preview");
+            frame.setContentDescription(Tr.f("%s preview", Tr.t(NAMES[i])));
             frames[i] = frame;
-            box.addView(frame, new FrameLayout.LayoutParams(dp(150), dp(270), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+            // With room for the shadow all round (see PhoneFrame#SHADOW_ROOM_DP).
+            int room = dp(PhoneFrame.SHADOW_ROOM_DP);
+            box.addView(frame, new FrameLayout.LayoutParams(dp(150) + 2 * room, dp(270) + 2 * room,
+                    Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         }
         placeFrames(false);
         box.postDelayed(this::addLater, 460);
@@ -1059,7 +1164,7 @@ final class GlassStudio extends StudioBase {
 
     /** The name and the dots for {@code which}, also while it's only being dragged to. */
     private void showName(int which) {
-        partName.setText(NAMES[which]);
+        partName.setText(Tr.t(NAMES[which]));
         markDots(which);
     }
 
@@ -1116,7 +1221,7 @@ final class GlassStudio extends StudioBase {
         ImageView i = new ImageView(activity);
         i.setImageDrawable(Fluid.icon(activity, icon, p.icon, 20));
         b.addView(i, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
-        b.setContentDescription(description);
+        b.setContentDescription(Tr.t(description));
         b.setClickable(true);
         b.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -1139,22 +1244,22 @@ final class GlassStudio extends StudioBase {
         TextView label = Fluid.text(activity, "Hold to compare", 14, p.text, Fluid.BOLD);
         label.setPaddingRelative(dp(8), 0, 0, 0);
         b.addView(label);
-        b.setContentDescription("Hold to compare with Instagram's own look");
+        b.setContentDescription(Tr.t("Hold to compare with Instagram's own look"));
         // TalkBack can't hold: its double tap shows Instagram's own look, and the next one goes back.
         b.setOnClickListener(v -> {
             setComparing(!comparing);
-            label.setText(comparing ? "Instagram's own" : "Hold to compare");
+            label.setText(Tr.t(comparing ? "Instagram's own" : "Hold to compare"));
         });
         b.setOnTouchListener((v, e) -> {
             int action = e.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 v.animate().scaleX(0.94f).scaleY(0.9f).setDuration(Motion.FAST).setInterpolator(Motion.EASE).start();
                 setComparing(true);
-                label.setText("Instagram's own");
+                label.setText(Tr.t("Instagram's own"));
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
                 v.animate().scaleX(1f).scaleY(1f).setDuration(Motion.STANDARD).setInterpolator(Motion.EASE).start();
                 setComparing(false);
-                label.setText("Hold to compare");
+                label.setText(Tr.t("Hold to compare"));
             }
             return true;
         });
@@ -1195,18 +1300,19 @@ final class GlassStudio extends StudioBase {
 
     private void fillStyles() {
         styleRow.removeAllViews();
-        for (Object[] style : STYLES) {
+        for (int k = 0; k < STYLES.length; k++) {
+            Object[] style = STYLES[k];
             LinearLayout tile = new LinearLayout(activity);
             tile.setOrientation(LinearLayout.VERTICAL);
             tile.setGravity(Gravity.CENTER_HORIZONTAL);
-            StyleChip chip = new StyleChip((int) style[1], (int) style[2], (int) style[3]);
+            StyleChip chip = new StyleChip(k);
             tile.addView(chip, new LinearLayout.LayoutParams(dp(68), dp(68)));
             TextView name = Fluid.text(activity, (String) style[0], 13, p.sub, Fluid.BOLD);
             name.setGravity(Gravity.CENTER_HORIZONTAL);
             name.setPadding(0, dp(8), 0, 0);
             tile.addView(name);
             tile.setTag(new Object[]{style, chip, name});
-            tile.setContentDescription((String) style[0] + " style");
+            tile.setContentDescription(Tr.f("%s style", Tr.t((String) style[0])));
             tile.setClickable(true);
             tile.setOnClickListener(v -> {
                 v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -1241,20 +1347,22 @@ final class GlassStudio extends StudioBase {
     }
 
     /**
-     * A style's swatch: a colored square with a sun and a sea, and a pill of that style's glass
-     * across it. A flat drawing, no blur: the frost shows as how much the pill hides.
+     * A style's icon, each its own picture of that glass: iOS 26 a glass tab bar over a sunset,
+     * Crystal a clear cut gem, Frosted a snowflake half behind a frosted pane, Mist a sun through
+     * drifting fog. Drawn on a 100 unit square inside the tile.
      */
     private final class StyleChip extends View {
-        private final int frost, milk, rim;
+        private final int kind;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
+        private final Path path = new Path();
         private boolean chosen;
 
-        StyleChip(int frost, int milk, int rim) {
+        StyleChip(int kind) {
             super(activity);
-            this.frost = frost;
-            this.milk = milk;
-            this.rim = rim;
+            this.kind = kind;
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
         }
 
         void setChosen(boolean chosen) {
@@ -1268,6 +1376,7 @@ final class GlassStudio extends StudioBase {
             float w = getWidth(), h = getHeight(), u = density;
             float inset = 5 * u;
             if (chosen) {
+                paint.setShader(null);
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(2.5f * u);
                 paint.setColor(p.accent);
@@ -1275,26 +1384,177 @@ final class GlassStudio extends StudioBase {
                 // Around the 17dp tile 3.5dp out: 20.5dp keeps the two concentric.
                 canvas.drawRoundRect(rect, 20.5f * u, 20.5f * u, paint);
             }
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0xFF7C74E8);
             rect.set(inset, inset, w - inset, h - inset);
-            canvas.drawRoundRect(rect, 17 * u, 17 * u, paint);
+            path.reset();
+            path.addRoundRect(rect, 17 * u, 17 * u, Path.Direction.CW);
             int save = canvas.save();
-            canvas.clipRect(rect);
-            paint.setColor(0xFFFFD36B);
-            canvas.drawCircle(w * 0.3f, h * 0.32f, 11 * u, paint);
-            paint.setColor(0xFF3AC2E8);
-            canvas.drawCircle(w * 0.72f, h * 0.62f, 15 * u, paint);
+            canvas.clipPath(path);
+            canvas.translate(inset, inset);
+            float unit = (w - 2 * inset) / 100f;
+            canvas.scale(unit, unit);
+            switch (kind) {
+                case 0:
+                    tabBar(canvas);
+                    break;
+                case 1:
+                    gem(canvas);
+                    break;
+                case 2:
+                    frost(canvas);
+                    break;
+                default:
+                    mist(canvas);
+                    break;
+            }
             canvas.restoreToCount(save);
-            // The pill: more frost and milk hide more of what's behind.
-            rect.set(inset + 5 * u, h * 0.42f, w - inset - 5 * u, h * 0.42f + 22 * u);
-            int fill = Math.min(235, 40 + frost * 9 + milk * 12);
-            paint.setColor(Color.argb(fill, 255, 255, 255));
-            canvas.drawRoundRect(rect, 11 * u, 11 * u, paint);
+            paint.setShader(null);
+            paint.setMaskFilter(null);
+        }
+
+        private void background(Canvas c, int from, int to) {
+            paint.setMaskFilter(null);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 0, 100, 100, from, to, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, 100, 100, paint);
+            paint.setShader(null);
+        }
+
+        private void fill(int color) {
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(color);
+        }
+
+        private void stroke(int color, float width) {
             paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(1.2f * u);
-            paint.setColor(Color.argb(Math.min(255, 60 + rim * 21), 255, 255, 255));
-            canvas.drawRoundRect(rect, 11 * u, 11 * u, paint);
+            paint.setStrokeWidth(width);
+            paint.setColor(color);
+        }
+
+        /** iOS 26: a sunset, and a capsule of glass across it like its tab bar. */
+        private void tabBar(Canvas c) {
+            paint.setShader(new LinearGradient(0, 0, 0, 100, new int[]{0xFFFFB067, 0xFFF2577F, 0xFF7B5CF0},
+                    null, Shader.TileMode.CLAMP));
+            paint.setStyle(Paint.Style.FILL);
+            c.drawRect(0, 0, 100, 100, paint);
+            paint.setShader(null);
+            fill(0xFFFFE6A0);
+            c.drawCircle(32, 34, 13, paint);
+            path.reset();
+            path.moveTo(0, 66);
+            path.quadTo(46, 48, 100, 64);
+            path.lineTo(100, 100);
+            path.lineTo(0, 100);
+            path.close();
+            fill(0x8C4A2FA8);
+            c.drawPath(path, paint);
+            rect.set(10, 62, 90, 86);
+            fill(0x66FFFFFF);
+            c.drawRoundRect(rect, 12, 12, paint);
+            stroke(0xE6FFFFFF, 1.6f);
+            c.drawRoundRect(rect, 12, 12, paint);
+            rect.set(14, 65.5f, 40, 82.5f);
+            fill(0x99FFFFFF);
+            c.drawRoundRect(rect, 8.5f, 8.5f, paint);
+            fill(0xFFFFFFFF);
+            for (float x : new float[]{52, 64, 76}) c.drawCircle(x, 74, 2.6f, paint);
+        }
+
+        /** Crystal: a clear cut gem, bright edges and nothing frosted. */
+        private void gem(Canvas c) {
+            background(c, 0xFF22307E, 0xFF27B6CC);
+            path.reset();
+            path.moveTo(35, 28);
+            path.lineTo(65, 28);
+            path.lineTo(80, 42);
+            path.lineTo(50, 80);
+            path.lineTo(20, 42);
+            path.close();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new LinearGradient(0, 28, 0, 80, 0x59FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP));
+            c.drawPath(path, paint);
+            paint.setShader(null);
+            stroke(0xB3FFFFFF, 1.2f);
+            c.drawLine(20, 42, 80, 42, paint);
+            c.drawLine(35, 28, 42, 42, paint);
+            c.drawLine(42, 42, 50, 28, paint);
+            c.drawLine(50, 28, 58, 42, paint);
+            c.drawLine(58, 42, 65, 28, paint);
+            c.drawLine(42, 42, 50, 80, paint);
+            c.drawLine(58, 42, 50, 80, paint);
+            stroke(0xF2FFFFFF, 2.2f);
+            c.drawPath(path, paint);
+            sparkle(c, 78, 22, 6);
+            sparkle(c, 22, 70, 4);
+        }
+
+        private void sparkle(Canvas c, float x, float y, float r) {
+            path.reset();
+            path.moveTo(x, y - r);
+            path.quadTo(x, y, x + r, y);
+            path.quadTo(x, y, x, y + r);
+            path.quadTo(x, y, x - r, y);
+            path.quadTo(x, y, x, y - r);
+            path.close();
+            fill(0xFFFFFFFF);
+            c.drawPath(path, paint);
+        }
+
+        /** Frosted: a snowflake, its lower half blurred behind a frosted pane. */
+        private void frost(Canvas c) {
+            background(c, 0xFF7FD0FA, 0xFF3B78DF);
+            stroke(0xFFFFFFFF, 3.4f);
+            flake(c);
+            rect.set(12, 50, 88, 90);
+            int save = c.save();
+            c.clipRect(rect);
+            background(c, 0xFF7FD0FA, 0xFF3B78DF);
+            stroke(0xB3FFFFFF, 3.4f);
+            paint.setMaskFilter(new BlurMaskFilter(3.2f, BlurMaskFilter.Blur.NORMAL));
+            flake(c);
+            paint.setMaskFilter(null);
+            c.restoreToCount(save);
+            fill(0x80FFFFFF);
+            c.drawRoundRect(rect, 12, 12, paint);
+            stroke(0xD9FFFFFF, 1.5f);
+            c.drawRoundRect(rect, 12, 12, paint);
+        }
+
+        private void flake(Canvas c) {
+            float cx = 50, cy = 46, r = 26;
+            for (int i = 0; i < 3; i++) {
+                double a = Math.PI / 2 + i * Math.PI / 3;
+                float dx = (float) Math.cos(a), dy = (float) Math.sin(a);
+                c.drawLine(cx - dx * r, cy - dy * r, cx + dx * r, cy + dy * r, paint);
+                for (int end = -1; end <= 1; end += 2) {
+                    float bx = cx + end * dx * r * 0.62f, by = cy + end * dy * r * 0.62f;
+                    for (int side = -1; side <= 1; side += 2) {
+                        double b = a + (end > 0 ? 0 : Math.PI) + side * Math.PI / 4;
+                        c.drawLine(bx, by, bx + (float) Math.cos(b) * 8, by + (float) Math.sin(b) * 8, paint);
+                    }
+                }
+            }
+        }
+
+        /** Mist: a soft sun through bands of drifting fog. */
+        private void mist(Canvas c) {
+            paint.setShader(new LinearGradient(0, 0, 0, 100, 0xFFC3B8EC, 0xFF8796D6, Shader.TileMode.CLAMP));
+            paint.setStyle(Paint.Style.FILL);
+            c.drawRect(0, 0, 100, 100, paint);
+            paint.setShader(null);
+            paint.setMaskFilter(new BlurMaskFilter(5f, BlurMaskFilter.Blur.NORMAL));
+            fill(0xFFFFF1C2);
+            c.drawCircle(64, 36, 15, paint);
+            paint.setMaskFilter(new BlurMaskFilter(2.6f, BlurMaskFilter.Blur.NORMAL));
+            fill(0x99FFFFFF);
+            rect.set(4, 48, 70, 60);
+            c.drawRoundRect(rect, 6, 6, paint);
+            fill(0x80FFFFFF);
+            rect.set(30, 64, 98, 76);
+            c.drawRoundRect(rect, 6, 6, paint);
+            fill(0xA6FFFFFF);
+            rect.set(8, 80, 78, 92);
+            c.drawRoundRect(rect, 6, 6, paint);
+            paint.setMaskFilter(null);
         }
     }
 
@@ -1344,7 +1604,7 @@ final class GlassStudio extends StudioBase {
         for (Setting s : list) restart |= s.requiresRestart;
         LinearLayout sheet = sheetCard();
         int n = list.size();
-        sheet.addView(sheetTitle(n == 1 ? "Apply 1 change?" : "Apply " + n + " changes?"));
+        sheet.addView(sheetTitle(Tr.n(n, "Apply 1 change?", "Apply %s changes?")));
         sheet.addView(sheetText(restart ? "Some of them show after Instagram restarts. The rest show right away, "
                 + "sheets and chats the next time they open." : "They show right away, sheets and chats the next time they open."));
         LinearLayout rows = new LinearLayout(activity);
@@ -1443,7 +1703,7 @@ final class GlassStudio extends StudioBase {
             }
         }
         if (s == GlassLook.FROST || s == GlassLook.MILK || s == GlassLook.RIM
-                || s == LiquidGlassNavBarPatch.EFFECTS.enabled) return "Every place";
+                || s == LiquidGlassNavBarPatch.EFFECTS.enabled || s == LiquidGlassNavBarPatch.JELLY) return "Every place";
         if (s == LiquidGlassNavBarPatch.GLASS_CHATS || s == LiquidGlassNavBarPatch.CHATS_BLUR) return "Chats";
         if (s == LiquidGlassNavBarPatch.FROSTED_EDGES) return "Screen edges";
         return NAMES[partOf(s)];
@@ -1470,6 +1730,7 @@ final class GlassStudio extends StudioBase {
             {"Hold to compare", "Shows the part in Instagram's own look, without the glass, while you hold it."},
             {"Feel", "How the glass looks on every place: a style, or Frost, Milk and Rim light by hand. A "
                     + "place can have its own feel instead, on its page."},
+            {"Jelly mode", LiquidGlassNavBarPatch.JELLY_HELP},
             {"Where it shows", "Every place the glass can be, with its switch. Tap a place for its page: its "
                     + "own settings and its own feel. The tab bar opens the Glass garage."},
             {"Frost", "How strongly what's behind the glass is blurred. Low is clearer, high is softer."},

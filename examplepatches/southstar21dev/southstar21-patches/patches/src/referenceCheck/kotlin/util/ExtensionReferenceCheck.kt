@@ -45,7 +45,7 @@ fun main(args: Array<String>) {
     // One dex per extension, keyed by its name (instagram, youtubemusic), like the patch packages.
     val dexes = inputs.filter { it.extension == "mpe" }.associate { file ->
         val dex = BufferedInputStream(file.inputStream()).use { DexBackedDexFile.fromInputStream(Opcodes.getDefault(), it) }
-        file.nameWithoutExtension to dex.classes.associateBy { it.type }
+        file.nameWithoutExtension.removePrefix("southstar21-") to dex.classes.associateBy { it.type }
     }
     if (dexes.isEmpty()) fail("no extension (.mpe) found in ${args.drop(2)}")
     val allClasses = dexes.values.fold(emptyMap<String, ClassDef>()) { all, classes -> all + classes }

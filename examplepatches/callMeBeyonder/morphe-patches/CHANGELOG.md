@@ -1,3 +1,9 @@
+## [1.48.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.47.0...v1.48.0) (2026-12-29)
+
+### ✨ New Features
+
+* **trainheroic:** add Athlete Pro unlock and CodePush OTA disable for 9.9.0 ([6a7cc4d](https://github.com/callMeBeyonder/morphe-patches/commit/6a7cc4d53a8baa02ae0e83897b5e9f3c0b45094c))
+
 ## [1.47.0](https://github.com/callMeBeyonder/morphe-patches/compare/v1.46.0...v1.47.0) (2026-12-26)
 
 ### ✨ New Features

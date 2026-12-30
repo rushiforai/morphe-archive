@@ -19,10 +19,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Drawing the bottom bar and the side bar as {@link NavButtons} says: which buttons, and in
@@ -180,7 +179,7 @@ public final class BottomNavigationItems {
 
     /** @return Whether the inbox is what the window this view is in is showing. */
     private static boolean inboxShowing(View view) {
-        int id = ResourceUtils.getIdentifier(ResourceType.ID, "fragment_messages_str");
+        int id = Ids.id("fragment_messages_str");
         if (id == 0) {
             return false;
         }
@@ -205,7 +204,7 @@ public final class BottomNavigationItems {
         if (!marking.add(bar)) {
             return;
         }
-        int pill = ResourceUtils.getIdentifier(ResourceType.ID, "navigation_bar_item_active_indicator_view");
+        int pill = Ids.id("navigation_bar_item_active_indicator_view");
         bar.getViewTreeObserver().addOnPreDrawListener(() -> {
             try {
                 markItems(bar, pill, 3);
@@ -710,7 +709,7 @@ public final class BottomNavigationItems {
         if (found == null) {
             found = new int[OURS.length];
             for (int index = 0; index < OURS.length; index++) {
-                found[index] = ResourceUtils.getIdentifier(ResourceType.ID, OURS[index][0]);
+                found[index] = Ids.id(OURS[index][0]);
                 if (found[index] == 0) {
                     final String name = OURS[index][0];
                     Logger.printInfo(() -> "nav: the app has no " + name);

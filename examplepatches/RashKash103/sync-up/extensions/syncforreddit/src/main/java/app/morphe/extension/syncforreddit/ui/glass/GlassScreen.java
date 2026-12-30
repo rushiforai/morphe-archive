@@ -22,7 +22,7 @@ public class GlassScreen extends pa.d {
     public void C3(Bundle state, String rootKey) {
         t3(ResourceUtils.getIdentifier(ResourceType.XML, "cat_sync_up_glass"));
         super.C3(state, rootKey);
-        // The floating bar's Bar background, copied here: only where the floating bar is in the
+        // The floating bar's Floating bar background, copied here: only where the floating bar is in the
         // build, which its own word list for the row says.
         if (ResourceUtils.getIdentifier(ResourceType.ARRAY, "sync_up_bar_glass_entries") == 0) {
             androidx.preference.Preference bar = y("sync_up_look_bar_category");

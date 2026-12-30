@@ -6,6 +6,7 @@ import app.template.patches.camscanner.IsPremiumFingerprint
 import app.template.patches.camscanner.VipExpiryFingerprint
 import app.template.patches.camscanner.VipStatusCodeFingerprint
 import app.template.patches.camscanner.VipUtilFingerprint
+import app.template.patches.camscanner.misc.signature.resignedBuildPatch
 import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 
 /**
@@ -25,9 +26,10 @@ import app.template.patches.shared.Constants.COMPATIBILITY_CAMSCANNER
 @Suppress("unused")
 val enablePremiumPatch = bytecodePatch(
     name = "Enable Premium",
-    description = "Reports a local VIP account and lifetime expiry for the on-device premium gates.",
+    description = "Unlocks Premium features that are checked on the device.",
 ) {
     compatibleWith(COMPATIBILITY_CAMSCANNER)
+    dependsOn(resignedBuildPatch)
 
     execute {
         IsPremiumFingerprint.method.returnEarly(true)

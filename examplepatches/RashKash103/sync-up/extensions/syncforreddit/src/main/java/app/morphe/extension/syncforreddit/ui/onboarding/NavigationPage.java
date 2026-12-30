@@ -10,9 +10,8 @@ import com.laurencedawson.reddit_sync.ui.viewholders.onboarding.pages.Navigation
 import com.laurencedawson.reddit_sync.ui.views.responsive.chips.ContentChip;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Sync's *Navigation type* page with a fourth choice, the floating bar. It is Sync's page with
@@ -97,7 +96,7 @@ public class NavigationPage extends NavigationModeViewHolder {
             return;
         }
         String name = floats ? "sync_up_onboarding_navigation_floating" : "navigation_bottom";
-        int id = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, name);
+        int id = Ids.drawable(name);
         if (id != 0) {
             ((ImageView) found).setImageResource(id);
         }

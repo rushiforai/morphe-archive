@@ -42,7 +42,7 @@ val openLinksInBrowserPatch = sofascoreControls.featurePatch(
     OPEN_LINKS_IN_BROWSER,
     name = "Open links in browser",
     description = "Opens links in your default browser instead of the in-app browser.",
-    default = false,
+    default = true,
 ) {
     classDefBy(SOFASCORE_EXTERNAL_LINKS)
 

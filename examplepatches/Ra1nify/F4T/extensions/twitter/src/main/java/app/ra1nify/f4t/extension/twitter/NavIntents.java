@@ -18,7 +18,6 @@ final class NavIntents {
     private static final String TAG = "F4THarpy";
     private static final String COMPOSER_ACTIVITY = "com.twitter.composer.ComposerActivity";
     private static final String MAIN_ACTIVITY = "com.x.android.main.MainActivity";
-    static final String EXTRA_STOCK_HANDOFF = "f4t_stock_handoff";
 
     private NavIntents() {
     }
@@ -55,17 +54,22 @@ final class NavIntents {
         if (context == null) return;
         Uri uri = parseSafeUri(url);
         if (uri == null) return;
-        String selfPkg = context.getPackageName();
-        try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-            intent.setPackage(selfPkg);
-            intent.putExtra(EXTRA_STOCK_HANDOFF, true);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (intent.resolveActivity(context.getPackageManager()) != null) {
-                context.startActivity(intent);
-                return;
+        if (isTwitterHost(uri)) {
+            // HarpyActivity owns ACTION_VIEW for X/Twitter hosts, so stock fallback must
+            // target MainActivity explicitly to avoid looping back into Harpy.
+            String selfPkg = context.getPackageName();
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                intent.setComponent(new ComponentName(selfPkg, MAIN_ACTIVITY));
+                if (!(context instanceof android.app.Activity)) {
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                }
+                if (intent.resolveActivity(context.getPackageManager()) != null) {
+                    context.startActivity(intent);
+                    return;
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         openExternally(context, url);
     }
@@ -78,7 +82,6 @@ final class NavIntents {
         try {
             Intent intent = new Intent(Intent.ACTION_VIEW, uri);
             intent.setComponent(new ComponentName(context.getPackageName(), MAIN_ACTIVITY));
-            intent.putExtra(EXTRA_STOCK_HANDOFF, true);
             if (!(context instanceof android.app.Activity)) {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             }
@@ -101,8 +104,7 @@ final class NavIntents {
 
     /**
      * Opens a URL in an external app/browser excluding the host package so X/Twitter
-     * links do not loop back into MainActivity via autoVerify. Never attaches
-     * EXTRA_STOCK_HANDOFF to third-party intents.
+     * links do not loop back into HarpyActivity via autoVerify.
      */
     static void openExternally(Context context, String url) {
         if (context == null) return;
@@ -189,7 +191,6 @@ final class NavIntents {
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("text/plain");
         intent.putExtra(Intent.EXTRA_TEXT, "");
-        intent.putExtra(EXTRA_STOCK_HANDOFF, true);
         if (!(context instanceof android.app.Activity)) {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }

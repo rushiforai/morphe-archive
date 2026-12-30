@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.0",
+  "version": "1.2.2",
   "patches": [
     {
       "name": "Disable popups",
@@ -17,7 +17,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.315",
+              "version": "5.322",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -43,7 +43,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.315",
+              "version": "5.322",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -95,7 +95,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "5.315",
+              "version": "5.322",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -126,6 +126,13 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "5.12",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         }
@@ -148,6 +155,13 @@
           "targets": [
             {
               "version": "5.10.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.12",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

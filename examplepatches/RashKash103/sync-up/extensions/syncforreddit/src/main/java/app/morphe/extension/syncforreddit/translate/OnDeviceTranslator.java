@@ -53,6 +53,13 @@ final class OnDeviceTranslator {
         try {
             Object said = Tasks.b(identifier.q0(text), IDENTIFY_WAIT_SECONDS, TimeUnit.SECONDS);
             return said == null ? UNKNOWN : said.toString();
+        } catch (Exception ex) {
+            // Play services downloads the identifier on first use, and a phone without it, or
+            // one that cannot reach it, never has one. That is not knowing the language, which
+            // DeepL and Google Cloud can work out for themselves.
+            app.morphe.extension.shared.Logger.printInfo(
+                    () -> "Could not tell the language on the phone: " + because(ex));
+            return UNKNOWN;
         } finally {
             identifier.close();
         }

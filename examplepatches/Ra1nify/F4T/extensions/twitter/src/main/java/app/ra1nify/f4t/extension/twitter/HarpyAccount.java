@@ -52,6 +52,7 @@ final class HarpyAccount {
     private static volatile Object accountManager;
     private static volatile Object userComponentProvider;
     private static final List<CurrentUserListener> CURRENT_USER_LISTENERS = new ArrayList<>();
+    private static final List<Runnable> BACKEND_READY_LISTENERS = new ArrayList<>();
     private static final java.util.Map<String, UserModel> PROFILES_BY_HANDLE =
             new java.util.LinkedHashMap<String, UserModel>(16, 0.75f, true) {
                 @Override
@@ -75,9 +76,25 @@ final class HarpyAccount {
         if (current != null) listener.onCurrentUser(current);
     }
 
-    public static void removeCurrentUserListener(CurrentUserListener listener) {
+    static void removeCurrentUserListener(CurrentUserListener listener) {
         synchronized (CURRENT_USER_LISTENERS) {
             CURRENT_USER_LISTENERS.remove(listener);
+        }
+    }
+
+    static void addBackendReadyListener(Runnable listener) {
+        if (listener == null) return;
+        synchronized (BACKEND_READY_LISTENERS) {
+            if (!BACKEND_READY_LISTENERS.contains(listener)) {
+                BACKEND_READY_LISTENERS.add(listener);
+            }
+        }
+    }
+
+    static void removeBackendReadyListener(Runnable listener) {
+        if (listener == null) return;
+        synchronized (BACKEND_READY_LISTENERS) {
+            BACKEND_READY_LISTENERS.remove(listener);
         }
     }
 
@@ -161,6 +178,25 @@ final class HarpyAccount {
         app.ra1nify.f4t.extension.twitter.stock.StockUserGraph.setUserComponentProvider(provider);
         BackendInstaller.ensureInstalled();
         Log.i(TAG, "userComponentProvider captured " + provider.getClass().getName());
+        final List<Runnable> snapshot;
+        synchronized (BACKEND_READY_LISTENERS) {
+            if (BACKEND_READY_LISTENERS.isEmpty()) return;
+            snapshot = new ArrayList<>(BACKEND_READY_LISTENERS);
+        }
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < snapshot.size(); i++) {
+                    Runnable listener = snapshot.get(i);
+                    if (listener == null) continue;
+                    try {
+                        listener.run();
+                    } catch (Throwable t) {
+                        Log.w(TAG, "backend ready listener failed", t);
+                    }
+                }
+            }
+        });
     }
 
     /** Reads X's authoritative active user id via AppAccountManager, then host prefs. */
@@ -300,6 +336,7 @@ final class HarpyAccount {
         if (context != null) appContext = context.getApplicationContext();
         android.content.Context ctx = appContext != null ? appContext : context;
         if (ctx == null) return false;
+        BackendInstaller.ensureHostSpecLoaded(ctx);
 
         boolean switched;
         boolean shouldNotify = false;

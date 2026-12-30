@@ -287,6 +287,8 @@ public final class ThemeEngine {
                 ThemePanelContrast.apply(decor);
                 if (activity.getClass().getName().endsWith(".TikTokHostActivity")) {
                     ThemePanelContrast.settingsInsets(decor);
+                } else if (activity.getClass().getName().endsWith(".EnlargeAvatarActivity")) {
+                    ThemePanelContrast.avatarPreview(decor);
                 }
                 if (activity.getClass().getName().endsWith(".DetailActivity")
                         && decor instanceof android.view.ViewGroup) {
@@ -300,7 +302,7 @@ public final class ThemeEngine {
         }
     }
 
-    private static void updateSystemBarIconContrast(View decor, int background, int navigationSurface) {
+    static void updateSystemBarIconContrast(View decor, int background, int navigationSurface) {
         try {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.view.WindowInsetsController bars = decor.getWindowInsetsController();
@@ -333,7 +335,7 @@ public final class ThemeEngine {
                 }
             }
 
-            decor.setSystemUiVisibility(visibility);
+            if (decor.getSystemUiVisibility() != visibility) decor.setSystemUiVisibility(visibility);
         } catch (Throwable ignored) {
         }
     }
@@ -559,7 +561,7 @@ public final class ThemeEngine {
         }
     }
 
-    private static int ensureContrast(int candidate, int background, double minimumRatio) {
+    static int ensureContrast(int candidate, int background, double minimumRatio) {
         int opaqueCandidate = opaque(candidate);
         if (contrastRatio(opaqueCandidate, background) >= minimumRatio) {
             return opaqueCandidate;
@@ -602,7 +604,7 @@ public final class ThemeEngine {
         );
     }
 
-    private static int compositeOver(int foreground, int background) {
+    static int compositeOver(int foreground, int background) {
         int alpha = Color.alpha(foreground);
         if (alpha >= 255) return opaque(foreground);
         if (alpha <= 0) return opaque(background);

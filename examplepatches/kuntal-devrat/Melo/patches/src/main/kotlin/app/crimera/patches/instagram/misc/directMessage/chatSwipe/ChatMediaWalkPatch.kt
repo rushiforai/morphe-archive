@@ -918,7 +918,7 @@ internal fun BytecodePatchContext.applyMediaWalk(site: MediaWalkSite) {
 val chatMediaWalkPatch = bytecodePatch(
     name = "Swipe through a chat's photos and posts",
     description = "Open a photo, video, or shared post from a chat and swipe up or down through the chat's " +
-        "other media in chat order. Starts off; enable in Melo Settings > Messages.",
+        "other media in chat order. Starts off; enable in Meloneko Settings > Messages.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_INSTAGRAM)

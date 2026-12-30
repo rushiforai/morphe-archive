@@ -89,4 +89,30 @@ public final class MediaUrls {
         long expiry = expiresAt(url);
         return expiry > 0 && expiry <= System.currentTimeMillis();
     }
+
+    /**
+     * Canonical CDN asset key ignoring scheme, host, resize folders, and signed query params.
+     * Returns null when the URL has no usable path segment.
+     */
+    public static String assetKey(String url) {
+        if (url == null || url.isEmpty()) return null;
+        try {
+            Uri uri = Uri.parse(url);
+            String path = uri.getPath();
+            if (path == null || path.isEmpty()) return null;
+            String last = uri.getLastPathSegment();
+            if (last != null && !last.isEmpty()) {
+                String lower = last.toLowerCase(Locale.ROOT);
+                // Generic segment names aren't unique across items, so fall back to the full path.
+                if (lower.contains(".") && !lower.equals("index.mp4") && !lower.equals("index.m3u8")) {
+                    return lower;
+                }
+            }
+            String normalized = path.toLowerCase(Locale.ROOT);
+            while (normalized.startsWith("/")) normalized = normalized.substring(1);
+            return normalized.isEmpty() ? null : normalized;
+        } catch (Exception e) {
+            return null;
+        }
+    }
 }

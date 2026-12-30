@@ -389,7 +389,7 @@ private fun hookAvatarRebindCheck(method: MutableMethod): MutableMethod {
 
 /**
  * `ChatRow.l1(int, boolean)` stores the reaction control's left edge (`ff4.a`). Right after that `iput`
- * the extension may replace the value (received rows anchor it to the bubble's left edge); the value
+ * the extension may replace the value (received rows stop it at the bubble's left edge); the value
  * register is dead there, so it carries the call.
  */
 private fun hookChipPosition(method: MutableMethod): MutableMethod {

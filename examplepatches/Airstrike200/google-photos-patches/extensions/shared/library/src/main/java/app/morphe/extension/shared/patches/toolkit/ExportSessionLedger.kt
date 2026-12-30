@@ -296,6 +296,9 @@ internal class ExportSessionLedger(context: Context) {
     private val ledgerFile: File
     private val stageDir: File
     private val lock = Any()
+
+    // Taken before [lock], never while holding it.
+    private val fileLock = Any()
     private val entries = ArrayList<Entry>()
     private val entryMap = LinkedHashMap<String, Entry>()
 
@@ -516,14 +519,17 @@ internal class ExportSessionLedger(context: Context) {
         dirty = true
     }
 
-    fun save(force: Boolean) {
-        val now = System.currentTimeMillis()
-        val due = force || dirty && now - lastSaveMs >= SAVE_INTERVAL_MS
-        val text = if (due) serialized(now) else null
-        if (text != null) {
-            LedgerStorage.write(ledgerFile, text)
+    // One save at a time. Two at once shared the temporary file: the later one found it gone and
+    // deleted the queue file, or an older state was written over a newer one.
+    fun save(force: Boolean) =
+        synchronized(fileLock) {
+            val now = System.currentTimeMillis()
+            val due = force || dirty && now - lastSaveMs >= SAVE_INTERVAL_MS
+            val text = if (due) serialized(now) else null
+            if (text != null) {
+                LedgerStorage.write(ledgerFile, text)
+            }
         }
-    }
 
     private fun serialized(now: Long): String? =
         synchronized(lock) {

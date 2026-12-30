@@ -1,3 +1,9 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/sboard/VoiceInputPatch.kt,
+// patches/src/main/kotlin/org/ungoogled/patches/samsungkeyboard/sboard/FrostedGlassPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: switches in Patch settings, own anchors and further
+// patches added.
+
 package app.template.patches.samsungkeyboard.look
 
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -36,7 +42,7 @@ private val log = java.util.logging.Logger.getLogger("SamsungKeyboard")
 internal const val LOOK = "Lapp/template/extension/samsungkeyboard/look/Look;"
 internal const val GLASS = "Lapp/template/extension/samsungkeyboard/look/Glass;"
 private const val IME = "Landroid/inputmethodservice/InputMethodService;"
-private const val APPEARANCE = "Appearance"
+private const val APPEARANCE = SamsungKeyboardControlsCategory.APPEARANCE
 
 /** The keyboard's background, an image view behind the toolbar, the keys and the navigation bar's area. */
 internal const val BACKGROUND_VIEW = "layout_background"
@@ -95,9 +101,10 @@ private val glassWindowThemePatch = resourcePatch(
 val frostedGlassPatch = samsungKeyboardControls.featurePatch(
     switch(
         "samsungkeyboard.frosted_glass", "Frosted glass",
-        "Makes the keyboard background see-through and blurred.",
+        "Makes the keyboard background see-through and blurred. No blur while power saving or Reduce transparency and blur is on.",
         APPEARANCE, restartRequired = true,
     ),
+    description = "Makes the keyboard background see-through and blurred. Turn it on in Patch settings.",
     dependencies = setOf(glassWindowThemePatch),
 ) {
     val what = "Frosted glass"
@@ -123,6 +130,7 @@ val fasterBackspacePatch = samsungKeyboardControls.featurePatch(
         "Backspace deletes twice as fast at every speed.",
         SamsungKeyboardControlsCategory.TYPING, restartRequired = false,
     ),
+    description = "Backspace deletes twice as fast. Turn it on in Patch settings.",
 ) {
     // Slow / Normal / Fast repeat every 140 / 100 / 60 ms (halved while the key keeps repeating); every answer goes
     // through Look.backspaceInterval, which halves it again while the switch is on.
@@ -141,6 +149,7 @@ val biggerSizeRangePatch = samsungKeyboardControls.featurePatch(
         "Lets the keyboard be resized smaller and taller.",
         APPEARANCE, restartRequired = true,
     ),
+    description = "Lets the keyboard be resized smaller and taller. Turn it on in Patch settings.",
 ) {
     val what = "Bigger size range"
     // Each table is {smallest, default, largest} as a fraction of the device's base size; every reader (the resize
@@ -195,6 +204,7 @@ val fasterSuggestionsPatch = samsungKeyboardControls.featurePatch(
         "Halves the suggestion bar's animation time.",
         APPEARANCE, restartRequired = true,
     ),
+    description = "Halves the suggestion bar's animation time. Turn it on in Patch settings.",
 ) {
     val what = "Faster suggestion animations"
     // The feature table reads the speed class once (so a change needs a restart); the answer goes through
@@ -234,6 +244,7 @@ val voiceInputWithoutNavButtonPatch = samsungKeyboardControls.featurePatch(
         "Starts voice input without asking for the keyboard button on the navigation bar.",
         SamsungKeyboardControlsCategory.TYPING, restartRequired = false,
     ),
+    description = "Starts voice input without asking for the keyboard button on the navigation bar. Turn it on in Patch settings.",
 ) {
     val what = "Voice input without navigation bar button"
     val sites = voiceGuideChecks()
@@ -334,8 +345,8 @@ val pureBlackThemePatch = resourcePatch(
 @Suppress("unused")
 val keyVibrationLengthPatch = resourcePatch(
     name = "Key vibration length",
-    description = "Adds a key vibration length slider to Key-tap feedback.",
-    default = false,
+    description = "Adds a key vibration length slider to Touch feedback. Non-Samsung phones also need Restore key vibration.",
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SAMSUNG_KEYBOARD)
 
@@ -343,7 +354,7 @@ val keyVibrationLengthPatch = resourcePatch(
         // The texts sit in the preference itself: decoding strings.xml would turn its float items into strings.
         document("res/xml/settings_key_tap_feedback.xml").use { xml ->
             val vibration = xml.elements("*").singleOrNull { it.getAttribute("android:key") == KEY_VIBRATION_SWITCH }
-                ?: throw PatchException("Key vibration length: Key-tap feedback has no $KEY_VIBRATION_SWITCH switch")
+                ?: throw PatchException("Key vibration length: Touch feedback has no $KEY_VIBRATION_SWITCH switch")
             // An int preference, as the keyboard stores this value (0: the phone's own click; 1-60 ms one-shot).
             val slider = xml.createElement("androidx.preference.SeekBarPreference").apply {
                 setAttribute("android:key", VIBRATION_LENGTH_KEY)

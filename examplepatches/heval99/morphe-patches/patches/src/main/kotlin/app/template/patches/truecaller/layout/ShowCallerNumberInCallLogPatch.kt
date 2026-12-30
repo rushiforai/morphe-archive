@@ -42,10 +42,11 @@ private const val FEATURE = "truecaller.show_caller_number"
  */
 internal val SHOW_CALLER_NUMBER_CONTACTS = HevalFeature(
     id = "truecaller.show_caller_number_contacts",
-    name = "Also for contacts",
+    name = "Show the number for contacts too",
     description = "Also shows the number for callers who are in your contacts.",
     category = TruecallerControlsCategory.CALL_LOG,
     default = false,
+    dependencies = listOf(FEATURE),
 )
 
 private const val STRING = "Ljava/lang/String;"

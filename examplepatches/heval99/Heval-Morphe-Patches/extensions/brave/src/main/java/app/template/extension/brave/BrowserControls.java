@@ -12,12 +12,26 @@ public final class BrowserControls {
 
     private static volatile boolean keepVisible;
     private static volatile boolean hidden;
+    private static volatile boolean fullscreen;
 
     private BrowserControls() { }
 
     /** Called from the patched Application.onCreate by "Keep toolbar visible". */
     public static void enableKeepToolbarVisible() {
         keepVisible = true;
+    }
+
+    /** Fullscreen mode is on, also while the toolbars are peeking. */
+    static void setFullscreen(boolean value) {
+        fullscreen = value;
+    }
+
+    /**
+     * Whether a focused text box on the page pins the toolbars, as it does in stock. Not in fullscreen mode (#316);
+     * the other reasons to pin them (a dangerous page, an error page, loading) stay.
+     */
+    public static boolean pinsForTextBox(boolean focused) {
+        return focused && !fullscreen;
     }
 
     /** Fullscreen mode is on and the toolbars are not peeking. */

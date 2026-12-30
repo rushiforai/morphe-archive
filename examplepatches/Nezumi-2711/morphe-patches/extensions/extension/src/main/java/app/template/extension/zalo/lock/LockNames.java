@@ -6,7 +6,7 @@ import app.template.extension.zalo.buglog.NezumiLog;
 import app.template.extension.zalo.buglog.Patch;
 
 /** Zalo's display name of a conversation, from its profile cache. */
-final class LockNames {
+public final class LockNames {
     private LockNames() { }
 
     private static final String TAG = "LockNames";
@@ -17,7 +17,7 @@ final class LockNames {
      * {@code aak.l(uid)} (profile cache, as OfficialAccounts and the Chat File Keeper use) then
      * {@code ContactProfile.C0(true)} (alias when set, else the display name). Null when unknown.
      */
-    static String lookup(String threadId) {
+    public static String lookup(String threadId) {
         if (threadId == null || threadId.isEmpty()) return null;
         try {
             Method lookup = profileLookup;

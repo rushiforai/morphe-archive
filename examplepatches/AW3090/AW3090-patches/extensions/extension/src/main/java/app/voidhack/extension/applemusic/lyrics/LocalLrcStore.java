@@ -1,7 +1,7 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.Context;
-import android.util.Log;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -58,7 +58,7 @@ final class LocalLrcStore {
             return true;
         } catch (IOException e) {
             tmp.delete();
-            Log.w(TAG, "Failed saving per-track local LRC file", e);
+            PatchLog.w(TAG, "Failed saving per-track local LRC file", e);
             return false;
         }
     }
@@ -79,7 +79,7 @@ final class LocalLrcStore {
             }
             return new String(out.toByteArray(), StandardCharsets.UTF_8);
         } catch (IOException e) {
-            Log.w(TAG, "Failed reading per-track local LRC file", e);
+            PatchLog.w(TAG, "Failed reading per-track local LRC file", e);
             return null;
         }
     }

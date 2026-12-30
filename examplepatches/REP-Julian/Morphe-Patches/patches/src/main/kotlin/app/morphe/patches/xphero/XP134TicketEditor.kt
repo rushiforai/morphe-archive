@@ -8,12 +8,14 @@ internal object XP134TicketEditor {
     const val REMOTE_27 = "assets/bin/Data/3d215194f0ca245868497014573f6f96"
     const val REMOTE_27_2 = "assets/bin/Data/f09adad7044fc4bb1af3cdd712af4bb7"
     const val REMOTE_29 = "assets/bin/Data/2957481abc259476ca358f132d5a466c"
+    const val REMOTE_29_1 = "assets/bin/Data/5de20e8795e8c4ff080865b89648f337"
     const val PVP = "assets/bin/Data/8f4cc030fdc024de3acdae95bb99e004"
     const val PVP_27 = "assets/bin/Data/57560bddb8aca4a848ee41d220acd630"
     private const val REMOTE_SHA = "c2f1df06c02d8723b569c532457eced4baee00f1c0bbb6a139bdcb3be801bfb1"
     private const val REMOTE_SHA_27 = "c18c4df4e626c554359e74a4073e01538d104465cbbe43220d304de08536c080"
     private const val REMOTE_SHA_27_2 = "4d75f8ffa42377007c3f0a6612984f50b41558ca96e4973c4db864c00bf7c06c"
     private const val REMOTE_SHA_29 = "30bd31e311a6b48e440249204a3c293be1663b2224402d3d4be0b792d3408730"
+    private const val REMOTE_SHA_29_1 = "d1401d4278c4341e1444f9398599fe6939f661d37f1def8635f2b6229dee0b93"
     private const val PVP_SHA = "a06150f47dfb4d441a10570466b0e43892c45c0136517f4fdf31880eb4d2d9ee"
     // Exact original XP Hero 27.0.0 ConfigData_47 SHA-256 (PvP).
     private const val PVP_SHA_27 = "2f150741c35cb7b1d40a15890c87f9f5351c1396994ec412a4a40e13caa0e0ff"
@@ -122,16 +124,20 @@ internal object XP134TicketEditor {
         input: ByteArray, sTicket: Boolean,
         dailyLimit: Int = 400, returnDaily: Int = 5000, freeReturns: Int = 5000,
     ): ByteArray {
+        val name291 = "RemoteConfig_365"
         val name29 = "RemoteConfig_358"
         val name272 = "RemoteConfig_347"
         val name27 = "RemoteConfig_341"
-        val is29 = input.size > 168 && le32(input, 144) == name29.length &&
+        val is291 = input.size > 168 && le32(input, 144) == name291.length &&
+            String(input, 148, name291.length, Charsets.ISO_8859_1) == name291
+        val is29 = !is291 && input.size > 168 && le32(input, 144) == name29.length &&
             String(input, 148, name29.length, Charsets.ISO_8859_1) == name29
-        val is272 = !is29 && input.size > 168 && le32(input, 144) == name272.length &&
+        val is272 = !is291 && !is29 && input.size > 168 && le32(input, 144) == name272.length &&
             String(input, 148, name272.length, Charsets.ISO_8859_1) == name272
-        val is27 = !is29 && !is272 && input.size > 168 && le32(input, 144) == name27.length &&
+        val is27 = !is291 && !is29 && !is272 && input.size > 168 && le32(input, 144) == name27.length &&
             String(input, 148, name27.length, Charsets.ISO_8859_1) == name27
         val asset = parse(input, when {
+            is291 -> name291
             is29 -> name29
             is272 -> name272
             is27 -> name27
@@ -139,12 +145,13 @@ internal object XP134TicketEditor {
         })
         var normalized = asset.text
         for ((key, baseOriginal) in originals) {
-            val original = if (is29 && key == "CHALLENGE_TOWER_RV_MAXCOUNT") "3" else baseOriginal
+            val original = if ((is291 || is29) && key == "CHALLENGE_TOWER_RV_MAXCOUNT") "3" else baseOriginal
             val current = value(asset.text, key)
             require(supported(key, current, original)) { "Unexpected current $key" }
             normalized = put(normalized, key, original)
         }
         val expectedRemoteSha = when {
+            is291 -> REMOTE_SHA_29_1
             is29 -> REMOTE_SHA_29
             is272 -> REMOTE_SHA_27_2
             is27 -> REMOTE_SHA_27

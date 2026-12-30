@@ -35,8 +35,8 @@ object Constants {
         appIconColor = 0xF47521,
         targets = listOf(
             AppTarget(
-                version = "3.132.1",
-                description = "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+                version = "3.132.2",
+                description = "Exact verified target for all Crunchyroll 3.132.2 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
             )
         )
     )

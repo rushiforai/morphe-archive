@@ -375,6 +375,133 @@ public class RamblerSettingsSearchTest {
         assertEquals("", String.join("\n", lost));
     }
 
+    @Test
+    public void describeWhatYouWantFindsSettingsAcrossAllAppLanguages() {
+        // English natural-language queries
+        RamblerEnhancementsSettings.writeUiLanguage(context, "en");
+        RamblerEnhancementsActivity enHub = openPage(null);
+        assertEquals("strip_trailing_period", first(enHub, "stop adding periods at the end").entry.key);
+        assertEquals("spacebar_long_press", first(enHub, "hold space to talk").entry.key);
+        assertEquals("voice_translate", first(enHub, "translate my voice to spanish").entry.key);
+        assertNotNull(byKey(enHub, "make dots glow brighter", "hex_tuning"));
+        assertNotNull(byKey(enHub, "countdown timer swipe down", "post_action_bar_countdown"));
+        enHub.finish();
+
+        // Russian natural-language queries
+        RamblerEnhancementsSettings.writeUiLanguage(context, "ru");
+        RamblerEnhancementsActivity ruHub = openPage(null);
+        assertEquals("strip_trailing_period", first(ruHub, "убрать точку в конце").entry.key);
+        assertEquals("spacebar_long_press", first(ruHub, "говорить зажав пробел").entry.key);
+        assertEquals("voice_translate", first(ruHub, "переводить речь на испанский").entry.key);
+        assertEquals("dictation_haptics", first(ruHub, "выключить вибрацию").entry.key);
+        assertNotNull(byKey(ruHub, "резервная копия настроек", "backup_export"));
+        ruHub.finish();
+
+        // Ukrainian natural-language queries
+        RamblerEnhancementsSettings.writeUiLanguage(context, "uk");
+        RamblerEnhancementsActivity ukHub = openPage(null);
+        assertEquals("strip_trailing_period", first(ukHub, "прибрати крапку в кінці").entry.key);
+        assertEquals("spacebar_long_press", first(ukHub, "говорити затиснувши пробіл").entry.key);
+        assertEquals("voice_translate", first(ukHub, "перекладати мовлення").entry.key);
+        assertEquals("dictation_haptics", first(ukHub, "вимкнути вібрацію").entry.key);
+        assertNotNull(byKey(ukHub, "резервна копія налаштувань", "backup_export"));
+        ukHub.finish();
+
+        // Traditional Chinese (zh-Hant) unspaced natural-language queries
+        RamblerEnhancementsSettings.writeUiLanguage(context, "zh-Hant");
+        RamblerEnhancementsActivity zhHub = openPage(null);
+        assertEquals("strip_trailing_period", first(zhHub, "不要自動加句號").entry.key);
+        assertEquals("spacebar_long_press", first(zhHub, "長按空白鍵說話").entry.key);
+        assertEquals("voice_translate", first(zhHub, "翻譯我的語音").entry.key);
+        assertEquals("dictation_haptics", first(zhHub, "關閉震動回饋").entry.key);
+        assertNotNull(byKey(zhHub, "備份我的設定", "backup_export"));
+        zhHub.finish();
+
+        RamblerEnhancementsSettings.writeUiLanguage(context, RamblerEnhancementsSettings.UI_LANGUAGE_SYSTEM);
+    }
+
+    @Test
+    public void describeWhatYouWantTipCardAndPrivacySafeAiSearchWorkCleanly() {
+        RamblerEnhancementsSettings.writeSearchTipDismissed(context, false);
+        RamblerEnhancementsSettings.writeUiLanguage(context, "en");
+        RamblerEnhancementsActivity hub = openPage(null);
+
+        View tipCard = hub.getContentContainerForTesting().findViewWithTag("hub_search_tip_card");
+        EditText input = hub.getContentContainerForTesting().findViewWithTag("hub_search_input");
+        assertNotNull(tipCard);
+        assertEquals(View.GONE, tipCard.getVisibility());
+
+        // Focus search bar with empty query -> tip card appears with localized tappable examples
+        input.getOnFocusChangeListener().onFocusChange(input, true);
+        assertEquals(View.VISIBLE, tipCard.getVisibility());
+        View ex1 = tipCard.findViewWithTag("hub_search_tip_ex_1");
+        assertNotNull(ex1);
+        ex1.performClick();
+        assertEquals("stop adding periods", input.getText().toString());
+        assertEquals(View.GONE, tipCard.getVisibility());
+
+        // Clear back to empty while focused -> tip returns; tapping X dismisses persistently
+        input.setText("");
+        assertEquals(View.VISIBLE, tipCard.getVisibility());
+        tipCard.findViewWithTag("hub_search_tip_dismiss").performClick();
+        assertEquals(View.GONE, tipCard.getVisibility());
+        assertTrue(RamblerEnhancementsSettings.readSearchTipDismissed(context));
+
+        // Privacy-safe catalog never leaks user history or API keys
+        RamblerTextPipeline.recordHistory(context, "com.example.chat", "super secret diary line", 1L);
+        List<RamblerSettingsSearch.Entry> catalogEntries = RamblerSettingsSearch.complete(
+                context, RamblerSettingsSearch.fromCatalog(RamblerSettingsCatalog.allSearchableSettings(context)));
+        String catalogText = RamblerSmartSearch.buildPrivacySafeCatalog(context, catalogEntries);
+        assertFalse(catalogText.contains("super secret diary line"));
+        assertTrue(catalogText.contains("strip_trailing_period"));
+
+        // AI response parser handles fenced JSON, valid keys, and drops unknown keys
+        String aiJson = "```json\n"
+                + "[{\"key\":\"strip_trailing_period\",\"reason\":\"Removes final period\"},"
+                + "{\"key\":\"nonexistent_key\",\"reason\":\"Bogus\"}]\n```";
+        List<RamblerSmartSearch.AiMatch> parsed =
+                RamblerSmartSearch.parseAiMatches(aiJson, catalogEntries);
+        assertEquals(1, parsed.size());
+        assertEquals("strip_trailing_period", parsed.get(0).entry.key);
+        assertEquals("Removes final period", parsed.get(0).reason);
+
+        hub.finish();
+    }
+
+    @Test
+    public void aiSearchNeverGetsWhatTheUserSaved() throws Exception {
+        RamblerMuseStatsBridge.setBackendForTesting(new FakeWords("Zyxsecretword") {
+            @Override
+            public String readCustomInstruction(Context c) {
+                return "Zyxsecretinstruction";
+            }
+        });
+        RamblerWritingToolsPrompts.writePrompts(context, Arrays.asList(
+                new RamblerWritingToolsPrompts.SavedPrompt(
+                        "p1", "Zyxsecrettitle", "Zyxsecretprompt", true)));
+        RamblerTextPipeline.recordHistory(context, "com.example.chat", "Zyxsecrethistory", 1L);
+        RamblerEnhancementsActivity hub = openPage(null);
+        java.lang.reflect.Method read = RamblerEnhancementsActivity.class
+                .getDeclaredMethod("currentSearchEntries", android.view.ViewGroup.class);
+        read.setAccessible(true);
+        @SuppressWarnings("unchecked")
+        List<RamblerSettingsSearch.Entry> entries = (List<RamblerSettingsSearch.Entry>)
+                read.invoke(hub, hub.getContentContainerForTesting());
+
+        StringBuilder onPhone = new StringBuilder();
+        for (RamblerSettingsSearch.Entry entry : entries) {
+            onPhone.append(entry.title).append(entry.summary);
+        }
+        assertTrue("the pages should show saved texts, or this test proves nothing",
+                onPhone.toString().contains("Zyxsecret"));
+
+        String sent = RamblerSmartSearch.buildPrivacySafeCatalog(context, entries);
+        assertFalse(sent, sent.contains("Zyxsecret"));
+        assertTrue(sent.contains("default_instruction"));
+        assertTrue(sent.contains("stored_words"));
+        hub.finish();
+    }
+
     private static boolean isOnScreen(View view) {
         for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
             if (v.getVisibility() != View.VISIBLE) {
@@ -384,7 +511,7 @@ public class RamblerSettingsSearchTest {
         return view != null;
     }
 
-    private static final class FakeWords implements RamblerMuseStatsBridge.Backend {
+    private static class FakeWords implements RamblerMuseStatsBridge.Backend {
         private final List<String> words;
 
         FakeWords(String... words) {

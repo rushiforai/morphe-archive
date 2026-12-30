@@ -36,7 +36,6 @@ show_as_grid	แสดงหมวดหมู่เป็นตาราง
 show_as_rows	แสดงหมวดหมู่เป็นแถว
 header_version	เวอร์ชัน %1$s สำหรับ Messenger %2$s
 header_version_alone	เวอร์ชัน %s
-reopen	การเปลี่ยนแปลงบางอย่างจะมีผลหลังจาก แอป > เริ่มต้น Messenger ใหม่อีกครั้ง
 quick_access	การเข้าถึงด่วน
 access_help	กดค้างที่ไอคอน Messenger บนหน้าจอหลักเพื่อเลือก "Patch controls" หรือ "Restart Messenger" หรือเปิดการตั้งค่า HushMessenger จากหน้ารวมแอป
 hide_drawer_icon	ซ่อนไอคอนในหน้ารวมแอป

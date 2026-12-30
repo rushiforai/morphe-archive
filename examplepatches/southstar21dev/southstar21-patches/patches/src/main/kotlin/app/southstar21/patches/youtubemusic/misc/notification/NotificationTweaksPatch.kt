@@ -7,16 +7,25 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicPatch
 import app.southstar21.patches.youtubemusic.misc.extension.youTubeMusicSharedExtensionPatch
+import app.southstar21.patches.youtubemusic.misc.playback.playingSongPatch
+import app.southstar21.util.extensionMethod
 import app.southstar21.util.markExtensionIncluded
+import app.southstar21.util.optionalHook
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
 private const val EXTENSION_CLASS =
     "Lapp/southstar21/extension/youtubemusic/notification/NotificationTweaksPatch;"
+
+private const val QUALITY_CLASS = "Lapp/southstar21/extension/youtubemusic/player/AudioQuality;"
+
+private const val PATCH_NAME = "Notification tweaks"
 
 private const val EXTENSION_PACKAGE = "app.southstar21.extension.youtubemusic.notification"
 private const val WALLPAPER_XML = "southstar21_album_art_wallpaper"
@@ -70,14 +79,14 @@ private val lockScreenArtManifestPatch = resourcePatch {
 
 @Suppress("unused")
 val youTubeMusicNotificationTweaksPatch = youTubeMusicPatch(
-    name = "Notification tweaks",
+    name = PATCH_NAME,
     description = "Puts the repeat button in the playback notification where the like button was (Android 13 " +
         "and up), can leave the album art out of the notification and the lock screen, with a plain color " +
         "in its place, and adds a live wallpaper that shows the album art on the lock screen. Pick them in " +
         "the southstar21 Patches menu in the top bar.",
     default = false,
 ) {
-    dependsOn(youTubeMusicSharedExtensionPatch, lockScreenArtManifestPatch)
+    dependsOn(youTubeMusicSharedExtensionPatch, lockScreenArtManifestPatch, playingSongPatch)
 
     execute {
         // The custom buttons: the list is read once, then walked. Pass it through the extension
@@ -170,6 +179,58 @@ val youTubeMusicNotificationTweaksPatch = youTubeMusicPatch(
                 """
                     invoke-static/range { v$art .. v$art }, $EXTENSION_CLASS->largeIcon(Landroid/graphics/Bitmap;)Landroid/graphics/Bitmap;
                     move-result-object v$art
+                """,
+            )
+        }
+
+        // The formats the player turns to, as it tells Stats for nerds, for the audio quality on the
+        // lock screen art: the audio's goes to the extension, with bridges to its song and its message.
+        optionalHook(PATCH_NAME, "audio quality") {
+            val event = mutableClassDefBy(FormatChangeFingerprint.originalClassDef.type)
+            // The constructor the others end in: every event is made through it.
+            val constructor = event.methods.filter { it.name == "<init>" }.maxBy { it.parameterTypes.size }
+            val format = constructor.parameterTypes[1].toString()
+            if (constructor.parameterTypes[0].toString() != format || constructor.parameterTypes[2].toString() != format) {
+                throw PatchException("Couldn't find the player's formats")
+            }
+            val formatClass = classDefBy(format)
+            // A format is made from the server's message and its video's id, which it keeps.
+            val made = formatClass.methods.singleOrNull { method ->
+                method.name == "<init>" && method.parameterTypes.size > 2 &&
+                    method.parameterTypes[0].startsWith("L") && method.parameterTypes[1].toString() == "Ljava/lang/String;"
+            } ?: throw PatchException("Couldn't find where a format is made")
+            val message = made.parameterTypes[0].toString()
+            val messageField = formatClass.instanceFields.singleOrNull { it.type == message }
+                ?: throw PatchException("Couldn't find a format's message")
+            val idRegister = made.implementation!!.registerCount -
+                made.parameterTypes.size - made.parameterTypes.count { it.toString() == "J" || it.toString() == "D" } + 1
+            val idField = made.implementation!!.instructions.firstNotNullOfOrNull { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? FieldReference)?.takeIf {
+                    instruction.opcode == Opcode.IPUT_OBJECT && it.type == "Ljava/lang/String;" &&
+                        (instruction as TwoRegisterInstruction).registerA == idRegister
+                }
+            } ?: throw PatchException("Couldn't find a format's video id")
+
+            constructor.addInstructions(
+                0,
+                "invoke-static/range { p2 .. p2 }, $QUALITY_CLASS->playing(Ljava/lang/Object;)V",
+            )
+            extensionMethod(QUALITY_CLASS, "song", "Ljava/lang/String;", listOf("Ljava/lang/Object;")).method.addInstructions(
+                0,
+                """
+                    check-cast p0, $format
+                    iget-object p0, p0, $idField
+                    return-object p0
+                """,
+            )
+            extensionMethod(QUALITY_CLASS, "message", "[B", listOf("Ljava/lang/Object;")).method.addInstructions(
+                0,
+                """
+                    check-cast p0, $format
+                    iget-object p0, p0, $messageField
+                    invoke-interface { p0 }, Lcom/google/protobuf/MessageLite;->toByteArray()[B
+                    move-result-object p0
+                    return-object p0
                 """,
             )
         }

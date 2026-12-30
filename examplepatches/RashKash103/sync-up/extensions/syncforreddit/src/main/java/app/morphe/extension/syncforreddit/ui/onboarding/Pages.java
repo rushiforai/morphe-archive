@@ -15,8 +15,7 @@ import androidx.annotation.Nullable;
 import java.lang.reflect.Constructor;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * What pages of ours share with Sync's: finding the parts of the frame Sync draws every page in,
@@ -31,7 +30,7 @@ final class Pages {
     }
 
     static int id(String name) {
-        return ResourceUtils.getIdentifier(ResourceType.ID, name);
+        return Ids.id(name);
     }
 
     /**
@@ -40,7 +39,7 @@ final class Pages {
      */
     static int icon(Context context, String... names) {
         for (String name : names) {
-            int id = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, name);
+            int id = Ids.drawable(name);
             if (id == 0) {
                 continue;
             }

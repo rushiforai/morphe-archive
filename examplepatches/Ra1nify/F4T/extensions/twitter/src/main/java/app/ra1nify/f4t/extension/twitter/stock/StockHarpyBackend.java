@@ -31,6 +31,7 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
     }
 
     private static final String ACCOUNT_SETTINGS_URL = "https://api.x.com/1.1/account/settings.json";
+    private static final String POLL_VOTE_URL = "https://caps.twitter.com/v2/capi/passthrough/1";
     static final String TAG = "F4TStockP0";
 
     private final ActiveUserProvider env;
@@ -373,6 +374,51 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
         }
 
         @Override
+        public void isHighlighted(final long tweetId,
+                                  final BackendTypes.Callback<Boolean> callback) {
+            if (tweetId <= 0L) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN, "invalid tweetId"));
+                return;
+            }
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject vars = new JSONObject();
+                        vars.put("postId", String.valueOf(tweetId));
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeGraphqlPostRead(
+                                        uid, "isPostHighlighted", vars);
+                        if (!res.ok || hasGraphqlErrors(res.json)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        boolean highlighted = false;
+                        JSONObject data = res.json != null ? res.json.optJSONObject("data") : null;
+                        JSONObject tweetResult = data != null
+                                ? data.optJSONObject("tweet_result") : null;
+                        JSONObject result = tweetResult != null
+                                ? tweetResult.optJSONObject("result") : null;
+                        JSONObject info = result != null
+                                ? result.optJSONObject("highlights_info") : null;
+                        if (info != null) {
+                            highlighted = info.optBoolean("highlighted", false);
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, Boolean.valueOf(highlighted));
+                    } catch (Throwable t) {
+                        Log.w(TAG, "isHighlighted failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
         public void clearAllBookmarks(final BackendTypes.Callback<Boolean> callback) {
             final long uid = env.getActiveUserId();
             StockHttpJsonEngine.runBackground(new Runnable() {
@@ -605,6 +651,416 @@ public final class StockHarpyBackend implements HarpyBackend.Provider {
                     StockHttpJsonEngine.postSuccess(callback, tr);
                     } catch (Throwable t) {
                         Log.w(TAG, "backend task failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void votePoll(final long tweetId, final String cardUri, final String cardName,
+                             final int choiceIndexZeroBased,
+                             final BackendTypes.Callback<Boolean> callback) {
+            final String cleanUri = cardUri != null ? cardUri.trim() : "";
+            if (tweetId <= 0L || cleanUri.isEmpty()
+                    || choiceIndexZeroBased < 0 || choiceIndexZeroBased > 3) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                "invalid poll vote parameters"));
+                return;
+            }
+            final long uid = env.getActiveUserId();
+            final String cleanName = cardName != null ? cardName.trim() : "";
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Map<String, String> params = new HashMap<>();
+                        params.put("twitter:string:card_uri", cleanUri);
+                        params.put("twitter:long:original_tweet_id", String.valueOf(tweetId));
+                        if (!cleanName.isEmpty()) {
+                            params.put("twitter:string:card_name", cleanName);
+                            params.put("twitter:string:response_card_name", cleanName);
+                        }
+                        params.put("twitter:string:cards_platform", "Web-12");
+                        // X capi/passthrough poll voting expects a 1-based choice string.
+                        params.put("twitter:string:selected_choice",
+                                String.valueOf(choiceIndexZeroBased + 1));
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeRestPostFormSigned(
+                                        uid, POLL_VOTE_URL, params);
+                        if (!isRestSuccess(res)) {
+                            Log.w(TAG, "votePoll failed code=" + res.code + " err=" + res.error);
+                            StockHttpJsonEngine.postError(callback, toRestBackendError(res));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "votePoll failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void submitNegativeFeedback(final String encodedFeedbackRequest,
+                                           final String feedbackUrl,
+                                           final String feedbackMetadata,
+                                           final BackendTypes.Callback<Boolean> callback) {
+            final long uid = env.getActiveUserId();
+            final String encoded = encodedFeedbackRequest != null
+                    ? encodedFeedbackRequest.trim() : "";
+            final String rawUrl = feedbackUrl != null ? feedbackUrl.trim() : "";
+            final String metadata = feedbackMetadata != null ? feedbackMetadata.trim() : "";
+            if (encoded.isEmpty() && rawUrl.isEmpty()) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                "no feedback token"));
+                return;
+            }
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        if (!encoded.isEmpty()) {
+                            JSONObject vars = new JSONObject();
+                            vars.put("encoded_feedback_request", encoded);
+                            vars.put("is_undo", false);
+                            StockHttpJsonEngine.HttpJsonResult res =
+                                    StockHttpJsonEngine.executeGraphqlPost(
+                                            uid, "sendUrtFeedback", vars);
+                            if (!res.ok || hasGraphqlErrors(res.json)) {
+                                StockHttpJsonEngine.postError(callback,
+                                        StockHttpJsonEngine.toBackendError(res));
+                                return;
+                            }
+                            if (isExplicitFalse(res.json, "timelines_feedback")) {
+                                StockHttpJsonEngine.postError(callback,
+                                        BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                                "sendUrtFeedback returned false"));
+                                return;
+                            }
+                            StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                            return;
+                        }
+                        String url = rawUrl;
+                        if (url.startsWith("/")) {
+                            url = "https://api.x.com" + url;
+                        } else if (!url.startsWith("http://") && !url.startsWith("https://")) {
+                            url = "https://api.x.com/" + url;
+                        }
+                        StockHttpJsonEngine.HttpJsonResult res;
+                        if (url.contains("feedback.json")) {
+                            Map<String, String> params = new HashMap<>();
+                            if (!metadata.isEmpty()) {
+                                params.put("feedback_metadata", metadata);
+                            }
+                            res = StockHttpJsonEngine.executeRestPostFormSigned(uid, url, params);
+                        } else {
+                            res = StockHttpJsonEngine.executeRestGetSigned(uid, url);
+                        }
+                        if (!isRestSuccess(res)) {
+                            Log.w(TAG, "feedback REST failed code=" + res.code
+                                    + " err=" + res.error);
+                            StockHttpJsonEngine.postError(callback, toRestBackendError(res));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "submitNegativeFeedback failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void fetchBookmarkCollections(
+                final String cursor, final String tweetId,
+                final BackendTypes.Callback<BackendTypes.PageResult<BackendTypes.BookmarkCollection>> callback) {
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject vars = new JSONObject();
+                        vars.put("count", 20);
+                        if (cursor != null && !cursor.isEmpty()) {
+                            vars.put("cursor", cursor);
+                        }
+                        if (tweetId != null && !tweetId.trim().isEmpty()) {
+                            vars.put("tweet_id", tweetId.trim());
+                        }
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeGraphqlPostRead(
+                                        uid, "bookmarkCollections", vars);
+                        if (!res.ok) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        BackendTypes.PageResult<BackendTypes.BookmarkCollection> page =
+                                TwitterJsonParser.parseBookmarkCollections(res.json);
+                        if (page.items.isEmpty() && hasGraphqlErrors(res.json)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, page);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "fetchBookmarkCollections failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void createBookmarkCollection(
+                final String name,
+                final BackendTypes.Callback<BackendTypes.BookmarkCollection> callback) {
+            final String cleanName = name != null ? name.trim() : "";
+            if (cleanName.isEmpty()) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                "collection name required"));
+                return;
+            }
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject vars = new JSONObject();
+                        vars.put("name", cleanName);
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeGraphqlPost(
+                                        uid, "createBookmarkCollection", vars);
+                        if (!res.ok || hasGraphqlErrors(res.json)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        BackendTypes.BookmarkCollection col =
+                                TwitterJsonParser.parseBookmarkCollectionResult(
+                                        res.json, "bookmark_collection_create");
+                        if (col == null) {
+                            StockHttpJsonEngine.postError(callback,
+                                    BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                            "createBookmarkCollection returned no result"));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, col);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "createBookmarkCollection failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void renameBookmarkCollection(
+                final String collectionId, final String name,
+                final BackendTypes.Callback<BackendTypes.BookmarkCollection> callback) {
+            final String cleanId = collectionId != null ? collectionId.trim() : "";
+            final String cleanName = name != null ? name.trim() : "";
+            if (cleanId.isEmpty() || cleanName.isEmpty()) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                "collection id and name required"));
+                return;
+            }
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject vars = new JSONObject();
+                        vars.put("bookmark_collection_id", cleanId);
+                        vars.put("name", cleanName);
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeGraphqlPost(
+                                        uid, "updateBookmarkCollection", vars);
+                        if (!res.ok || hasGraphqlErrors(res.json)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        BackendTypes.BookmarkCollection col =
+                                TwitterJsonParser.parseBookmarkCollectionResult(
+                                        res.json, "bookmark_collection_update");
+                        if (col == null) {
+                            StockHttpJsonEngine.postError(callback,
+                                    BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                            "updateBookmarkCollection returned no result"));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, col);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "renameBookmarkCollection failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void deleteBookmarkCollection(final String collectionId,
+                                             final BackendTypes.Callback<Boolean> callback) {
+            final String cleanId = collectionId != null ? collectionId.trim() : "";
+            if (cleanId.isEmpty()) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                "collection id required"));
+                return;
+            }
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject vars = new JSONObject();
+                        vars.put("bookmark_collection_id", cleanId);
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeGraphqlPost(
+                                        uid, "deleteBookmarkCollection", vars);
+                        if (!res.ok || hasGraphqlErrors(res.json)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        if (isExplicitFalse(res.json, "bookmark_collection_delete")) {
+                            StockHttpJsonEngine.postError(callback,
+                                    BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                            "deleteBookmarkCollection returned false"));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "deleteBookmarkCollection failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void addTweetToBookmarkCollection(final String collectionId, final long tweetId,
+                                                 final BackendTypes.Callback<Boolean> callback) {
+            runBookmarkCollectionTweetMutation(
+                    "addToBookmarkCollection", "bookmark_collection_tweet_put",
+                    collectionId, tweetId, callback);
+        }
+
+        @Override
+        public void removeTweetFromBookmarkCollection(final String collectionId, final long tweetId,
+                                                      final BackendTypes.Callback<Boolean> callback) {
+            runBookmarkCollectionTweetMutation(
+                    "bookmarkCollectionTweetDelete", "bookmark_collection_tweet_delete",
+                    collectionId, tweetId, callback);
+        }
+
+        private void runBookmarkCollectionTweetMutation(
+                final String opKey, final String dataField,
+                final String collectionId, final long tweetId,
+                final BackendTypes.Callback<Boolean> callback) {
+            final String cleanId = collectionId != null ? collectionId.trim() : "";
+            if (cleanId.isEmpty() || tweetId <= 0L) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                "collection id and tweet id required"));
+                return;
+            }
+            final long uid = env.getActiveUserId();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject vars = new JSONObject();
+                        vars.put("bookmark_collection_id", cleanId);
+                        vars.put("tweet_id", String.valueOf(tweetId));
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeGraphqlPost(uid, opKey, vars);
+                        if (!res.ok || hasGraphqlErrors(res.json)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        if (isExplicitFalse(res.json, dataField)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    BackendTypes.Error.of(BackendTypes.ErrorKind.SERVER,
+                                            opKey + " returned false"));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, Boolean.TRUE);
+                    } catch (Throwable t) {
+                        Log.w(TAG, opKey + " failed", t);
+                        StockHttpJsonEngine.postError(callback,
+                                BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                        t.getMessage()));
+                    }
+                }
+            });
+        }
+
+        @Override
+        public void fetchBookmarkCollectionTimeline(
+                final String collectionId, final String cursor,
+                final BackendTypes.Callback<BackendTypes.PageResult<TweetModel>> callback) {
+            final String cleanId = collectionId != null ? collectionId.trim() : "";
+            if (cleanId.isEmpty()) {
+                StockHttpJsonEngine.postError(callback,
+                        BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
+                                "collection id required"));
+                return;
+            }
+            final long uid = env.getActiveUserId();
+            final boolean hidePromoted = env.isHidePromotedEnabled();
+            StockHttpJsonEngine.runBackground(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        JSONObject vars = new JSONObject();
+                        vars.put("collectionId", cleanId);
+                        vars.put("count", 30);
+                        vars.put("cursor", cursor != null && !cursor.isEmpty()
+                                ? cursor : JSONObject.NULL);
+                        vars.put("autoplay_enabled", false);
+                        vars.put("context", "cards_platform");
+                        StockHttpJsonEngine.HttpJsonResult res =
+                                StockHttpJsonEngine.executeGraphqlPostRead(
+                                        uid, "bookmarkCollectionTimeline", vars);
+                        if (!res.ok) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        BackendTypes.PageResult<TweetModel> page =
+                                TwitterJsonParser.parseTweetPage(res.json, hidePromoted);
+                        if (page.items.isEmpty() && hasGraphqlErrors(res.json)) {
+                            StockHttpJsonEngine.postError(callback,
+                                    StockHttpJsonEngine.toBackendError(res));
+                            return;
+                        }
+                        StockHttpJsonEngine.postSuccess(callback, page);
+                    } catch (Throwable t) {
+                        Log.w(TAG, "fetchBookmarkCollectionTimeline failed", t);
                         StockHttpJsonEngine.postError(callback,
                                 BackendTypes.Error.of(BackendTypes.ErrorKind.UNKNOWN,
                                         t.getMessage()));

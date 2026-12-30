@@ -3,13 +3,15 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertAll
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -25,7 +27,8 @@ class YouSeeSmokeTest {
     lateinit var workDir: File
 
     @Test
-    fun `Disable telemetry sets the Firebase switches, drops the analytics component and stops Mixpanel and Nielsen`() {
+    fun `all patches of the app work together`() {
+        assertEquals(false, app.template.patches.yousee.player.turnOffNextEpisodeAutoplayPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/yousee/base.apk")
 
@@ -38,10 +41,22 @@ class YouSeeSmokeTest {
             workDir = workDir,
             pkg = PKG,
             version = VERSION,
-            patchNames = setOf("Disable telemetry"),
+            patchNames = setOf(
+                "Disable telemetry",
+                "Turn off next episode autoplay",
+            ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
+        // One patch run for all of them; every failing check is reported.
+        assertAll(
+            { checkTelemetry(classes) },
+            { checkNextEpisode(classes) },
+        )
+    }
+
+    /** Disable telemetry sets the Firebase switches, drops the analytics component and stops Mixpanel and Nielsen. */
+    private fun checkTelemetry(classes: List<ClassDef>) {
         // 1. The analytics component registers nothing.
         val registrar = classes.singleOrNull { it.type == ANALYTICS_REGISTRAR }
             ?: error("$ANALYTICS_REGISTRAR not found in emitted dexes")
@@ -65,7 +80,6 @@ class YouSeeSmokeTest {
 
         // 3. Mixpanel hasOptedOutTracking(), found like the patch does (the only ()Z caller of the
         // opt-out flag reader), answers true.
-        fun Method.strings() = instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
         fun Method.calls(owner: String, name: String) = instructions().any {
             val call = (it as? ReferenceInstruction)?.reference as? MethodReference
             call?.definingClass == owner && call.name == name
@@ -110,5 +124,29 @@ class YouSeeSmokeTest {
         }
         assertTrue(readers.size >= 5, "expected at least five AppSdk users in ${wrapper.type}, found ${readers.map { it.name }}")
         readers.forEach { assertReturnsEarlyVoid(it, label = "${wrapper.type}->${it.name}(${it.parameterTypes.joinToString()})") }
+    }
+
+    /** Turn off next episode autoplay keeps the banner instead of starting the next episode. */
+    private fun checkNextEpisode(classes: List<ClassDef>) {
+        // The banner's state: auto is its first value and cancelled its fourth.
+        val toString = classes.theMethod("banner state") { m -> m.name == "toString" && m.strings().any { it.startsWith("BingeViewState(auto=") } }
+        val state = toString.definingClass
+        assertEquals("BingeViewState(auto=", toString.strings().first(), "the first value")
+
+        // Where a video ends, stock makes auto = !cancelled; now auto is false and cancelled stays what it was.
+        val reducer = classes.theMethod("reducer") { m ->
+            StockMethods.find(m)?.instructions()?.any { it.opcode == Opcode.INVOKE_STATIC_RANGE && it.methodRef()?.definingClass == state } == true &&
+                stockOf(m).instructions().any { it.opcode == Opcode.XOR_INT_LIT8 }
+        }
+        val stock = stockOf(reducer).instructions()
+        val xor = stock.indices.single { stock[it].opcode == Opcode.XOR_INT_LIT8 && stock[it].code().endsWith(" #1") }
+        val (auto, cancelled) = (stock[xor] as TwoRegisterInstruction).let { it.registerA to it.registerB }
+        val copy = (xor until stock.size).first { stock[it].opcode == Opcode.INVOKE_STATIC_RANGE }
+        val start = (stock[copy] as RegisterRangeInstruction).startRegister
+        assertEquals(listOf(start + 1, start + 4), listOf(auto, cancelled), "copy(state, auto, _, _, cancelled, ...)")
+        // The bits of the values that are left as they were: 1 is auto, 8 is cancelled.
+        val kept = (xor until copy).map { stock[it].code() }.single { it.startsWith("const/16 v${start + 9} ") }.substringAfter('#').toInt()
+        assertEquals(0, kept and 9, "stock sets auto and cancelled here")
+        assertInserted("reducer", reducer, mapOf(xor + 1 to listOf("const/4 v$auto #0")), takesJumps = false)
     }
 }

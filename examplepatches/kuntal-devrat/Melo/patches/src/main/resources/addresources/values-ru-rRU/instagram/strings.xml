@@ -171,16 +171,16 @@
     <string name="piko_navigation_tab_profile">Профиль</string>
     <string name="piko_navigation_tab_notifications">Уведомления</string>
     <string name="piko_navigation_tab_create">Создать</string>
-    <string name="piko_navigation_settings_lockout_title">Без кнопки настроек Melo</string>
-    <string name="piko_navigation_settings_lockout_message">Эта конфигурация удаляет все пункты настроек Melo с видимых вкладок. Вы всё равно сможете открыть настройки Melo, зажав иконку приложения и выбрав «Настройки Melo».</string>
+    <string name="piko_navigation_settings_lockout_title">Без кнопки настроек Meloneko</string>
+    <string name="piko_navigation_settings_lockout_message">Эта конфигурация удаляет все пункты настроек Meloneko с видимых вкладок. Вы всё равно сможете открыть настройки Meloneko, зажав иконку приложения и выбрав «Настройки Meloneko».</string>
     <!-- Information Section -->
     <string name="piko_category_about">Информация</string>
-    <string name="piko_export_pref">Экспортировать настройки Melo</string>
-    <string name="piko_import_pref">Импортировать настройки Melo</string>
-    <string name="piko_reset_pref">Сбросить настройки Melo</string>
-    <string name="piko_reset_pref_confirm">Сбросить настройки Melo?</string>
-    <string name="piko_reset_pref_success">Настройки Melo сброшены</string>
-    <string name="piko_reset_pref_failed">Не удалось сбросить настройки Melo</string>
+    <string name="piko_export_pref">Экспортировать настройки Meloneko</string>
+    <string name="piko_import_pref">Импортировать настройки Meloneko</string>
+    <string name="piko_reset_pref">Сбросить настройки Meloneko</string>
+    <string name="piko_reset_pref_confirm">Сбросить настройки Meloneko?</string>
+    <string name="piko_reset_pref_success">Настройки Meloneko сброшены</string>
+    <string name="piko_reset_pref_failed">Не удалось сбросить настройки Meloneko</string>
     <string name="piko_app_version">Версия приложения: %s</string>
     <string name="piko_patch_version">Версия патча: %s</string>
     <string name="piko_patch_info_title">Информация о патчах</string>
@@ -197,7 +197,7 @@
     <string name="piko_ok">ОК</string>
     <string name="piko_reset">Сбросить</string>
     <string name="piko_cancel">Отмена</string>
-    <string name="piko_debug">Отладка Melo</string>
+    <string name="piko_debug">Отладка Meloneko</string>
     <string name="piko_debug_desc">Добавляет отладочные (debug) действия к некоторым элементам для проверки</string>
     <string name="piko_export_experiment_list">Экспорт списка экспериментов</string>
     <string name="piko_export_experiment_mappings">Экспорт сопоставлений экспериментов</string>
@@ -217,9 +217,9 @@
     <string name="piko_array_recmd_flag_state_enable">Включить</string>
     <string name="piko_array_recmd_flag_state_disable">Отключить</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Добро пожаловать в Melo</string>
-    <string name="piko_welcome_message">Для более комфортной работы с Melo откройте настройки Melo и настройте их под свои предпочтения</string>
-    <string name="piko_goto_piko_settings">Перейти в настройки Melo</string>
+    <string name="piko_welcome_title">Добро пожаловать в Meloneko</string>
+    <string name="piko_welcome_message">Для более комфортной работы с Meloneko откройте настройки Meloneko и настройте их под свои предпочтения</string>
+    <string name="piko_goto_piko_settings">Перейти в настройки Meloneko</string>
     <string name="piko_no_internet">Пожалуйста, подключитесь к интернету</string>
     <string name="piko_tap_here">Нажмите здесь !!</string>
     <!-- Action Bar Section -->

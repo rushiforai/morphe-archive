@@ -121,6 +121,7 @@
     <string name="voidhack_aq_path_sub_usb_direct_uac3">USB Direct does not support this DAC in UAC 3.0 mode</string>
     <string name="voidhack_aq_path_sub_usb_direct_rate_fallback">DAC does not support %1$s — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_ch_fallback">Multichannel audio — using standard path</string>
+    <string name="voidhack_aq_path_sub_usb_direct_descriptor_failed">Could not identify the active USB audio configuration — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_open_failed">Could not claim USB DAC — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_setup_failed">Could not configure USB DAC clock or format — using standard path</string>
     <string name="voidhack_aq_path_sub_usb_direct_stream_failed">USB Direct stream failed — using standard path</string>

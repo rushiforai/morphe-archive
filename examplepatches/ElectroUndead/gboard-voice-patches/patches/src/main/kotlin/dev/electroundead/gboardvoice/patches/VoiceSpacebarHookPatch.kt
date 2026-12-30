@@ -4,7 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -13,20 +13,34 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 private const val KEYBOARD_VIEW_HOLDER_CLASS =
     "Lcom/google/android/libraries/inputmethod/keyboard/impl/KeyboardViewHolder;"
-private const val SOFT_KEY_VIEW_CLASS =
-    "Lcom/google/android/libraries/inputmethod/widgets/SoftKeyView;"
-private const val SOFT_KEY_DEF_CLASS =
-    "Lcom/google/android/libraries/inputmethod/metadata/SoftKeyDef;"
 
-internal val voiceSpacebarHookPatch = bytecodePatch(
-    description = "Hook SoftKeyView and KeyboardViewHolder for the standalone GigaAM spacebar options.",
+internal val voiceSpacebarFeatureMarkerPatch = resourcePatch(
+    description = "Mark the Voice Spacebar Trigger feature for the shared settings hub.",
 ) {
     compatibleWith(VoiceConstants.STOCK)
-    dependsOn(voiceExtensionCarrierPatch)
+    compatibleWith(VoiceConstants.PATCHED)
+    finalize { applyFeatureMarker(this, VoiceConstants.FEATURE_SPACEBAR_VOICE) }
+}
+
+@Suppress("unused")
+val gboardVoiceSpacebarPatch = bytecodePatch(
+    name = "Voice Spacebar Trigger",
+    description = "Adds push-to-talk voice dictation on the right edge of the spacebar and an option to hide the header microphone button.",
+    default = true,
+) {
+    compatibleWith(VoiceConstants.STOCK)
+    compatibleWith(VoiceConstants.PATCHED)
+    category(VoiceConstants.CATEGORY_GBOARD_ASR)
+    dependsOn(
+        voiceExtensionCarrierPatch,
+        voiceSignatureBypassPatch,
+        voiceSettingsHubPatch,
+        voiceSpacebarFeatureMarkerPatch,
+    )
 
     finalize {
         val holderClass = mutableClassDefByOrNull(KEYBOARD_VIEW_HOLDER_CLASS)
-            ?: error("GigaAM: KeyboardViewHolder not found")
+            ?: error("GboardVoice: KeyboardViewHolder not found")
         val holderDispatchTouch = holderClass.methods.firstOrNull {
             it.name == "dispatchTouchEvent" &&
                 it.parameterTypes == listOf("Landroid/view/MotionEvent;") &&
@@ -75,24 +89,7 @@ internal val voiceSpacebarHookPatch = bytecodePatch(
             holderClass.methods.add(syntheticDispatch)
         }
 
-        val softKeyView = mutableClassDefByOrNull(SOFT_KEY_VIEW_CLASS)
-            ?: error("GigaAM: SoftKeyView not found")
-        val softKeyBind = softKeyView.methods.firstOrNull {
-            it.parameterTypes == listOf(SOFT_KEY_DEF_CLASS, "J") &&
-                it.returnType == "Z" &&
-                it.implementation != null
-        } ?: error("GigaAM: SoftKeyView bind(SoftKeyDef, long)Z not found")
-
-        val bindInstructions = softKeyBind.implementation!!.instructions
-        val returns = softKeyBind.returnInstructionIndices().filter {
-            bindInstructions[it].isOpcode("RETURN")
-        }
-        check(returns.isNotEmpty()) { "GigaAM: no RETURN in ${softKeyBind.definingClass}->${softKeyBind.name}" }
-        val afterCall = "invoke-static {p0}, ${VoiceConstants.AFTER_SOFT_KEY_BIND}"
-        returns.asReversed().forEach { returnIndex ->
-            softKeyBind.addInstructions(returnIndex, afterCall)
-        }
-
+        hookSoftKeyBindAfter(VoiceConstants.AFTER_SOFT_KEY_BIND)
         wireVoiceImeDispatchBridge()
     }
 }
@@ -105,11 +102,7 @@ private fun BytecodePatchContext.wireVoiceImeDispatchBridge() {
             it.returnType == "Z"
     } ?: return
 
-    val imsClass = mutableClassDefByOrNull { classDef ->
-        classDef.superclass == "Landroid/inputmethodservice/InputMethodService;" &&
-            classDef.methods.any { it.name == "onStartInputView" } &&
-            classDef.methods.any { it.name == "onWindowHidden" }
-    } ?: return
+    val imsClass = runCatching { findGoogleInputMethodServiceClass() }.getOrNull() ?: return
 
     for (imsMethod in imsClass.methods) {
         if (imsMethod.parameterTypes.size != 1 || imsMethod.returnType != "Z") continue

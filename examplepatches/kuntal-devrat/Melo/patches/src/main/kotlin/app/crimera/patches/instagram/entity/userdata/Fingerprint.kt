@@ -9,10 +9,9 @@ package app.crimera.patches.instagram.entity.userdata
 import app.crimera.patches.instagram.entity.decoder.USER_MODEL_CLASS_NAME
 import app.crimera.patches.instagram.utils.Constants
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
-import app.morphe.patcher.opcode
+import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
@@ -23,9 +22,8 @@ internal object ProfileUserRequestFingerprint : Fingerprint(
     parameters = listOf(Constants.USER_SESSION_CLASS, "Ljava/lang/String;"),
     returnType = USER_MODEL_CLASS_NAME,
     filters = listOf(
-        methodCall(parameters = listOf("I"), returnType = "Ljava/lang/String;", opcode = Opcode.INVOKE_STATIC),
-        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
-        methodCall(parameters = listOf("Ljava/lang/String;", "[Ljava/lang/Object;"), location = MatchAfterImmediately()),
+        string("users/%s/info/"),
+        methodCall(parameters = listOf("Ljava/lang/String;", "[Ljava/lang/Object;")),
         fieldAccess(type = USER_MODEL_CLASS_NAME, opcode = Opcode.IGET_OBJECT),
     ),
 )

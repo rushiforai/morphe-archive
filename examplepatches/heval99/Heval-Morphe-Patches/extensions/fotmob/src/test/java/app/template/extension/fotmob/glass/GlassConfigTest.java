@@ -26,6 +26,15 @@ public class GlassConfigTest {
     }
 
     @Test
+    public void barIsNeverSolid() {
+        // Truecaller's solid bar before Android 12 (#278) is not for FotMob: here the bar starts on 12L.
+        for (int sdk = 0; sdk <= 40; sdk++) {
+            assertFalse("API " + sdk, GlassConfig.drawsSolid(sdk));
+        }
+        assertEquals(32, FloatingNavigationBar.MIN_SDK);
+    }
+
+    @Test
     public void barNeedsAtLeastTwoVisibleTabs() {
         assertFalse(GlassConfig.showsBar(0));
         // A bar with a single shown tab is not worth a floating bar.

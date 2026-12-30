@@ -1,7 +1,92 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "patches": [
+    {
+      "name": "Change app icon",
+      "description": "Replaces the app launcher icon (adaptive foreground/background and legacy icons) with a bundled icon or a custom icon folder.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.bandainamcoent.BNEI0242",
+          "name": "デレステ",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Tested on 11.7.0 (Unity 2022.3.62f2)."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "icon",
+          "title": "App icon",
+          "description": "Bundled launcher icon preset to apply when no custom icon folder is set.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "default",
+          "values": {
+            "Default (Shibuya Rin)": "default"
+          }
+        },
+        {
+          "key": "customIconFolder",
+          "title": "Custom icon folder",
+          "description": "Optional folder containing mipmap-* subfolders (or a res/ folder with them) holding app_icon.png, app_icon_round.png, ic_launcher_foreground.png, and ic_launcher_background.png. Overrides the bundled preset when set.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Change app name",
+      "description": "Changes the app name shown on the home screen and in system settings.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.bandainamcoent.BNEI0242",
+          "name": "デレステ",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Tested on 11.7.0 (Unity 2022.3.62f2)."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Custom name displayed for the app on the home screen and in Android settings.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "デレステHQ",
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Change app name",
       "description": "Changes the app name shown on the home screen and in system settings.",
@@ -46,6 +131,43 @@
       "category": null,
       "compatiblePackages": [
         {
+          "packageName": "jp.co.bandainamcoent.BNEI0242",
+          "name": "デレステ",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Tested on 11.7.0 (Unity 2022.3.62f2)."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "Unique Android package name for the cloned app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "jp.co.bandainamcoent.BNEI0346",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Clone app",
+      "description": "Changes the app package name so the patched game can be installed alongside the original app or another clone.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
           "packageName": "jp.hpgames.Nexus",
           "name": "シノネク",
           "description": null,
@@ -73,6 +195,125 @@
           "type": "kotlin.String",
           "default": "jp.hpgames.Nexus.clone",
           "values": null
+        }
+      ]
+    },
+    {
+      "name": "High resolution",
+      "description": "Unlocks native device rendering resolution and 3D Rich graphics quality for 3D Live, MV, Photo Studio, and Starlight Spot, and optionally removes ultrawide and vertical letterboxing.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.bandainamcoent.BNEI0242",
+          "name": "デレステ",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Tested on 11.7.0 (Unity 2022.3.62f2)."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "photoStudioScale",
+          "title": "Photo Studio resolution scale",
+          "description": "Resolution multiplier applied in classic Photo Studio (GetGalleryPsResolution). Higher scales increase GPU and memory usage.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "1x",
+          "values": {
+            "1x (Native)": "1x",
+            "1.5x": "1.5x",
+            "2x": "2x"
+          }
+        },
+        {
+          "key": "unlockRichGraphics",
+          "title": "Unlock 3D Rich & GPU quality tier",
+          "description": "Forces GPU quality to Level 4 (prevents 0.5x half-resolution fallback on unlisted GPUs), marks 3D Rich as recommended, and enables the High Resolution UI option.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "removeLetterbox",
+          "title": "Remove letterboxing",
+          "description": "Removes 16:9 / 3:4 black bars and ultrawide Hor- FOV cropping across UI, 3D Live, MV, Vertical Live, and Photo Studio.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "unlockStarlightSpotResolution",
+          "title": "Unlock Starlight Spot resolution",
+          "description": "Unlocks native resolution in Starlight Spot (Photo Studio Re, Live VR, and 3D Spot scenes) while keeping 4K/8K screenshot scaling and VR stereo mode intact.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "unlockMenuResolution",
+          "title": "Unlock non-live menu/room resolution",
+          "description": "Removes the 1280px cap in home, room, and menu scenes (QualityManager.LimitResolution). Off by default because 2D UI assets target 720p and higher menu resolution uses more battery.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Unlock frame rate",
+      "description": "Unlocks the frame rate limit across menus, 3D/2D live stages, MVs, and Photo Studio and synchronizes Photo Studio spring physics to the selected frame rate. Values above 60 FPS require a high-refresh-rate display.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "jp.co.bandainamcoent.BNEI0242",
+          "name": "デレステ",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": null,
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Tested on 11.7.0 (Unity 2022.3.62f2)."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "targetFrameRate",
+          "title": "Target frame rate",
+          "description": "Target frame rate applied globally via Application.targetFrameRate. Choose 60 FPS on a 60 Hz display.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 120,
+          "values": {
+            "60 FPS": 60,
+            "90 FPS": 90,
+            "120 FPS": 120,
+            "144 FPS": 144
+          }
         }
       ]
     },

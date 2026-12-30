@@ -158,19 +158,19 @@ private val CHOICES = listOf(
         listOf("off" to "Off", "on" to "Shrink and fade, then grow in what was before"), "on",
     ),
     BackChoice(
-        "sync_up_predictive_back_sheets", "Sheets",
+        "sync_up_predictive_back_sheets", "Back from sheets",
         listOf("off" to "Off", "on" to "Slide down with your finger"), "on",
     ),
     BackChoice(
-        "sync_up_predictive_back_menus", "Menus and popups",
+        "sync_up_predictive_back_menus", "Back from menus and pop-ups",
         listOf("off" to "Off", "on" to "Shrink toward the button they came from"), "on",
     ),
     BackChoice(
-        "sync_up_predictive_back_dialogs", "Dialogs",
+        "sync_up_predictive_back_dialogs", "Back from dialogs",
         listOf("off" to "Off", "on" to "Shrink toward their middle"), "on",
     ),
     BackChoice(
-        "sync_up_predictive_back_viewer", "The picture viewer",
+        "sync_up_predictive_back_viewer", "Back from the picture viewer",
         listOf("off" to "Off", "shrink" to "Shrink the picture in place"), "shrink",
     ),
 )

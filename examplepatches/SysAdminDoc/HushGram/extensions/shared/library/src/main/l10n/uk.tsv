@@ -3670,8 +3670,8 @@ Inset rounded media	Відступ для закруглених медіа
 Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	Показує кожен закруглений допис, рілс та історію трохи меншими, з відступом завширшки з кут ліворуч і праворуч, щоб закруглена форма стояла посередині. Дотики й свайпи й далі влучають туди, де ви їх бачите.
 # context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
 Keyboard GIFs and stickers in chats	GIF і стікери з клавіатури в чатах
-# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
-Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	Дає змогу вибрати GIF або стікер на клавіатурі, поки ви пишете в чаті. GIF із пошуку GIF на клавіатурі одразу йде в чат і відтворюється там. Усе інше відкриває екран надсилання Instagram і піде, коли ви натиснете «Надіслати».
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; anything else (a sticker, a GIF from a keyboard with no GIF search link) goes into the chat as a short video message
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video.	Дає змогу вибрати GIF або стікер на клавіатурі, поки ви пишете в чаті. GIF із пошуку GIF на клавіатурі одразу йде в чат і відтворюється там. Усе інше йде в чат як коротке відео.
 # context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
 Couldn't add this GIF or sticker	Не вдалося додати цей GIF або стікер
 # context: the short red line under a settings switch Meta can see, after a red ! mark
@@ -3682,3 +3682,9 @@ Meta can see when these are on. Using them can get your account suspended.	Meta 
 Meta can see the switches with a red !, so leave those off if you're worried.	Meta може бачити перемикачі з червоним !, тож не вмикай їх, якщо хвилюєшся.
 # context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
 Turn on %s first.	Спершу увімкни %s.
+# context: Stories > iOS look for shared posts, slider for the username size on the shared post card (#1284)
+Name size	Розмір імені
+How big the name on a shared post's card is. At the standard setting it's the size the iPhone app draws it. A change shows on the next post you share.	Наскільки велике ім'я на картці поширеного допису. У стандартному налаштуванні воно такого розміру, як у застосунку для iPhone. Зміна буде видна в наступному дописі, яким ви поділитеся.
+# context: Liquid glass screens switch, the top bars on Explore, profiles and the Messages inbox turn to frosted glass (#1285)
+Glass top bars on Explore, profiles and Messages	Скляні верхні панелі в «Цікавому», профілях і «Повідомленнях»
+The top bars on Explore, profiles and the Messages inbox turn to frosted glass like Home's see-through top bar, and what scrolls up under them shows through blurred. Needs Android 12 or newer for the blur.	Верхні панелі в «Цікавому», профілях і списку чатів у «Повідомленнях» стають матовим склом, як напівпрозора верхня панель на Головній, а те, що прокручується під ними, просвічує розмитим. Для розмиття потрібен Android 12 або новіший.

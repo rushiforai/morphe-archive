@@ -16,6 +16,8 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
 
+import app.southstar21.extension.shared.liquidglass.JellyFeel;
+import app.southstar21.extension.shared.liquidglass.Spring;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.WeakHashMap;
@@ -41,6 +43,9 @@ import java.util.WeakHashMap;
  * glass goes as the comments leave and comes back with them (see {@link Watcher#frame}). The GIF
  * picker is glass too, with the comments' setting: its search field becomes a glass capsule and,
  * in dark mode, its text and icons light (Instagram keeps them dark on a light pill there).
+ * <p>
+ * In Material 3 Expressive the same sheets get a flat tonal surface and shapes instead, with
+ * nothing behind them recorded or blurred.
  */
 final class ShareSheetGlass {
     /** How often to look again for the activity's bottom sheet container while it is missing. */
@@ -202,9 +207,21 @@ final class ShareSheetGlass {
         }
 
 
+        /** The last session: Instagram can put another page in the sheet while it's still coming up. */
+        private Session ended;
+        private long endedAt;
+        /** When a sheet that isn't styled yet was last below the screen. */
+        private long belowAt = -1000;
+        private final int[] place = new int[2];
+
+
         private void frame() {
             boolean share = LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.GLASS_SHARE_MENU);
             boolean comments = LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.GLASS_COMMENTS);
+            boolean flatShare = !share && InstagramStyle.expressive(InstagramStyle.SHARE);
+            boolean flatComments = !comments && InstagramStyle.expressive(InstagramStyle.COMMENTS);
+            share |= flatShare;
+            comments |= flatComments;
             ViewGroup h = share || comments ? host() : null;
             ViewGroup panel = null;
             View content = null;
@@ -219,15 +236,20 @@ final class ShareSheetGlass {
                 Session s = session;
                 session = null;
                 s.end();
+                ended = s;
+                endedAt = SystemClock.uptimeMillis();
                 // The next page is looked for from this very frame on, so it never shows stock.
                 checked = null;
             }
             if (content == null) {
                 // Hidden: look again when it shows, even if it is the same content.
                 checked = null;
+                ended = null;
                 return;
             }
             if (session == null) {
+                content.getLocationInWindow(place);
+                if (place[1] >= decor.getHeight() - 1) belowAt = SystemClock.uptimeMillis();
                 // A new page in the same content (back from the GIF picker to the comments) comes
                 // with a new background: looked at again then, however long the last one stayed.
                 if (checked == null || checked.get() != content || content.getBackground() != checkedBackground) {
@@ -265,7 +287,11 @@ final class ShareSheetGlass {
                 }
                 if (found == null) return;
                 checks = MAX_CHECKS;
-                session = new Session(activity, ids, h, panel, content, found, isComments, isGifs);
+                session = new Session(activity, ids, h, panel, content, found, isComments, isGifs,
+                        isComments ? flatComments : flatShare,
+                        SystemClock.uptimeMillis() - belowAt < 150);
+                if (ended != null) session.goOnFrom(ended, SystemClock.uptimeMillis() - endedAt);
+                ended = null;
             }
             session.frame();
         }
@@ -302,6 +328,71 @@ final class ShareSheetGlass {
             if (view.getOutlineProvider() != outline) view.setOutlineProvider(outline);
             if (view.getClipToOutline() != clip) view.setClipToOutline(clip);
             if (view.getAlpha() != alpha) view.setAlpha(alpha);
+        }
+    }
+
+    /** A round button that's held, or on its way back, in Jelly mode. */
+    private static final class HeldButton {
+        final View box;
+        /** Its icon, which Instagram makes smaller under a finger. */
+        private final View icon;
+        private float iconWas = 1f;
+        private final Spring swell = new Spring(460f, JellyFeel.DAMPING, 0.0005f);
+        /** The views around it that cut off what's outside them, up to the list. */
+        private final ArrayList<ViewGroup> unclipped = new ArrayList<>();
+
+        HeldButton(View box, ViewGroup list) {
+            this.box = box;
+            icon = icon(box);
+            swell.snap(1f);
+            for (Object p = box.getParent(); p instanceof ViewGroup; p = ((ViewGroup) p).getParent()) {
+                ViewGroup g = (ViewGroup) p;
+                if (g.getClipChildren()) {
+                    unclipped.add(g);
+                    g.setClipChildren(false);
+                }
+                if (g == list) break;
+            }
+        }
+
+        /**
+         * Instagram doesn't mark these buttons as pressed, it only shrinks their icon: small and
+         * not on its way back, there's a finger on it.
+         */
+        static boolean pressed(View box) {
+            View icon = icon(box);
+            return ((ShareCapsuleDrawable) box.getBackground()).held() || icon != null && icon.getScaleX() < 0.98f;
+        }
+
+        private static View icon(View box) {
+            return box instanceof ViewGroup ? ((ViewGroup) box).getChildAt(0) : null;
+        }
+
+        /** False once it's back at its size. */
+        boolean step(float dt) {
+            float size = icon != null ? icon.getScaleX() : 1f;
+            boolean back = size > iconWas + 0.0005f;
+            iconWas = size;
+            boolean down = box.isAttachedToWindow() && box.getBackground() instanceof ShareCapsuleDrawable
+                    && !back && pressed(box);
+            swell.target = down ? JellyFeel.Sheet.BUTTON : 1f;
+            swell.step(dt);
+            if (!down && swell.isAtRest()) {
+                end();
+                return false;
+            }
+            box.setScaleX(swell.value);
+            box.setScaleY(swell.value);
+            // Held still, it needs no more frames.
+            if (!swell.isAtRest()) box.postInvalidateOnAnimation();
+            return true;
+        }
+
+        void end() {
+            box.setScaleX(1f);
+            box.setScaleY(1f);
+            for (int i = 0; i < unclipped.size(); i++) unclipped.get(i).setClipChildren(true);
+            unclipped.clear();
         }
     }
 
@@ -399,6 +490,12 @@ final class ShareSheetGlass {
         private final boolean glassButtons, glassField;
         private final ArrayList<Saved> saved = new ArrayList<>();
 
+        /** Material 3 Expressive in place of glass: its colors once the sheet is styled. */
+        private final boolean flat;
+        private ExpressiveColors colors;
+        private ExpressiveSheet shapes;
+        /** The sheet's own background, whichever of the two it has. */
+        private Drawable surface;
         private ShareGlassDrawable glass;
         private ShareGlassDrawable.Band band;
         private ShareGlassDrawable.Strip strip;
@@ -413,10 +510,21 @@ final class ShareSheetGlass {
         private final int[] loc = new int[2];
         private int lastX = Integer.MIN_VALUE, lastY, lastW, lastH;
         private final float[] bandOff = new float[2];
+        /** Jelly mode: the sheet's own motion on top of Instagram's, or null. */
+        private SheetRise rise;
+        private long risenAt;
+        /** The sheet was below the screen just before it was looked at, so it's coming up now. */
+        private final boolean fromBelow;
+        /** How far what's on the sheet is scrolled down, px. */
+        private int scrolled;
+        private final ArrayList<HeldButton> held = new ArrayList<>();
+        private long heldAt;
         private float lastBandX = Float.NaN, lastBandY = Float.NaN;
 
         Session(Activity activity, Ids ids, ViewGroup host, ViewGroup panel, View content, View page, boolean comments,
-                boolean gifs) {
+                boolean gifs, boolean flat, boolean fromBelow) {
+            this.flat = flat;
+            this.fromBelow = fromBelow;
             this.activity = activity;
             this.ids = ids;
             this.host = host;
@@ -427,8 +535,14 @@ final class ShareSheetGlass {
             this.gifs = gifs;
             this.decor = activity.getWindow().getDecorView();
             this.density = activity.getResources().getDisplayMetrics().density;
-            this.glassButtons = comments || GlassLook.get(GlassLook.SHARE_BUTTONS);
-            this.glassField = !comments || GlassLook.get(GlassLook.COMMENTS_FIELD);
+            this.glassButtons = flat || comments || GlassLook.get(GlassLook.SHARE_BUTTONS);
+            this.glassField = flat || !comments || GlassLook.get(GlassLook.COMMENTS_FIELD);
+        }
+
+        /** Jelly mode's motion goes on from the page before this one, which ended {@code ago} ms ago. */
+        void goOnFrom(Session before, long ago) {
+            rise = flat ? null : SheetRise.goingOn(before.rise, ago);
+            if (rise != null) risenAt = before.risenAt;
         }
 
         boolean isFor(View panel, View content) {
@@ -443,7 +557,7 @@ final class ShareSheetGlass {
          */
         boolean pageLeft() {
             if (!styled) return false;
-            if (content.getBackground() != glass) return true;
+            if (content.getBackground() != surface) return true;
             View p = page.get();
             if (p == null || !p.isAttachedToWindow()) return true;
             for (Object v = p; v instanceof View; v = ((View) v).getParent()) if (v == content) return false;
@@ -469,18 +583,101 @@ final class ShareSheetGlass {
                 ViewGroup row = actions.list;
                 for (int i = 0, n = row.getChildCount(); i < n; i++) glassButton(row.getChildAt(i));
             }
+            if (flat) {
+                shapes.frame();
+                return;
+            }
+            rise();
+            holdButtons();
             keepFresh();
+        }
+
+        /** Jelly mode: the sheet comes up domed, lands softly and gets rounder on its way out. */
+        private void rise() {
+            if (rise == null) return;
+            long now = System.nanoTime();
+            // After a pause of the app it goes on from where it was, rather than being over.
+            float dt = risenAt == 0 ? 1f / 120f : Math.min(1f / 30f, (now - risenAt) / 1e9f);
+            risenAt = now;
+            boolean rested = rise.atRest();
+            content.getLocationInWindow(loc);
+            rise.step(dt, loc[1], decor.getHeight());
+            if (rested && !rise.atRest() && !LiquidGlassNavBarPatch.jelly(activity)) rise.stop();
+            if (rested && rise.atRest()) return;
+            scrollTo(Math.round(rise.contentBehind()));
+            // The last one draws the plain edge again.
+            glass.setRise(rise.atRest() ? null : rise, loc[1] == lastY && loc[0] == lastX
+                    && SystemClock.uptimeMillis() - refreshedAt < REFRESH_MS);
+            content.invalidate();
+            if (strip != null) strip.invalidateSelf();
+            if (bandView != null) bandView.invalidate();
+            if (!rise.atRest()) content.postInvalidateOnAnimation();
+        }
+
+        /**
+         * What's on the sheet, {@code by} px lower: a scroll moves all of it, touches included, and
+         * neither its background nor anything Instagram moves itself.
+         */
+        private void scrollTo(int by) {
+            int at = content.getScrollY();
+            // Someone else scrolled it: it's theirs. Only put back to 0, it goes on from there.
+            if (at != -scrolled && at != 0) return;
+            scrolled = by;
+            if (at != -by) content.setScrollY(-by);
+        }
+
+        /** Jelly mode: a round button swells a little with its icon while it's held. */
+        private void holdButtons() {
+            ViewGroup row = actions.list;
+            if (comments || row == null) return;
+            for (int i = 0, n = row.getChildCount(); i < n; i++) {
+                View box = ids.buttonContainer != 0 ? row.getChildAt(i).findViewById(ids.buttonContainer) : null;
+                if (box == null || !(box.getBackground() instanceof ShareCapsuleDrawable)
+                        || heldBy(box) || !HeldButton.pressed(box)) continue;
+                if (!LiquidGlassNavBarPatch.jelly(activity)) return;
+                held.add(new HeldButton(box, row));
+            }
+            if (held.isEmpty()) {
+                heldAt = 0;
+                return;
+            }
+            long now = SystemClock.uptimeMillis();
+            float dt = heldAt == 0 ? 1f / 120f : Math.min(1f / 30f, (now - heldAt) / 1000f);
+            heldAt = now;
+            for (int i = held.size() - 1; i >= 0; i--) if (!held.get(i).step(dt)) held.remove(i);
+        }
+
+        private boolean heldBy(View box) {
+            for (int i = 0; i < held.size(); i++) if (held.get(i).box == box) return true;
+            return false;
         }
 
         /** Styles the sheet. False when it isn't laid out yet: tried again next frame, before it draws. */
         private boolean style() {
             if (content.getWidth() <= 0 || content.getHeight() <= 0) return false;
             dark = readDark();
+            if (flat) {
+                colors = ExpressiveColors.now(activity, dark);
+                shapes = new ExpressiveSheet(activity, content, colors);
+                save(content);
+                surface = new Surface(colors.surfaceContainer, 28 * density);
+                content.setBackground(surface);
+                content.setClipToOutline(false);
+                restyle();
+                content.getViewTreeObserver().addOnGlobalLayoutListener(this);
+                return true;
+            }
             glass = new ShareGlassDrawable(content, density, comments ? GlassLook.COMMENTS : GlassLook.SHARE);
             View dimmer = ids.dimmer != 0 ? host.findViewById(ids.dimmer) : null;
             glass.setSkip(dimmer);
             glass.setDark(dark);
+            // The glass is only cut to other shapes than a rounded one from Android 13 on.
+            if (rise == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && LiquidGlassNavBarPatch.jelly(activity)) {
+                rise = new SheetRise(density, fromBelow);
+            }
             save(content);
+            surface = glass;
             content.setBackground(glass);
             content.setClipToOutline(false);
             restyle();
@@ -524,6 +721,10 @@ final class ShareSheetGlass {
             }
             if (comments) {
                 if (glassField) commentField();
+                if (flat) {
+                    shapes.comments();
+                    recipients.set(shapes.rows());
+                }
                 return;
             }
             searchField();
@@ -533,6 +734,7 @@ final class ShareSheetGlass {
             View a = ids.reshareRow != 0 ? content.findViewById(ids.reshareRow) : null;
             if (a == null && ids.reshareRowTop != 0) a = content.findViewById(ids.reshareRowTop);
             actions.set(a instanceof ViewGroup ? (ViewGroup) a : null);
+            if (flat) shapes.share(recipients.list);
         }
 
         private void save(View v) {
@@ -581,7 +783,7 @@ final class ShareSheetGlass {
                 return;
             }
             save(field);
-            field.setBackground(new ShareCapsuleDrawable(density, dark, solidInsets(bg), glass));
+            field.setBackground(field(bg));
         }
 
         /**
@@ -598,7 +800,7 @@ final class ShareSheetGlass {
                 ((ShareCapsuleDrawable) bg).setDark(dark);
             } else if (bg != null) {
                 save(field);
-                field.setBackground(new ShareCapsuleDrawable(density, dark, solidInsets(bg), glass));
+                field.setBackground(field(bg));
             }
             if (dark) lighten(field, 0);
         }
@@ -687,10 +889,17 @@ final class ShareSheetGlass {
             }
             if (bg == null) return;
             save(field);
-            field.setBackground(new ShareCapsuleDrawable(density, dark, solidInsets(bg), glass));
+            field.setBackground(field(bg));
         }
 
         private static final Rect noInsets = new Rect();
+
+        /** What a field's own pill becomes: glass, or a flat tone. */
+        private Drawable field(Drawable own) {
+            return flat ? ShareCapsuleDrawable.flat(density, app.southstar21.extension.shared.settings.ColorMath.mix(
+                    colors.surfaceContainer, colors.onSurface, 0.09f), solidInsets(own))
+                    : new ShareCapsuleDrawable(density, dark, solidInsets(own), glass);
+        }
 
         /** Where an inset drawable draws its shape inside its bounds. */
         private static Rect solidInsets(Drawable bg) {
@@ -705,6 +914,13 @@ final class ShareSheetGlass {
         private void actionRow() {
             View bottom = ids.bottomControl != 0 ? content.findViewById(ids.bottomControl) : null;
             if (bottom == null) return;
+            if (flat) {
+                if (bottom.getBackground() instanceof Surface) return;
+                save(bottom);
+                bottom.setBackground(new Surface(colors.surfaceContainer, 0f));
+                clearBackgrounds(bottom, bottom.getWidth(), 0);
+                return;
+            }
             if (band == null || bottom.getBackground() != band) {
                 save(bottom);
                 band = new ShareGlassDrawable.Band(bottom, content, glass, density);
@@ -743,11 +959,15 @@ final class ShareSheetGlass {
             } else if (isGrey(bg) && isGreyTint(box.getBackgroundTintList())) {
                 // Only the grey discs: Instagram may still color the disc for an app (WhatsApp,
                 // Meta AI), and then the capsule shows the colored one.
-                ShareCapsuleDrawable capsule = new ShareCapsuleDrawable(density, dark, noInsets, glass);
+                ShareCapsuleDrawable capsule = flat
+                        ? ExpressiveSheet.action(colors, density)
+                        : new ShareCapsuleDrawable(density, dark, noInsets, glass);
                 save(box, true);
                 box.setBackground(capsule);
                 capsule.setOriginal(bg);
             }
+            // Colored now, or whenever Instagram colors it.
+            if (flat) shapes.appDisc(box);
         }
 
         /**
@@ -790,6 +1010,10 @@ final class ShareSheetGlass {
             if (content.getViewTreeObserver().isAlive()) {
                 content.getViewTreeObserver().removeOnGlobalLayoutListener(this);
             }
+            if (shapes != null) shapes.end();
+            for (int i = 0; i < held.size(); i++) held.get(i).end();
+            held.clear();
+            scrollTo(0);
             if (strip != null) {
                 decor.getOverlay().remove(strip);
                 strip = null;
@@ -822,7 +1046,15 @@ final class ShareSheetGlass {
     /** A background the glass puts on a view. */
     static boolean isOurs(Drawable d) {
         return d instanceof ShareGlassDrawable || d instanceof ShareCapsuleDrawable
-                || d instanceof ShareGlassDrawable.Band || d instanceof RowPress;
+                || d instanceof ShareGlassDrawable.Band || d instanceof RowPress || d instanceof Surface;
+    }
+
+    /** Material 3 Expressive's flat sheet, or a part of it. */
+    private static final class Surface extends GradientDrawable {
+        Surface(int color, float cornerPx) {
+            setColor(color);
+            setCornerRadii(new float[]{cornerPx, cornerPx, cornerPx, cornerPx, 0, 0, 0, 0});
+        }
     }
 
     /** True for a plain color or a GradientDrawable shape with a solid fill. */

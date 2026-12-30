@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.25.0** (`main`) · **16 patches** across **13 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.49.0** (`main`) · **24 patches** across **21 apps** · back to [README](README.md)
 
 ---
 
@@ -14,13 +14,33 @@
 
 ---
 
+## App For Children (com.tappyhappy.appforchildren)
+
+**Supported versions:** `1.09`
+
+| Patch | Details |
+|---|---|
+| **Unlock all puzzles** | Unlocks every puzzle so the whole set is available without purchase. |
+
+---
+
+## Foldy (app.foldy.widgets)
+
+**Supported versions:** `1.0.11`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium and remove ads** | Unlocks Foldy Pro (pro.json + settings.json + synthetic foldy_pro IAP), kills PairIP, and blocks MobileAds init. |
+
+---
+
 ## Fun For Toddlers (com.tappyhappy.funfortoddlers)
 
 **Supported versions:** `1.15`
 
 | Patch | Details |
 |---|---|
-| **Unlock all levels** | Unlocks all levels. |
+| **Unlock all levels** | Unlocks every level and pack without an in-app purchase. |
 
 ---
 
@@ -30,7 +50,27 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock premium** | Desbloquea premium y desactiva analytics. Incluye bypass PairIP. |
+| **Unlock premium** | Unlocks premium, turns off analytics, and bypasses PairIP so the app stays open. |
+
+---
+
+## GlassOS Widgets (com.dci.dev.oswidgets)
+
+**Supported versions:** `1.0.27`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium** | Unlocks Lifetime Pro, shows the Pro plan in the UI, and turns off analytics and crash reporting. |
+
+---
+
+## Icon Changer Themes (com.eco.iconchanger.themes)
+
+**Supported versions:** `1.1.52`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium, hide ads and tracking** | Unlocks premium, removes ads and paywall screens, and disables analytics tracking. |
 
 ---
 
@@ -40,7 +80,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock subscription** | Unlocks the full subscription. |
+| **Unlock subscription** | Unlocks the full subscription and related cross-app trust checks. |
 
 ---
 
@@ -50,7 +90,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock premium** | Unlocks all levels. |
+| **Unlock premium** | Unlocks all levels, hides lock icons, and skips ad and premium prompts. |
 
 ---
 
@@ -60,7 +100,17 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock premium** | Unlocks premium features. |
+| **Unlock premium** | Unlocks premium widgets and turns off PairIP license checks. |
+
+---
+
+## N0 Widgets (com.n0white.n0widgets)
+
+**Supported versions:** `3.4.1`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium and hide ads** | Unlocks premium, removes ads, and bypasses PairIP license checks. |
 
 ---
 
@@ -74,11 +124,21 @@
 
 ---
 
+## Peekaboo Kids (com.tappyhappy.peekaboo)
+
+**Supported versions:** `1.25`
+
+| Patch | Details |
+|---|---|
+| **Unlock all categories** | Unlocks every category so all content is available without purchase. |
+
+---
+
 ## Puzzle For Children (com.tappyhappy.puzzleforchildren)
 
 | Patch | Details |
 |---|---|
-| **Unlock all levels** | Unlocks all levels. |
+| **Unlock all levels** | Unlocks every level and pack without an in-app purchase. |
 
 ---
 
@@ -118,7 +178,7 @@
 
 | Patch | Details |
 |---|---|
-| **Unlock pro** | Unlocks pro features. |
+| **Unlock pro** | Unlocks pro features and stops PairIP from closing the app. |
 
 ---
 
@@ -132,10 +192,30 @@
 
 ---
 
+## Widgetly (com.alexisraimbault.widgetly.app)
+
+**Supported versions:** `2.1.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium and bypass PairIP** | Unlocks Pro entitlements, bypasses PairIP license checks, and disables analytics tracking. Local Pro only; server-gated features may stay limited. |
+
+---
+
+## WidgetWand (com.mazzestudios.widgetwand)
+
+**Supported versions:** `1.0.0`
+
+| Patch | Details |
+|---|---|
+| **Unlock premium and disable PairIP** | Unlocks Pro in Settings and widgets (prefs, StateFlow, blocks RevenueCat overwrite), disables PairIP, spoofs install source and signature. |
+
+---
+
 ## Universal
 
 | Patch | Details |
 |---|---|
 | **Clone app** | Installs a second copy of the app with its own data. Pick a number (1–50). Use the same number again when you update that copy.<br><sub>Options: Clone number, Custom package (optional), Update permissions, +1 more</sub> |
-| **Randomize device identity** | Gives each clone a random device identity.each time the patch is applied. Useful so every clone has a different identity. |
+| **Randomize device identity** | Gives each clone a random device identity each time the patch is applied, so every clone has a different identity. |
 | **Request unrestricted battery** | Asks for unrestricted battery when the app starts. |

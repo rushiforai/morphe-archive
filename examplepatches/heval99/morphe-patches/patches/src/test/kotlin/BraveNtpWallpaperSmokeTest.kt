@@ -13,8 +13,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
 import com.reandroid.arsc.chunk.TableBlock
@@ -40,10 +38,6 @@ class BraveNtpWallpaperSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef() = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
 
     /** Opcode, registers, literal and reference: equal lists mean identical code. */
     private fun Instruction.sig(): String = buildString {
@@ -105,7 +99,7 @@ class BraveNtpWallpaperSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.brave.browser",
-            version = "1.101.67",
+            version = "1.101.68",
             // With Disable ads, which also changes the NTP image path (sponsored factory returns null): no overlap.
             patchNames = setOf("Custom new tab wallpaper", "Disable ads"),
             options = mapOf("Custom new tab wallpaper" to mapOf("wallpaperFile" to image.absolutePath)),
@@ -134,7 +128,7 @@ class BraveNtpWallpaperSmokeTest {
                         if (entry == null || entry.isNull || !entry.isScalar) continue
                         val value = entry.resValue ?: continue
                         out["%08x %s".format(entry.resourceId, entry.resConfig.qualifiers)] =
-                            "${value.type}:${value.data}:${value.valueAsString}"
+                            "${value.dataType()}:${value.data}:${value.dataAsString}"
                     }
                     return out
                 }

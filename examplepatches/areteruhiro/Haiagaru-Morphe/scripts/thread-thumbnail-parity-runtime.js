@@ -18,7 +18,10 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
   const input=Array.$new();input.add(StringClass.$new(selected));
   function create(){const args=[source,input,Java.use('java.lang.Integer').valueOf(0)];if(factory.getParameterTypes().length===4)args.push(null);return Java.cast(factory.invoke(null,Java.array('java.lang.Object',args)),Intent);}
   const on=create(),gallery=on.getStringArrayListExtra('haiagaru.media.links');check(gallery!==null&&gallery.equals(all),'native factory carries complete ordered snapshot');
-  check(on.getBooleanExtra('haiagaru.media.thread',false),'native factory marks whole thread');check(on.getIntExtra('index',-1)===0&&on.getStringArrayListExtra('links').equals(input),'native selection remains independent of whole-thread index');
+  check(on.getBooleanExtra('haiagaru.media.thread',false),'native factory marks whole thread');
+  const originLinks=on.getStringArrayExtra('haiagaru.media.originUrls'),originNumbers=on.getIntArrayExtra('haiagaru.media.originNumbers');
+  if(!version.includes('226')){check(on.getStringExtra('haiagaru.media.originThread')!==null&&originLinks!==null&&originNumbers!==null&&originLinks.length===originNumbers.length,'source response map accompanies opened gallery');const originIndex=[...originLinks].map(String).indexOf(selected);check(originIndex>=0&&originNumbers[originIndex]>0,'selected image has exact source response number');}
+check(on.getIntExtra('index',-1)===0&&on.getStringArrayListExtra('links').equals(input),'native selection remains independent of whole-thread index');
   const viewer=Java.use('android.content.ContextWrapper').$new(source);const wrapped=Intent.$new();wrapped.putStringArrayListExtra('links',input);Nav.prepareNativeIntent(wrapped,viewer);check(wrapped.getStringArrayListExtra('haiagaru.media.links').equals(all),'wrapped context uses same gallery');
   pref.edit().putBoolean(key,false).commit();check(!Nav.openThreadThumbnail(source,selected),'OFF leaves direct thumbnail to native handler');
   const off=create();check(!off.hasExtra('haiagaru.media.links')&&!off.hasExtra('haiagaru.media.thread')&&off.getStringArrayListExtra('links').equals(input),'OFF keeps native factory scope');
@@ -26,7 +29,7 @@ rpc.exports={test(){return new Promise((resolve,reject)=>Java.perform(()=>Java.s
   setTimeout(()=>Java.perform(()=>Java.scheduleOnMainThread(()=>{
    try{let viewer;Java.choose('jp.syoboi.a2chMate.activity.ImagesViewer2Activity',{onMatch(a){if(!a.isFinishing()&&a.getWindow().getDecorView().hasWindowFocus())viewer=Java.retain(a);},onComplete(){}});
     if(!viewer)throw Error('thumbnail viewer not opened');
-    try{const incoming=viewer.getIntent();check(incoming.getStringArrayListExtra('haiagaru.media.links').equals(all),'opened viewer carries complete factory snapshot');check(incoming.getStringArrayListExtra('links').equals(input)&&incoming.getIntExtra('index',-1)===0&&incoming.getData()===null,'opened viewer uses legacy native launch shape');check(String(Nav.current(viewer))===selected,'opened viewer selects clicked image');resolve({version,checks:checks.length,passed:checks});}finally{viewer.finish();}
+    try{const incoming=viewer.getIntent();check(incoming.getStringArrayListExtra('haiagaru.media.links').equals(all),'opened viewer carries complete factory snapshot');check(incoming.getStringArrayListExtra('links').equals(input)&&incoming.getIntExtra('index',-1)===0&&incoming.getData()===null,'opened viewer uses legacy native launch shape');check(String(Nav.current(viewer))===selected,'opened viewer selects clicked image');if(!version.includes('226')){check(Nav.originNumber(viewer)>0,'opened viewer resolves current source response');}resolve({version,checks:checks.length,passed:checks});}finally{viewer.finish();}
    }catch(e){console.log('THUMBNAIL_VIEWER_ERROR '+String(e.stack||e));reject(Error(String(e.stack||e)));}
   })),2000);
  }finally{const edit=pref.edit();had?edit.putBoolean(key,old):edit.remove(key);edit.commit();}

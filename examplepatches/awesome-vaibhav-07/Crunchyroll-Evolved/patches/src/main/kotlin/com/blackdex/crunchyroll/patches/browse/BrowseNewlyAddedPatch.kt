@@ -5,24 +5,24 @@ import com.blackdex.crunchyroll.patches.shared.Constants
 import com.blackdex.crunchyroll.patches.shared.removeBeforeExtend
 
 private val removeBrowseSortClasses = removeBeforeExtend(
-    "Lcj0/c\$a;",
-    "Lcj0/g;",
-    "Lfl/e\$a;",
-    "Ljl/o;",
-    "Lwl/p\$e;",
-    "Lbr0/n1\$a;",
-    "Lbr0/o1;",
-    "Lbr0/r2;",
     "Lcom/ellation/crunchyroll/presentation/main/browse/BrowseBottomBarActivity;",
-    "Lcr0/f;",
-    "Lhr0/c;",
-    "Lmx0/d;",
-    "Lnx0/b;",
-    "Lss0/c\$a;",
-    "Lss0/f;",
-    "Lts0/a;",
-    "Lus0/f;",
-    "Lus0/h\$a;"
+    "Ler0/g1\$a;",
+    "Ler0/h1;",
+    "Ler0/l2;",
+    "Lfj0/c\$a;",
+    "Lfj0/g;",
+    "Lfr0/f;",
+    "Lhl/e\$a;",
+    "Lkr0/c;",
+    "Lll/o;",
+    "Lpx0/d;",
+    "Lqx0/b;",
+    "Lvs0/c\$a;",
+    "Lvs0/f;",
+    "Lws0/a;",
+    "Lxs0/f;",
+    "Lxs0/h\$a;",
+    "Lyl/q\$e;"
 )
 
 @Suppress("unused")

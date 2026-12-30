@@ -1,25 +1,28 @@
 package app.template.extension.fotmob;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The (R8-renamed) field names of FotMob's data models ({@code com.fotmob.models.*}) that the
- * Spoiler-free and Hide countries/competitions hooks read through reflection.
+ * Spoiler-free, list filter, Copy match details and Copy match statistics hooks read through reflection, and the names of the few
+ * getters they call ({@code League.shownName}).
  *
  * <p>Keys are {@code Class.fieldName} with the field name FotMob used before R8 renamed them (242:
  * {@code Match.HomeTeam}, {@code League.rawCountryCode}). The patch resolves every field at patch
  * time from semantic anchors (toString labels, unique types, getter shapes), fails the patch when a
- * field has no or several candidates, and rewrites {@link #spoilerNames()} and {@link #filterNames()}
- * to {@code key=name;key=name}. A patch that is not applied leaves its stub empty. While both stubs
- * are empty (an unpatched extension, unit tests) every key stands for the field of the same name.
- * Once either is filled, a key neither knows throws, so a missing resolution shows as a failure
+ * field has no or several candidates, and rewrites {@link #spoilerNames()}, {@link #filterNames()},
+ * {@link #copyNames()} and {@link #statisticsNames()} to {@code key=name;key=name}. A patch that is not applied leaves its stub empty. While all
+ * stubs are empty (an unpatched extension, unit tests) every key stands for the field of the same name.
+ * Once one is filled, a key none of them knows throws, so a missing resolution shows as a failure
  * instead of reading the wrong field.
  */
 final class FotMobModels {
     private static final ConcurrentHashMap<String, Field> FIELDS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Method> METHODS = new ConcurrentHashMap<>();
     private static volatile Map<String, String> names;
 
     private FotMobModels() {
@@ -30,8 +33,21 @@ final class FotMobModels {
         return "";
     }
 
-    /** Patched by Hide countries / Hide competitions: the fields its filters read. Empty when not patched. */
+    /** Patched by the list filters (countries, competitions, finished matches): the fields they read. Empty when not patched. */
     static String filterNames() {
+        return "";
+    }
+
+    /** Patched by Copy match details: the fields of a match it copies. Empty when not patched. */
+    static String copyNames() {
+        return "";
+    }
+
+    /**
+     * Patched by Copy match statistics: the fields of a match it names, and the classes ({@code StatRow.class}) and
+     * fields of the statistics rows. Empty when not patched.
+     */
+    static String statisticsNames() {
         return "";
     }
 
@@ -50,7 +66,7 @@ final class FotMobModels {
 
     private static Map<String, String> names() {
         Map<String, String> current = names;
-        if (current == null) names = current = parse(spoilerNames(), filterNames());
+        if (current == null) names = current = parse(spoilerNames(), filterNames(), copyNames(), statisticsNames());
         return current;
     }
 
@@ -76,5 +92,17 @@ final class FotMobModels {
             FIELDS.put(cacheKey, field);
         }
         return field;
+    }
+
+    /** The accessible method of {@code owner} that {@code key} names. */
+    static Method method(Class<?> owner, String key, Class<?>... parameters) throws Exception {
+        String cacheKey = owner.getName() + '#' + key;
+        Method method = METHODS.get(cacheKey);
+        if (method == null) {
+            method = owner.getDeclaredMethod(name(key), parameters);
+            method.setAccessible(true);
+            METHODS.put(cacheKey, method);
+        }
+        return method;
     }
 }

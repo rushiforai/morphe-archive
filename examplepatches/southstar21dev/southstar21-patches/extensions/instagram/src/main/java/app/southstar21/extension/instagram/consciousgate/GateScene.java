@@ -10,6 +10,7 @@ import app.southstar21.extension.instagram.preview.Scene;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.shared.settings.SystemColors;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Conscious gate in pictures, one per group of options: the screens it closes, the daily time and
@@ -27,12 +28,12 @@ final class GateScene extends Scene {
             ConsciousGatePatch.GATE_EXPLORE, ConsciousGatePatch.GATE_STORIES, ConsciousGatePatch.GATE_FEEDS};
     private static final String[] SCREEN_NAMES = {"Home feed", "Reels", "Explore", "Stories", "Post feeds"};
 
-    private GateScene(Activity activity, Setting focus, boolean demo) {
-        super(activity, ConsciousGatePatch.SETTINGS, focus, demo);
+    private GateScene(Activity activity, Setting focus) {
+        super(activity, ConsciousGatePatch.SETTINGS, focus);
     }
 
-    static View create(Activity activity, Setting focus, boolean demo) {
-        return new GateScene(activity, focus, demo);
+    static View create(Activity activity, Setting focus) {
+        return new GateScene(activity, focus);
     }
 
     @Override
@@ -103,7 +104,7 @@ final class GateScene extends Scene {
             c.drawRoundRect(rect, 10f, 10f, paint);
             paint.setStyle(Paint.Style.FILL);
             if (SCREENS[i] == focus) {
-                float a = demo ? 1f : clamp(1f - (clock() - 1600) / 2000f);
+                float a = 1f;
                 if (a > 0f) {
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(2.4f);
@@ -183,7 +184,15 @@ final class GateScene extends Scene {
         sayCentered(c, weekend ? "on a Saturday" : "on a weekday", cx, cy + r + 24f, 11f, sub, false);
 
         // The week: weekday bars in the accent, the weekend lighter.
-        String[] days = {"M", "T", "W", "T", "F", "S", "S"};
+        // Each day's first letter in the menu's language, Monday first.
+        String[] names = new java.text.DateFormatSymbols(Tr.locale()).getShortWeekdays();
+        int[] order = {java.util.Calendar.MONDAY, java.util.Calendar.TUESDAY, java.util.Calendar.WEDNESDAY,
+                java.util.Calendar.THURSDAY, java.util.Calendar.FRIDAY, java.util.Calendar.SATURDAY, java.util.Calendar.SUNDAY};
+        String[] days = new String[7];
+        for (int i = 0; i < 7; i++) {
+            String n = names[order[i]];
+            days[i] = n.isEmpty() ? "" : n.substring(0, 1).toUpperCase(Tr.locale());
+        }
         float bx = cx + r + 34f, bw = 15f, gap = Math.min(16f, (w - bx - 14f - 7 * bw) / 6f);
         float base = h - 34f, tall = h - 92f;
         for (int i = 0; i < 7; i++) {
@@ -221,7 +230,7 @@ final class GateScene extends Scene {
         for (float y = top - 18f; y < bottom + 6f; y += 6f) c.drawRect(mid - 0.75f, y, mid + 0.75f, y + 3f, paint);
         sayCentered(c, "Midnight", mid, top - 24f, 11f, sub, false);
         icon(c, "sunrise", mark, bottom + 20f, 18f, ACCENT, 2f, 255);
-        String newDay = "New day at " + app.southstar21.extension.instagram.settings.TimeSetting.format(Math.round(ds) * 60);
+        String newDay = Tr.f("New day at %s", app.southstar21.extension.instagram.settings.TimeSetting.format(Math.round(ds) * 60));
         float half = measure(newDay, 12.5f, true) / 2f;
         sayCentered(c, newDay, Math.max(l + half, Math.min(r - half, mark)), bottom + 44f, 12.5f, ink, true);
         sayCentered(c, "20:00", l + 14f, bottom + 18f, 10f, sub, false);
@@ -236,9 +245,9 @@ final class GateScene extends Scene {
     // region Schedule
 
     private void schedule(Canvas c) {
-        // In a demo the hand does the showing, so the parts stay as picked rather than blinking.
-        float quiet = demo ? (on(ConsciousGatePatch.QUIET_HOURS) ? 1f : 0f) : onF(ConsciousGatePatch.QUIET_HOURS);
-        float morning = demo ? (on(ConsciousGatePatch.MORNING_START) ? 1f : 0f) : onF(ConsciousGatePatch.MORNING_START);
+        // The hand does the showing, so the parts stay as picked rather than blinking.
+        float quiet = on(ConsciousGatePatch.QUIET_HOURS) ? 1f : 0f;
+        float morning = on(ConsciousGatePatch.MORNING_START) ? 1f : 0f;
         float qFrom = minutes(ConsciousGatePatch.QUIET_FROM) / 60f;
         float qUntil = minutes(ConsciousGatePatch.QUIET_UNTIL) / 60f;
         float mUntil = minutes(ConsciousGatePatch.MORNING_TIME) / 60f;
@@ -341,7 +350,7 @@ final class GateScene extends Scene {
         int extraMin = Math.round(num(ConsciousGatePatch.EXTRA_MINUTES));
         int times = Math.round(num(ConsciousGatePatch.EXTRA_TIMES));
         String message = ConsciousGatePatch.MESSAGE.get();
-        if (TextUtils.isEmpty(message) && focus == ConsciousGatePatch.MESSAGE && demo) message = "Go for a walk";
+        if (TextUtils.isEmpty(message) && focus == ConsciousGatePatch.MESSAGE) message = "Go for a walk";
         String title = TextUtils.isEmpty(message) ? "That's the feed for today" : message;
 
         // A compact gate card, under the caption's room at the top.
@@ -357,13 +366,13 @@ final class GateScene extends Scene {
         float titleSp = measure(title, 15f, true) > cw - 24f ? 12.5f : 15f;
         sayCentered(c, title, w / 2f, ct + 34f, titleSp, ink, true);
         int budget = Math.round(num(ConsciousGatePatch.WEEKDAY_MINUTES));
-        sayCentered(c, "You've had your " + budget + " minutes.", w / 2f, ct + 52f, 11f, sub, false);
+        sayCentered(c, Tr.f("You've had your %s minutes.", budget), w / 2f, ct + 52f, 11f, sub, false);
         if (times > 0) {
             int wait = Math.round(num(ConsciousGatePatch.EXTRA_WAIT));
             String label;
             float ready;
             if (focus == ConsciousGatePatch.EXTRA_WAIT) {
-                label = wait > 0 ? "Wait " + wait + " s" : extraMin + " more minutes";
+                label = wait > 0 ? Tr.f("Wait %s s", wait) : Tr.f("%s more minutes", extraMin);
                 ready = wait > 0 ? 0f : 1f;
             } else {
                 // The countdown, sped up: it runs out, then the button wakes.
@@ -371,12 +380,12 @@ final class GateScene extends Scene {
                 float run = span(t, 300, 2300);
                 int left = Math.round(wait * (1f - run));
                 ready = wait == 0 ? 1f : span(t, 2300, 2500);
-                label = left > 0 ? "Wait " + left + " s" : extraMin + " more minute" + (extraMin == 1 ? "" : "s");
+                label = left > 0 ? Tr.f("Wait %s s", left) : Tr.n(extraMin, "1 more minute", "%s more minutes");
             }
             float bw = measure(label, 12.5f, true) + 32f;
             box(c, w / 2f - bw / 2f, ct + 66f, w / 2f + bw / 2f, ct + 94f, 14f, withAlpha(ACCENT, 0.45f + 0.55f * ready));
             sayCentered(c, label, w / 2f, ct + 84.5f, 12.5f, 0xFFFFFFFF, true);
-            String note = times == 1 ? "Once a day" : times + " times a day";
+            String note = times == 1 ? Tr.t("Once a day") : Tr.f("%s times a day", times);
             sayCentered(c, note, w / 2f, ct + 112f, 10.5f, sub, false);
         } else {
             sayCentered(c, "No extra time today.", w / 2f, ct + 74f, 11f, sub, false);

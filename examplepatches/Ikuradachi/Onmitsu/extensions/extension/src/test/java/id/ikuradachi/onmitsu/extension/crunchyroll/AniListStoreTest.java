@@ -100,13 +100,16 @@ public class AniListStoreTest {
         Map<String, String> data = new HashMap<>();
         data.put(AniListStore.DONE + "ep1", "s1");
         data.put(AniListStore.PENDING + "ep2", "");
+        data.put(AniListStore.MARK + "ep3", "1000");
         store.record(data);
 
         store.connect("tok2", "alice");
+        assertEquals(Collections.singletonList("ep3"), store.marks());
         assertEquals("s1", store.get(AniListStore.DONE + "ep1"));
         assertEquals("", store.get(AniListStore.PENDING + "ep2"));
 
         store.connect("tok3", "bob");
+        assertTrue(store.marks().isEmpty());
         assertNull(store.get(AniListStore.DONE + "ep1"));
         assertNull(store.get(AniListStore.PENDING + "ep2"));
         assertEquals("bob", store.user());

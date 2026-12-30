@@ -9,6 +9,8 @@ import java.util.Map;
 
 import app.southstar21.extension.instagram.Health;
 import app.southstar21.extension.instagram.InstagramHooks;
+import app.southstar21.extension.shared.community.Api;
+import app.southstar21.extension.shared.community.Community;
 
 /**
  * My status messages on the patches, from the Community server: "Reels glass: known issue on this

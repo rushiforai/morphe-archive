@@ -40,7 +40,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** What the server does with one request. */
-private data class Reply(
+internal data class Reply(
     val code: Int = 200,
     val body: ByteArray = ByteArray(0),
     /** Bytes after which the connection is cut, although more were announced. */
@@ -51,7 +51,7 @@ private data class Reply(
     val stall: Boolean = false,
 )
 
-private class Server : AutoCloseable {
+internal class Server : AutoCloseable {
     private val socket = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
     val port get() = socket.localPort
     /** Request line and headers, lower case, of every request. */

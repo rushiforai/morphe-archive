@@ -66,9 +66,6 @@ internal const val RING_BRUSH_COLORS = "$EXTENSION_PACKAGE/stories/StoryRing;->b
 /** Where the spinning ring around a group of profile pictures hands on each color it pairs with a stop (#187). */
 internal const val RING_GROUP_COLORS = "$EXTENSION_PACKAGE/stories/StoryRing;->composeStop(FJ)J"
 
-/** [RING_GROUP_COLORS] for a build whose group ring pairs each color with its stop boxed, a Float (457's 386314341). */
-internal const val RING_GROUP_BOXED_COLORS = "$EXTENSION_PACKAGE/stories/StoryRing;->composeBoxedStop(Ljava/lang/Object;J)J"
-
 private fun refuse(detail: String, patch: String = PATCH): Nothing = throw PatchException("$patch: $detail")
 
 /** What the ring's own setter takes: the builder's parameters without the ring, which is `this` there. */
@@ -82,15 +79,14 @@ internal class RingGradient(val name: String, val parameters: List<String>, val 
 
 /**
  * Finds every place a ring builds its gradient, and checks each before anything changes. The ring
- * is a view that keeps its class name. Its builder is its one method answering a gradient that takes
- * [GRADIENT_PARAMETERS] when static or, as on every 455 build, [SETTER_PARAMETERS] with the ring as
- * `this`. Most of 454's builds and every 455 build also give the view a private
- * setter taking [SETTER_PARAMETERS] that makes the same gradient with its own copy of the builder's
- * code and keeps it (#518). That setter is what the stories row's rings go through, from the ring's
- * measure and from every ring spec it's given, and the builder only serves a couple of other
- * callers. Where the setter calls the builder instead, as on 386014704, only the builder makes
- * a gradient. Both are called when a ring is measured or given its colors, never once a frame. A
- * seen story's ring is drawn with another paint and doesn't come through here.
+ * is a view that keeps its class name. Its builder is its one instance method answering a gradient
+ * that takes [SETTER_PARAMETERS], the ring being `this` (A00 on 386614099). Every 460 build also
+ * gives the view a setter taking [SETTER_PARAMETERS] that makes the same gradient with its own copy
+ * of the builder's code and keeps it (A05 on 386614099, #518). That setter is what the stories row's
+ * rings go through, from the ring's measure and from every ring spec it's given, and the builder
+ * only serves a couple of other callers, so the patch needs exactly one such setter beside the
+ * builder. Both are called when a ring is measured or given its colors, never once a frame. A seen
+ * story's ring is drawn with another paint and doesn't come through here.
  *
  * No other method of the view may make a gradient from colors and stops, since the patch wouldn't
  * know where its colors are. Each hook goes first, so nothing may jump back to a first
@@ -107,8 +103,8 @@ internal fun findRingGradients(patch: String = PATCH): List<RingGradient> {
         refuse("$GRADIENT_SPINNER->${builder.name} no longer makes its gradient from an array of colors and an array of stops", patch)
     }
     val setters = spinner.methods.filter { it.isRingSetter() && it.makesGradientFromArrays() }
-    if (setters.size > 1) {
-        refuse("expected at most one setter in $GRADIENT_SPINNER making its own gradient from stops and colors, found ${setters.size}", patch)
+    if (setters.size != 1) {
+        refuse("expected one setter in $GRADIENT_SPINNER making its own gradient from stops and colors, found ${setters.size}", patch)
     }
     val unread = spinner.methods.filter { it.makesGradientFromArrays() && !it.isRingBuilder() && !it.isRingSetter() }
     if (unread.isNotEmpty()) {
@@ -125,18 +121,17 @@ internal fun findRingGradients(patch: String = PATCH): List<RingGradient> {
 private fun Method.ringGradient(patch: String): RingGradient {
     val where = "$GRADIENT_SPINNER->$name"
     if (0 in jumpTargets()) refuse("something jumps back to the first instruction of $where", patch)
-    // The setter has no ring parameter, so each of its parameters is one place earlier.
-    val shift = if (AccessFlags.STATIC.isSet(accessFlags)) 0 else 1
-    val colors = parameterRegisterNumber(COLORS_PARAMETER - shift)
-    val stops = parameterRegisterNumber(STOPS_PARAMETER - shift)
+    // The ring is `this`, so each parameter is one place earlier than in [GRADIENT_PARAMETERS].
+    val colors = parameterRegisterNumber(COLORS_PARAMETER - 1)
+    val stops = parameterRegisterNumber(STOPS_PARAMETER - 1)
     if (colors > HIGHEST_LISTED_REGISTER || stops > HIGHEST_LISTED_REGISTER) {
         refuse("$where keeps its colors in v$colors and its stops in v$stops, past the registers a call can list", patch)
     }
     return RingGradient(name, parameterTypes.map(CharSequence::toString), colors, stops)
 }
 
-private fun Method.isRingBuilder() = returnType == LINEAR_GRADIENT && parameterTypes.map(CharSequence::toString) ==
-    if (AccessFlags.STATIC.isSet(accessFlags)) GRADIENT_PARAMETERS else SETTER_PARAMETERS
+private fun Method.isRingBuilder() = !AccessFlags.STATIC.isSet(accessFlags) && returnType == LINEAR_GRADIENT &&
+    parameterTypes.map(CharSequence::toString) == SETTER_PARAMETERS
 
 private fun Method.isRingSetter() = !AccessFlags.STATIC.isSet(accessFlags) && returnType == "V" &&
     parameterTypes.map(CharSequence::toString) == SETTER_PARAMETERS
@@ -146,9 +141,8 @@ private fun Method.makesGradientFromArrays() =
 
 /**
  * The methods that put Instagram's default ring together: each is in a class loading
- * [DEFAULT_RING] and loads every one of [DEFAULT_RING_STOPS]. On 450 there is one in every build.
- * 455's arm64, x86 and x86_64 builds have two, a RingSpec and a ring with its angle, in two
- * lambda classes, both with the same stops.
+ * [DEFAULT_RING] and loads every one of [DEFAULT_RING_STOPS]. Each 460 build has one (08hB.invoke
+ * on 386614099).
  */
 internal fun findDefaultRingStops(): List<String> =
     classesLoadingString(DEFAULT_RING).flatMap { classDef ->
@@ -207,30 +201,29 @@ internal class ComposeRing(
 
 /**
  * Finds where Compose screens put Instagram's default ring together (#528). The ring view's builder
- * never sees that ring: Compose reads the ring's colors as a list from the default ring and turns
- * them into an array with a static taking a list and answering an int array, then makes Compose
- * colors from that array. On 454 the method doing that loads [DEFAULT_RING] itself
- * (`LX/0IDN;->A00()`). On every 455 build it reads the name from the default ring's own class
- * instead: a static taking only that class, the one a method loading [DEFAULT_RING] makes from two
- * lists and four doubles (its colors, its stops and its two points). Both kinds are searched, and
- * no other method of either kind turns a list into an array. Exactly one call like it, in exactly
- * one such method, is what the patch can be sure of. The hook goes right after the array lands, so
- * nothing may jump there.
+ * never sees that ring: Compose reads the ring's colors as a list from the default ring's own class
+ * and turns them into an array with a static taking a list and answering an int array, then makes
+ * Compose colors from that array. The method doing that is a static taking only that class, the one
+ * a method loading [DEFAULT_RING] makes from two lists and four doubles (its colors, its stops and
+ * its two points): `LX/0153;->A00(LX/00f9;)` on 386614099, the same shape on each 460 build. The
+ * method loading the name never turns the list into an array itself, and no other method taking
+ * that class does. Exactly one call like it, in exactly one such method, is what the patch can be
+ * sure of. The hook goes right after the array lands, so nothing may jump there.
  */
 internal fun findComposeRing(patch: String = PATCH): ComposeRing {
-    val named = classesLoadingString(DEFAULT_RING).flatMap { classDef ->
-        classDef.methods.filter { loadsString(it, DEFAULT_RING) }.map { classDef.type to it }
+    val rings = classesLoadingString(DEFAULT_RING).flatMapTo(LinkedHashSet()) { classDef ->
+        classDef.methods.filter { loadsString(it, DEFAULT_RING) }.flatMap { it.defaultRingsMade() }
     }
-    val takers = named.flatMapTo(LinkedHashSet()) { (_, method) -> method.defaultRingsMade() }.flatMap { ring ->
+    val takers = rings.flatMap { ring ->
         classesReadingObjects(ring, LIST).flatMap { classDef ->
             classDef.methods.filter { it.parameterTypes.map(CharSequence::toString) == listOf(ring) }.map { classDef.type to it }
         }
     }
-    val found = (named + takers).distinctBy { (type, method) -> "$type->${method.name}(${method.parameterTypes.joinToString("")})" }
+    val found = takers.distinctBy { (type, method) -> "$type->${method.name}(${method.parameterTypes.joinToString("")})" }
         .flatMap { (type, method) -> method.colorArraysFromLists().map { at -> Triple(type, method, at) } }
     val (type, method, call) = found.singleOrNull()
         ?: refuse(
-            "expected one place a method loading \"$DEFAULT_RING\" turns a list of colors into an array, found ${found.size}" +
+            "expected one place a method taking the default ring's own class turns a list of colors into an array, found ${found.size}" +
                 found.joinToString(prefix = if (found.isEmpty()) "" else ": ") { "${it.first}->${it.second.name} at ${it.third}" },
             patch,
         )
@@ -344,10 +337,8 @@ internal class GroupRing(val type: String, val name: String, val parameters: Lis
  * Finds the spinning ring around a group of profile pictures (#187). It never sees the default ring
  * or the chat list's brush: it reads Instagram's yellow, orange, pink and purple from Compose's
  * palette itself and pairs each with one of [COMPOSE_RING_STOPS], the stop loaded by a `const` just
- * before a static taking a float and a long that answers the pair (`LX/0N9F;->A01` on 457's
- * 386314286, pairing through `LX/0ArC;->A0f(FJ)`). Redex merged that static on 386314341 into one
- * taking an object and a long, so there the stop is boxed as a Float first (`LX/0N9i;->A01`, through
- * `LX/089w;->A0t(Ljava/lang/Object;J)`). Exactly one method pairing all four, in order, through one
+ * before a static taking a float and a long that answers the pair (`LX/0rFA;->A01` on 386614099,
+ * four such pairings on each 460 build). Exactly one method pairing all four, in order, through one
  * static is what the patch can be sure of; a build with none or more, or one where something jumps
  * onto a pairing, is refused, and the patches go in without that ring.
  */
@@ -366,25 +357,17 @@ internal fun findGroupRing(patch: String = PATCH): GroupRing {
     return GroupRing(type, method.name, method.parameterTypes.map(CharSequence::toString))
 }
 
-/**
- * A call pairing one of the default ring's stops with a color: where it is, the registers of the stop
- * and the color, and whether the stop is [boxed] as a Float.
- */
-internal class StopPairing(val at: Int, val stop: Int, val color: Int, val boxed: Boolean)
+/** A call pairing one of the default ring's stops with a color: where it is, and the registers of the stop and the color. */
+internal class StopPairing(val at: Int, val stop: Int, val color: Int)
 
-/** What a pairing takes, the stop as a float or [boxed][BOXED_STOP], then the color as a long. */
+/** What a pairing takes: the stop as a float, then the color as a long. */
 private val PAIRS_A_STOP = listOf("F", "J")
-private val PAIRS_A_BOXED_STOP = listOf("Ljava/lang/Object;", "J")
-
-/** How a stop is boxed before a [PAIRS_A_BOXED_STOP] pairing takes it. */
-private const val BOXED_STOP = "Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"
 
 /**
  * This method's pairings of each of [COMPOSE_RING_STOPS] with a color, in their order, or null unless
  * it makes exactly one of each, all through one static. A pairing is a static taking a float and a
- * long, or an object and a long, and answering an object. Its float is a register last set by a
- * `const` of the stop within the few instructions before it; its object, one last set by boxing a
- * register set that way.
+ * long and answering an object. Its float is a register last set by a `const` of the stop within the
+ * few instructions before it.
  */
 internal fun Method.stopPairings(): List<StopPairing>? {
     val code = implementation?.instructions?.toList() ?: return null
@@ -393,41 +376,24 @@ internal fun Method.stopPairings(): List<StopPairing>? {
     code.forEachIndexed { at, instruction ->
         if (instruction.opcode != Opcode.INVOKE_STATIC && instruction.opcode != Opcode.INVOKE_STATIC_RANGE) return@forEachIndexed
         val call = (instruction as ReferenceInstruction).reference as MethodReference
-        val takes = call.parameterTypes.map(CharSequence::toString)
-        if ((takes != PAIRS_A_STOP && takes != PAIRS_A_BOXED_STOP) || !call.returnType.startsWith("L")) return@forEachIndexed
-        val boxed = takes == PAIRS_A_BOXED_STOP
+        if (call.parameterTypes.map(CharSequence::toString) != PAIRS_A_STOP || !call.returnType.startsWith("L")) return@forEachIndexed
         val registers = when (instruction) {
             is FiveRegisterInstruction -> listOf(instruction.registerC, instruction.registerD, instruction.registerE)
             is RegisterRangeInstruction -> (instruction.startRegister until instruction.startRegister + 3).toList()
             else -> return@forEachIndexed
         }
-        val stop = code.stopLoaded(registers[0], at, boxed)
+        val stop = code.stopLoaded(registers[0], at)
         if (stop < 0) return@forEachIndexed
         if (stop != pairings.size) return null
-        pairings += StopPairing(at, registers[0], registers[1], boxed)
+        pairings += StopPairing(at, registers[0], registers[1])
         calls += call.toString()
     }
     return pairings.takeIf { it.size == COMPOSE_RING_STOPS.size && calls.size == 1 }
 }
 
-/**
- * Which of [COMPOSE_RING_STOPS] [register] holds at [at]: last set by a `const` of it, or with [boxed]
- * by the answer of boxing a register set that way. -1 for none of them.
- */
-private fun List<Instruction>.stopLoaded(register: Int, at: Int, boxed: Boolean): Int {
-    var set = lastWriteOf(register, at)
-    if (boxed) {
-        if (set < 1 || this[set].opcode != Opcode.MOVE_RESULT_OBJECT) return -1
-        val box = this[set - 1]
-        if (box.opcode != Opcode.INVOKE_STATIC && box.opcode != Opcode.INVOKE_STATIC_RANGE) return -1
-        if (((box as ReferenceInstruction).reference as MethodReference).toString() != BOXED_STOP) return -1
-        val float = when (box) {
-            is FiveRegisterInstruction -> box.registerC
-            is RegisterRangeInstruction -> box.startRegister
-            else -> return -1
-        }
-        set = lastWriteOf(float, set - 1)
-    }
+/** Which of [COMPOSE_RING_STOPS] [register] holds at [at], last set by a `const` of it, or -1 for none of them. */
+private fun List<Instruction>.stopLoaded(register: Int, at: Int): Int {
+    val set = lastWriteOf(register, at)
     if (set < 0 || this[set].opcode != Opcode.CONST) return -1
     return COMPOSE_RING_STOPS.indexOf((this[set] as NarrowLiteralInstruction).narrowLiteral)
 }
@@ -448,10 +414,10 @@ private const val WRITE_LOOKBACK = 8
 
 /**
  * Passes each color the group ring pairs with a stop through [hook], with the stop, right before the
- * pairing, and pairs the answer: [boxedHook] where the stop comes boxed. A hook put in later goes
- * after one already there, right before the pairing.
+ * pairing, and pairs the answer. A hook put in later goes after one already there, right before the
+ * pairing.
  */
-internal fun colorGroupRing(ring: GroupRing, hook: String, boxedHook: String, patch: String = PATCH) {
+internal fun colorGroupRing(ring: GroupRing, hook: String, patch: String = PATCH) {
     val method = mutableClassDefBy(ring.type).methods.single {
         it.name == ring.name && it.parameterTypes.map(CharSequence::toString) == ring.parameters
     }
@@ -465,7 +431,7 @@ internal fun colorGroupRing(ring: GroupRing, hook: String, boxedHook: String, pa
         method.addInstructions(
             pairing.at,
             """
-                $registers, ${if (pairing.boxed) boxedHook else hook}
+                $registers, $hook
                 move-result-wide v${pairing.color}
             """,
         )

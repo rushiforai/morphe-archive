@@ -34,8 +34,13 @@ val xp142MassiveExpMultiplier = rawResourcePatch(
     execute {
         val factor = multiplier.value ?: 10000
         val requestedMaxLevel = maxPlayerLevel.value ?: 1500
+        val v291Rewards = get(XP142ExpMultiplierData.ENEMY_EXP_29_1)
         val v29Rewards = get(XP142ExpMultiplierData.ENEMY_EXP_29)
-        val rewards = if (v29Rewards.isFile) v29Rewards else get(XP142ExpMultiplierData.ENEMY_EXP)
+        val rewards = when {
+            v291Rewards.isFile -> v291Rewards
+            v29Rewards.isFile -> v29Rewards
+            else -> get(XP142ExpMultiplierData.ENEMY_EXP)
+        }
         val v29Limit = get(XP142ExpMultiplierData.KILL_LIMIT_29)
         val limit = if (v29Limit.isFile) v29Limit else get(XP142ExpMultiplierData.KILL_LIMIT)
 

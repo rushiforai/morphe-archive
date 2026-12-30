@@ -39,8 +39,8 @@ enum class SpeedingSound(val wire: String) {
  * They are a wire format: never change one, only add.
  */
 object SettingsContract {
-    const val MANAGER_PACKAGE = "tw.pamogug.manager"
-    const val AUTHORITY = "tw.pamogug.manager.settings"
+    const val MANAGER_PACKAGE = "tw.pamogug.app"
+    const val AUTHORITY = "tw.pamogug.app.settings"
     const val URI = "content://$AUTHORITY/v1"
     const val COLUMN_KEY = "key"
     const val COLUMN_VALUE = "value"

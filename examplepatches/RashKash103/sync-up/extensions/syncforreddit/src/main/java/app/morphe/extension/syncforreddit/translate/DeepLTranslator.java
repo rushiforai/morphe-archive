@@ -138,6 +138,10 @@ final class DeepLTranslator {
         if (translations == null) {
             throw new IllegalStateException("DeepL answered with no translations");
         }
+        if (source == null && translations.length() > 0) {
+            Detected.heard(translations.getJSONObject(0)
+                    .optString("detected_source_language", null));
+        }
         return translations;
     }
 

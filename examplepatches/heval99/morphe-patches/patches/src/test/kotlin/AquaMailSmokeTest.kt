@@ -1,3 +1,4 @@
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -14,8 +15,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import java.io.File
 
 private const val PKG = "org.kman.AquaMail"
@@ -32,6 +31,7 @@ class AquaMailSmokeTest {
 
     @Test
     fun `Aqua Mail patches unlock premium, turn off telemetry and ads and clean opened links`() {
+        assertEquals(false, app.template.patches.aquamail.attachments.warnAboutForgottenAttachmentsPatch.default, "Manager default")
         val root = repoRoot()
         val apk = File(root, "apks/aquamail/base.apk")
 
@@ -43,14 +43,16 @@ class AquaMailSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "2.8.3",
-            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads", "Clean tracking links"),
+            version = "2.8.4",
+            patchNames = setOf("Enable Premium", "Disable telemetry", "Disable ads", "Clean tracking links", "Warn about forgotten attachments"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
 
         assertTelemetryDisabled(classes)
         assertAdsDisabled(classes)
         assertLinksCleaned(classes)
+        assertMenuTextCleaned(classes)
+        assertAttachmentReminder(classes)
 
         val licenseManager = classes.firstOrNull { it.type == LICENSE_MANAGER }
             ?: error("LicenseManager not found in emitted dexes")
@@ -89,10 +91,6 @@ class AquaMailSmokeTest {
     }
 
     private fun Method.insns(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
-
-    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     private fun Method.hasString(value: String) = insns().any { it.stringRef() == value }
 
@@ -212,7 +210,9 @@ class AquaMailSmokeTest {
     private fun assertLinksCleaned(classes: List<ClassDef>) {
         // 1. The extension is merged with its public static Uri clean(Uri).
         val cleaner = classes.firstOrNull { it.type == LINK_CLEANER } ?: error("$LINK_CLEANER was not merged")
-        val clean = cleaner.methods.singleOrNull { it.name == "clean" } ?: error("$LINK_CLEANER has no single clean")
+        val clean = cleaner.methods.singleOrNull {
+            it.name == "clean" && it.parameterTypes.map(CharSequence::toString) == listOf(URI)
+        } ?: error("$LINK_CLEANER has no single clean(Uri)")
         assertTrue(
             AccessFlags.STATIC.isSet(clean.accessFlags) && AccessFlags.PUBLIC.isSet(clean.accessFlags) &&
                 clean.parameterTypes.map(CharSequence::toString) == listOf(URI) && clean.returnType == URI,
@@ -263,6 +263,35 @@ class AquaMailSmokeTest {
                 insns.drop(2).shape() == stock!!.insns().shape() && insns.size == stock.insns().size + 2,
                 "${dispatcher.label()}: the patch changed more than the two hook instructions",
             )
+        }
+    }
+
+    /** The message's long-press menu: Copy and Share clean their text between loading it and passing it on. */
+    private fun assertMenuTextCleaned(classes: List<ClassDef>) {
+        val clean = "$LINK_CLEANER->cleanText(Ljava/lang/String;)Ljava/lang/String;"
+        val cleaner = classes.single { it.type == LINK_CLEANER }.method("cleanText", listOf("Ljava/lang/String;"))
+        assertTrue(AccessFlags.STATIC.isSet(cleaner.accessFlags) && AccessFlags.PUBLIC.isSet(cleaner.accessFlags), "cleanText is not public static")
+
+        fun Method.call(owner: String, name: String) =
+            insns().withIndex().filter { (_, insn) -> insn.methodRef()?.let { it.definingClass == owner && it.name == name } == true }.map { it.index }
+        val items = classes.flatMap { it.methods }.filter { it.name == "onMenuItemClick" && it.implementation != null }
+        val copy = items.single { it.call("Lorg/kman/Compat/core/ClipboardCompat;", "putText").isNotEmpty() }
+        val share = items.single { item ->
+            item.insns().any { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name == "webview_context_menu_send" }
+        }
+        for ((label, item, call) in listOf(
+            Triple("copy", copy, "Lorg/kman/Compat/core/ClipboardCompat;" to "putText"),
+            Triple("share", share, "Landroid/content/Intent;" to "putExtra"),
+        )) {
+            val stock = stockOf(item)
+            val at = stock.call(call.first, call.second).single()
+            val load = stock.insns()[at - 1]
+            assertTrue(load.opcode == Opcode.IGET_OBJECT && load.fieldRef()?.type == "Ljava/lang/String;", "$label: the text is not loaded right before it is used")
+            val text = load.registerOf()
+            // The last argument of the call is that text.
+            val use = stock.insns()[at] as FiveRegisterInstruction
+            assertTrue(use.registerCount == 3 && use.registerE == text, "$label: v$text is not what ${call.second} takes")
+            assertInserted(label, item, mapOf(at to listOf("invoke-static/range v$text..+1 $clean", "move-result-object v$text")), takesJumps = false)
         }
     }
 

@@ -1,3 +1,7 @@
+// Based on JoFSlash/morphe-patches (GPL-3.0), https://github.com/JoFSlash/morphe-patches:
+// patches/src/main/kotlin/app/jofslash/patches/listonic/shared/Compose.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: reworked, checked instruction helpers.
+
 package app.template.patches.listonic.shared
 
 import app.morphe.patcher.Fingerprint

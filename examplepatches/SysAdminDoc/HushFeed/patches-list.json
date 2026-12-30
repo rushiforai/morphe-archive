@@ -2394,7 +2394,7 @@
     },
     {
       "name": "Comment sort controls",
-      "description": "Shows TikTok's full comment sort menu on every video, with hot, newest, media and creator options, even when your account only got a cut-down version. Starts off. Turn it on in Hushfeed settings > Comments.",
+      "description": "Shows TikTok's full comment sort menu on every video, with hot, newest, media and creator options, even when your account only got a cut-down version. It can also leave out the options you don't use and put each new batch of hot comments in order of likes. Starts off. Turn it on in Hushfeed settings > Comments.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -2438,6 +2438,42 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "comment_sort_hide_newest",
+          "title": "Default: comment sort hide newest",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "comment_sort_hide_media",
+          "title": "Default: comment sort hide media",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "comment_sort_hide_creator",
+          "title": "Default: comment sort hide creator",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "comment_sort_by_likes",
+          "title": "Default: comment sort by likes",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
         }
       ]
     },
@@ -2447,6 +2483,7 @@
       "category": "Comments",
       "use": true,
       "dependencies": [
+        "Comment publish diagnostics",
         "Double-tap controls",
         "Patch",
         "Settings"
@@ -2654,6 +2691,15 @@
         {
           "key": "comment_links",
           "title": "Default: comment links",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "comment_plain_mentions",
+          "title": "Default: comment plain mentions",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -3961,7 +4007,7 @@
     },
     {
       "name": "Disable login requirement",
-      "description": "Stops TikTok from forcing you to sign in before you can keep browsing. Works as soon as you patch it in, with no switch.",
+      "description": "Stops TikTok from forcing you to sign in before you can keep browsing. Works as soon as you patch it in, with no switch. Watch LIVEs signed out under Playback plays a LIVE on tiktok.com's page inside TikTok while you're signed out.",
       "category": "Settings",
       "use": true,
       "dependencies": [
@@ -3995,7 +4041,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "live_signed_out",
+          "title": "Default: live signed out",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Disable screen capture detection",
@@ -6028,6 +6084,69 @@
           "required": false,
           "type": "kotlin.String",
           "default": "off",
+          "values": null
+        },
+        {
+          "key": "bottom_bar_like",
+          "title": "Default: bottom bar like",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "bottom_bar_comments",
+          "title": "Default: bottom bar comments",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "bottom_bar_save",
+          "title": "Default: bottom bar save",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "bottom_bar_share",
+          "title": "Default: bottom bar share",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "bottom_bar_order",
+          "title": "Default: bottom bar order",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "bottom_bar_removed",
+          "title": "Default: bottom bar removed",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "bottom_bar_names",
+          "title": "Default: bottom bar names",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
           "values": null
         },
         {
@@ -8243,7 +8362,7 @@
     },
     {
       "name": "Hide read receipts",
-      "description": "Stops TikTok telling people you've read their messages. Your own unread badges still clear as usual. Starts off. Turn it on in Hushfeed settings > Inbox. TikTok can see this one.",
+      "description": "Stops TikTok telling people you've read their messages, or tells them only once you reply in that chat. Your own unread badges still clear as usual. Starts off. Turn it on in Hushfeed settings > Inbox. TikTok can see this one.",
       "category": "Inbox",
       "use": true,
       "dependencies": [
@@ -8282,6 +8401,15 @@
         {
           "key": "hide_read_receipts",
           "title": "Default: hide read receipts",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "read_receipts_after_reply",
+          "title": "Default: read receipts after reply",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -9119,6 +9247,15 @@
           "values": null
         },
         {
+          "key": "glass_bar_width",
+          "title": "Default: glass bar width",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "standard",
+          "values": null
+        },
+        {
           "key": "glass_corners",
           "title": "Default: glass corners",
           "description": null,
@@ -9887,6 +10024,15 @@
         {
           "key": "background_replay",
           "title": "Default: background replay",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "background_next",
+          "title": "Default: background next",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -14094,6 +14240,15 @@
           "values": null
         },
         {
+          "key": "keep_share_copy_link",
+          "title": "Default: keep share copy link",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
           "key": "hide_share_actions",
           "title": "Default: hide share actions",
           "description": null,
@@ -14904,6 +15059,15 @@
           "type": "kotlin.Boolean",
           "default": false,
           "values": null
+        },
+        {
+          "key": "default_profile_photo_row",
+          "title": "Default: default profile photo row",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
       ]
     },
@@ -14984,6 +15148,15 @@
         {
           "key": "seekbar_big_handle",
           "title": "Default: seekbar big handle",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "seekbar_smooth",
+          "title": "Default: seekbar smooth",
           "description": null,
           "required": false,
           "type": "kotlin.Boolean",
@@ -15219,6 +15392,56 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Skip sponsor reads",
+      "description": "Skips the part of a video where its English or Russian captions read out a sponsor message or ask you to use a promo code or link, and shows Undo. Works without Promo words, and a video without captions plays as usual. Starts off. Turn it on in Hushfeed settings > Feed filter.",
+      "category": "Playback",
+      "use": false,
+      "dependencies": [
+        "Feed filter",
+        "Patch",
+        "Subtitle tools"
+      ],
+      "compatiblePackages": {
+        "com.zhiliaoapp.musically": [
+          "48.4.2"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "TikTok",
+          "packageName": "com.zhiliaoapp.musically",
+          "description": null,
+          "appIconColor": 16657493,
+          "signatures": [
+            "9041803e91bcb814b4b4399fb5c85a91640b755e5e8ba76813814bf4cf2ab5ba"
+          ],
+          "targets": [
+            {
+              "version": "48.4.2",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 2024804020,
+                "ARMEABI_V7A": 2024804020,
+                "X86": 2024804020,
+                "X86_64": 2024804020
+              }
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "skip_sponsor_reads",
+          "title": "Default: skip sponsor reads",
+          "description": null,
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
           "values": null
         }
       ]
@@ -16152,6 +16375,42 @@
           "required": false,
           "type": "kotlin.Boolean",
           "default": false,
+          "values": null
+        },
+        {
+          "key": "comment_translation_service",
+          "title": "Default: comment translation service",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "tiktok",
+          "values": null
+        },
+        {
+          "key": "comment_translation_key",
+          "title": "Default: comment translation key",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "comment_translation_base_url",
+          "title": "Default: comment translation base url",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "comment_translation_model",
+          "title": "Default: comment translation model",
+          "description": null,
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
           "values": null
         },
         {

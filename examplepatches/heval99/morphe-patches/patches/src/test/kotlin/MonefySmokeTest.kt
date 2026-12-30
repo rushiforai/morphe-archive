@@ -3,6 +3,8 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -40,7 +42,7 @@ class MonefySmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "1.23.7",
+            version = "1.23.9",
             patchNames = setOf("Enable Premium", "Disable telemetry"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -53,7 +55,7 @@ class MonefySmokeTest {
             val matches = stock.filter(classFilter).flatMap { cls ->
                 cls.methods.filter { m ->
                     m.returnType == "Z" && m.parameterTypes.isEmpty() &&
-                        m.instructions().any { it.stringOrNull() == string }
+                        m.instructions().any { it.stringRef() == string }
                 }
             }
             val match = matches.singleOrNull() ?: error("expected one ()Z holding \"$string\", found ${matches.size}")
@@ -81,11 +83,52 @@ class MonefySmokeTest {
         val stockInit = stock.flatMap { cls ->
             cls.methods.filter { m ->
                 m.returnType == "V" && AccessFlags.STATIC.isSet(m.accessFlags) &&
-                    m.instructions().any { it.stringOrNull()?.startsWith("Fatal error during SentryAndroid.init") == true }
+                    m.instructions().any { it.stringRef()?.startsWith("Fatal error during SentryAndroid.init") == true }
             }
         }.single()
         val sentryInit = classes.first { it.type == stockInit.definingClass }
             .method(stockInit.name, stockInit.parameterTypes.map(CharSequence::toString))
         assertReturnsEarlyVoid(sentryInit, "SentryAndroid.init ${sentryInit.definingClass}->${sentryInit.name}")
+    }
+
+    /** Every amount text and every chart touch goes through the extension; nothing else changes. */
+    @Test
+    fun `Hide amounts until tapped hooks the amount text and the chart`() {
+        val root = repoRoot()
+        val apk = File(root, "apks/monefy/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+        val classes = applyPatches(
+            apk = apk, workDir = workDir, pkg = PKG, version = "1.23.9",
+            patchNames = setOf("Hide amounts until tapped"), allPatches = loadAllPatches(newestPatchBundle(root)),
+        )
+        val hide = "Lapp/template/extension/monefy/HideAmounts;"
+        val view = "Lcom/monefy/widget/MoneyTextView;"
+        val text = "Ljava/lang/CharSequence;"
+
+        // The view's only setText: v3 = the view, v5 = title, separator, amount, v4 = the joined text.
+        val set = classes.theMethod("setText") { it.definingClass == view && it.instructions().any { i -> i.methodRef()?.name == "setText" } }
+        val stockSet = stockOf(set).code()
+        val at = stockSet.indexOf("invoke-virtual[3, 4] Landroid/widget/TextView;->setText($text)V")
+        assertEquals("invoke-static[5] Landroid/text/TextUtils;->concat([$text)$text", stockSet[at - 2], "the joined text")
+        assertInserted(
+            "setText", set,
+            mapOf(at to listOf("invoke-static[3, 5, 4] $hide->text(Landroid/widget/TextView;[$text$text)$text", "move-result-object v4")),
+            takesJumps = false,
+        )
+
+        // The chart: before the action is read (the event's register is reused there), on a slice or not.
+        val touch = classes.theMethod("chart") { it.definingClass == "Lcom/monefy/chart/PieGraph;" && it.name == "onTouchEvent" }
+        val stockTouch = stockOf(touch).code()
+        val action = stockTouch.indexOf("invoke-virtual[11] Landroid/view/MotionEvent;->getAction()I")
+        val contains = stockTouch.indexOf("invoke-virtual[2, 5, 6] Landroid/graphics/Region;->contains(II)Z")
+        assertEquals("move-result v5", stockTouch[contains + 1], "on a slice")
+        assertTrue(branchesTo(stockOf(touch).instructions(), action).isNotEmpty(), "no stock jump to the action")
+        assertInserted("chart", touch, mapOf(action to listOf("invoke-static[10, 11, 5] $hide->touch(Landroid/view/ViewGroup;Landroid/view/MotionEvent;Z)V")))
+
+        // Both hooks are in the merged extension, and the chart is a ViewGroup.
+        val extension = classes.single { it.type == hide }
+        extension.method("text", listOf("Landroid/widget/TextView;", "[$text", text))
+        extension.method("touch", listOf("Landroid/view/ViewGroup;", "Landroid/view/MotionEvent;", "Z"))
+        assertEquals("Landroid/widget/FrameLayout;", classes.single { it.type == "Lcom/monefy/chart/PieGraph;" }.superclass, "the chart")
     }
 }

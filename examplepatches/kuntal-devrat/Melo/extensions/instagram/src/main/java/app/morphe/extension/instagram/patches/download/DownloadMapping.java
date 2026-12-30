@@ -13,6 +13,9 @@ import androidx.fragment.app.Fragment;
 
 import java.io.File;
 
+import org.json.JSONArray;
+import org.json.JSONTokener;
+
 import android.content.Context;
 import android.app.Dialog;
 import android.content.DialogInterface;
@@ -80,12 +83,35 @@ public class DownloadMapping {
         }
     }
 
+    public static boolean isValidMappingContent(String content) {
+        if (content == null || content.isEmpty()) return false;
+        try {
+            JSONTokener tokener = new JSONTokener(content);
+            Object json = tokener.nextValue();
+            if (tokener.nextClean() != 0) return false;
+            if (!(json instanceof JSONArray) || ((JSONArray) json).length() == 0) return false;
+            JSONArray array = (JSONArray) json;
+            for (int i = 0; i < array.length(); i++) {
+                if (!(array.get(i) instanceof String) || ((String) array.get(i)).isEmpty()) return false;
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static void downloadMapping() {
         String host = Constants.PIKO_MAPPINGS_PATH;
         String appVersionName = Utils.getAppVersionName();
         String mappings_filename = appVersionName + ".json";
         File destinationFile = new File(DownloadMapping.mappingsPath);
-        InstaUtils.downloadFile(host, mappings_filename, destinationFile, ()->InstaUtils.restartApp(context));
+        InstaUtils.downloadFile(
+                host,
+                mappings_filename,
+                destinationFile,
+                DownloadMapping::isValidMappingContent,
+                () -> InstaUtils.restartApp(context)
+        );
     }
 
 }

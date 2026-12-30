@@ -28,6 +28,7 @@ import java.util.function.Predicate;
 import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.ui.StudioBase;
 import app.southstar21.extension.instagram.settings.Setting;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * What the full screen studios (Glass, Look, Mascot) share: their window, the page that scrolls
@@ -304,7 +305,7 @@ public abstract class StudioBase {
 
     /** Sets the value line of an {@link #openRow}. */
     protected static void setRowValue(LinearLayout row, String value) {
-        if (row != null && row.getTag() instanceof TextView) ((TextView) row.getTag()).setText(value);
+        if (row != null && row.getTag() instanceof TextView) ((TextView) row.getTag()).setText(Tr.t(value));
     }
 
     // endregion
@@ -314,7 +315,7 @@ public abstract class StudioBase {
     /** Puts {@link #host} in the window and makes the window full screen, see-through at the bars. */
     protected void fillWindow(boolean resizeForKeyboard) {
         Fluid.mirrorText(host);
-        dialog.setContentView(host);
+        dialog.setContentView(app.southstar21.extension.shared.settings.Dims.inMenuDirection(host));
         Window window = dialog.getWindow();
         if (window == null) return;
         window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -332,7 +333,7 @@ public abstract class StudioBase {
 
     /** 1 when pages and carousels run from the left to the right, -1 mirrored. */
     protected float dir() {
-        return Dims.isRtl(activity) ? -1f : 1f;
+        return Dims.menuRtl(activity) ? -1f : 1f;
     }
 
     /** The page coming in: from a little smaller and see-through, to full size. */
@@ -496,8 +497,8 @@ public abstract class StudioBase {
     protected void askApply(int count, boolean once, Runnable hold, Runnable release) {
         LinearLayout sheet = sheetCard();
         sheet.addView(sheetTitle("Apply your changes?"));
-        sheet.addView(sheetText(count == 1 ? "You changed 1 thing that isn't applied yet."
-                : "You changed " + count + " things that aren't applied yet."));
+        sheet.addView(sheetText(Tr.n(count, "You changed 1 thing that isn't applied yet.",
+                "You changed %s things that aren't applied yet.")));
         Runnable[] dismiss = new Runnable[1];
         boolean[] chosen = {false};
         TextView discard = sheetPlain("Discard", () -> {

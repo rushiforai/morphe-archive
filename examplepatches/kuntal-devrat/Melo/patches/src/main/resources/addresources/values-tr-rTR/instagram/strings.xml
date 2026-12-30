@@ -313,17 +313,17 @@
     <string name="piko_navigation_tab_profile">Profil</string>
     <string name="piko_navigation_tab_notifications">Bildirimler</string>
     <string name="piko_navigation_tab_create">Oluştur</string>
-    <string name="piko_navigation_settings_lockout_title">Melo ayarları butonu olmadan</string>
-    <string name="piko_navigation_settings_lockout_message">Bu yapılandırma, görünür sekmelerdeki tüm Melo ayarları girişlerini kaldırır. Melo ayarlarını yine de uygulama simgesine uzun basıp \"Melo ayarları\" seçeneğini belirleyerek açabilirsiniz.</string>
+    <string name="piko_navigation_settings_lockout_title">Meloneko ayarları butonu olmadan</string>
+    <string name="piko_navigation_settings_lockout_message">Bu yapılandırma, görünür sekmelerdeki tüm Meloneko ayarları girişlerini kaldırır. Meloneko ayarlarını yine de uygulama simgesine uzun basıp \"Meloneko ayarları\" seçeneğini belirleyerek açabilirsiniz.</string>
     <!-- Information Section -->
     <string name="piko_category_about">Hakkında</string>
-    <string name="piko_export_pref">Melo ayarlarını dışa aktar</string>
-    <string name="piko_import_pref">Melo ayarlarını içe aktar</string>
+    <string name="piko_export_pref">Meloneko ayarlarını dışa aktar</string>
+    <string name="piko_import_pref">Meloneko ayarlarını içe aktar</string>
     <string name="piko_apply_restart">Uygula ve yeniden başlat</string>
-    <string name="piko_reset_pref">Melo ayarlarını sıfırla</string>
-    <string name="piko_reset_pref_confirm">Melo ayarları sıfırlansın mı?</string>
-    <string name="piko_reset_pref_success">Melo ayarları sıfırlandı</string>
-    <string name="piko_reset_pref_failed">Melo ayarları sıfırlanamadı</string>
+    <string name="piko_reset_pref">Meloneko ayarlarını sıfırla</string>
+    <string name="piko_reset_pref_confirm">Meloneko ayarları sıfırlansın mı?</string>
+    <string name="piko_reset_pref_success">Meloneko ayarları sıfırlandı</string>
+    <string name="piko_reset_pref_failed">Meloneko ayarları sıfırlanamadı</string>
     <string name="piko_app_version">Uygulama sürümü: %s</string>
     <string name="piko_patch_version">Yama sürümü: %s</string>
     <string name="piko_patch_info_title">Yama bilgisi</string>
@@ -342,7 +342,7 @@
     <string name="piko_ok">Tamam</string>
     <string name="piko_reset">Sıfırla</string>
     <string name="piko_cancel">İptal</string>
-    <string name="piko_debug">Melo hata ayıklama</string>
+    <string name="piko_debug">Meloneko hata ayıklama</string>
     <string name="piko_debug_desc">Test için bazı bileşenlere hata ayıklama seçeneği ekler</string>
     <string name="piko_export_experiment_list">Deneysel özellik listelerini dışa aktar</string>
     <string name="piko_export_experiment_mappings">Deneysel özellik eşlemelerini dışa aktar</string>
@@ -365,9 +365,9 @@
     <string name="piko_array_recmd_flag_state_enable">Etkinleştir</string>
     <string name="piko_array_recmd_flag_state_disable">Devre dışı bırak</string>
     <!-- Welcome Message -->
-    <string name="piko_welcome_title">Melo\'ya hoşgeldiniz</string>
-    <string name="piko_welcome_message">Melo deneyiminizi iyileştirmek için lütfen Melo ayarlarına gidin ve tercihlerinizi düzenleyin</string>
-    <string name="piko_goto_piko_settings">Melo ayarlarına git</string>
+    <string name="piko_welcome_title">Meloneko\'ya hoşgeldiniz</string>
+    <string name="piko_welcome_message">Meloneko deneyiminizi iyileştirmek için lütfen Meloneko ayarlarına gidin ve tercihlerinizi düzenleyin</string>
+    <string name="piko_goto_piko_settings">Meloneko ayarlarına git</string>
     <string name="piko_no_internet">Lütfen internete bağlanın</string>
     <string name="piko_tap_here">Buraya dokunun !!</string>
     <!-- Action Bar Section -->

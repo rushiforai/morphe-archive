@@ -6,7 +6,7 @@ import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
 import com.blackdex.crunchyroll.patches.shared.removeBeforeExtend
 
 private val removeSkipButtonClasses = removeBeforeExtend(
-    "Lt20/f;"
+    "Lu20/e;"
 )
 
 @Suppress("unused")

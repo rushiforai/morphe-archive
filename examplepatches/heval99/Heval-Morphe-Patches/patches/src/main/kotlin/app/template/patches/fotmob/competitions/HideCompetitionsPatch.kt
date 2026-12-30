@@ -10,13 +10,13 @@ import app.template.patches.shared.hevalcontrols.featurePatch
 
 internal val HIDDEN_COMPETITIONS = HevalListFeature(
     id = "fotmob.hidden_competitions",
-    name = "Hidden competitions",
+    name = "Hide competitions",
     description = "Matches of the competitions you pick are hidden. Favourite leagues and teams stay.",
     category = FotMobControlsCategory.LEAGUES,
     restartRequired = true,
 )
 
-// A Patch settings list next to "Hidden countries" (2026-11-03, owner request), opt-in in Manager.
+// A Patch settings list next to "Hidden countries" (2026-11-03, owner request); selected in Manager, empty until used.
 // Keys are league ids ("47" Premier League); a stage or group league of the match lists (ParentId >
 // 0) is keyed by its parent, the way FotMob's League picks its primary id, so all stages of a
 // competition hide together. Labels are "country · name" ("England · Premier League") so the picker
@@ -36,7 +36,7 @@ val hideCompetitionsPatch = fotMobControls.featurePatch(
     HIDDEN_COMPETITIONS,
     name = "Hide competitions",
     description = "Hides the competitions you pick in Patch settings from match lists, leagues and search.",
-    default = false,
+    default = true,
     dependencies = setOf(fotMobListFiltersPatch),
 ) {
     mutableClassDefBy(COMPETITION_FILTER).methods

@@ -8,6 +8,7 @@ import java.util.List;
 import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.Looper;
+import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -43,6 +44,34 @@ final class SpotifyToken {
         waiting.clear();
         if (web != null) web.destroy();
         web = null;
+    }
+
+    /**
+     * Đăng nhập bằng cookie sp_dc dán tay: đặt cookie rồi để trình phát web của Spotify tự đổi ra
+     * access token. Gọi trên main thread; result nhận false nếu cookie sai hoặc hết hạn.
+     */
+    static void loginWithCookie(Activity a, String spDc, Consumer<Boolean> result) {
+        app = a.getApplicationContext();
+        clear();
+        CookieManager jar = CookieManager.getInstance();
+        jar.setAcceptCookie(true);
+        jar.setCookie("https://open.spotify.com",
+            "sp_dc=" + spDc + "; Domain=.spotify.com; Path=/; Secure; HttpOnly; Max-Age=31536000");
+        jar.flush();
+        boolean[] finished = {false};
+        get(a, false, t -> {
+            if (finished[0]) return;
+            finished[0] = true;
+            result.accept(true);
+        });
+        MAIN.postDelayed(() -> {
+            if (finished[0]) return;
+            finished[0] = true;
+            clear();
+            jar.setCookie("https://open.spotify.com", "sp_dc=; Max-Age=0; Domain=.spotify.com; Path=/; Secure");
+            jar.flush();
+            result.accept(false);
+        }, 25_000);
     }
 
     /** Gọi trên main thread. interactive = true sẽ mở hộp thoại đăng nhập. */

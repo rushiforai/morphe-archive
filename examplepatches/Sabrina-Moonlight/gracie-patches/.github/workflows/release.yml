@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   push:
 
+# Cancel older in-progress runs on the same branch (faster feedback on rapid pushes).
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   release:
     name: Release
@@ -24,14 +29,25 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+          # Cache Maven/Gradle dependency jars via the Java setup helper.
+          cache: 'gradle'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          # Reuse the local Gradle User Home between runs (wrapper + caches).
+          cache-read-only: false
+          # Keep configuration-cache entries when Gradle supports them.
+          gradle-home-cache-cleanup: true
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 'lts/*'
+          cache: 'npm'
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci --prefer-offline --no-audit --no-fund
 
       # Semantic release runs its own Gradle build command.
       # Only dev and main branch will generate a release as specified by .releaserc
@@ -41,6 +57,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MORPHE_SIGNING_KEY: ${{ secrets.MORPHE_SIGNING_KEY }}
+          # Faster Gradle for any nested ./gradlew calls from semantic-release.
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.caching=true -Dkotlin.incremental=false"
 
       - name: Attest
         if: steps.release.outputs.new_release_published == 'true'
@@ -55,7 +73,10 @@ jobs:
         if: steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+          GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.parallel=true -Dorg.gradle.caching=true"
+        # Dropped `clean`: it forced a full rebuild every time and threw away caches.
+        # --build-cache uses the local/remote build cache when available.
+        run: ./gradlew :patches:buildAndroid --build-cache --parallel --no-daemon
 
   # Keeps dev in sync with every change to main, with or without a release.
   # This must run after the release job, because release commits do not trigger workflows.

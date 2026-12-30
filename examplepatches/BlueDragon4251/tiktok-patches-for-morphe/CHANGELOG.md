@@ -1,3 +1,21 @@
+## [1.5.0](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/compare/v1.4.1...v1.5.0) (2026-12-29)
+
+BlueIT 1.5.0 adds six optional tools to the 43-patch catalog for TikTok 48.4.2 and 46.7.3.
+
+- **Account guard** shows the active account next to supported actions. The label moves from the comment header to the toolbar when the keyboard opens.
+- **Smart share history** shows when you last shared a video with a recipient and asks before a repeat send.
+- **In-video search** jumps to a phrase in timed subtitles. **Automatic part finder** finds related parts by the same creator among posts TikTok has loaded.
+- **Comment update tracker** highlights new comments and replies and lets you save discussions.
+- **Interactive theme editor** lets you select and style individual interface elements. Creator names and posting dates can be selected separately.
+
+Dark themes now cover the comment panel in search results, the expanded input area, voice replies and their transcripts.
+
+Refresh the BlueIT source in Morphe Manager or import `patches-1.5.0.mpp`. Select the tools you want when patching the original global TikTok APK, then enable them in **BlueIT Service → BlueIT tools**. All six start disabled. See the [tools guide](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/blob/v1.5.0/docs/blueit-tools.md) for setup and limitations.
+
+## [1.4.1](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/compare/v1.4.0...v1.4.1) (2026-12-29)
+
+Theme engine fixes
+
 ## [1.4.0](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/compare/v1.2.2...v1.4.0) (2026-12-28)
 
 - All 37 BlueIT patches now support the global TikTok 48.4.2 single APK. TikTok 46.7.3 remains supported.

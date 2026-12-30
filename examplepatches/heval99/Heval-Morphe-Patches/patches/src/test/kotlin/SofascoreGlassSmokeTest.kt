@@ -40,19 +40,11 @@ class SofascoreGlassSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
-
-    private fun Instruction.ref(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun MethodReference.params() = parameterTypes.map { it.toString() }
-
-    private fun Instruction.isTint() = opcode == Opcode.INVOKE_STATIC_RANGE && ref()?.let {
+    private fun Instruction.isTint() = opcode == Opcode.INVOKE_STATIC_RANGE && methodRef()?.let {
         it.definingClass == SOFASCORE_GLASS_NAVIGATION_BAR && it.name == "tint"
     } == true
 
-    private fun Instruction.isBackground() = opcode == Opcode.INVOKE_STATIC && ref()?.let {
+    private fun Instruction.isBackground() = opcode == Opcode.INVOKE_STATIC && methodRef()?.let {
         it.params().let { p -> p.size == 3 && p[1] == "J" && p[0].startsWith("L") && p[2].startsWith("L") } &&
             it.returnType.startsWith("L") && it.definingClass != SOFASCORE_GLASS_NAVIGATION_BAR
     } == true
@@ -138,14 +130,14 @@ class SofascoreGlassSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = "com.sofascore.results",
-            version = "26.12.07",
+            version = "26.12.14",
             patchNames = setOf("Glass navigation bar", "AMOLED black"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
         assertTrue(classes.any { it.type == SOFASCORE_GLASS_NAVIGATION_BAR }, "extension class merged")
         assertEquals("sofascore.glass_navigation_bar", GLASS_NAVIGATION_BAR.id)
         val hooks = classes.filter { !it.type.startsWith("Lapp/template/extension/") }.flatMap { it.methods }
-            .flatMap { m -> m.instructions().mapNotNull { it.ref() } }
+            .flatMap { m -> m.instructions().mapNotNull { it.methodRef() } }
             .filter { it.definingClass == SOFASCORE_GLASS_NAVIGATION_BAR }
         assertEquals(listOf("tint", "tint"), hooks.map { it.name }, "exactly two tint call sites in app code")
 
@@ -156,7 +148,7 @@ class SofascoreGlassSmokeTest {
         assertEquals(1, pillInsns.count { it.isTint() }, "pill: exactly one tint")
         val colorCall = pillInsns[pillTint - 2]
         assertTrue(
-            (colorCall.opcode == Opcode.INVOKE_STATIC || colorCall.opcode == Opcode.INVOKE_STATIC_RANGE) && colorCall.ref()!!.let {
+            (colorCall.opcode == Opcode.INVOKE_STATIC || colorCall.opcode == Opcode.INVOKE_STATIC_RANGE) && colorCall.methodRef()!!.let {
                 it.returnType == "J" && it.params().let { p -> p.size == 2 && p[0] == "I" }
             },
             "pill: tint follows the colorResource call",
@@ -205,11 +197,11 @@ class SofascoreGlassSmokeTest {
         // The extension's app-method stubs call Sofascore's Compose code.
         val frosted = classes.single { it.type == SOFASCORE_FROSTED_GLASS }
         val shadowStub = frosted.method("shadow").instructions()
-        val shadowCall = shadowStub.first { it.opcode == Opcode.INVOKE_STATIC }.ref()!!
+        val shadowCall = shadowStub.first { it.opcode == Opcode.INVOKE_STATIC }.methodRef()!!
         assertEquals(stockShadow.toString(), shadowCall.toString(), "shadow stub calls the stock shadow")
         assertEquals(stockShadow.returnType, shadowStub.first().let { (it as ReferenceInstruction).reference.toString() }, "shadow stub casts the Modifier")
 
-        val drawBehindCall = frosted.method("drawBehind").instructions().first { it.opcode == Opcode.INVOKE_STATIC }.ref()!!
+        val drawBehindCall = frosted.method("drawBehind").instructions().first { it.opcode == Opcode.INVOKE_STATIC }.methodRef()!!
         assertEquals(listOf(stockShadow.returnType, "Lkotlin/jvm/functions/Function1;"), drawBehindCall.params(), "drawBehind shape")
         // The patch-time drawBehind anchors (same predicates as the patch) each match exactly once on the
         // stock 26.12.07 dex, and the factory they lead to is the one the stub calls.
@@ -218,7 +210,7 @@ class SofascoreGlassSmokeTest {
         val draws = stockMatches { method, owner -> method.parameterTypes.size == 1 && method.isDrawBehindNodeDraw(owner) }
         assertEquals(1, draws.size, "drawBehind node draw(): ${draws.map { it.definingClass }}")
         val draw = draws.single()
-        assertEquals(draw.parameterTypes.single().toString(), draw.instructions()[2].ref()!!.definingClass, "drawContent of the scope")
+        assertEquals(draw.parameterTypes.single().toString(), draw.instructions()[2].methodRef()!!.definingClass, "drawContent of the scope")
         val creates = stockMatches { method, owner -> method.isDrawBehindElementCreate(draw.definingClass, owner) }
         assertEquals(1, creates.size, "drawBehind element create(): ${creates.map { it.definingClass }}")
         val factories = stockMatches { method, owner -> method.isDrawBehindFactory(creates.single().definingClass, owner) }
@@ -232,9 +224,9 @@ class SofascoreGlassSmokeTest {
 
         val canvasStub = frosted.method("nativeCanvas").instructions()
         assertEquals(draw.parameterTypes.single().toString(), (canvasStub[0] as ReferenceInstruction).reference.toString(), "nativeCanvas casts the DrawScope")
-        val nativeCall = canvasStub.first { it.opcode == Opcode.INVOKE_STATIC }.ref()!!
+        val nativeCall = canvasStub.first { it.opcode == Opcode.INVOKE_STATIC }.methodRef()!!
         assertEquals("Landroid/graphics/Canvas;", nativeCall.returnType, "nativeCanvas ends in the Android canvas")
-        val getter = canvasStub.first { it.opcode == Opcode.INVOKE_VIRTUAL }.ref()!!
+        val getter = canvasStub.first { it.opcode == Opcode.INVOKE_VIRTUAL }.methodRef()!!
         assertEquals(nativeCall.params().single(), getter.returnType, "the canvas getter returns what nativeCanvas takes")
 
         // The bar hands over itself (p0) and its ViewPager2 (p1); the rest of setupWithViewPager is stock.
@@ -243,8 +235,8 @@ class SofascoreGlassSmokeTest {
         val setupInsns = setupMethod.instructions()
         val setup = setupInsns.first()
         assertEquals(Opcode.INVOKE_STATIC_RANGE, setup.opcode, "setup: attach first")
-        assertEquals("attach", setup.ref()!!.name, "setup: attach")
-        assertEquals(SOFASCORE_FROSTED_GLASS, setup.ref()!!.definingClass, "setup: FrostedGlass.attach")
+        assertEquals("attach", setup.methodRef()!!.name, "setup: attach")
+        assertEquals(SOFASCORE_FROSTED_GLASS, setup.methodRef()!!.definingClass, "setup: FrostedGlass.attach")
         assertEquals(2, (setup as RegisterRangeInstruction).registerCount, "setup: this and the pager")
         assertEquals(setupMethod.implementation!!.registerCount - 2, setup.startRegister, "setup: attach reads p0 .. p1")
         val stockSetup = stock.single { it.type == navigation }.method("setupWithViewPager")
@@ -268,12 +260,12 @@ class SofascoreGlassSmokeTest {
      */
     private fun assertFrostedShadow(stock: List<Instruction>, patched: List<Instruction>, hook: String, label: String): Pair<MethodReference, Int> {
         val stockIndex = stock.indices.single { index ->
-            stock[index].opcode == Opcode.INVOKE_STATIC && stock[index].ref()!!.let {
+            stock[index].opcode == Opcode.INVOKE_STATIC && stock[index].methodRef()!!.let {
                 it.params().let { p -> p.size == 5 && p[1] == "F" && p[3] == "Z" && p[4] == "I" }
             } && stock.indices.first { stock[it].isBackground() } > index
         }
         val stockCall = stock[stockIndex] as FiveRegisterInstruction
-        val hooks = patched.indices.filter { patched[it].ref()?.let { r -> r.definingClass == SOFASCORE_FROSTED_GLASS && r.name == hook } == true }
+        val hooks = patched.indices.filter { patched[it].methodRef()?.let { r -> r.definingClass == SOFASCORE_FROSTED_GLASS && r.name == hook } == true }
         assertEquals(listOf(stockIndex), hooks, "$label: one $hook call where the stock shadow was")
         val call = patched[stockIndex] as FiveRegisterInstruction
         assertEquals(

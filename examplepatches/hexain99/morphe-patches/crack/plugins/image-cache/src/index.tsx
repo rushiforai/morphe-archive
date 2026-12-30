@@ -5,15 +5,14 @@
 // launch, and offers JavaScript no way to change it. So the choice goes in a file, which the Palace
 // extension reads at that moment (ImageCache.kt), and applies from the next launch. Clearing goes
 // through Crack's image component, as when the user logs out, and applies at once.
-import { crack, showToast } from '../../lib/crack.ts';
+import { crack, crackImage, showToast } from '../../lib/crack.ts';
 import { ButtonRow, Note, Section, SelectRow } from '../../lib/kit.tsx';
 import type { Option } from '../../lib/kit.tsx';
-import { defines } from '../../lib/modules.ts';
 import { Fragment, h, useEffect, useState } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
 import { registerSettingRow } from '../../lib/setting-list.ts';
-import { errorMessage, isRecord } from '../../lib/util.ts';
+import { errorMessage } from '../../lib/util.ts';
 
 const TITLE = '이미지 캐시';
 
@@ -34,20 +33,13 @@ const SIZES: Array<Option> = [
   ['32GB', '32768'],
 ];
 
-/** Crack's image component, told by its cache from the `Image` of other modules, such as react-native-svg's. */
-const definesCrackImage = defines<{
-  Image: { clearDiskCache(): Promise<unknown>; clearMemoryCache(): Promise<unknown> };
-}>({
-  Image: (value) => isRecord(value) && 'clearDiskCache' in value,
-});
-
 /** Deletes every image Crack keeps, on disk and in memory. */
 async function clearImages() {
-  const [exports] = palace.modules.lookupModule(definesCrackImage);
-  if (!exports) {
+  const image = crackImage();
+  if (!image) {
     throw new Error("Crack's image component was not found");
   }
-  await Promise.all([exports.Image.clearMemoryCache(), exports.Image.clearDiskCache()]);
+  await Promise.all([image.clearMemoryCache(), image.clearDiskCache()]);
 }
 
 palace.plugin({

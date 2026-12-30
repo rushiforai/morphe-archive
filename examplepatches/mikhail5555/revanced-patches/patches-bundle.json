@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-28T22:46:32",
+  "description": "First version. Marktplaats: hides ads and banners, sorts newest first, fixes notifications and maps. Pepper: no update prompt.",
+  "download_url": "https://raw.githubusercontent.com/mikhail5555/revanced-patches/main/bundle/patches-1.1.0.mpp",
+  "signature_download_url": "",
+  "version": "1.1.0"
+}

@@ -38,6 +38,7 @@ import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.settings.Settings;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The mascot's pieces of the settings look: the card at the top of its page (a live mascot
@@ -198,17 +199,17 @@ public final class MascotSheets {
         card.addView(foot);
 
         Runnable update = () -> {
-            String caption = MascotPatch.name() + ", " + where(MascotPatch.home());
+            String caption = MascotPatch.name() + ", " + Tr.t(where(MascotPatch.home()));
             where.setText(caption);
-            card.setContentDescription(MascotPatch.SETTINGS.studioTitle + ". " + caption
-                    + ". Character, color, what it wears, how it moves");
+            card.setContentDescription(Tr.t(MascotPatch.SETTINGS.studioTitle) + ". " + caption + ". "
+                    + Tr.t("Character, color, what it wears, how it moves"));
             long until = MascotPatch.hiddenUntil();
             if (until > System.currentTimeMillis()) {
-                awayText.setText("Hidden until "
-                        + android.text.format.DateFormat.getTimeFormat(activity).format(new java.util.Date(until)) + ".");
+                awayText.setText(Tr.f("Hidden until %s.",
+                        android.text.format.DateFormat.getTimeFormat(activity).format(new java.util.Date(until))));
                 away.setVisibility(View.VISIBLE);
             } else if (MascotPatch.tucked() != 0 && MascotPatch.home() == Mascot.Home.BAR) {
-                awayText.setText("Tucked into the side of the bar.");
+                awayText.setText(Tr.t("Tucked into the side of the bar."));
                 away.setVisibility(View.VISIBLE);
             } else {
                 away.setVisibility(View.GONE);
@@ -284,8 +285,8 @@ public final class MascotSheets {
         // Takes the first focus itself, so the name field doesn't (and no keyboard comes up) until it's tapped.
         sheet.setFocusableInTouchMode(true);
         sheet.addView(BottomSheet.title(activity, p, "Meet your mascot"));
-        sheet.addView(BottomSheet.note(activity, p, lives(MascotPatch.home()) + " and keeps you company. "
-                + "It never posts, never sends anything and naps when you do."));
+        sheet.addView(BottomSheet.note(activity, p, Tr.t(lives(MascotPatch.home())) + ". "
+                + Tr.t("It keeps you company, never posts, never sends anything and naps when you do.")));
 
         // The three, with the one it is now among them (it may be one of the studio's others).
         Mascot.Character now = MascotPatch.character();
@@ -320,7 +321,7 @@ public final class MascotSheets {
                 if (on) ring.setStroke(Dims.dp(density, 2.5f), p.accent);
                 rings[k].setBackground(ring);
                 names[k].setTextColor(on ? p.accentInk : p.text);
-                rings[k].setContentDescription(offer[k].title + (on ? ", chosen" : ""));
+                rings[k].setContentDescription(Tr.t(offer[k].title) + (on ? Tr.t(", chosen") : ""));
                 rings[k].setSelected(on);
             }
         };
@@ -375,7 +376,7 @@ public final class MascotSheets {
                 String typed = name.getText().toString().trim();
                 if (typed.isEmpty() || typed.equals(offer[pick[0]].title)) name.setText("");
                 pick[0] = index;
-                name.setHint(c.title);
+                name.setHint(Tr.t(c.title));
                 mark.run();
             });
             Fluid.press(ring, 0.95f, 0.93f);
@@ -464,7 +465,7 @@ public final class MascotSheets {
         MascotView mascot = liveMascot(activity, MascotPatch.character(), MascotPatch.HUE.get(), MascotPatch.wear(),
                 MascotPatch.secretToday(), 43 * activity.getResources().getDisplayMetrics().density);
         mascot.setBaseInset(dp(activity, 6));
-        mascot.setContentDescription("Pet " + MascotPatch.name());
+        mascot.setContentDescription(Tr.f("Pet %s", MascotPatch.name()));
         head.addView(mascot, new LinearLayout.LayoutParams(dp(activity, 60), dp(activity, 60)));
         LinearLayout words = new LinearLayout(activity);
         words.setOrientation(LinearLayout.VERTICAL);
@@ -537,7 +538,7 @@ public final class MascotSheets {
     private static String mood() {
         int likes = MascotPatch.likesToday();
         if (likes == 1) return "Happy. Caught 1 like today.";
-        if (likes > 1) return "Happy. Caught " + likes + " likes today.";
+        if (likes > 1) return Tr.f("Happy. Caught %s likes today.", likes);
         return MascotPatch.REACTS_TO_LIKES.get() ? "Happy. Waiting for your next like." : "Happy to keep you company.";
     }
 
@@ -580,7 +581,7 @@ public final class MascotSheets {
             chevron.setImageDrawable(PatchIcons.line("chev", p.dark ? SystemColors.CHEVRON_ON_DARK : p.off, density, 14, 2.4f));
             row.addView(chevron, new LinearLayout.LayoutParams(dp(activity, 14), dp(activity, 14)));
         }
-        row.setContentDescription(sub == null ? name : name + ". " + sub);
+        row.setContentDescription(sub == null ? Tr.t(name) : Tr.t(name) + ". " + Tr.t(sub));
         row.setClickable(true);
         row.setFocusable(true);
         // A light wash over the whole row while it's held, as rows in the menu have.
@@ -639,7 +640,7 @@ public final class MascotSheets {
         field.setTypeface(Fluid.BOLD);
         field.setTextColor(p.text);
         field.setHintTextColor(p.sub);
-        field.setHint(hint);
+        field.setHint(Tr.t(hint));
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(MascotPatch.NAME.maxLength)});
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         field.setImeOptions(EditorInfo.IME_ACTION_DONE);
@@ -648,7 +649,7 @@ public final class MascotSheets {
         field.setText(text == null ? "" : text);
         field.setSelection(field.length());
         field.setHighlightColor((p.accent & 0x00FFFFFF) | 0x4D000000);
-        field.setContentDescription(MascotPatch.NAME.title);
+        field.setContentDescription(Tr.t(MascotPatch.NAME.title));
         if (Build.VERSION.SDK_INT >= 29) {
             GradientDrawable caret = new GradientDrawable();
             caret.setColor(p.accent);

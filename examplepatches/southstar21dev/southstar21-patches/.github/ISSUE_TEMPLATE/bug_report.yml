@@ -19,6 +19,10 @@ body:
       options:
         - Instagram
         - YouTube Music
+        - Reddit
+        - X
+        - YouTube
+        - Pinterest
     validations:
       required: true
   - type: dropdown
@@ -45,6 +49,7 @@ body:
         - Hide Home shelves
         - List cover size
         - Library tweaks
+        - Custom logo
         - Settings menu
         - Compatibility page (HushGram, Piko, Morphe Patches)
         - Not sure
@@ -55,7 +60,7 @@ body:
     attributes:
       label: App version
       description: Settings, Apps, the app, App info.
-      placeholder: "459.0.0.47.68"
+      placeholder: "460.0.0.45.74"
     validations:
       required: true
   - type: input

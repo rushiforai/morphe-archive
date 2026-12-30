@@ -68,7 +68,7 @@ final class FrostedEdges implements ViewTreeObserver.OnPreDrawListener {
         this.activity = activity;
         this.decor = activity.getWindow().getDecorView();
         this.density = activity.getResources().getDisplayMetrics().density;
-        this.ownTop = !(LiquidGlassNavBarPatch.SETTINGS.isActive()
+        this.ownTop = !Yields.yields(Yields.Part.HEADER_GLASS) && !(LiquidGlassNavBarPatch.barActive()
                 && LiquidGlassNavBarPatch.effect(LiquidGlassNavBarPatch.HEADER_BLUR));
     }
 
@@ -97,6 +97,15 @@ final class FrostedEdges implements ViewTreeObserver.OnPreDrawListener {
         WATCHED.remove(activity);
         if (bottom != null && bottom.getParent() instanceof ViewGroup) {
             ((ViewGroup) bottom.getParent()).removeView(bottom);
+        }
+        // The header backgrounds and the list's place it changed go back too.
+        HeaderBlurController header = top;
+        top = null;
+        if (header == null) return;
+        try {
+            header.release();
+        } catch (Throwable ignored) {
+            // Going anyway.
         }
     }
 
@@ -165,8 +174,10 @@ final class FrostedEdges implements ViewTreeObserver.OnPreDrawListener {
     private boolean enforceBottom(boolean dark, boolean live, boolean pageShown) {
         View bar = barRef.get();
         boolean want = pageShown && bar != null && bar.isShown() && bar.getHeight() > 0
-                && bar.getParent() instanceof FrameLayout && LiquidGlassNavBarPatch.SETTINGS.isActive()
-                && LiquidGlassNavBarPatch.SOLID.get() && LiquidGlassNavBarPatch.EXTEND_CONTENT.get();
+                && bar.getParent() instanceof FrameLayout && LiquidGlassNavBarPatch.barActive()
+                && LiquidGlassNavBarPatch.SOLID.get() && LiquidGlassNavBarPatch.EXTEND_CONTENT.get()
+                // Pages end above the docked bar.
+                && !NavbarStyle.get().docked();
         if (!want) {
             if (bottom != null && bottom.getVisibility() != View.GONE) bottom.setVisibility(View.GONE);
             return false;

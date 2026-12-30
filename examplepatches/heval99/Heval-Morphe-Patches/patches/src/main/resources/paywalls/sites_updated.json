@@ -1,0 +1,116 @@
+{
+  "Alternatives Economiques": {
+    "domain": "alternatives-economiques.fr",
+    "allow_cookies": 1,
+    "block_regex": "\\.poool\\.fr",
+    "cs_code": [{"cond": "div.paywall-fallback", "rm_attrib": "class"}, {"hide_elem": "div#paywall-fallback-message"}],
+    "upd_version": "4.5.1.1"
+  },
+  "Arena Holdings (ZA)": {
+    "domain": "###_za_arena",
+    "group": [
+      "businessday.co.za",
+      "timeslive.co.za"
+    ],
+    "allow_cookies": 1,
+    "block_js_inline": "\\.{domain}\\/",
+    "block_regex": "\\.arc-cdn\\.net\\/arc\\/subs\\/p\\.min\\.js",
+    "upd_version": "4.5.0.8"
+  },
+  "Australia News Corp (removed)": {
+    "domain": "###_au_news_corp",
+    "group": [],
+    "allow_cookies": 1,
+    "nofix": 1,
+    "upd_version": "4.4.9.6"
+  },
+  "AutoHebdo.fr": {
+    "domain": "autohebdo.fr",
+    "allow_cookies": 1,
+    "ld_json_url": "div.premium-disclaimer|article>p",
+    "cs_code": [{"hide_elem":"body.post-premium article>figure,body.post-premium article>p,div.stafepress-ad-wrapper"}],
+    "upd_version": "4.5.1.3"
+  },
+  "CaravanMagazine.in": {
+    "domain": "caravanmagazine.in",
+    "allow_cookies": 1,
+    "useragent": "googlebot",
+    "upd_version": "4.5.1.5"
+  },
+  "Foreign Policy": {
+    "domain": "foreignpolicy.com",
+    "allow_cookies": 1,
+    "block_regex": "(\\.foreignpolicy\\.com\\/xbuilder\\/experience\\/execute|\\.cxense\\.com\\/)",
+    "cs_dompurify": 1,
+    "upd_version": "4.5.0.8"
+  },
+  "Il Sole 24 Ore": {
+    "domain": "ilsole24ore.com",
+    "allow_cookies": 1,
+    "block_regex": "\\.qiota\\.com",
+    "upd_version": "4.5.0.8"
+  },
+  "iNews": {
+    "domain": "inews.co.uk",
+    "allow_cookies": 1,
+    "block_js_inline": "liveapp\\.inews\\.co\\.uk\\/.+\\/content\\.html",
+    "block_regex": "\\.inews\\.co\\.uk\\/api\\/tinypass\\.min\\.js",
+    "upd_version": "4.5.0.8"
+  },
+  "Postmedia Network": {
+    "domain": "###_ca_postmedia",
+    "group": [
+      "calgaryherald.com",
+      "edmontonjournal.com",
+      "financialpost.com",
+      "halifaxherald.com",
+      "montrealgazette.com",
+      "nationalpost.com",
+      "ottawacitizen.com",
+      "theprovince.com",
+      "torontosun.com",
+      "vancouversun.com"
+    ],
+    "allow_cookies": 1,
+    "block_regex": "\\.q0losid\\.com\\/prod\\/pni\\/loader\\.min\\.js",
+    "ld_json_url": "div.pmd-paywall-trimmed-marker|div.article-content__content-group",
+    "cs_code": [{"hide_elem": "div#page~div"}],
+    "upd_version": "4.5.1.2"
+  },
+  "The Economist": {
+    "domain": "economist.com",
+    "allow_cookies": 1,
+    "block_regex": "(\\/zephr\\/feature|\\.economist\\.com\\/(latest\\/wall-ui|script)\\.js)",
+    "add_ext_link": "div#tp-regwall|main p[data-component='paragraph']",
+    "add_ext_link_type": "freedium",
+    "cs_code": "[{\"cond\": \"html,body\", \"set_attrib\":\"style|overflow: visible !important\"}, {\"hide_elem\":\"div[class*='adComponent'],div.ad\"}]",
+    "upd_version": "4.5.1.5"
+  },
+  "Daily Herald": {
+    "domain": "dailyherald.com",
+    "allow_cookies": 1,
+    "block_regex": "(\\.dailyherald\\.com\\/(script|.+\\/loader-wp\\/static\\/loader\\.min)\\.js|\\.sophi\\.io\\/)",
+    "ld_json_url": "div[data-type$='wall']|div.body-copy|1",
+    "upd_version": "4.5.1.2"
+  },
+  "Tribune Publishing Company": {
+    "domain": "###_usa_tribune",
+    "group": [
+      "baltimoresun.com",
+      "capitalgazette.com",
+      "chicagotribune.com",
+      "courant.com",
+      "dailypress.com",
+      "mcall.com",
+      "nydailynews.com",
+      "orlandosentinel.com",
+      "pilotonline.com",
+      "sun-sentinel.com"
+    ],
+    "allow_cookies": 1,
+    "block_regex": "(\\.{domain}\\/(script|.+\\/loader-wp\\/static\\/loader\\.min)\\.js|\\.sophi\\.io\\/)",
+    "ld_json_url": "div.sspw-wrapper,div[data-type='paywall']|div.body-copy|1",
+    "cs_code": [{"cond": "html.modal-open", "rm_class": "modal-open"}, {"cond": "div#page[inert]", "rm_attrib": "inert"}, {"hide_elem": "div.connext-modal-backdrop"}],
+    "upd_version": "4.5.0.8"
+  }
+}

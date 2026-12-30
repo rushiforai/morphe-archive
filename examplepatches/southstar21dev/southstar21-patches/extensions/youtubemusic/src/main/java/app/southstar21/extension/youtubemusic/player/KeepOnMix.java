@@ -29,6 +29,7 @@ final class KeepOnMix {
     static boolean onPlayerTouch(MotionEvent event) {
         try {
             if (!PlayerTweaksPatch.isIncluded() || event == null) return false;
+            AlbumFromTitle.onTouch(event);
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
                 actionTapDown = inActionBar(event);
@@ -41,7 +42,7 @@ final class KeepOnMix {
             } else if (action == MotionEvent.ACTION_CANCEL) {
                 actionTapDown = false;
             }
-            return MiniPlayerSeek.onMiniPlayerDrag(event);
+            return SongVideoTap.onTouch(event) || MiniPlayerSeek.onMiniPlayerDrag(event);
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Player tweaks touch", t);
             MiniPlayerSeek.drag = MiniPlayerSeek.DRAG_IDLE;

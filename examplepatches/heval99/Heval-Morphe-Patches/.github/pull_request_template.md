@@ -7,7 +7,7 @@
 ## Checklist
 
 - [ ] The base branch is `dev`.
-- [ ] The app is in `Constants.kt` with **one** `AppTarget` (the newest version I verified) and a dated note.
+- [ ] The app is in `Constants.kt` with **one** `AppTarget` (the newest version I verified), and `docs/app-notes/<app>.md` has a dated note.
 - [ ] I checked the APK's signer and kept or updated the `signatures` hash.
 - [ ] Anchors do not rely on obfuscated names; mandatory anchors use `.method`; smali goes through the checked helpers.
 - [ ] Descriptions are one short plain sentence; names match the existing ones; optional features default to off.

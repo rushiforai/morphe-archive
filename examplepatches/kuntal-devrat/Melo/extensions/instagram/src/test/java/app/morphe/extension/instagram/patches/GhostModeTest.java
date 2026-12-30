@@ -58,6 +58,7 @@ public class GhostModeTest {
         SettingsStatus.viewStoriesAnonymously = installed;
         SettingsStatus.viewLiveAnonymously = installed;
         SettingsStatus.viewDmAnonymously = installed;
+        SettingsStatus.keepChatsReadLocally = installed;
         SettingsStatus.pauseReelsWatchHistory = installed;
         SettingsStatus.disableTypingStatus = installed;
         SettingsStatus.disableScreenshotDetection = installed;
@@ -130,5 +131,28 @@ public class GhostModeTest {
             throw new IOException("Reply failed");
         }));
         assertTrue(Pref.viewDmAnonymously());
+    }
+
+    @Test
+    public void keepChatsReadLocallyOnlyDefersEarlySkipWhileGhostModeActive() throws Exception {
+        SharedPref.setBooleanPref(Settings.VIEW_DM_ANONYMOUSLY.key, false);
+        SharedPref.setBooleanPref(Settings.KEEP_CHATS_READ_LOCALLY.key, false);
+        assertFalse(Pref.shouldSkipSeenImmediately());
+
+        SharedPref.setBooleanPref(Settings.VIEW_DM_ANONYMOUSLY.key, true);
+        assertTrue(Pref.shouldSkipSeenImmediately());
+
+        SharedPref.setBooleanPref(Settings.KEEP_CHATS_READ_LOCALLY.key, true);
+        assertTrue(Pref.keepChatsReadLocally());
+        assertTrue(Pref.viewDmAnonymously());
+        assertFalse(Pref.shouldSkipSeenImmediately());
+
+        SharedPref.setBooleanPref(Settings.ENABLE_MARK_CHAT_AS_READ.key, true);
+        MarkChatAsReadScope.run(() -> {
+            assertFalse(Pref.viewDmAnonymously());
+            assertFalse(Pref.shouldSkipSeenImmediately());
+        });
+        assertTrue(Pref.viewDmAnonymously());
+        assertFalse(Pref.shouldSkipSeenImmediately());
     }
 }

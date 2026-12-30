@@ -391,6 +391,8 @@ public final class ImgurAlbumAttachments {
             int mode = Haiagaru.mediaAutoFetchMode();
             boolean imagesEnabled = Haiagaru.mediaImageFetchEnabled();
             for (String url : (String[]) existing) {
+                String canonical = ImgurDirectVideos.canonical(url);
+                if (!java.util.Objects.equals(canonical, url)) { changed = true; url = canonical; }
                 if (imagesEnabled) {
                     String normalized = TwimgImageUrls.canonical(url);
                     if (normalized != null && !normalized.equals(url)) {
@@ -432,7 +434,8 @@ public final class ImgurAlbumAttachments {
                     }
                 } else changed |= !urls.add(url);
             }
-            for (String image : images) {
+            for (String rawImage : images) {
+                String image = ImgurDirectVideos.canonical(rawImage);
                 boolean video = DirectVideoUrls.supported(image);
                 if (video && mode == 3 && !MobileMediaPolicy.manualVideoOnly()) continue;
                 if (!video && XMediaAttachments.isPoster(image) && mode != 0 && mode != 1) continue;
@@ -461,7 +464,7 @@ public final class ImgurAlbumAttachments {
                     for(String attachment:urls){
                         String video=XMediaAttachments.sourceVideo(attachment);
                         if(video==null)continue;
-                        int position=source.body.indexOf(video);
+                        int position=MediaAttachmentOrder.sourcePosition(source.body,video);
                         if(position>=0)albumPositions.put(attachment,position);
                     }
                     Matcher albums=ALBUM.matcher(source.body);

@@ -1,5 +1,5 @@
 [versions]
-morphe-patcher = "2.8.2"
+morphe-patcher = "2.9.1"
 # Read by the Morphe Gradle plugin, which fails without it, although nothing here uses it.
 #noinspection GradleDependency
 smali = "a68ae1212f"

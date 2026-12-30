@@ -13,7 +13,6 @@ import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -44,10 +43,6 @@ class TransfermarktSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
-    private fun Method.strings(): List<String> = instructions().mapNotNull { it.stringRef() }
     private fun Method.calls(definingClass: String, name: String) =
         instructions().any { it.methodRef()?.let { ref -> ref.definingClass == definingClass && ref.name == name } == true }
 
@@ -112,7 +107,7 @@ class TransfermarktSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "4.4.1",
+            version = "4.4.2",
             patchNames = setOf("Disable ads", "Disable telemetry", "Disable rating prompts"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
@@ -265,7 +260,10 @@ class TransfermarktSmokeTest {
         val ratingBody = js.substring(ratingCheck.range.last + 1)
         assertTrue(ratingBody.startsWith("return;this.preferencesService.get(\"appRatingStatus\")"), "checkAppRatingStatus does not return at once: ${ratingBody.take(60)}")
         // The AppRate bridge and requestRating stay as they are (only the hidden card's button reaches them).
-        assertTrue("requestRating(Z){const H=this;D.setPreferences(" in js, "requestRating was changed")
+        // The minifier renames its locals between versions, so they are matched by shape.
+        val requestRating = Regex("""requestRating\(\w+\)\{const \w+=this;\w+\.setPreferences\(""")
+        assertEquals(1, requestRating.findAll(stockJs).count(), "stock requestRating definitions")
+        assertEquals(1, requestRating.findAll(js).count(), "requestRating was changed")
         // Nothing else in main.js changed: five "return;" in, the "de" of allow:["de"] out.
         assertEquals(stockJs.length + (AD_METHODS.size + 1) * "return;".length - "\"de\"".length, js.length, "main.js length")
         var expectedJs = stockJs.replace(OUTBRAIN_FEATURE, OUTBRAIN_FEATURE_OFF)

@@ -207,7 +207,7 @@ public final class ThemeDynamicListGuardV3 {
                 View view = node.view;
                 if (view == null || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) continue;
                 if (isBottomBar(view) || view instanceof android.widget.Button
-                        || "TuxButton".equals(view.getClass().getSimpleName())) continue;
+                        || ThemeSurfaceStyler.hasActionColors(view)) continue;
                 int[] xy = location(view);
                 if (xy != null) {
                     int bottom = xy[1] + Math.max(0, view.getHeight());

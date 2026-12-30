@@ -32,8 +32,8 @@ import java.util.regex.Pattern;
  * it opens, and keeps it in the state of its React components, where it is read here. The page also
  * holds the user's login, which is not touched.
  *
- * Reflection is used because most of these names are minified and differ between Waze versions.
- * The names below are for Waze 5.29.5.0.
+ * Reflection is used because most of these names are minified and differ between Waze versions. The
+ * patches write the ones of the patched version into {@link WazeNames}.
  */
 @SuppressWarnings("unused")
 public final class ThemePackStoreButton {
@@ -224,11 +224,14 @@ public final class ThemePackStoreButton {
     /** The title that Waze shows above the page. */
     private static String title() {
         try {
-            Method viewModel = currentFragment.get().getClass().getDeclaredMethod("x");
+            Method viewModel = currentFragment.get().getClass()
+                    .getDeclaredMethod(WazeNames.get("ThemeFragment.viewModel"));
             viewModel.setAccessible(true);
-            Object state = WazeTypes.call(viewModel.invoke(currentFragment.get()), "h");
-            Object header = WazeTypes.call(WazeTypes.call(state, "d"), "d");
-            String title = header == null ? null : (String) WazeTypes.call(header, "b");
+            Object state = WazeTypes.call(viewModel.invoke(currentFragment.get()),
+                    WazeNames.get("ThemeViewModel.state"));
+            Object header = WazeTypes.property(WazeTypes.call(state, WazeNames.get("StateFlow.value")),
+                    "MarketplaceUiState.headerState");
+            String title = header == null ? null : (String) WazeTypes.property(header, "CopilotHeaderState.title");
             if (title != null && !title.trim().isEmpty()) return title.trim();
         } catch (Throwable t) {
             Log.w(TAG, "Could not read the title of the page", t);

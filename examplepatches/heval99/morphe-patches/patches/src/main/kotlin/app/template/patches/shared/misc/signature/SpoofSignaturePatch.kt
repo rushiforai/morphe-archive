@@ -91,7 +91,8 @@ fun spoofSignaturePatch(
             if (applicationClass != null) {
                 attachBaseContextFingerprint(applicationClass).method.addInstructionsChecked(
                     0,
-                    "invoke-static { }, $SIGNATURE_SPOOF_EXTENSION_CLASS->spoofPackageInfoCreator()V",
+                    "invoke-static/range { p1 .. p1 }, " +
+                        "$SIGNATURE_SPOOF_EXTENSION_CLASS->spoofPackageInfoCreator(Landroid/content/Context;)V",
                 )
             }
 

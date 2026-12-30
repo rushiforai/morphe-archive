@@ -36,7 +36,7 @@ internal fun removeAds(stock: ByteArray): ByteArray = rewriteBbcBundle(stock, ad
 @Suppress("unused")
 val removeAdsPatch = rawResourcePatch(
     name = "Remove ads",
-    description = "Removes BBC display ads and their layout containers, and disables client-side media ad tags.",
+    description = "Removes BBC display ads and their layout containers, disables client-side media ad tags, and hides ad slots and Undertone overlays in embedded News and Sport content pages.",
     default = false,
 ) {
     category("Content")

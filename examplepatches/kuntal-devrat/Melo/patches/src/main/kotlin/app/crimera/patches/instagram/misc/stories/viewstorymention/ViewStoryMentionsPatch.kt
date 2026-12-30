@@ -35,10 +35,8 @@ private const val ACTIVITY = "Landroid/app/Activity;"
 private const val STRING = "Ljava/lang/String;"
 
 private object ProfileConfigByUserIdFingerprint : Fingerprint(
-    isStatic = true,
     returnType = "V",
     filters = listOf(
-        string("reel_viewer_go_to_profile"),
         string("reelProfileOpener"),
         methodCall(
             opcode = Opcode.INVOKE_STATIC, parameters = listOf(USER_SESSION_CLASS, STRING, STRING, STRING),
@@ -87,8 +85,8 @@ val viewStoryMentionsPatch =
 
         execute {
             val profile = ProfileConfigByUserIdFingerprint.instructionMatches
-            val builder = profile[2].methodReference
-            val createConfig = profile[3].methodReference
+            val builder = profile[1].methodReference
+            val createConfig = profile[2].methodReference
             if (builder.returnType != createConfig.definingClass) {
                 throw PatchException("Unexpected story profile builder type")
             }

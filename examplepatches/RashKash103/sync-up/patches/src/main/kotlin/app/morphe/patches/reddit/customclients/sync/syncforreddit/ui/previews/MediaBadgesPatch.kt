@@ -34,9 +34,9 @@ private val STYLES = listOf(
     "icons" to "In a corner, as icons where one says it",
 )
 
-/** The row, in a category of its own at the end of *Settings > Images*. */
+/** The row, in a category of its own at the end of *Settings > Media*. */
 private val mediaBadgesSettingsPatch = resourcePatch(
-    description = "Adds the media badges' setting to Images.",
+    description = "Adds the media badges' setting to Media.",
 ) {
     execute {
         GatheredSettings.gather(
@@ -92,7 +92,7 @@ private val mediaBadgesSettingsPatch = resourcePatch(
 val mediaBadgesPatch = bytecodePatch(
     name = "Media badges",
     description = "Lets the badge on a picture for a video, a GIF, an album, or NSFW be drawn as " +
-            "a small label in a corner, in words or as an icon, under Settings > Images.",
+            "a small label in a corner, in words or as an icon, under Settings > Media.",
     default = true,
 ) {
     category("2. Media")

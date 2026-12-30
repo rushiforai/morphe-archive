@@ -28,6 +28,11 @@ final class TouchRouter extends GlassTouchRouter<LiquidGlassLens> {
         super(window, lens);
     }
 
+    /** A router for a preview, which calls it from its own dispatch ({@code original} its super). */
+    TouchRouter(Dispatch original, LiquidGlassLens lens) {
+        super(original, lens);
+    }
+
     /**
      * Routes {@code window}'s touches through {@code lens}, once per window. A bar YouTube Music
      * has since replaced (it handles uiMode and density changes in place) hands the router to

@@ -5,9 +5,8 @@ import android.util.AttributeSet;
 import android.widget.ImageView;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.syncforreddit.settings.SyncUpSettings;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * A picture of the style chosen, drawn as Sync draws the phones on its onboarding pages, and
@@ -50,9 +49,9 @@ public class StylePreviewView extends ImageView {
     /** Draws one style, whether or not it is chosen. */
     public void show(String style) {
         try {
-            int picture = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, PREFIX + style);
+            int picture = Ids.drawable(PREFIX + style);
             if (picture == 0) {
-                picture = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, PREFIX + "stock");
+                picture = Ids.drawable(PREFIX + "stock");
             }
             if (picture != 0) {
                 setImageResource(picture);

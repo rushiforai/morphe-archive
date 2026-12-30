@@ -187,7 +187,7 @@ public final class HiddenPreviews {
         COVERED_OVER.put(view, Boolean.FALSE);
         view.getViewTreeObserver().addOnPreDrawListener(() -> {
             try {
-                if (HIDING.containsKey(view) && view instanceof android.widget.ImageView) {
+                if (view.isAttachedToWindow() && HIDING.containsKey(view) && view instanceof android.widget.ImageView) {
                     Object picture = ((android.widget.ImageView) view).getDrawable();
                     if (picture != null && COVERED_OVER.get(view) != picture) {
                         COVERED_OVER.put(view, picture);

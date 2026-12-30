@@ -1,7 +1,7 @@
 // The question the refiner asks before it changes a reply, when it is not set to apply corrections
 // by itself: why the reply should change, and the corrected reply, which the user may edit before
 // accepting it. It is one of Crack's bottom sheets, laid out like Crack's own sheet with a text box
-// (RerollInstructionBottomSheet, module 8300): a title, the box, and two buttons
+// (RerollInstructionBottomSheet, module 8267): a title, the box, and two buttons
 // side by side.
 //
 // A sheet draws above every screen, also the settings' screens. Like Crack's dialog layers, the host

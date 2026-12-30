@@ -5,10 +5,8 @@
 // A sentence is paired with an entry that holds two of its words, as automatic recall asks of a
 // draft, and with what holds now, a state or an open promise, one link away from such an entry. Only
 // what can still be contradicted is an entry to check against: a rule, a state, an open promise, or
-// what an entity is. A scene happened and a report was said, whatever the story does next. An entry
-// later turns can change is left out while a message not learned from yet speaks of it, since the
-// reply may be right about what changed. A reply that holds an entry's statement as it stands agrees
-// with it.
+// what an entity is. A scene happened and a report was said, whatever the story does next. A reply
+// that holds an entry's statement as it stands agrees with it.
 //
 // Words miss a sentence that says the same thing otherwise. In a room that finds by semantic search
 // (embed/semantic.ts), every sentence is paired by semantic search instead: with the entry nearest to
@@ -16,7 +14,7 @@
 // near decides as little as sharing words does.
 import { fold } from '../store/search.ts';
 import type { Entry, RoomView } from '../store/view.ts';
-import { claim, unsureOf, WORDS_NEEDED } from '../compose/recall.ts';
+import { claim, WORDS_NEEDED } from '../compose/recall.ts';
 
 /** A sentence of a reply with an entry it may contradict. */
 export interface Pair {
@@ -45,8 +43,7 @@ const RANK: Partial<Record<string, number>> = { rule: 0, state: 1, promise: 2, e
 
 /**
  * The pairs to ask about, best first, at most `PAIRS`: each entry once, with the sentence that
- * shares most with it. `tail` are the texts of the chat's messages nothing was learned from yet,
- * the reply itself left out. `near`, given in a room that finds by semantic search, holds the
+ * shares most with it. `near`, given in a room that finds by semantic search, holds the
  * entries semantically close to each sentence, nearest first, by the sentence's place in
  * `sentences(reply)`, and no sentence is paired by its words: the nearest entry ranks by how near it
  * is and brings what is linked to it. A sentence `near` lacks is paired with nothing.
@@ -54,13 +51,11 @@ const RANK: Partial<Record<string, number>> = { rule: 0, state: 1, promise: 2, e
 export function candidates(
   view: RoomView,
   reply: string,
-  tail: ReadonlyArray<string>,
   near?: ReadonlyMap<number, ReadonlyArray<{ revision: number; score: number }>>,
 ): Array<Pair> {
   const said = fold(reply);
-  const unsure = unsureOf(view, tail);
   const checkable = (entry: Entry) =>
-    RANK[entry.kind] !== undefined && !unsure.has(entry.revision) && !said.includes(claim(entry));
+    RANK[entry.kind] !== undefined && !said.includes(claim(entry));
   const all = sentences(reply);
   const best = new Map<Entry, { index: number; score: number }>();
   const offer = (entry: Entry, index: number, score: number) => {

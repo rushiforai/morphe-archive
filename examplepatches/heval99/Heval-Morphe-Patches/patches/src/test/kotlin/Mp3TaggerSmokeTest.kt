@@ -38,13 +38,6 @@ class Mp3TaggerSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings() =
-        instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-
     private fun Method.calls(owner: String, name: String) = instructions().any {
         val call = (it as? ReferenceInstruction)?.reference as? MethodReference
         call?.definingClass == owner && call.name == name
@@ -247,6 +240,7 @@ class Mp3TaggerSmokeTest {
             check(at > 0 && insns[at - 1].opcode == Opcode.RETURN_VOID) { "${cls.type}.${load.name} does not end before \"$unit\"" }
         }
 
+        assertFirebaseSwitchesForced(patched, analytics = true, crashlytics = true, sessions = true, performance = true)
         // Disable telemetry: deactivated flag reads TRUE, Crashlytics getter false, sessions FALSE, senders return.
         for ((cls, m) in deactivatedReaders) {
             check(patchedMethod(cls, m).instructions().any {

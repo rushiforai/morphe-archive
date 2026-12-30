@@ -18,7 +18,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.util.ReferenceUtil
@@ -49,12 +48,14 @@ private val FMB_GLASS_CLASSES = listOf(
     "GlassChoice", "GlassPreset", "GlassSheen",
     // #279 Hide on scroll (2026-12-18).
     "BehaviourSetting", "HideOnScroll", "ScrollHiding",
+    // #260 Hide on scroll on Compose pages: the window's touches (2026-12-24).
+    "FingerScroll", "TouchWatch",
     // Readable tab colours on Light/Dark glass and the #279 search button (2026-12-18).
     "GlassInk", "GlassSearchButton",
 )
 
 /**
- * Focused test of "Floating navigation bar" on FotMob 245.18750.20261204, applied alone (with its Patch
+ * Focused test of "Floating navigation bar" on FotMob 246.18986.20261214, applied alone (with its Patch
  * settings host): one FloatingNavigationBar.install(bar) call right after MainActivity.onCreate stores the
  * BottomNavigationView it found by id, with the stored register, and onCreate otherwise exactly as stock.
  */
@@ -62,14 +63,6 @@ class FotMobFloatingNavigationBarSmokeTest {
 
     @TempDir
     lateinit var workDir: File
-
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
 
     /** Branch and switch targets of each instruction, as instruction indices. */
     private fun branchTargets(insns: List<Instruction>): Map<Int, List<Int>> {
@@ -125,6 +118,10 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertEquals("${FMB_GLASS_PACKAGE}FloatingNavigationBar;", FLOATING_NAVIGATION_BAR_CLASS)
         val install = byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).method("install", listOf("Landroid/view/View;"))
         assertEquals("V", install.returnType, "install returns void")
+        // The bar starts on Android 12L: install compares SDK_INT with 32 before anything else (minSdk stays low, #278).
+        val sdkRead = install.instructions().indexOfFirst { it.fieldRef()?.name == "SDK_INT" }
+        val minSdk = install.instructions().drop(sdkRead).firstNotNullOfOrNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+        assertTrue(sdkRead >= 0 && minSdk == 32, "install does not stop below API 32 (reads $minSdk)")
         assertTrue(AccessFlags.STATIC.isSet(install.accessFlags) && AccessFlags.PUBLIC.isSet(install.accessFlags), "install is public static")
         // FloatingNavigationBar.FEATURE (a compile-time constant, inlined into install) is the registered id.
         assertTrue(FLOATING_NAVIGATION_BAR.id in install.strings(), "install does not read the ${FLOATING_NAVIGATION_BAR.id} switch")
@@ -142,8 +139,34 @@ class FotMobFloatingNavigationBarSmokeTest {
         }
         // #279 Hide on scroll: the window scroll listener drives it, and BottomSpace hands over the lists it pads.
         val view = byType.getValue("${FMB_GLASS_PACKAGE}FloatingNavigationView;")
+        assertIgnoresSavedState(view)
         assertTrue("HideOnScroll.onScrolled" in view.methods.single { it.name == "onPageScrolled" }.calls(),
             "FloatingNavigationView.onPageScrolled does not call HideOnScroll.onScrolled")
+        // #260 on Compose pages it follows the finger: install hands over the page, the watch goes in and out with
+        // the bar, and the app's own callback gets every touch before the bar looks at it.
+        val hide = byType.getValue("${FMB_GLASS_PACKAGE}HideOnScroll;")
+        assertTrue("FloatingNavigationView.setPage" in byType.getValue(FLOATING_NAVIGATION_BAR_CLASS).methods.flatMap { it.calls() },
+            "FloatingNavigationBar does not hand the page to the bar")
+        assertTrue("HideOnScroll.onAttached" in view.methods.single { it.name == "attachGlass" }.calls() &&
+            "HideOnScroll.onDetached" in view.methods.single { it.name == "onDetachedFromWindow" }.calls() &&
+            "HideOnScroll.onTouch" in view.methods.single { it.name == "onPageTouched" }.calls(),
+            "FloatingNavigationView does not drive the touch watch")
+        assertTrue(hide.methods.single { it.name == "watchTouches" }.calls().containsAll(listOf("TouchWatch.start", "TouchWatch.stop")),
+            "HideOnScroll does not start and stop the touch watch")
+        val touches = byType.getValue("${FMB_GLASS_PACKAGE}TouchWatch;").methods.single { it.name == "dispatchTouchEvent" }
+            .instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+            .map { it.definingClass + "->" + it.name }
+        assertEquals(listOf("Landroid/view/Window\$Callback;->dispatchTouchEvent", "${FMB_GLASS_PACKAGE}FloatingNavigationView;->onPageTouched"),
+            touches, "TouchWatch.dispatchTouchEvent does more than pass the touch on and show it to the bar")
+        // #279 the search button stays while the bar is out: the glass is drawn lower by barSlide, and touches on
+        // the empty place go to the page.
+        assertTrue("FloatingNavigationView.setSlide" in byType.getValue("${FMB_GLASS_PACKAGE}HideOnScroll;").methods.single { it.name == "place" }.calls(),
+            "HideOnScroll.place does not move the bar through setSlide")
+        assertTrue("FloatingNavigationView.barSlide" in view.methods.single { it.name == "drawGlass" }.calls(),
+            "FloatingNavigationView.drawGlass ignores barSlide")
+        assertTrue(view.methods.single { it.name == "dispatchTouchEvent" }.calls()
+            .containsAll(listOf("HideOnScroll.isOut", "FloatingNavigationView.insideSearchButton")),
+            "FloatingNavigationView.dispatchTouchEvent keeps the touches of a hidden bar")
         // #279 search button: it opens FotMob's search screen by its manifest name, with a plain Intent.
         val openSearch = view.methods.single { it.name == "openSearch" }
         assertTrue("com.fotmob.android.feature.search.ui.FloatingSearchActivity" in openSearch.strings(),
@@ -159,13 +182,14 @@ class FotMobFloatingNavigationBarSmokeTest {
             "FloatingNavigationBar does not hand the installed bar to the page preview")
         val pageClass = "L" + FLOATING_NAVIGATION_BAR_PAGE.page.replace('.', '/') + ";"
         val page = byType.getValue(pageClass)
-        val create = page.methods.singleOrNull {
-            it.name == "create" && it.parameterTypes.map(CharSequence::toString) ==
-                listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
-        }
-        assertTrue(create != null && create.returnType == "Landroid/view/View;" && AccessFlags.STATIC.isSet(create.accessFlags) &&
-            AccessFlags.PUBLIC.isSet(create.accessFlags) && AccessFlags.PUBLIC.isSet(page.accessFlags),
-            "NavigationBarPage.create(Activity, Runnable, Runnable) is not a public static View factory")
+        // The plain factory, and the one that takes the Patch settings screen's colours (2026-12-23).
+        val factory = listOf("Landroid/app/Activity;", "Ljava/lang/Runnable;", "Ljava/lang/Runnable;")
+        val factories = page.methods.filter {
+            it.name == "create" && it.returnType == "Landroid/view/View;" &&
+                AccessFlags.STATIC.isSet(it.accessFlags) && AccessFlags.PUBLIC.isSet(it.accessFlags)
+        }.map { it.parameterTypes.map(CharSequence::toString) }.toSet()
+        assertTrue(factories == setOf(factory, factory + "[I") && AccessFlags.PUBLIC.isSet(page.accessFlags),
+            "NavigationBarPage lacks a public static create(Activity, Runnable, Runnable[, int[]]) View factory: $factories")
     }
 
     private fun assertRegistered(byType: Map<String, ClassDef>, patchDefault: Boolean?, patchDescription: String?) {
@@ -173,7 +197,7 @@ class FotMobFloatingNavigationBarSmokeTest {
         assertEquals("Floating navigation bar", FLOATING_NAVIGATION_BAR.name)
         assertEquals("Turns the bottom bar into a floating glass bar.", FLOATING_NAVIGATION_BAR.description)
         assertEquals(FLOATING_NAVIGATION_BAR.description, patchDescription, "patch description")
-        assertEquals(false, patchDefault, "the patch is opt-in")
+        assertEquals(true, patchDefault, "the patch is selected in Manager, its switch starts off")
         assertEquals(false, FLOATING_NAVIGATION_BAR.default, "the switch is off by default (stock look)")
         assertTrue(FLOATING_NAVIGATION_BAR.restartRequired, "the bar is wrapped at launch, so a restart is needed")
 
@@ -209,7 +233,7 @@ class FotMobFloatingNavigationBarSmokeTest {
             apk = apk,
             workDir = workDir,
             pkg = FMB_PKG,
-            version = "245.18750.20261204",
+            version = "246.18986.20261214",
             patchNames = setOf("Floating navigation bar", "Patch settings"),
             allPatches = allPatches,
         )

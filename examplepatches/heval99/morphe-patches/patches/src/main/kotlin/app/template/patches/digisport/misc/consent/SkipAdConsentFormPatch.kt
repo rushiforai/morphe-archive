@@ -20,7 +20,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 @Suppress("unused")
 val skipAdConsentFormPatch = bytecodePatch(
     name = "Skip ad consent form",
-    description = "Skips the ad consent form.",
+    description = "Skips the ad consent form. Leave this off if you keep ads or live stream ads.",
 ) {
     compatibleWith(COMPATIBILITY_DIGISPORT)
 

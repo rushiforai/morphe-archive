@@ -59,7 +59,8 @@ final class RenderLoop {
         private String part;
         private final ArrayList<WeakReference<View>> views = new ArrayList<>();
         private final ArrayList<WeakReference<View>> hosts = new ArrayList<>();
-        private RenderNode[] nodes = new RenderNode[0];
+        /** Null until given: Android 9 has no RenderNode, not even for an empty array of them. */
+        private RenderNode[] nodes;
         private long drawnAt;
         private boolean logged;
 
@@ -131,7 +132,7 @@ final class RenderLoop {
         private void cut() {
             // Before the views go: which loop it was, for the report.
             String loop = logged ? null : describe(this);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && nodes != null) {
                 for (RenderNode n : nodes) if (n != null) n.discardDisplayList();
             }
             views.clear();

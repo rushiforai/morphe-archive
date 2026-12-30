@@ -90,6 +90,14 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
     private boolean clearingBookmarks;
     private boolean cancelClearingBookmarks;
     private String activeFolderId;
+    private final List<BackendTypes.BookmarkCollection> serverCollections = new ArrayList<>();
+    private boolean serverCollectionsLoaded;
+    private boolean fetchingCollections;
+    private final List<TweetModel> collectionModels = new ArrayList<>();
+    private String collectionNextCursor = "";
+    private boolean collectionLoading;
+    private boolean collectionError;
+    private int collectionGeneration;
     private String bookmarkNextCursor = "";
     private String likeNextCursor = "";
     private volatile boolean destroyed;
@@ -191,6 +199,7 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
 
         startSkeletonCycle();
         fetchBookmarksViaGraphql();
+        fetchBookmarkCollections();
         fetchFavoritesViaGraphql();
         return rootView;
     }
@@ -347,8 +356,122 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                 });
     }
 
+    private void fetchBookmarkCollections() {
+        if (!HarpyBackend.isReady() || fetchingCollections) return;
+        fetchingCollections = true;
+        HarpyBackend.get().tweets().fetchBookmarkCollections(null, null,
+                new BackendTypes.Callback<BackendTypes.PageResult<BackendTypes.BookmarkCollection>>() {
+                    @Override
+                    public void onSuccess(
+                            final BackendTypes.PageResult<BackendTypes.BookmarkCollection> page) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                fetchingCollections = false;
+                                if (destroyed) return;
+                                serverCollections.clear();
+                                if (page != null && page.items != null) {
+                                    for (BackendTypes.BookmarkCollection col : page.items) {
+                                        if (col != null && col.id != null && !col.id.isEmpty()
+                                                && col.name != null && !col.name.isEmpty()) {
+                                            serverCollections.add(col);
+                                        }
+                                    }
+                                }
+                                serverCollectionsLoaded = true;
+                                rebuildFolderStrip();
+                                applyState();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                fetchingCollections = false;
+                            }
+                        });
+                    }
+                });
+    }
+
+    private void fetchBookmarkCollectionTimeline(final String collectionId, final boolean loadMore) {
+        if (!HarpyBackend.isReady() || collectionId == null || collectionId.isEmpty()) return;
+        if (loadMore) {
+            if (loadingMore || collectionNextCursor == null || collectionNextCursor.isEmpty()) {
+                return;
+            }
+            loadingMore = true;
+        } else {
+            collectionLoading = true;
+            collectionError = false;
+            collectionNextCursor = "";
+        }
+        final int generation = loadMore ? collectionGeneration : ++collectionGeneration;
+        applyState();
+        HarpyBackend.get().tweets().fetchBookmarkCollectionTimeline(
+                collectionId, loadMore ? collectionNextCursor : null,
+                new BackendTypes.Callback<BackendTypes.PageResult<TweetModel>>() {
+                    @Override
+                    public void onSuccess(final BackendTypes.PageResult<TweetModel> page) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || generation != collectionGeneration
+                                        || !collectionId.equals(activeFolderId)) {
+                                    return;
+                                }
+                                loadingMore = false;
+                                collectionLoading = false;
+                                collectionError = false;
+                                if (pullRefresh != null) pullRefresh.setRefreshing(false);
+                                collectionNextCursor = page != null && page.bottomCursor != null
+                                        ? page.bottomCursor : "";
+                                if (loadMore) {
+                                    appendUnique(collectionModels, page != null ? page.items : null);
+                                } else {
+                                    collectionModels.clear();
+                                    if (page != null && page.items != null) {
+                                        collectionModels.addAll(page.items);
+                                    }
+                                }
+                                applyState();
+                            }
+                        });
+                    }
+
+                    @Override
+                    public void onError(BackendTypes.Error err) {
+                        if (destroyed) return;
+                        activity.runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                if (destroyed || generation != collectionGeneration
+                                        || !collectionId.equals(activeFolderId)) {
+                                    return;
+                                }
+                                loadingMore = false;
+                                collectionLoading = false;
+                                collectionError = true;
+                                if (pullRefresh != null) pullRefresh.setRefreshing(false);
+                                applyState();
+                            }
+                        });
+                    }
+                });
+    }
+
     private void loadMore() {
         if (loadingMore || !HarpyBackend.isReady()) return;
+        if (!showLikes && activeFolderId != null && isServerCollection(activeFolderId)) {
+            fetchBookmarkCollectionTimeline(activeFolderId, true);
+            return;
+        }
         if (!showLikes && !searchQuery.isEmpty() && activeFolderId == null) {
             runBookmarkSearch(true);
             return;
@@ -579,6 +702,14 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
     }
 
     private void triggerRefresh() {
+        if (!showLikes && activeFolderId != null && isServerCollection(activeFolderId)) {
+            if (pullRefresh != null && adapter != null && adapter.getCount() > 0) {
+                pullRefresh.setRefreshing(true);
+            }
+            fetchBookmarkCollectionTimeline(activeFolderId, false);
+            fetchBookmarkCollections();
+            return;
+        }
         if (!showLikes && !searchQuery.isEmpty() && activeFolderId == null) {
             runBookmarkSearch(false);
             return;
@@ -593,6 +724,7 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                 fetchFavoritesViaGraphql();
             } else {
                 fetchBookmarksViaGraphql();
+                fetchBookmarkCollections();
             }
             return;
         }
@@ -764,17 +896,26 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
         if (folderStripRow == null) return;
         folderStripRow.removeAllViews();
 
-        List<BookmarkFoldersStore.Folder> folders = BookmarkFoldersStore.list(activity);
+        List<BookmarkFoldersStore.Folder> localFolders = BookmarkFoldersStore.list(activity);
         boolean activeExists = activeFolderId == null;
         if (activeFolderId != null) {
-            for (BookmarkFoldersStore.Folder folder : folders) {
-                if (activeFolderId.equals(folder.id)) {
-                    activeExists = true;
-                    break;
+            if (isServerCollection(activeFolderId)) {
+                activeExists = true;
+            } else {
+                for (BookmarkFoldersStore.Folder folder : localFolders) {
+                    if (activeFolderId.equals(folder.id)) {
+                        activeExists = true;
+                        break;
+                    }
                 }
             }
             if (!activeExists) {
                 activeFolderId = null;
+                collectionGeneration++;
+                collectionModels.clear();
+                collectionNextCursor = "";
+                collectionLoading = false;
+                collectionError = false;
             }
         }
 
@@ -786,6 +927,12 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
             public void onClick(View v) {
                 if (activeFolderId != null) {
                     activeFolderId = null;
+                    loadingMore = false;
+                    collectionGeneration++;
+                    collectionModels.clear();
+                    collectionNextCursor = "";
+                    collectionLoading = false;
+                    collectionError = false;
                     rebuildFolderStrip();
                     topActions.notifyChanged();
                     if (!searchQuery.isEmpty()) {
@@ -798,7 +945,46 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
         });
         folderStripRow.addView(allChip, new LinearLayout.LayoutParams(-2, -2));
 
-        for (final BookmarkFoldersStore.Folder folder : folders) {
+        Set<String> shownIds = new LinkedHashSet<>();
+        if (serverCollectionsLoaded) {
+            for (final BackendTypes.BookmarkCollection col : serverCollections) {
+                if (col == null || col.id == null || col.id.isEmpty()
+                        || col.name == null || col.name.isEmpty()) {
+                    continue;
+                }
+                shownIds.add(col.id);
+                boolean selected = activeFolderId != null && activeFolderId.equals(col.id);
+                TextView chip = folderChip(col.name, selected, false);
+                chip.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (!col.id.equals(activeFolderId)) {
+                            activeFolderId = col.id;
+                            loadingMore = false;
+                            collectionModels.clear();
+                            collectionNextCursor = "";
+                            collectionError = false;
+                            rebuildFolderStrip();
+                            topActions.notifyChanged();
+                            fetchBookmarkCollectionTimeline(col.id, false);
+                        }
+                    }
+                });
+                chip.setOnLongClickListener(new View.OnLongClickListener() {
+                    @Override
+                    public boolean onLongClick(View v) {
+                        showFolderOptionsDialog(col.id, col.name, true);
+                        return true;
+                    }
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.leftMargin = dp(8);
+                folderStripRow.addView(chip, lp);
+            }
+        }
+
+        for (final BookmarkFoldersStore.Folder folder : localFolders) {
+            if (shownIds.contains(folder.id)) continue;
             boolean selected = activeFolderId != null && activeFolderId.equals(folder.id);
             String label = folder.tweetIds.isEmpty()
                     ? folder.name : folder.name + " (" + folder.tweetIds.size() + ")";
@@ -808,6 +994,12 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                 public void onClick(View v) {
                     if (!folder.id.equals(activeFolderId)) {
                         activeFolderId = folder.id;
+                        loadingMore = false;
+                        collectionGeneration++;
+                        collectionModels.clear();
+                        collectionNextCursor = "";
+                        collectionLoading = false;
+                        collectionError = false;
                         rebuildFolderStrip();
                         topActions.notifyChanged();
                         applyState();
@@ -817,7 +1009,7 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
             chip.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
-                    showFolderOptionsDialog(folder);
+                    showFolderOptionsDialog(folder.id, folder.name, false);
                     return true;
                 }
             });
@@ -872,8 +1064,22 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
         return chip;
     }
 
+    private boolean isServerCollection(String folderId) {
+        return findServerCollection(folderId) != null;
+    }
+
+    private BackendTypes.BookmarkCollection findServerCollection(String folderId) {
+        if (folderId == null || folderId.isEmpty()) return null;
+        for (BackendTypes.BookmarkCollection col : serverCollections) {
+            if (col != null && folderId.equals(col.id)) {
+                return col;
+            }
+        }
+        return null;
+    }
+
     private BookmarkFoldersStore.Folder findActiveFolder() {
-        if (activeFolderId == null) return null;
+        if (activeFolderId == null || isServerCollection(activeFolderId)) return null;
         List<BookmarkFoldersStore.Folder> folders = BookmarkFoldersStore.list(activity);
         for (BookmarkFoldersStore.Folder folder : folders) {
             if (activeFolderId.equals(folder.id)) {
@@ -912,45 +1118,126 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                String name = input.getText() != null
+                                final String name = input.getText() != null
                                         ? input.getText().toString().trim() : "";
                                 if (name.isEmpty()) return;
-                                BookmarkFoldersStore.Folder created =
-                                        BookmarkFoldersStore.create(activity, name);
-                                if (created == null) return;
-                                if (autoAddTweet != null && autoAddTweet.tweetId > 0L) {
-                                    BookmarkFoldersStore.toggleTweet(
-                                            activity, created.id, autoAddTweet.tweetId);
+                                if (!HarpyBackend.isReady()) {
+                                    BookmarkFoldersStore.Folder created =
+                                            BookmarkFoldersStore.create(activity, name);
+                                    if (created == null) return;
+                                    if (autoAddTweet != null && autoAddTweet.tweetId > 0L) {
+                                        BookmarkFoldersStore.toggleTweet(
+                                                activity, created.id, autoAddTweet.tweetId);
+                                    }
+                                    rebuildFolderStrip();
+                                    applyState();
+                                    HarpyToast.show(activity, theme,
+                                            HarpyI18n.tf("bookmarks.folder_created",
+                                                    "created \"%s\"", created.name),
+                                            false);
+                                    return;
                                 }
-                                rebuildFolderStrip();
-                                applyState();
-                                HarpyToast.show(activity, theme,
-                                        HarpyI18n.tf("bookmarks.folder_created",
-                                                "created \"%s\"", created.name),
-                                        false);
+                                HarpyBackend.get().tweets().createBookmarkCollection(name,
+                                        new BackendTypes.Callback<BackendTypes.BookmarkCollection>() {
+                                            @Override
+                                            public void onSuccess(
+                                                    final BackendTypes.BookmarkCollection created) {
+                                                if (destroyed) return;
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        if (created == null || created.id == null
+                                                                || created.id.isEmpty()) {
+                                                            HarpyToast.show(activity, theme,
+                                                                    HarpyI18n.t("bookmarks.folder_create_failed",
+                                                                            "failed to create folder"),
+                                                                    true);
+                                                            return;
+                                                        }
+                                                        if (created.name == null
+                                                                || created.name.isEmpty()) {
+                                                            created.name = name;
+                                                        }
+                                                        if (!isServerCollection(created.id)) {
+                                                            serverCollections.add(created);
+                                                        }
+                                                        serverCollectionsLoaded = true;
+                                                        if (autoAddTweet != null
+                                                                && autoAddTweet.tweetId > 0L) {
+                                                            HarpyBackend.get().tweets()
+                                                                    .addTweetToBookmarkCollection(
+                                                                            created.id,
+                                                                            autoAddTweet.tweetId,
+                                                                            null);
+                                                        }
+                                                        rebuildFolderStrip();
+                                                        applyState();
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.tf("bookmarks.folder_created",
+                                                                        "created \"%s\"",
+                                                                        created.name),
+                                                                false);
+                                                    }
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(final BackendTypes.Error err) {
+                                                if (destroyed) return;
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        String msg = err != null
+                                                                && err.message != null
+                                                                && !err.message.isEmpty()
+                                                                ? err.message
+                                                                : HarpyI18n.t(
+                                                                        "bookmarks.folder_create_failed",
+                                                                        "failed to create folder");
+                                                        HarpyToast.show(activity, theme, msg, true);
+                                                    }
+                                                });
+                                            }
+                                        });
                             }
                         })
                 .tag("f4t_bookmark_folder_create")
                 .show();
     }
 
-    private void showFolderOptionsDialog(final BookmarkFoldersStore.Folder folder) {
-        String[] options = new String[]{
-                HarpyI18n.t("bookmarks.folder_rename", "rename"),
-                HarpyI18n.t("bookmarks.folder_clear", "clear folder"),
-                HarpyI18n.t("bookmarks.folder_delete", "delete folder")
-        };
+    private void showFolderOptionsDialog(final String folderId, final String folderName,
+                                         final boolean isServer) {
+        String[] options = isServer
+                ? new String[]{
+                        HarpyI18n.t("bookmarks.folder_rename", "rename"),
+                        HarpyI18n.t("bookmarks.folder_delete", "delete folder")
+                }
+                : new String[]{
+                        HarpyI18n.t("bookmarks.folder_rename", "rename"),
+                        HarpyI18n.t("bookmarks.folder_clear", "clear folder"),
+                        HarpyI18n.t("bookmarks.folder_delete", "delete folder")
+                };
         new HarpyDialog.Builder(activity, theme)
-                .title(folder.name)
+                .title(folderName)
                 .items(options, new HarpyDialog.OnItemClickListener() {
                     @Override
                     public void onItemClick(HarpyDialog dialog, int index) {
-                        if (index == 0) {
-                            showRenameFolderDialog(folder);
-                        } else if (index == 1) {
-                            showClearFolderConfirm(folder);
-                        } else if (index == 2) {
-                            showDeleteFolderConfirm(folder);
+                        if (isServer) {
+                            if (index == 0) {
+                                showRenameFolderDialog(folderId, folderName, true);
+                            } else if (index == 1) {
+                                showDeleteFolderConfirm(folderId, folderName, true);
+                            }
+                        } else {
+                            if (index == 0) {
+                                showRenameFolderDialog(folderId, folderName, false);
+                            } else if (index == 1) {
+                                showClearFolderConfirm(folderId, folderName);
+                            } else if (index == 2) {
+                                showDeleteFolderConfirm(folderId, folderName, false);
+                            }
                         }
                     }
                 })
@@ -959,9 +1246,10 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                 .show();
     }
 
-    private void showRenameFolderDialog(final BookmarkFoldersStore.Folder folder) {
+    private void showRenameFolderDialog(final String folderId, final String currentName,
+                                        final boolean isServer) {
         final EditText input = createDialogInput(
-                HarpyI18n.t("bookmarks.folder_name_hint", "folder name"), folder.name);
+                HarpyI18n.t("bookmarks.folder_name_hint", "folder name"), currentName);
         new HarpyDialog.Builder(activity, theme)
                 .title(HarpyI18n.t("bookmarks.folder_rename", "rename"))
                 .view(input)
@@ -970,39 +1258,92 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                String newName = input.getText() != null
+                                final String newName = input.getText() != null
                                         ? input.getText().toString().trim() : "";
                                 if (newName.isEmpty()) return;
-                                if (BookmarkFoldersStore.rename(activity, folder.id, newName)) {
-                                    rebuildFolderStrip();
-                                    HarpyToast.show(activity, theme,
-                                            HarpyI18n.t("bookmarks.folder_renamed",
-                                                    "folder renamed"),
-                                            false);
+                                if (!isServer || !HarpyBackend.isReady()) {
+                                    if (BookmarkFoldersStore.rename(activity, folderId, newName)) {
+                                        rebuildFolderStrip();
+                                        HarpyToast.show(activity, theme,
+                                                HarpyI18n.t("bookmarks.folder_renamed",
+                                                        "folder renamed"),
+                                                false);
+                                    }
+                                    return;
                                 }
+                                HarpyBackend.get().tweets().renameBookmarkCollection(
+                                        folderId, newName,
+                                        new BackendTypes.Callback<BackendTypes.BookmarkCollection>() {
+                                            @Override
+                                            public void onSuccess(
+                                                    final BackendTypes.BookmarkCollection updated) {
+                                                if (destroyed) return;
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        String finalName = (updated != null
+                                                                && updated.name != null
+                                                                && !updated.name.isEmpty())
+                                                                ? updated.name : newName;
+                                                        BackendTypes.BookmarkCollection col =
+                                                                findServerCollection(folderId);
+                                                        if (col != null) {
+                                                            col.name = finalName;
+                                                        }
+                                                        BookmarkFoldersStore.rename(
+                                                                activity, folderId, finalName);
+                                                        rebuildFolderStrip();
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.t("bookmarks.folder_renamed",
+                                                                        "folder renamed"),
+                                                                false);
+                                                    }
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(final BackendTypes.Error err) {
+                                                if (destroyed) return;
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        String msg = err != null
+                                                                && err.message != null
+                                                                && !err.message.isEmpty()
+                                                                ? err.message
+                                                                : HarpyI18n.t(
+                                                                        "bookmarks.folder_rename_failed",
+                                                                        "failed to rename folder");
+                                                        HarpyToast.show(activity, theme, msg, true);
+                                                    }
+                                                });
+                                            }
+                                        });
                             }
                         })
                 .tag("f4t_bookmark_folder_rename")
                 .show();
     }
 
-    private void showClearFolderConfirm(final BookmarkFoldersStore.Folder folder) {
+    private void showClearFolderConfirm(final String folderId, final String folderName) {
         new HarpyDialog.Builder(activity, theme)
                 .title(HarpyI18n.t("bookmarks.folder_clear", "clear folder"))
                 .message(HarpyI18n.tf("bookmarks.folder_clear_confirm",
                         "Remove all saved references from \"%s\"? Tweets stay bookmarked on X.",
-                        folder.name))
+                        folderName))
                 .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
                 .positiveButton(HarpyI18n.t("common.clear", "clear"), true,
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                BookmarkFoldersStore.clearFolder(activity, folder.id);
+                                BookmarkFoldersStore.clearFolder(activity, folderId);
                                 rebuildFolderStrip();
                                 applyState();
                                 HarpyToast.show(activity, theme,
                                         HarpyI18n.tf("bookmarks.folder_cleared",
-                                                "cleared \"%s\"", folder.name),
+                                                "cleared \"%s\"", folderName),
                                         false);
                             }
                         })
@@ -1010,29 +1351,101 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
                 .show();
     }
 
-    private void showDeleteFolderConfirm(final BookmarkFoldersStore.Folder folder) {
+    private void showDeleteFolderConfirm(final String folderId, final String folderName,
+                                         final boolean isServer) {
         new HarpyDialog.Builder(activity, theme)
                 .title(HarpyI18n.t("bookmarks.folder_delete", "delete folder"))
                 .message(HarpyI18n.tf("bookmarks.folder_delete_confirm",
                         "Delete \"%s\"? Tweets stay bookmarked on X.",
-                        folder.name))
+                        folderName))
                 .negativeButton(HarpyI18n.t("common.cancel", "cancel"), null)
                 .positiveButton(HarpyI18n.t("common.delete", "delete"), true,
                         new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                if (BookmarkFoldersStore.delete(activity, folder.id)) {
-                                    if (folder.id.equals(activeFolderId)) {
-                                        activeFolderId = null;
+                                if (!isServer || !HarpyBackend.isReady()) {
+                                    if (BookmarkFoldersStore.delete(activity, folderId)) {
+                                        if (folderId.equals(activeFolderId)) {
+                                            activeFolderId = null;
+                                        }
+                                        rebuildFolderStrip();
+                                        topActions.notifyChanged();
+                                        applyState();
+                                        HarpyToast.show(activity, theme,
+                                                HarpyI18n.tf("bookmarks.folder_deleted",
+                                                        "deleted \"%s\"", folderName),
+                                                false);
                                     }
-                                    rebuildFolderStrip();
-                                    topActions.notifyChanged();
-                                    applyState();
-                                    HarpyToast.show(activity, theme,
-                                            HarpyI18n.tf("bookmarks.folder_deleted",
-                                                    "deleted \"%s\"", folder.name),
-                                            false);
+                                    return;
                                 }
+                                HarpyBackend.get().tweets().deleteBookmarkCollection(folderId,
+                                        new BackendTypes.Callback<Boolean>() {
+                                            @Override
+                                            public void onSuccess(final Boolean ok) {
+                                                if (destroyed) return;
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        if (!Boolean.TRUE.equals(ok)) {
+                                                            HarpyToast.show(activity, theme,
+                                                                    HarpyI18n.t(
+                                                                            "bookmarks.folder_delete_failed",
+                                                                            "failed to delete folder"),
+                                                                    true);
+                                                            return;
+                                                        }
+                                                        for (int i = serverCollections.size() - 1;
+                                                                i >= 0; i--) {
+                                                            BackendTypes.BookmarkCollection col =
+                                                                    serverCollections.get(i);
+                                                            if (col != null
+                                                                    && folderId.equals(col.id)) {
+                                                                serverCollections.remove(i);
+                                                            }
+                                                        }
+                                                        BookmarkFoldersStore.delete(
+                                                                activity, folderId);
+                                                        if (folderId.equals(activeFolderId)) {
+                                                            activeFolderId = null;
+                                                            loadingMore = false;
+                                                            collectionGeneration++;
+                                                            collectionModels.clear();
+                                                            collectionNextCursor = "";
+                                                            collectionLoading = false;
+                                                            collectionError = false;
+                                                        }
+                                                        rebuildFolderStrip();
+                                                        topActions.notifyChanged();
+                                                        applyState();
+                                                        HarpyToast.show(activity, theme,
+                                                                HarpyI18n.tf("bookmarks.folder_deleted",
+                                                                        "deleted \"%s\"",
+                                                                        folderName),
+                                                                false);
+                                                    }
+                                                });
+                                            }
+
+                                            @Override
+                                            public void onError(final BackendTypes.Error err) {
+                                                if (destroyed) return;
+                                                activity.runOnUiThread(new Runnable() {
+                                                    @Override
+                                                    public void run() {
+                                                        if (destroyed) return;
+                                                        String msg = err != null
+                                                                && err.message != null
+                                                                && !err.message.isEmpty()
+                                                                ? err.message
+                                                                : HarpyI18n.t(
+                                                                        "bookmarks.folder_delete_failed",
+                                                                        "failed to delete folder");
+                                                        HarpyToast.show(activity, theme, msg, true);
+                                                    }
+                                                });
+                                            }
+                                        });
                             }
                         })
                 .tag("f4t_bookmark_folder_delete")
@@ -1126,7 +1539,12 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
         }
         BookmarkFoldersStore.Folder active = findActiveFolder();
         if (active != null) {
-            showClearFolderConfirm(active);
+            showClearFolderConfirm(active.id, active.name);
+            return;
+        }
+        BackendTypes.BookmarkCollection activeServer = findServerCollection(activeFolderId);
+        if (activeServer != null) {
+            showDeleteFolderConfirm(activeServer.id, activeServer.name, true);
             return;
         }
         final List<Long> targetIds = new ArrayList<>();
@@ -1552,10 +1970,16 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
     }
 
     private void applyState() {
-        BookmarkFoldersStore.Folder activeFolder = !showLikes ? findActiveFolder() : null;
-        boolean serverSearch = !showLikes && activeFolder == null && !searchQuery.isEmpty();
-        List<TweetModel> source = serverSearch
-                ? bookmarkSearchModels : (showLikes ? likeModels : bookmarkModels);
+        boolean serverCollectionActive =
+                !showLikes && activeFolderId != null && isServerCollection(activeFolderId);
+        BookmarkFoldersStore.Folder activeFolder =
+                (!showLikes && !serverCollectionActive) ? findActiveFolder() : null;
+        boolean serverSearch = !showLikes && activeFolderId == null && !searchQuery.isEmpty();
+        List<TweetModel> source = serverCollectionActive
+                ? collectionModels
+                : (serverSearch
+                        ? bookmarkSearchModels
+                        : (showLikes ? likeModels : bookmarkModels));
         List<TweetModel> visible = new ArrayList<>();
         for (TweetModel model : source) {
             if (model != null && FilterState.isHiddenTweet(activity, model.tweetId)) {
@@ -1573,17 +1997,22 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
         }
         if (adapter != null) adapter.setModels(visible);
         boolean hasItems = !visible.isEmpty();
-        boolean isLoading = serverSearch ? bookmarkSearchLoading : loading;
+        boolean isLoading = serverCollectionActive
+                ? collectionLoading
+                : (serverSearch ? bookmarkSearchLoading : loading);
         if (loadingColumn != null) {
             loadingColumn.setVisibility(!hasItems && isLoading ? View.VISIBLE : View.GONE);
         }
         if (emptyBox != null) {
             if (emptyText != null) {
-                if (serverSearch && bookmarkSearchError && !hasItems) {
+                if (serverCollectionActive && collectionError && !hasItems) {
+                    emptyText.setText(HarpyI18n.t("bookmarks.folder_load_failed",
+                            "failed to load folder"));
+                } else if (serverSearch && bookmarkSearchError && !hasItems) {
                     emptyText.setText(HarpyI18n.t("bookmarks.search_failed", "search failed"));
                 } else if (!searchQuery.isEmpty()) {
                     emptyText.setText(HarpyI18n.t("bookmarks.no_matches", "no matching tweets"));
-                } else if (activeFolder != null) {
+                } else if (serverCollectionActive || activeFolder != null) {
                     emptyText.setText(HarpyI18n.t("bookmarks.folder_empty",
                             "no bookmarks in this folder"));
                 } else {
@@ -1744,6 +2173,7 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
         removeModelById(bookmarkModels, model.tweetId);
         removeModelById(likeModels, model.tweetId);
         removeModelById(bookmarkSearchModels, model.tweetId);
+        removeModelById(collectionModels, model.tweetId);
         applyState();
     }
 
@@ -1869,6 +2299,7 @@ final class BookmarksPage implements HarpyPage, TweetCardView.Listener {
     @Override
     public void onDestroy() {
         destroyed = true;
+        collectionGeneration++;
         handler.removeCallbacks(finishSkeletonTask);
         handler.removeCallbacks(bookmarkSearchTask);
     }

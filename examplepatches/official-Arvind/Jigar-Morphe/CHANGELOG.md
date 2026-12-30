@@ -1,3 +1,10 @@
+## 1.15.1 (2026-12-29)
+
+### Fixes
+- Restore upstream GPL-3.0 notices and add Credits entry.
+
+**100 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.15.0 (2026-12-28)
 
 ### New Features

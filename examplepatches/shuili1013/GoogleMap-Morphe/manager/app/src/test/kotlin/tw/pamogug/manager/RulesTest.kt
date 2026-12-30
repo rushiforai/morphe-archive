@@ -43,7 +43,7 @@ class InstallSourceTest {
 
     @Test fun `Google's installer is accepted only on behalf of Play`() {
         assertEquals(true, accepted(GOOGLE, PLAY))
-        for (installing in listOf(null, GOOGLE, "tw.pamogug.manager")) assertEquals(false, accepted(GOOGLE, installing))
+        for (installing in listOf(null, GOOGLE, "tw.pamogug.app")) assertEquals(false, accepted(GOOGLE, installing))
     }
 
     @Test fun `look-alike installers that KingInstaller lets pass are refused`() {

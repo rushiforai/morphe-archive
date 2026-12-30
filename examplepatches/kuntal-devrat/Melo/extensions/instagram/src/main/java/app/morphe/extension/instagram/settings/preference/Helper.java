@@ -24,6 +24,7 @@ import app.morphe.extension.instagram.patches.ReelsPlayback;
 import app.morphe.extension.instagram.patches.dm.InboxLock;
 import app.morphe.extension.instagram.patches.feed.rounded.CarouselPeek;
 import app.morphe.extension.instagram.patches.feed.rounded.RoundedViewWatcher;
+import app.morphe.extension.instagram.patches.feed.rounded.ReelCorners;
 import app.morphe.extension.instagram.patches.feed.rounded.StoryCorners;
 import app.morphe.extension.instagram.patches.privacy.AppLock;
 
@@ -262,6 +263,9 @@ public class Helper {
                         ReelsPlayback.onSettingChanged();
                     } else if (Settings.ROUNDED_STORY_CORNERS.key.equals(key)) {
                         StoryCorners.register();
+                        RoundedViewWatcher.ensureRegistered();
+                    } else if (Settings.ROUNDED_REEL_CORNERS.key.equals(key)) {
+                        ReelCorners.register();
                         RoundedViewWatcher.ensureRegistered();
                     } else if (Settings.CAROUSEL_PEEK.key.equals(key)) {
                         CarouselPeek.register();

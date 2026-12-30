@@ -14,8 +14,7 @@ import com.laurencedawson.reddit_sync.singleton.SettingsSingleton;
 import com.laurencedawson.reddit_sync.ui.fragment_dialogs.bottom.material_dialogs.base.AbstractSelectionDialogBottomSheet;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 import app.morphe.extension.syncforreddit.ui.feedback.record.OnScreen;
 
 /**
@@ -37,7 +36,7 @@ public final class Weights {
     /** Adds the Weight entry to a "Select property" sheet as it builds its entries. */
     public static void add(Object sheet) {
         try {
-            int icon = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, "outline_format_size_24");
+            int icon = Ids.drawable("outline_format_size_24");
             AbstractSelectionDialogBottomSheet.h entry = ((AbstractSelectionDialogBottomSheet) sheet)
                     .t4(new AbstractSelectionDialogBottomSheet.h(icon, "Weight"));
             entries.put(sheet, entry);

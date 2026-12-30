@@ -224,17 +224,23 @@ public final class BoardUtil {
     /** The cheapest piece of the given side that can legally take on the square, or -1. */
     private static int cheapestAttacker(char[] b, int square, boolean byWhite) {
         int best = -1, bestValue = Integer.MAX_VALUE;
+        char victim = b[square];
         for (int from = 0; from < 64; from++) {
             char p = b[from];
             if (p == '.' || Character.isUpperCase(p) != byWhite) continue;
             if (!attacks(b, from, square)) continue;
-            // A king cannot take a defended piece.
-            if (Character.toLowerCase(p) == 'k' && attacked(b, square, !byWhite)) continue;
-            int value = pieceValue(p);
-            if (value < bestValue) {
-                bestValue = value;
-                best = from;
-            }
+            // King is always tried last (value 100), never 0.
+            int value = Character.toLowerCase(p) == 'k' ? 100 : pieceValue(p);
+            if (value >= bestValue) continue;
+            // Reject pinned captures, king-into-check, and captures that fail to resolve check.
+            b[from] = '.';
+            b[square] = p;
+            boolean illegal = givesCheck(b, !byWhite);
+            b[from] = p;
+            b[square] = victim;
+            if (illegal) continue;
+            bestValue = value;
+            best = from;
         }
         return best;
     }
@@ -276,38 +282,177 @@ public final class BoardUtil {
         return out;
     }
 
+    /** Whether the played move offers material (>= 2 pawns net SEE). */
+    public static boolean isSacrifice(char[] before, boolean moverWhite, String played) {
+        return isSacrifice(before, null, moverWhite, played);
+    }
+
     /**
      * Whether the played move offers material: after it there is a non-pawn piece of the mover's
-     * that the opponent wins material by taking (static exchange, at least two pawns) and that was
-     * not already like that before the move. Following the engine's line instead cannot tell a
-     * sacrifice from an ordinary exchange: in a trade the mover is briefly down a piece too.
-     *
-     * A capture nets out what it took (a rook taking a rook and being taken back is a trade), and a
-     * move that gives check can only offer the piece that gives it: the opponent has to answer the
-     * check, not collect something else on the board.
+     * that the opponent wins material by taking (net SEE minus captured piece and promotion gain
+     * >= 2 pawns) that either became newly en prise or was attacked on the opponent's previous
+     * move and deliberately left hanging as a counter-sacrifice (without retreating or saving an
+     * equal-or-larger threatened piece). Rejects promotions and already-trapped doomed pieces.
      *
      * @param before     board before the played move (not modified)
+     * @param beforeOpp  board before the opponent's previous move, or null
      * @param moverWhite side that played the move
      * @param played     the played move, in UCI
      */
-    public static boolean isSacrifice(char[] before, boolean moverWhite, String played) {
-        if (before == null || played == null || played.length() < 4) return false;
+    public static boolean isSacrifice(char[] before, char[] beforeOpp, boolean moverWhite, String played) {
+        if (before == null || played == null || played.length() < 4 || played.length() >= 5) return false;
+        int from = square(played, 0);
+        int to = square(played, 2);
+        if (from < 0 || to < 0) return false;
         boolean[] was = enPrise(before, moverWhite);
+        boolean[] wasBeforeOpp = beforeOpp != null ? enPrise(beforeOpp, moverWhite) : null;
         char[] after = before.clone();
         char captured = apply(after, played);
         int gained = captured == '.' ? 0 : pieceValue(captured);
-        int to = square(played, 2);
-        if (to < 0) return false;
-        if (givesCheck(after, moverWhite)) {
-            // Only the checking piece can be taken as the answer to the check.
-            return pieceValue(after[to]) - gained >= 2 && see(after, to, !moverWhite) >= 2;
-        }
+
         boolean[] now = enPrise(after, moverWhite);
-        for (int square = 0; square < 64; square++) {
-            if (!now[square] || was[square]) continue;
-            if (pieceValue(after[square]) - gained >= 2) return true;
+        boolean retreat = isRetreat(before, after, moverWhite, played);
+        boolean movedWasTrapped = isPieceTrapped(before, from, moverWhite);
+        int maxSavedVal = 0;
+        if (wasBeforeOpp != null && !retreat) {
+            for (int s = 0; s < 64; s++) {
+                if (!was[s]) continue;
+                int v = pieceValue(before[s]);
+                boolean saved = (s == from)
+                    ? see(after, to, !moverWhite) == 0
+                    : (before[s] == after[s] && !now[s]);
+                if (saved && v > maxSavedVal) maxSavedVal = v;
+            }
+        }
+
+        for (int s = 0; s < 64; s++) {
+            if (!now[s]) continue;
+            int netSac = see(after, s, !moverWhite) - gained;
+            if (netSac < 2) continue;
+            if (s == to && movedWasTrapped) continue;
+            if (!was[s]) return true;
+            // Counter-sacrifice: opponent just attacked this piece last ply and we leave it hanging.
+            if (wasBeforeOpp != null && !wasBeforeOpp[s] && before[s] == after[s] && s != to
+                && !retreat && maxSavedVal < pieceValue(after[s])
+                && !isPieceTrapped(before, s, moverWhite)) {
+                return true;
+            }
         }
         return false;
+    }
+
+    /**
+     * True when the non-pawn, non-king piece at {@code sq} is en prise (SEE >= 2) and has no
+     * legal escape square where it is safe (or captures a piece of at least equal value).
+     */
+    public static boolean isPieceTrapped(char[] b, int sq, boolean ownerWhite) {
+        if (b == null || sq < 0 || sq >= 64) return false;
+        char p = b[sq];
+        char lo = Character.toLowerCase(p);
+        if (p == '.' || lo == 'p' || lo == 'k' || Character.isUpperCase(p) != ownerWhite) return false;
+        if (see(b, sq, !ownerWhite) < 2) return false;
+        int myVal = pieceValue(p);
+        int r = sq / 8, f = sq % 8;
+        char[] scratch = b.clone();
+        if (lo == 'n') {
+            for (int[] d : KNIGHT_DELTAS) {
+                int nr = r + d[0], nf = f + d[1];
+                if (nr < 0 || nr > 7 || nf < 0 || nf > 7) continue;
+                if (canEscapeTo(scratch, sq, nr * 8 + nf, ownerWhite, myVal)) return false;
+            }
+            return true;
+        }
+        int[][] dirs = lo == 'b' ? BISHOP_DIRS : (lo == 'r' ? ROOK_DIRS : QUEEN_DIRS);
+        for (int[] d : dirs) {
+            int nr = r + d[0], nf = f + d[1];
+            while (nr >= 0 && nr <= 7 && nf >= 0 && nf <= 7) {
+                int to = nr * 8 + nf;
+                char t = scratch[to];
+                if (t != '.' && Character.isUpperCase(t) == ownerWhite) break;
+                if (canEscapeTo(scratch, sq, to, ownerWhite, myVal)) return false;
+                if (t != '.') break;
+                nr += d[0];
+                nf += d[1];
+            }
+        }
+        return true;
+    }
+
+    private static boolean canEscapeTo(char[] b, int from, int to, boolean ownerWhite, int myVal) {
+        char p = b[from], t = b[to];
+        if (t != '.' && Character.isUpperCase(t) == ownerWhite) return false;
+        b[from] = '.';
+        b[to] = p;
+        boolean escapes = !givesCheck(b, !ownerWhite)
+            && (see(b, to, !ownerWhite) == 0 || pieceValue(t) >= myVal);
+        b[from] = p;
+        b[to] = t;
+        return escapes;
+    }
+
+    /**
+     * True when the engine's PV after {@code played} is just an immediate capture-recapture trade
+     * where the opponent captures on ply 0 and the mover immediately captures back on ply 1 to end
+     * up down at most 1 pawn (e.g. a discovered capture like Bxf7+ Kxf7 Qxd8, not a true sacrifice).
+     * Declined sacrifices (ply 0 not a capture) and deep attacks (ply 1 quiet) return false.
+     */
+    public static boolean isPvShortTrade(char[] before, boolean moverWhite, String played,
+                                         java.util.List<String> lineAfter) {
+        if (before == null || played == null || lineAfter == null || lineAfter.size() < 2) return false;
+        int mat0 = materialDiff(before, moverWhite);
+        char[] cur = before.clone();
+        apply(cur, played);
+        String opp = lineAfter.get(0);
+        String reply = lineAfter.get(1);
+        if (opp == null || opp.length() < 4 || reply == null || reply.length() < 4) return false;
+        if (apply(cur, opp) == '.') return false; // Sacrifice declined.
+        if (apply(cur, reply) == '.') return false; // Attack continues quietly; still down material.
+        // Follow up to one more immediate capture pair if captures continue.
+        if (lineAfter.size() >= 4) {
+            String opp2 = lineAfter.get(2);
+            String reply2 = lineAfter.get(3);
+            if (opp2 != null && opp2.length() >= 4 && cur[square(opp2, 2)] != '.') {
+                apply(cur, opp2);
+                if (reply2 != null && reply2.length() >= 4 && cur[square(reply2, 2)] != '.') {
+                    apply(cur, reply2);
+                }
+            }
+        }
+        return materialDiff(cur, moverWhite) - mat0 >= -1;
+    }
+
+    private static int materialDiff(char[] b, boolean whitePov) {
+        int diff = 0;
+        for (int i = 0; i < 64; i++) {
+            char c = b[i];
+            if (c == '.') continue;
+            int v = pieceValue(c);
+            diff += Character.isUpperCase(c) ? v : -v;
+        }
+        return whitePov ? diff : -diff;
+    }
+
+    /** True when {@code played} captures an undefended non-pawn piece (free hanging material). */
+    public static boolean isFreePieceCapture(char[] before, boolean moverWhite, String played) {
+        if (before == null || played == null || played.length() < 4) return false;
+        int to = square(played, 2);
+        if (to < 0) return false;
+        char victim = before[to];
+        if (victim == '.' || Character.isUpperCase(victim) == moverWhite) return false;
+        return pieceValue(victim) >= 3 && !attacked(before, to, !moverWhite);
+    }
+
+    /** True when {@code played} simply captures an undefended piece the opponent just moved there. */
+    public static boolean isTrivialHangCapture(char[] before, String prevMove, boolean prevWasCapture,
+                                               boolean moverWhite, String played) {
+        if (before == null || prevWasCapture || prevMove == null || played == null) return false;
+        if (prevMove.length() < 4 || played.length() < 4) return false;
+        if (!prevMove.regionMatches(2, played, 2, 2)) return false;
+        int to = square(played, 2);
+        if (to < 0) return false;
+        char victim = before[to];
+        if (victim == '.' || Character.isUpperCase(victim) == moverWhite) return false;
+        return !attacked(before, to, !moverWhite);
     }
 
     /** Does the mover's move leave the opponent's king attacked? */
@@ -317,6 +462,108 @@ public final class BoardUtil {
             if (b[square] == king) return attacked(b, square, moverWhite);
         }
         return false;
+    }
+
+    private static final int[][] KNIGHT_DELTAS = {
+        {-2, -1}, {-2, 1}, {-1, -2}, {-1, 2}, {1, -2}, {1, 2}, {2, -1}, {2, 1}
+    };
+    private static final int[][] BISHOP_DIRS = {{-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+    private static final int[][] ROOK_DIRS = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+    private static final int[][] QUEEN_DIRS = {
+        {-1, -1}, {-1, 0}, {-1, 1}, {0, -1}, {0, 1}, {1, -1}, {1, 0}, {1, 1}
+    };
+
+    /**
+     * True when {@code playedUci} is the sole legal move in {@code board}/{@code fen}.
+     * Castling cannot be the only second move because the rook along the empty castling squares
+     * always has a legal move too; promotions always have 4 piece choices so are never forced.
+     */
+    public static boolean isForcedMove(char[] board, String fen, String playedUci) {
+        if (board == null || playedUci == null || playedUci.length() < 4 || playedUci.length() >= 5) {
+            return false;
+        }
+        int playedFrom = square(playedUci, 0);
+        int playedTo = square(playedUci, 2);
+        if (playedFrom < 0 || playedTo < 0) return false;
+        boolean white = fen != null ? fen.indexOf(" b ") < 0 : Character.isUpperCase(board[playedFrom]);
+        int epSq = -1;
+        if (fen != null) {
+            String[] parts = fen.trim().split(" +");
+            if (parts.length >= 4 && parts[3].length() == 2) epSq = square(parts[3], 0);
+        }
+        char[] scratch = board.clone();
+        for (int from = 0; from < 64; from++) {
+            char p = scratch[from];
+            if (p == '.' || Character.isUpperCase(p) != white) continue;
+            int r = from / 8, f = from % 8;
+            char lo = Character.toLowerCase(p);
+            if (lo == 'p') {
+                int dir = white ? -1 : 1;
+                int nr = r + dir;
+                if (nr < 0 || nr > 7) continue;
+                int fwd = nr * 8 + f;
+                if (scratch[fwd] == '.') {
+                    if (isLegalOther(scratch, white, from, fwd, -1, playedFrom, playedTo)) return false;
+                    if ((white && r == 6) || (!white && r == 1)) {
+                        int fwd2 = (r + 2 * dir) * 8 + f;
+                        if (scratch[fwd2] == '.'
+                            && isLegalOther(scratch, white, from, fwd2, -1, playedFrom, playedTo)) return false;
+                    }
+                }
+                for (int df = -1; df <= 1; df += 2) {
+                    int nf = f + df;
+                    if (nf < 0 || nf > 7) continue;
+                    int to = nr * 8 + nf;
+                    char t = scratch[to];
+                    if (t != '.' && Character.isUpperCase(t) != white) {
+                        if (isLegalOther(scratch, white, from, to, -1, playedFrom, playedTo)) return false;
+                    } else if (to == epSq && epSq >= 0) {
+                        int capSq = r * 8 + nf;
+                        if (scratch[capSq] == (white ? 'p' : 'P')
+                            && isLegalOther(scratch, white, from, to, capSq, playedFrom, playedTo)) return false;
+                    }
+                }
+            } else if (lo == 'n' || lo == 'k') {
+                int[][] deltas = lo == 'n' ? KNIGHT_DELTAS : QUEEN_DIRS;
+                for (int[] d : deltas) {
+                    int nr = r + d[0], nf = f + d[1];
+                    if (nr < 0 || nr > 7 || nf < 0 || nf > 7) continue;
+                    int to = nr * 8 + nf;
+                    char t = scratch[to];
+                    if (t != '.' && Character.isUpperCase(t) == white) continue;
+                    if (isLegalOther(scratch, white, from, to, -1, playedFrom, playedTo)) return false;
+                }
+            } else {
+                int[][] dirs = lo == 'b' ? BISHOP_DIRS : (lo == 'r' ? ROOK_DIRS : QUEEN_DIRS);
+                for (int[] d : dirs) {
+                    int nr = r + d[0], nf = f + d[1];
+                    while (nr >= 0 && nr <= 7 && nf >= 0 && nf <= 7) {
+                        int to = nr * 8 + nf;
+                        char t = scratch[to];
+                        if (t != '.' && Character.isUpperCase(t) == white) break;
+                        if (isLegalOther(scratch, white, from, to, -1, playedFrom, playedTo)) return false;
+                        if (t != '.') break;
+                        nr += d[0];
+                        nf += d[1];
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean isLegalOther(char[] b, boolean white, int from, int to, int epCapSq,
+                                        int playedFrom, int playedTo) {
+        if (from == playedFrom && to == playedTo) return false;
+        char p = b[from], cap = b[to], epCap = epCapSq >= 0 ? b[epCapSq] : '.';
+        b[from] = '.';
+        b[to] = p;
+        if (epCapSq >= 0) b[epCapSq] = '.';
+        boolean legal = !givesCheck(b, !white);
+        b[from] = p;
+        b[to] = cap;
+        if (epCapSq >= 0) b[epCapSq] = epCap;
+        return legal;
     }
 
     /** True when the moved piece was already en prise and simply moved to safety without checking. */

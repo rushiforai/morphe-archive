@@ -35,6 +35,7 @@ import app.southstar21.extension.shared.liquidglass.BackdropSampler;
 import app.southstar21.extension.shared.liquidglass.GlassShaders;
 import app.southstar21.extension.shared.liquidglass.GlassTouchRouter;
 import app.southstar21.extension.shared.liquidglass.GlassyCapsule;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.Spring;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.ColorMath;
@@ -254,6 +255,11 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     /** iOS style: how far the bar follows a drag past its ends, in px; springs back with a wobble. */
     private final Spring rubber = new Spring(380f, 0.55f, 0.3f);
     private float appliedSwell = 1f, appliedLean = 0f;
+    /** Jelly mode: the bar's height goes after its width as it shrinks with a scroll and comes back. */
+    private final BarFold fold = new BarFold();
+    private float appliedHeight = -1f;
+    /** The tabs are moved to keep up with a bar whose width and height differ. */
+    private boolean appliedFold;
     private long lastFrame;
 
     // region Southstar21 style state (after Kyant0/AndroidLiquidGlass's LiquidBottomTabs, Apache-2.0)
@@ -324,6 +330,15 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     /** Where the selection's glass records that it stopped working. */
     private static final Health.Feature SELECTION_GLASS = Health.feature("Navigation bar", "Glass selection");
 
+    /** The Material 3 Expressive bars, which take over the tabs and the drawing while one is picked. */
+    private final ExpressiveBar expressiveBar;
+    /** The one picked ({@link NavbarStyle#expressive}), as of the last {@link #sync}. */
+    private int expressive;
+
+    ExpressiveBar expressive() {
+        return expressiveBar;
+    }
+
     /** The tab bar this lens is over. */
     View barView() {
         return bar;
@@ -337,6 +352,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         this.glass = glass;
         glass.setCapsule(this);
         this.density = density;
+        this.expressiveBar = new ExpressiveBar(bar, density, () -> belowScreen.getAsInt());
         this.extraTop = Dims.dp(density, 32);
         this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -372,6 +388,12 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         pressedTab = tabAt(localX);
         returnAt = 0;
         press.target = 1f;
+        foldedPress = folded();
+        if (expressive != ExpressiveLayout.NONE) {
+            // The pressed tab gives under the finger; the selection only moves with a drag or a tap.
+            startAnimating();
+            return;
+        }
         if (southstar21) {
             // The drop glides onto the pressed tab and swells there; a drag then moves it by
             // as much as the finger moves, not to where the finger is.
@@ -402,6 +424,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         dragging = true;
         // A drag along the bar is not a content scroll. Bring a hiding bar back.
         if (hide.target != 0f) hide.target = 0f;
+        if (expressive != ExpressiveLayout.NONE) minimize.target = 0f;
         if (southstar21) {
             x.target = clampX(dragAnchor + localX);
             lean.snap(lean.value + localX - dragLastX);
@@ -495,6 +518,22 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
      */
     boolean deferTapOnOtherTab() {
         View target = pressedTab;
+        if (expressive != ExpressiveLayout.NONE && !dragging) {
+            if (foldedPress) {
+                // Only the open tab is left: a tap brings the others back, and isn't one on it,
+                // which would scroll its page to the top.
+                expand();
+                release();
+                return true;
+            }
+            // The tabs aren't as wide as what's drawn for them, so the tap goes to the one drawn there.
+            if (!style().switchAfterGlide && target != null && target != lastSelected && target.getParent() == bar) {
+                release();
+                returnAt = System.nanoTime() + RETURN_GRACE_NS;
+                target.performClick();
+                return true;
+            }
+        }
         if (!style().switchAfterGlide || dragging || target == null || target == lastSelected
                 || target.getParent() != bar) {
             return false;
@@ -502,6 +541,18 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         release();
         glideThenOpen(target);
         return true;
+    }
+
+    /** The press began while the Expressive bar was folded to its open tab. */
+    private boolean foldedPress;
+
+    /** Whether the Expressive bar is folded to its open tab, or on its way there. */
+    private boolean folded() {
+        return canFold() && minimize.target > 0.5f;
+    }
+
+    private boolean canFold() {
+        return expressive != ExpressiveLayout.NONE && expressive != ExpressiveLayout.DOCKED && !scrollHides();
     }
 
     /** Sends the drop to {@code target}, which opens once it has nearly arrived (see {@link #step}). */
@@ -550,6 +601,11 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         }
         float target = dy < 0 && style().shrinkOnScroll ? 1f : 0f;
         if (minimize.target == target) return;
+        if (expressive == ExpressiveLayout.NONE && !style().solid && LiquidGlassNavBarPatch.jelly(getContext())) {
+            fold.start(minimize, target, southstar21 ? 420f / 260f : 1f);
+        } else {
+            fold.turn(minimize, target);
+        }
         minimize.target = target;
         startAnimating();
     }
@@ -578,6 +634,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             startAnimating();
         }
         if (minimize.target == 0f) return;
+        fold.turn(minimize, 0f);
         minimize.target = 0f;
         startAnimating();
     }
@@ -909,6 +966,16 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
 
     private View tabAt(float lensX) {
         float bx = lensX + getLeft() - bar.getLeft();
+        // Where the tabs are drawn; along a drag, where the selection moves between them.
+        if (expressive != ExpressiveLayout.NONE && !dragging) {
+            View drawn = expressiveBar.tabAt(bx);
+            if (drawn != null) return drawn;
+        }
+        return nearestTab(bx);
+    }
+
+    /** The tab whose center is nearest to {@code bx}, in the bar's coordinates. */
+    private View nearestTab(float bx) {
         View best = null;
         float bestDist = Float.MAX_VALUE;
         for (int i = 0; i < bar.getChildCount(); i++) {
@@ -928,7 +995,9 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     }
 
     /** Horizontal center of a tab in the bar's coordinates, including its shrink transform. */
-    private static float barCenterOf(View tab) {
+    private float barCenterOf(View tab) {
+        // The Expressive bars move their tabs about: the selection goes by where Instagram has them.
+        if (expressive != ExpressiveLayout.NONE) return tab.getLeft() + tab.getWidth() / 2f;
         return tab.getLeft() + tab.getPivotX() + (tab.getWidth() / 2f - tab.getPivotX()) * tab.getScaleX()
                 + tab.getTranslationX();
     }
@@ -946,7 +1015,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         float clamped = clampX(dragX);
         // The clamp already includes the bar's current offset; add it back to get how far
         // past the bar's resting end the finger is.
-        rubber.target = rubberBand(dragX - clamped + appliedLean);
+        rubber.target = expressive != ExpressiveLayout.NONE ? 0f : rubberBand(dragX - clamped + appliedLean);
         // Glides there on its spring, even on a fast swipe; applyMinimize() carries it along
         // as the bar itself moves.
         x.target = clamped;
@@ -964,6 +1033,16 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     }
 
     private float clampX(float value) {
+        if (expressive != ExpressiveLayout.NONE) {
+            float first = Float.MAX_VALUE, last = -Float.MAX_VALUE;
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View child = bar.getChildAt(i);
+                if (child.getVisibility() != VISIBLE) continue;
+                first = Math.min(first, centerOf(child));
+                last = Math.max(last, centerOf(child));
+            }
+            return first > last ? value : Math.max(first, Math.min(last, value));
+        }
         float half = currentRestWidth() * 0.5f;
         return Math.max(pill.left + half, Math.min(pill.right - half, value));
     }
@@ -1073,6 +1152,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
      */
     void sync(boolean live) {
         updateTilt();
+        applyExpressive(style());
         applyStyle(style().southstar21);
         if (getVisibility() != bar.getVisibility()) setVisibility(bar.getVisibility());
         // Centered on the bar, however the parent lays the taller view out.
@@ -1105,7 +1185,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
                         setDropScale(style().dropScale);
                         settleOnArrival = true;
                     }
-                } else if (!tracking) {
+                } else if (!tracking && expressive == ExpressiveLayout.NONE) {
                     // Short pop while sliding to a tab chosen some other way (e.g. swipe paging).
                     press.kick(2.5f);
                 }
@@ -1127,7 +1207,46 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
                 startAnimating();
             }
         }
+        if (expressive != ExpressiveLayout.NONE) {
+            float bx = x.value + getLeft() - bar.getLeft();
+            boolean changed = expressiveBar.update(style(), glass.isDark(), bx,
+                    nearestTab(x.target + getLeft() - bar.getLeft()), lastSelected != null, foldAmount(),
+                    press.value, pressedTab, glass.getFullPill());
+            if (changed) glass.invalidateSelf();
+        }
         if (live || isAnimating()) invalidate();
+    }
+
+    /** How folded the Expressive bar is. Hide slides it off as it is, and the docked one stays. */
+    private float foldAmount() {
+        return canFold() ? Math.max(0f, Math.min(1f, minimize.value)) : 0f;
+    }
+
+    private ExpressiveLook expressiveLook = ExpressiveLook.PLAIN;
+
+    /** Switches to one of the Expressive bars, from one to another, or back to the plain bar. */
+    private void applyExpressive(NavbarStyle style) {
+        int kind = style.expressive;
+        if (style.expressiveLook != expressiveLook) {
+            // Its springs may have been set to another speed.
+            expressiveLook = style.expressiveLook;
+            if (kind != ExpressiveLayout.NONE) styleApplied = false;
+        }
+        if (kind == expressive) return;
+        expressive = kind;
+        // Its springs are tuned for each bar, and the tabs are the other styles' to scale again.
+        styleApplied = false;
+        appliedMinimize = -1f;
+        if (kind == ExpressiveLayout.NONE) {
+            expressiveBar.release();
+            return;
+        }
+        glass.setMinimize(0f);
+        glass.setPaneTransform(1f, 0f);
+        glass.setLiquid(0f);
+        rubber.snap(0f);
+        hold.snap(0f);
+        clearRestingCapsule();
     }
 
     /**
@@ -1141,9 +1260,19 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         else if (hide.isAtRest()) hideDrivesShrink = false;
         // Park Shrink's spring so it cannot race the hide spring. On the way out of Hide,
         // keep following hide until it rests, then Shrink's own value (still 0) takes over.
-        if (hides && (minimize.value != 0f || minimize.target != 0f)) minimize.snap(0f);
+        if (hides && (minimize.value != 0f || minimize.target != 0f)) {
+            fold.stop(minimize);
+            minimize.snap(0f);
+        }
+        // The Expressive bar places its tabs itself, once the selection is known (see sync).
+        if (expressive != ExpressiveLayout.NONE) return;
         float raw = hides || hideDrivesShrink ? hide.value : minimize.value;
         float m = raw < 0f ? 0f : (raw > 1f ? 1f : raw);
+        float mh = m;
+        if (fold.moving() && !hides && !hideDrivesShrink) {
+            m = Math.max(-0.25f, Math.min(1.25f, raw));
+            mh = Math.max(-0.25f, Math.min(1.25f, fold.height.value));
+        }
         float swell = 1f;
         float leanPx = 0f;
         if (southstar21) {
@@ -1167,22 +1296,30 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             // moves, so it neither lags behind the bar nor has to jump to catch up.
             if (leanPx != appliedLean) x.value += leanPx - appliedLean;
         }
-        boolean transformed = swell != 1f || leanPx != 0f || appliedSwell != 1f || appliedLean != 0f;
-        if (m == appliedMinimize && swell == appliedSwell && leanPx == appliedLean && selected == lastSelected) {
+        boolean folds = m != mh;
+        boolean transformed = swell != 1f || leanPx != 0f || appliedSwell != 1f || appliedLean != 0f
+                || folds || appliedFold;
+        if (m == appliedMinimize && mh == appliedHeight && swell == appliedSwell && leanPx == appliedLean
+                && selected == lastSelected) {
             return;
         }
         appliedMinimize = m;
+        appliedHeight = mh;
+        appliedFold = folds;
         appliedSwell = swell;
         appliedLean = leanPx;
 
-        glass.setMinimize(m);
+        glass.setMinimize(m, mh);
         glass.setPaneTransform(swell, leanPx);
         bar.invalidateOutline();
 
         RectF full = glass.getFullPill();
         float scale = glass.currentScale();
         // The swell is around the shrunk pill's center, half its height above the shared pivot.
-        float swellDy = full.height() * scale / 2f * (swell - 1f);
+        // The tabs keep their shape: a bar whose width and height differ moves them to where it is.
+        float swellDy = folds ? full.height() / 2f * (scale * swell - glass.scaleY())
+                : full.height() * scale / 2f * (swell - 1f);
+        float along = folds ? (glass.scaleX() - scale) * swell : 0f;
         for (int i = 0; i < bar.getChildCount(); i++) {
             View child = bar.getChildAt(i);
             // Shared pivot so the tabs keep their spacing relative to the shrinking pill.
@@ -1192,7 +1329,7 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             child.setScaleY(scale * swell);
             // Only touch the tabs' translation while the southstar21 style moves them.
             if (transformed) {
-                child.setTranslationX(leanPx);
+                child.setTranslationX(leanPx + along * (child.getLeft() + child.getWidth() / 2f - full.centerX()));
                 child.setTranslationY(swellDy);
             }
         }
@@ -1202,12 +1339,21 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
     private void applyStyle(boolean on) {
         if (styleApplied && on == southstar21) return;
         styleApplied = true;
+        fold.stop(minimize);
         southstar21 = on;
         // The drop moves on a stiff, critically damped spring; the iOS one overshoots a little.
         x.tune(on ? 1000f : 420f, on ? 1f : 0.68f);
         press.tune(on ? 1000f : 560f, on ? 1f : 0.62f);
         minimize.tune(on ? 420f : 260f, 0.86f);
         hide.tune(on ? 420f : 260f, 0.86f);
+        if (expressive != ExpressiveLayout.NONE) {
+            // Material's springs: the fast one for what changes size, the default for what travels.
+            boolean fast = expressive == ExpressiveLayout.GROUP || expressive == ExpressiveLayout.DOCKED;
+            ExpressiveLook look = expressiveLook;
+            x.tune(look.stiffness(fast ? 800f : 380f), look.damping(fast ? 0.6f : 0.8f));
+            press.tune(look.stiffness(800f), look.damping(0.6f));
+            minimize.tune(look.stiffness(380f), look.damping(0.8f));
+        }
         dropScaleX.snap(1f);
         dropScaleY.snap(1f);
         squash.snap(0f);
@@ -1289,8 +1435,9 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
 
     private boolean isAnimating() {
         return returnAt != 0 || !x.isAtRest() || !press.isAtRest() || !width.isAtRest()
-                || !minimize.isAtRest() || !hide.isAtRest() || !hold.isAtRest()
+                || !minimize.isAtRest() || fold.moving() || !hide.isAtRest() || !hold.isAtRest()
                 || !rubber.isAtRest() || pendingClick != null
+                || expressive != ExpressiveLayout.NONE && !expressiveBar.atRest()
                 || southstar21 && (!dropScaleX.isAtRest() || !dropScaleY.isAtRest() || !squash.isAtRest()
                 || !lean.isAtRest() || !glow.isAtRest() || settleOnArrival);
     }
@@ -1304,12 +1451,23 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
         long now = System.nanoTime();
         float dt = lastFrame == 0 ? 1f / 120f : Math.min((now - lastFrame) / 1e9f, 1f / 30f);
         lastFrame = now;
+        if (expressive != ExpressiveLayout.NONE && !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            // Remove animations: straight to where it's going.
+            x.snap(x.target);
+            press.snap(press.target);
+            minimize.snap(minimize.target);
+        }
+        if (expressive != ExpressiveLayout.NONE) {
+            expressiveBar.step(dt, lastSelected == null ? null : nearestTab(x.target + getLeft() - bar.getLeft()), dragging,
+                    !android.animation.ValueAnimator.areAnimatorsEnabled());
+        }
         x.step(dt);
         press.step(dt);
         minimize.step(dt);
+        fold.step(dt, minimize);
         stepHide(dt);
         // iOS: the bar's zoom and liquid glass follow the finger, softly and a little springy.
-        hold.target = tracking && !southstar21 ? 1f : 0f;
+        hold.target = tracking && !southstar21 && expressive == ExpressiveLayout.NONE ? 1f : 0f;
         hold.step(dt);
         rubber.step(dt);
         if (dragging && !southstar21) followFinger();
@@ -1393,6 +1551,13 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             return;
         }
         step();
+        if (expressive != ExpressiveLayout.NONE) {
+            // Drawn by the bar, under its tabs. What the springs just did shows on the next frame.
+            if (expressiveBar.behind(x.value + getLeft() - bar.getLeft(), foldAmount(), press.value)) {
+                postInvalidateOnAnimation();
+            }
+            return;
+        }
         if (southstar21) {
             drawDrop(canvas);
             return;
@@ -1795,11 +1960,15 @@ final class LiquidGlassLens extends View implements GlassTouchRouter.Lens {
             for (int i = 0; i <= barIndex; i++) {
                 View child = parent.getChildAt(i);
                 if (child.getVisibility() != VISIBLE || child.getAlpha() == 0f) continue;
+                RenderLoop.recorded(child);
+                if (!(child instanceof EdgeBlurView)) {
+                    // Without its videos' own views, which would move their surfaces (see Siblings).
+                    Siblings.draw(rc, child, true);
+                    continue;
+                }
                 int save = rc.save();
                 rc.translate(child.getLeft() + child.getTranslationX(), child.getTop() + child.getTranslationY());
-                RenderLoop.recorded(child);
-                if (child instanceof EdgeBlurView) ((EdgeBlurView) child).drawRecorded(rc);
-                else child.draw(rc);
+                ((EdgeBlurView) child).drawRecorded(rc);
                 rc.restoreToCount(save);
             }
             // Videos under the bar are holes in the recording: fill them, then the base.

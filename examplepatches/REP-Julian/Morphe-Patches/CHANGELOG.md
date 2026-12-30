@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.53.0](https://github.com/REP-Julian/Morphe-Patches/compare/v1.52.3...v1.53.0) (2026-12-30)
+
+### ✨ New Features
+
+* **xp-hero:** add support for v29.1.0 (ARM64) ([49ee977](https://github.com/REP-Julian/Morphe-Patches/commit/49ee977fec17a989584afd9114f8ddedb24c1fca))
+
 ## [1.52.3](https://github.com/REP-Julian/Morphe-Patches/compare/v1.52.2...v1.52.3) (2026-12-15)
 
 ### 🐛 Bug Fixes

@@ -4,10 +4,10 @@ import "./nav.js"; // runs first: the files keep their old order (tools/esm/conv
 import { expose } from "../env.js";
 import { ART, AV } from "../core.js";
 import { PARTS } from "../parts.js";
-import { scen, part7, device, playerArea, scStretch, scAgain, situation, at, fingerTo, tapF } from "./kit.js";
+import { at, device, fingerTo, part7, playerArea, scAgain, scStretch, scen, situation, tapF } from "./kit.js";
 import { VE } from "./version.js";
 import { pageRows, toast7 } from "../demos/more.js";
-import { ico7, row7, big7, nav7, feed7, next7, acts7 } from "./kit-more.js";
+import { acts7, big7, feed7, ico7, nav7, next7, row7 } from "./kit-more.js";
 
 // ------------------------------------------------------------------ miniplayer gestures (scenarios)
 const miniDev = () => `${playerArea(3)}<div class="mp2" style="position:absolute;right:6px;bottom:20px;width:40px;height:23px;border-radius:4px;background:${ART[0]};box-shadow:0 2px 6px #000;transition:all .55s var(--ease)"></div><div style="position:absolute;left:0;right:0;bottom:0;height:14px;background:#0f0f0f;border-top:1px solid #333"></div>`;

@@ -9,6 +9,7 @@ import app.template.patches.shared.addInstructionsAtControlFlowLabelChecked
 import app.template.patches.shared.hevalcontrols.HevalFeature
 import app.template.patches.shared.hevalcontrols.addHevalGate
 import app.template.patches.shared.hevalcontrols.hevalReturnEarly
+import app.template.patches.shared.hevalcontrols.previewPicturesPatch
 import app.template.patches.sofascore.controls.SOFASCORE_CONTROLS
 import app.template.patches.sofascore.controls.SofascoreControlsCategory
 import app.template.patches.sofascore.controls.sofascoreControls
@@ -40,6 +41,15 @@ internal val MAIN_TAB_FEATURES: List<HevalFeature> = listOf(
         name = "Hide $title tab",
         // The Games switch also stops the Games reminders (2026-12-14).
         description = if (id == "games") "Hides the $what from the bottom bar and stops its reminders." else "Hides the $what from the bottom bar.",
+        checklist = "Hide bottom bar tabs",
+        icon = "app:" + when (id) {
+            "favorites" -> "ic_star_empty"
+            "feed" -> "ic_trending_fire"
+            "fantasy" -> "ic_main_fantasy"
+            "games" -> "ic_controller"
+            else -> "ic_trophy_outline"
+        },
+        label = if (id == "games") "Games and its reminders" else title,
         category = SofascoreControlsCategory.MAIN_TABS,
         default = false,
         restartRequired = true,
@@ -59,11 +69,11 @@ private fun ClassDef.isMainTabEnum() = superclass == "Ljava/lang/Enum;" && metho
 val hideMainTabsPatch = bytecodePatch(
     name = "Hide main tabs",
     description = "Adds switches to hide tabs from the bottom bar.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 
-    dependsOn(sofascoreControls.patch)
+    dependsOn(sofascoreControls.patch, previewPicturesPatch("sofascore", "hide_main_tab"))
 
     execute {
         val enums = classDefByStrings("FEATURED_TOURNAMENT").filter { it.isMainTabEnum() }

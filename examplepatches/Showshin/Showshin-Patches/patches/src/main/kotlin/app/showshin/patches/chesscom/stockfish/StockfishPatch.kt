@@ -149,6 +149,19 @@ private val stockfishResourcePatch = patch(
         target.parentFile.mkdirs()
         engine.copyTo(target, overwrite = true)
         logger.info("${build.name} is in lib/${build.abi}")
+
+        // Also bundle Stockfish 19 Lite (SmallNet, ~2.1 MB) automatically alongside Full on arm64.
+        if (build.abi == "arm64-v8a") {
+            val liteStream = object {}.javaClass.classLoader
+                ?.getResourceAsStream("chesscom/stockfish/libstockfish_lite_arm64.so.gz")
+            if (liteStream != null) {
+                val liteTarget = resourceFile("lib/arm64-v8a/libstockfish_lite.so", false)
+                GZIPInputStream(liteStream).use { input ->
+                    liteTarget.outputStream().use { input.copyTo(it) }
+                }
+                logger.info("Stockfish 19 Lite (SmallNet) is in lib/arm64-v8a")
+            }
+        }
     }
 }
 
@@ -987,9 +1000,11 @@ private class Tar(private val input: InputStream) {
 val stockfishPatch = bytecodePatch(
     name = "Stockfish analysis",
     description = "Stockfish 19 on your phone, offline (64-bit and 32-bit ARM): best-move arrows on finished games, the " +
-        "analysis boards, the game explorer and Game Review (in a Lichess review, on the moves Lichess " +
-        "didn't mark), and an eval bar where chess.com has none of its own. It never shows while a game " +
-        "is being played or in puzzles. Patching downloads the official Stockfish 19 (80 MB) from " +
+        "analysis boards, the game explorer, Game Review (in a Lichess review, on the moves Lichess " +
+        "didn't mark), and optionally against bots (off by default), plus an eval bar where chess.com has " +
+        "none of its own. Never shows in live games or puzzles. On 64-bit ARM, also bundles Stockfish 19 " +
+        "Lite (SmallNet, ~2 MB) — lighter and faster with matching Game Review accuracy (switch between " +
+        "Lite and Full in Showshin's Patches). Patching downloads the official Stockfish 19 (80 MB) from " +
         "Stockfish's GitHub or a mirror (DNS over HTTPS when the phone can't find github.com), or uses " +
         "the archive picked in this patch's option, so it needs internet or that file.",
 ) {

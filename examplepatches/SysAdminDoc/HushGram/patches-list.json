@@ -1975,6 +1975,7 @@
       "use": true,
       "dependencies": [
         "HushGram settings",
+        "Keep Home's top bar",
         "Patch"
       ],
       "compatiblePackages": {
@@ -5009,7 +5010,7 @@
     },
     {
       "name": "Keyboard GIFs and stickers in chats",
-      "description": "Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send. Starts off. Turn it on in HushGram settings > Messages.",
+      "description": "Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else goes to the chat as a short video. Starts off. Turn it on in HushGram settings > Messages.",
       "category": "Messages",
       "use": true,
       "dependencies": [
@@ -8613,6 +8614,46 @@
       "name": "Use the highest refresh rate",
       "description": "Asks Android to run Instagram at your screen's fastest refresh rate, at the same resolution, so scrolling looks smoother on a 90 or 120 Hz phone. Some phones keep their own limit for apps. On Android 15 and up, a second switch tells Android a playing video's frame rate and asks for a refresh rate that frame rate divides into, like 60 Hz for a 30 fps reel. A third, Smoother video playback, plays reels and feed videos on a layer the screen times itself. All three start off. Turn them on in HushGram settings > Layout.",
       "category": "Fixes",
+      "use": true,
+      "dependencies": [
+        "HushGram settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.instagram.android": [
+          "460.0.0.45.74"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Instagram",
+          "packageName": "com.instagram.android",
+          "description": null,
+          "appIconColor": 14757996,
+          "signatures": [
+            "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014",
+            "5f3e50f435583c9ae626302a71f7340044087a7e2c60adacfc254205a993e305"
+          ],
+          "targets": [
+            {
+              "version": "460.0.0.45.74",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 386614099,
+                "ARMEABI_V7A": 386614098,
+                "X86": 386614100,
+                "X86_64": 386614101
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Use the system photo picker",
+      "description": "Adds Photo picker to the album menu at the top of the new post gallery. It opens Android's own photo picker, so Instagram gets only the photo or video you choose. Needs Android 13 or newer. Starts off. Turn it on in HushGram settings > Ads and privacy.",
+      "category": "Interface",
       "use": true,
       "dependencies": [
         "HushGram settings",

@@ -2,13 +2,11 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -16,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.w3c.dom.Element
 import java.io.File
+import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 
 private const val PKG = "org.mozilla.focus"
@@ -24,16 +23,14 @@ private const val GECKO_RUNTIME_SETTINGS = "Lorg/mozilla/geckoview/GeckoRuntimeS
 private const val USAGE_REPORTING_API = "Lorg/mozilla/focus/telemetry/GleanUsageReportingApi;"
 private const val SETTINGS = "Lorg/mozilla/focus/utils/Settings;"
 private const val ONBOARDING = "Lorg/mozilla/focus/nimbus/Onboarding;"
+private const val PAYWALL_EXTENSION = "Lapp/template/extension/firefoxfocus/PaywallBypass;"
+private const val PAYWALL_ASSETS = "assets/extensions/bypasspaywalls"
 
 class FirefoxFocusSmokeTest {
 
     @TempDir
     lateinit var workDir: File
 
-    private fun Instruction.methodRef(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
-    private fun Instruction.fieldRef(): FieldReference? = (this as? ReferenceInstruction)?.reference as? FieldReference
-    private fun Instruction.stringRef(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
-    private fun Method.params(): List<String> = parameterTypes.map(CharSequence::toString)
     private fun Method.label(): String = "$definingClass->$name(${params().joinToString("")})"
 
     /**
@@ -76,16 +73,18 @@ class FirefoxFocusSmokeTest {
         // absent, so CI stays green; locally it is present and the test really runs.
         assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
 
+        var patchedApk: File? = null
         val classes = applyPatches(
             apk = apk,
             workDir = workDir,
             pkg = PKG,
-            version = "162.0.1",
+            version = "162.0.2",
             patchNames = setOf(
                 "Enable about:config", "Disable telemetry", "Disable rating prompts", "Hide promotional prompts",
-                "Move address bar to the bottom", DNS_FILTER,
+                "Move address bar to the bottom", DNS_FILTER, "Bypass paywalls",
             ),
             allPatches = loadAllPatches(newestPatchBundle(root)),
+            onPatchedApk = { patchedApk = it },
         )
         val byType = classes.associateBy { it.type }
         fun classDef(type: String): ClassDef = byType[type] ?: error("$type not found in emitted dexes")
@@ -117,6 +116,38 @@ class FirefoxFocusSmokeTest {
         assertTrue(
             classDef(GECKO_RUNTIME_SETTINGS).methods.any { it.name == "setAboutConfigEnabled" && it.implementation != null },
             "GeckoRuntimeSettings.setAboutConfigEnabled is missing",
+        )
+
+        // Bypass paywalls: the unpacked Bypass Paywalls Clean extension is in the APK and
+        // GeckoRuntime.create installs it before returning the runtime.
+        ZipFile(patchedApk ?: error("patched APK was not captured")).use { zip ->
+            fun text(path: String): String {
+                val entry = zip.getEntry("$PAYWALL_ASSETS/$path") ?: error("$PAYWALL_ASSETS/$path not in the patched APK")
+                return zip.getInputStream(entry).use { it.readBytes().toString(Charsets.UTF_8) }
+            }
+            val manifest = text("manifest.json")
+            assertTrue(manifest.contains("\"name\": \"Bypass Paywalls Clean\""), "paywall manifest name")
+            assertTrue(manifest.contains("\"version\": \"4.5.1.5\""), "paywall manifest version")
+            assertTrue(!manifest.contains("update_url"), "paywall manifest still has update_url")
+            assertTrue(text("background.js").contains("var optin_update = false;"), "paywall update check is on by default")
+            for (file in listOf("sites.js", "contentScript.js", "cs_local/contentScript_en.js", "LICENSE")) {
+                assertTrue(zip.getEntry("$PAYWALL_ASSETS/$file") != null, "$PAYWALL_ASSETS/$file missing")
+            }
+        }
+        val paywallCreate = classDef(GECKO_RUNTIME).method(
+            "create", listOf("Landroid/content/Context;", GECKO_RUNTIME_SETTINGS),
+        )
+        val paywallCall = paywallCreate.instructions().indexOfFirst { insn ->
+            insn.opcode == Opcode.INVOKE_STATIC && insn.methodRef()?.let {
+                it.definingClass == PAYWALL_EXTENSION && it.name == "install" &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/Object;") && it.returnType == "V"
+            } == true
+        }
+        assertTrue(paywallCall >= 0, "GeckoRuntime.create does not install the paywall add-on")
+        val paywallHelper = classDef("Lapp/template/extension/firefoxfocus/PaywallBypass;")
+        assertTrue(
+            paywallHelper.methods.any { it.name == "install" && it.params() == listOf("Ljava/lang/Object;") && it.returnType == "V" },
+            "the paywall extension helper class or install method is missing",
         )
 
         // Disable telemetry 1: the usage reporting service never starts.
@@ -202,7 +233,7 @@ class FirefoxFocusSmokeTest {
         // DNS filter: GeckoView is pinned to the default resolver in TRR-only mode (3), and with
         // the other options to the chosen resolver in TRR-first mode (2).
         assertGeckoViewDnsForced(classes, DEFAULT_DOH_URL, trrMode = 3)
-        assertGeckoViewDnsForced(applyDnsFilterFallback(apk, workDir, PKG, "162.0.1"), OTHER_DOH_URL, trrMode = 2)
+        assertGeckoViewDnsForced(applyDnsFilterFallback(apk, workDir, PKG, "162.0.2"), OTHER_DOH_URL, trrMode = 2)
 
         // Move address bar to the bottom: the browser toolbar's gravity is bottom in the decoded
         // layout.

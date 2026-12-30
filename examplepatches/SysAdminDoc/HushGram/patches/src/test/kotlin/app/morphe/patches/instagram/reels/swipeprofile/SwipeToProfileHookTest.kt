@@ -20,13 +20,6 @@ import app.morphe.patches.instagram.misc.extension.localRegisterCount
 import app.morphe.patches.shared.compat.AppCompatibilities
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -42,8 +35,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
-import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -74,12 +65,17 @@ class SwipeToProfileHookTest {
 
     @Test
     fun theGateGoesThroughTheExtensionRightAfterItIsRead() {
-        val context = PatchContexts.of(listOf(check()))
+        val stock = check()
+        val context = PatchContexts.of(listOf(stock))
+        val ask = stock.methods.single().implementation!!.instructions.indexOfFirst {
+            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.parameterTypes?.map(CharSequence::toString) == listOf(SESSION)
+        }
 
         val gate = findSwipeGate()
         hookSwipeGate(gate)
 
-        assertEquals(2, gate.moveResult)
+        assertTrue("the stand-in's gate comes after the Function reads and the name", ask > 10)
+        assertEquals(ask + 1, gate.moveResult)
         assertEquals(0, gate.register)
         assertHooked("stand-in", context.mutableClassDefBy(CHECK).methods.single(), gate)
     }
@@ -170,7 +166,11 @@ class SwipeToProfileHookTest {
         refuses("found 2") { PatchContexts.of(panelClasses(inputCalls = 2)).let { PatchContexts.on(it) { findPagerHandling(findProfilePanel().touch) } } }
     }
 
-    /** Each tab change is bracketed by the two calls, the stubs read the right panel, and the touch check's camera gate stays Instagram's. */
+    /**
+     * Each tab change is bracketed by the two calls, the stubs read the right panel, hand the switch
+     * the panel's position first, and read the tab through the getter beside the tab change's "is it
+     * Reels?" question, and the touch check's camera gate stays Instagram's.
+     */
     @Test
     fun theRightPanelIsTurnedOnForReelsAndTheCameraIsLeftAlone() {
         val context = PatchContexts.of(panelClasses() + ExtensionDex.classDef(SWIPE_TARGETS))
@@ -183,55 +183,23 @@ class SwipeToProfileHookTest {
         assertEquals("$PANEL_TYPE->A00:Z", panel.panelOn.toString())
         assertEquals("$PANEL_TYPE->A01:F", panel.position.toString())
         assertEquals("$TAB->A08:$TAB", panel.reelsTab.toString())
+        assertEquals("$HOST->A08()$TAB", panel.currentTab.toString())
         assertEquals("$HOST->A03:$CONTROLLER", panel.controller.toString())
         assertEquals("$CONTROLLER->A0E:$SWIPE_CONTAINER", panel.container.toString())
         assertPanelHooked("stand-in", context, panel, returns = 2)
-        assertEquals("the switch, its boolean first", TOGGLE, panel.toggle.toString())
-        assertEquals("the container, on or off, the panel's position", listOf(0, 2, 1), turnArguments(context, panel))
-        val reels = context.mutableClassDefBy(SWIPE_TARGETS).methods.single { it.name == "reelsTab" }.implementation!!.instructions.first()
-        assertEquals(panel.reelsTab.toString(), (reels as ReferenceInstruction).reference.toString())
-    }
-
-    /** 458 swapped the switch's parameters (A04(FZ)V): the gate's answer is its second argument, and the stub hands it second. */
-    @Test
-    fun aPanelSwitchTakingItsFloatFirstIsHandedThePositionFirst() {
-        val context = PatchContexts.of(panelClasses(floatFirst = true) + ExtensionDex.classDef(SWIPE_TARGETS))
-
-        val panel = findProfilePanel()
-        hookProfilePanel(panel)
-
-        assertEquals("the switch, its float first", FLOAT_FIRST_TOGGLE, panel.toggle.toString())
+        assertEquals("the switch, its float first", TOGGLE, panel.toggle.toString())
         assertEquals("the container, the panel's position, on or off", listOf(0, 1, 2), turnArguments(context, panel))
-        assertPanelHooked("stand-in", context, panel, returns = 2)
+        val stubs = context.mutableClassDefBy(SWIPE_TARGETS).methods
+        val reels = stubs.single { it.name == "reelsTab" }.implementation!!.instructions.first()
+        assertEquals(panel.reelsTab.toString(), (reels as ReferenceInstruction).reference.toString())
+        val tab = stubs.single { it.name == "tab" }.implementation!!.instructions.toList()
+        assertEquals(panel.currentTab.toString(), (tab[1] as ReferenceInstruction).reference.toString())
     }
 
     /** A gate whose answer goes to the switch as its float's argument isn't the panel gate. */
     @Test
     fun aGateAnswerHandedAsTheSwitchsOtherArgumentFailsThePatch() {
-        refuses("found 0") { PatchContexts.of(panelClasses(floatFirst = true, answerHandedFirst = true)).let { _ -> findProfilePanel() } }
-    }
-
-    /**
-     * 459's armeabi-v7a and x86 builds ask a static of the container whether the panel is on
-     * (SwipeNavigationContainer.A02(LX/00tJ;)I on 386513438): its one boolean field is the panel's on flag,
-     * not the container's flag read earlier in the touch check.
-     */
-    @Test
-    fun aPanelFlagReadInAnOutlinedStaticIsTheOneItReads() {
-        val context = PatchContexts.of(panelClasses(outlinedOnCheck = true) + ExtensionDex.classDef(SWIPE_TARGETS))
-
-        val panel = findProfilePanel()
-        hookProfilePanel(panel)
-
-        assertEquals("$PANEL_TYPE->A00:Z", panel.panelOn.toString())
-        assertEquals("$SWIPE_CONTAINER->A0E:$PANEL_TYPE", panel.panel.toString())
-        assertPanelHooked("stand-in", context, panel, returns = 2)
-    }
-
-    /** An outlined panel check reading two boolean fields doesn't say which is the panel's. */
-    @Test
-    fun anOutlinedPanelCheckReadingTwoFlagsFailsThePatch() {
-        refuses("reads 2 boolean fields, expected one") { PatchContexts.of(panelClasses(outlinedOnCheck = true, outlinedFlags = 2)).let { _ -> findProfilePanel() } }
+        refuses("found 0") { PatchContexts.of(panelClasses(answerHandedFirst = true)).let { _ -> findProfilePanel() } }
     }
 
     /**
@@ -246,21 +214,6 @@ class SwipeToProfileHookTest {
         val first = stub.implementation!!.registerCount - 3
         val call = turn[3] as FiveRegisterInstruction
         return listOf(call.registerC, call.registerD, call.registerE).map { it - first }
-    }
-
-    /** A tab change asking "is it Reels?" (454) hands the extension the host's getter reading the same tab stack. */
-    @Test
-    fun aTabChangeAskingWhetherItsReelsReadsTheTabThroughTheGetterBesideTheQuestion() {
-        val context = PatchContexts.of(panelClasses(tabQuestion = true) + ExtensionDex.classDef(SWIPE_TARGETS))
-
-        val panel = findProfilePanel()
-        hookProfilePanel(panel)
-
-        assertEquals("$HOST->A08()$TAB", panel.currentTab.toString())
-        assertEquals("$TAB->A08:$TAB", panel.reelsTab.toString())
-        val tab = context.mutableClassDefBy(SWIPE_TARGETS).methods.single { it.name == "tab" }.implementation!!.instructions.toList()
-        assertEquals(panel.currentTab.toString(), (tab[1] as ReferenceInstruction).reference.toString())
-        assertPanelHooked("stand-in", context, panel, returns = 2)
     }
 
     /** The setup's new-tab-bar answer and the holder go to the extension right after the answer is read, and the tab hook follows the panel setter. */
@@ -317,21 +270,14 @@ class SwipeToProfileHookTest {
         refuses("found 2") { PatchContexts.of(panelClasses(gates = 2)).let { _ -> findProfilePanel() } }
     }
 
-    @Test
-    fun aSecondCallerOfTheGateFailsThePatch() {
-        refuses("found 2") { PatchContexts.of(panelClasses(secondCaller = true)).let { _ -> findProfilePanel() } }
-    }
-
     /**
-     * 460 dropped the panel gate's own flag, which left the static it asked first, shared by hundreds of methods
-     * (LX/02zc;->A03 on 386614099): the tab change is the one asking it that works the panel switch too, and the
-     * tab it asks about is the one it loaded at its start, not the last one it loaded before asking.
+     * The panel gate is a static hundreds of methods share (LX/02zc;->A03 on 386614099): the tab change is the
+     * one asking it that works the panel switch too, and the tab it asks about is the one it loaded at its
+     * start, not the last one it loaded before asking.
      */
     @Test
     fun aSharedStaticGateLeadsToTheTabChangeWorkingThePanelSwitch() {
-        val context = PatchContexts.of(
-            panelClasses(floatFirst = true, tabQuestion = true, sharedGate = true, secondCaller = true) + ExtensionDex.classDef(SWIPE_TARGETS),
-        )
+        val context = PatchContexts.of(panelClasses(secondCaller = true) + ExtensionDex.classDef(SWIPE_TARGETS))
 
         val panel = findProfilePanel()
         hookProfilePanel(panel)
@@ -343,11 +289,9 @@ class SwipeToProfileHookTest {
     }
 
     @Test
-    fun aSecondCallerOfASharedGateWorkingTheSwitchFailsThePatch() {
+    fun aSecondCallerOfTheGateWorkingTheSwitchFailsThePatch() {
         refuses("one caller working the panel switch besides the touch check, found 2") {
-            PatchContexts.of(
-                panelClasses(floatFirst = true, tabQuestion = true, sharedGate = true, secondCaller = true, secondCallerSwitches = true),
-            ).let { _ -> findProfilePanel() }
+            PatchContexts.of(panelClasses(secondCaller = true, secondCallerSwitches = true)).let { _ -> findProfilePanel() }
         }
     }
 
@@ -366,7 +310,7 @@ class SwipeToProfileHookTest {
         refuses("found 2") { PatchContexts.of(listOf(check(), check("Lfixture/OtherCheck;"))).let { _ -> findSwipeGate() } }
     }
 
-    /** A static method loading the name, as 456's class initializer is, isn't taken for the check. */
+    /** A static method loading the name, as a class initializer does on every 460 build (`LX/06Uj;` on 386614099), isn't taken for the check. */
     @Test
     fun aStaticMethodLoadingTheNameIsNotTheCheck() {
         refuses("found 0") { PatchContexts.of(listOf(check(static = true))).let { _ -> findSwipeGate() } }
@@ -520,8 +464,7 @@ class SwipeToProfileHookTest {
             calls.any { it.toString() in asked } && calls.any { it.definingClass == SWIPE_CONTAINER && it.parameterTypes.map(CharSequence::toString).sorted() == listOf("F", "Z") }
         }
         val hosts = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() - SWIPE_CONTAINER).values
-        // 455's gate caller is a panel update taking nothing, so the tab it compares with comes in
-        // through the static it loads (03am's on 386113969), not through a parameter.
+        // The classes of the statics the gate's callers load, the tab compared with among them.
         val loaded = callers.flatMap { method ->
             method.implementation!!.instructions.filter { it.opcode == Opcode.SGET_OBJECT }
                 .mapNotNull { ((it as ReferenceInstruction).reference as? FieldReference)?.definingClass }
@@ -701,11 +644,9 @@ class SwipeToProfileHookTest {
         const val TAB = "Lfixture/Tab;"
         const val HOST = "Lfixture/Host;"
         const val CONTROLLER = "Lfixture/Controller;"
-        const val PANEL_GATE = "Lfixture/PanelGate;->A08($SESSION)Z"
         const val SHARED_GATE = "Lfixture/Homecoming;->A03($SESSION)Z"
         const val NEW_TAB_BAR = "Lfixture/Nav;->A05($SESSION)Z"
-        const val TOGGLE = "$SWIPE_CONTAINER->A05(ZF)V"
-        const val FLOAT_FIRST_TOGGLE = "$SWIPE_CONTAINER->A04(FZ)V"
+        const val TOGGLE = "$SWIPE_CONTAINER->A05(FZ)V"
         const val WALK_TYPE = "Lfixture/Walk;"
         const val WALK_REF = "$WALK_TYPE->A00(Landroid/view/View;IIIZZ)Z"
         val WALK_SHAPE = listOf("Landroid/view/View;", "I", "I", "I", "Z", "Z")
@@ -726,33 +667,28 @@ class SwipeToProfileHookTest {
             ImmutableField(owner, name, type, flags, null, null, null)
 
         /**
-         * Shaped like 452's: the container's panel switch saying [CENTER_PANEL] and reading the
-         * panel's position, its touch check handing the switch the panel gate's answer for the
-         * panel at -1.0 while it's on, and the tab host's tab change asking the same gate when it
-         * reaches the Reels tab and fetching the container after, its two returns both jumped to.
-         * [gates] repeats the touch check's gate, [secondCaller] gives the host another method
-         * asking the gate and [publicFlag] false hides the panel's on flag. Before the panel, the
-         * touch check reads the container's pager flag and hands it last, through a move, to its
-         * walk of the views under the finger, then turns the tabs' pager input on [inputCalls]
-         * times after the panel switch; [pagerSetter] false drops the flag's setter and
-         * [walkHanded] false hands the walk a constant instead. [afterMove] goes right after the
-         * move.
+         * Shaped like 460's: the container's panel switch A05(FZ)V saying [CENTER_PANEL] and reading
+         * the panel's position, its touch check handing the switch the panel's position and then
+         * the shared static gate's answer for the panel at -1.0 while it's on, and the tab host's
+         * tab change asking the host whether its tab is Reels (A0U), asking the same gate, fetching
+         * the container and working the switch, its two returns both jumped to. The tab change
+         * loads another tab between the Reels one and its question, and the host's getter A08
+         * reads the same tab stack first as A0U; A09 stays as a getter that doesn't.
+         * [gates] repeats the touch check's gate, [answerHandedFirst] hands its answer in the
+         * float's place, [secondCaller] gives the host another method asking the gate,
+         * [secondCallerSwitches] has that one work the switch as well, and [publicFlag] false hides
+         * the panel's on flag. Before the panel, the touch check reads the container's pager flag
+         * and hands it last, through a move, to its walk of the views under the finger, then turns
+         * the tabs' pager input on [inputCalls] times after the panel switch; [pagerSetter] false
+         * drops the flag's setter and [walkHanded] false hands the walk a constant instead.
+         * [afterMove] goes right after the move.
          *
          * The container's static panel setter keeps its holder's left, middle and right panels in
          * A0F, A0D and A0E, and the switch reads A0E too unless [toggleReadsRight] is false. The
          * host's setup asks the new-tab-bar gate, flips the answer unless [flip] is false and, on
          * no, jumps ahead to read the holder's view, check it for null and build the right panel on
          * it (on a constant instead when [builtOnView] is false), then hands the panels to the
-         * setter [setterCalls] times. With [tabQuestion] the tab change asks the host whether its
-         * tab is Reels (A0U, 454's shape) instead of asking its tab, and the host's getter A08 reads
-         * the same tab stack first; A09 stays as a getter that doesn't. [floatFirst] gives the
-         * switch 458's shape, A04(FZ)V, handed the position and then the gate's answer, unless
-         * [answerHandedFirst] hands the answer in the float's place. [outlinedOnCheck] has the touch
-         * check ask a static of the container (A03) for the panel's on flag, as 459's armeabi-v7a and
-         * x86 builds do, the static reading [outlinedFlags] boolean fields. [sharedGate] puts 460's
-         * shared static in the gate's place and has the tab change work the panel switch itself and
-         * load another tab between the Reels one and its question; [secondCallerSwitches] has the
-         * second caller work the switch as well.
+         * setter [setterCalls] times.
          */
         fun panelClasses(
             gates: Int = 1,
@@ -766,49 +702,23 @@ class SwipeToProfileHookTest {
             flip: Boolean = true,
             builtOnView: Boolean = true,
             setterCalls: Int = 1,
-            tabQuestion: Boolean = false,
-            floatFirst: Boolean = false,
             answerHandedFirst: Boolean = false,
-            outlinedOnCheck: Boolean = false,
-            outlinedFlags: Int = 1,
-            sharedGate: Boolean = false,
             secondCallerSwitches: Boolean = false,
         ): List<ClassDef> {
             val public = AccessFlags.PUBLIC.value
             val publicFinal = public or AccessFlags.FINAL.value
-            val on = if (floatFirst) "p2" else "p1"
-            fun askGate(owner: String, session: String) =
-                if (sharedGate) "invoke-static { $session }, $SHARED_GATE" else "invoke-virtual { $owner, $session }, $PANEL_GATE"
             val handOver = """
-                const/4 v4, 0x0
                 const/4 v5, 0x0
-                ${askGate("v4", "v5")}
+                invoke-static { v5 }, $SHARED_GATE
                 move-result v2
-                invoke-virtual { p0, ${if (floatFirst && !answerHandedFirst) "v3, v2" else "v2, v3"} }, ${if (floatFirst) FLOAT_FIRST_TOGGLE else TOGGLE}
+                invoke-virtual { p0, ${if (answerHandedFirst) "v2, v3" else "v3, v2"} }, $TOGGLE
             """
             val inputOn = """
                 const/4 v2, 0x0
                 const/4 v1, 0x1
                 invoke-virtual { v2, v1 }, $VIEW_PAGER->setUserInputEnabled(Z)V
             """
-            val onCheck = if (outlinedOnCheck) {
-                "invoke-static { p0 }, $SWIPE_CONTAINER->A03($SWIPE_CONTAINER)I\nmove-result v1\nif-eqz v1, :done"
-            } else {
-                "iget-object v1, p0, $SWIPE_CONTAINER->A0F:$PANEL_TYPE\nif-eqz v1, :done\niget-boolean v1, v1, $PANEL_TYPE->A00:Z\nif-eqz v1, :done"
-            }
-            val onAsked = if (!outlinedOnCheck) null else assembled(
-                SWIPE_CONTAINER, "A03", listOf(SWIPE_CONTAINER), "I", public or AccessFlags.STATIC.value, 2,
-                """
-                    ${if (outlinedFlags > 1) "iget-boolean v0, p0, $SWIPE_CONTAINER->A0R:Z" else ""}
-                    iget-object v0, p0, $SWIPE_CONTAINER->A0F:$PANEL_TYPE
-                    if-eqz v0, :off
-                    iget-boolean v0, v0, $PANEL_TYPE->A00:Z
-                    return v0
-                    :off
-                    const/4 v0, 0x0
-                    return v0
-                """,
-            )
+            val onCheck = "iget-object v1, p0, $SWIPE_CONTAINER->A0F:$PANEL_TYPE\nif-eqz v1, :done\niget-boolean v1, v1, $PANEL_TYPE->A00:Z\nif-eqz v1, :done"
             val container = ImmutableClassDef(
                 SWIPE_CONTAINER, public, "Landroid/view/ViewGroup;", null, null, null,
                 listOf(
@@ -819,13 +729,13 @@ class SwipeToProfileHookTest {
                 ),
                 listOfNotNull(
                     assembled(
-                        SWIPE_CONTAINER, if (floatFirst) "A04" else "A05", if (floatFirst) listOf("F", "Z") else listOf("Z", "F"), "V", public, 5,
+                        SWIPE_CONTAINER, "A05", listOf("F", "Z"), "V", public, 5,
                         """
                             const-string v1, "$CENTER_PANEL"
                             ${if (toggleReadsRight) "iget-object v0, p0, $SWIPE_CONTAINER->A0E:$PANEL_TYPE" else ""}
                             iget-object v0, p0, $SWIPE_CONTAINER->A0F:$PANEL_TYPE
                             iget v1, v0, $PANEL_TYPE->A01:F
-                            iput-boolean $on, v0, $PANEL_TYPE->A00:Z
+                            iput-boolean p2, v0, $PANEL_TYPE->A00:Z
                             return-void
                         """,
                     ),
@@ -873,7 +783,6 @@ class SwipeToProfileHookTest {
                             return v0
                         """,
                     ),
-                    onAsked,
                 ),
             )
             val walk = ImmutableClassDef(
@@ -947,59 +856,47 @@ class SwipeToProfileHookTest {
                             return-object v0
                         """,
                     ),
-                    if (tabQuestion) {
-                        assembled(
-                            HOST, "A08", emptyList(), TAB, publicFinal, 2,
-                            """
-                                iget-object v0, p0, $stack
-                                invoke-virtual { v0 }, Ljava/util/Stack;->peek()Ljava/lang/Object;
-                                move-result-object v0
-                                check-cast v0, $TAB
-                                return-object v0
-                            """,
-                        )
-                    } else {
-                        null
-                    },
-                    if (tabQuestion) {
-                        assembled(
-                            HOST, "A0U", listOf(TAB), "Z", publicFinal, 2,
-                            """
-                                iget-object v0, p0, $stack
-                                invoke-virtual { v0 }, Ljava/util/Stack;->peek()Ljava/lang/Object;
-                                move-result-object v0
-                                if-ne v0, p1, :no
-                                const/4 v0, 0x1
-                                return v0
-                                :no
-                                const/4 v0, 0x0
-                                return v0
-                            """,
-                        )
-                    } else {
-                        null
-                    },
+                    assembled(
+                        HOST, "A08", emptyList(), TAB, publicFinal, 2,
+                        """
+                            iget-object v0, p0, $stack
+                            invoke-virtual { v0 }, Ljava/util/Stack;->peek()Ljava/lang/Object;
+                            move-result-object v0
+                            check-cast v0, $TAB
+                            return-object v0
+                        """,
+                    ),
+                    assembled(
+                        HOST, "A0U", listOf(TAB), "Z", publicFinal, 2,
+                        """
+                            iget-object v0, p0, $stack
+                            invoke-virtual { v0 }, Ljava/util/Stack;->peek()Ljava/lang/Object;
+                            move-result-object v0
+                            if-ne v0, p1, :no
+                            const/4 v0, 0x1
+                            return v0
+                            :no
+                            const/4 v0, 0x0
+                            return v0
+                        """,
+                    ),
                     assembled(
                         HOST, "A0O", listOf(TAB, TAB, "Ljava/lang/Integer;"), "V", publicFinal, 8,
                         """
                             if-eq p1, p2, :same
                             sget-object v0, $TAB->A08:$TAB
-                            ${if (sharedGate) "sget-object v3, $TAB->A0E:$TAB" else ""}
-                        """ + (
-                            if (tabQuestion) {
-                                "invoke-virtual { p0, v0 }, $HOST->A0U($TAB)Z\nmove-result v1\nif-eqz v1, :done\n"
-                            } else {
-                                "invoke-virtual { p0 }, $HOST->A09()$TAB\nmove-result-object v1\nif-ne v1, v0, :done\n"
-                            }
-                            ) + """
-                            const/4 v2, 0x0
+                            sget-object v3, $TAB->A0E:$TAB
+                            invoke-virtual { p0, v0 }, $HOST->A0U($TAB)Z
+                            move-result v1
+                            if-eqz v1, :done
                             const/4 v3, 0x0
-                            ${askGate("v2", "v3")}
+                            invoke-static { v3 }, $SHARED_GATE
                             move-result v2
                             iget-object v3, p0, $HOST->A03:$CONTROLLER
                             invoke-static { v3 }, $CONTROLLER->A05($CONTROLLER)$SWIPE_CONTAINER
                             move-result-object v3
-                            ${if (sharedGate) "const/4 v1, 0x0\ninvoke-virtual { v3, v1, v2 }, $FLOAT_FIRST_TOGGLE" else ""}
+                            const/4 v1, 0x0
+                            invoke-virtual { v3, v1, v2 }, $TOGGLE
                             :done
                             return-void
                             :same
@@ -1041,11 +938,10 @@ class SwipeToProfileHookTest {
                         assembled(
                             HOST, "A0P", emptyList(), "V", publicFinal, 3,
                             """
-                                const/4 v0, 0x0
                                 const/4 v1, 0x0
-                                ${askGate("v0", "v1")}
+                                invoke-static { v1 }, $SHARED_GATE
                                 move-result v0
-                                ${if (secondCallerSwitches) "invoke-virtual { v1, v1, v0 }, $FLOAT_FIRST_TOGGLE" else ""}
+                                ${if (secondCallerSwitches) "invoke-virtual { v1, v1, v0 }, $TOGGLE" else ""}
                                 return-void
                             """,
                         )
@@ -1058,17 +954,19 @@ class SwipeToProfileHookTest {
         }
 
         /**
-         * Shaped like 452's: the base screen's own touch dispatch, Tap to play's call first when
-         * [tapClock], with [locals] locals, handing the event to its super's and answering what
-         * that answers, or jumping back to its start on no when [loopsBack]; and the profile's
-         * onResume and onPause, each calling its super's with this beyond v15. [activity],
-         * [touch], [profile] and [resume] false leave each out.
+         * Shaped like 460's (the same on every build): the base screen's own touch dispatch, Tap to
+         * play's call first when [tapClock], with [locals] locals (six on 460), handing the screen
+         * and the event to a traced static rather than its super's, unboxing the Boolean that
+         * answers and answering it, or jumping back to its start on no when [loopsBack]; and the
+         * profile's onResume and onPause (29 and 44 registers on 386614099), each copying this from
+         * beyond v15 and calling its super's with the copy. [activity], [touch], [profile] and
+         * [resume] false leave each out.
          */
         fun closeClasses(
             activity: Boolean = true,
             touch: Boolean = true,
             tapClock: Boolean = false,
-            locals: Int = 7,
+            locals: Int = 6,
             loopsBack: Boolean = false,
             profile: Boolean = true,
             resume: Boolean = true,
@@ -1081,7 +979,10 @@ class SwipeToProfileHookTest {
                     """
                         ${if (tapClock) "invoke-static/range { p0 .. p1 }, $TAP_CLOCK" else ""}
                         :start
-                        invoke-super { p0, p1 }, $ACTIVITY_SUPER->dispatchTouchEvent($MOTION)Z
+                        invoke-static/range { p0 .. p1 }, Lfixture/TracedTouch;->dispatch(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                        move-result-object p1
+                        check-cast p1, Ljava/lang/Boolean;
+                        invoke-virtual { p1 }, Ljava/lang/Boolean;->booleanValue()Z
                         move-result p1
                         ${if (loopsBack) "if-eqz p1, :start" else ""}
                         return p1
@@ -1092,23 +993,27 @@ class SwipeToProfileHookTest {
                 )
             }
             if (profile) {
-                fun lifecycle(name: String) = assembled(
-                    PROFILE_FRAGMENT, name, emptyList(), "V", public, 26,
+                fun lifecycle(name: String, registers: Int) = assembled(
+                    PROFILE_FRAGMENT, name, emptyList(), "V", public, registers,
                     """
-                        invoke-super/range { p0 .. p0 }, $FRAGMENT_SUPER->$name()V
+                        move-object/from16 v0, p0
+                        invoke-super { v0 }, $FRAGMENT_SUPER->$name()V
                         return-void
                     """,
                 )
-                val methods = listOfNotNull(if (resume) lifecycle("onResume") else null, lifecycle("onPause"))
+                val methods = listOfNotNull(if (resume) lifecycle("onResume", 29) else null, lifecycle("onPause", 44))
                 classes += ImmutableClassDef(PROFILE_FRAGMENT, public, FRAGMENT_SUPER, null, null, null, null, methods)
             }
             return classes
         }
 
         /**
-         * Shaped like 456's check: the megaphone name loaded first, then [gates] calls taking the session and
-         * answering a boolean, each followed by a move-result into v[register], an if-nez on the last
-         * answer over a `return false` to a `return true`. [jumpIn] adds a branch that lands on the if-nez.
+         * Shaped like 460's check (LX/0EbE;->A00()Z on 386614099, the same on every build): the reel
+         * read through a Function0 field with a `return false` when there's none, a Function1 field
+         * asked about it, the megaphone name loaded and compared, the session read, then [gates]
+         * calls on a static instance taking the session and answering a boolean, each followed by a
+         * move-result into v[register], and an if-nez on the last answer over a `return false` to a
+         * `return true`. [jumpIn] adds a branch that lands on the if-nez.
          */
         fun check(
             type: String = CHECK,
@@ -1119,31 +1024,62 @@ class SwipeToProfileHookTest {
             static: Boolean = false,
             jumpIn: Boolean = false,
         ): ClassDef {
-            val code = MutableMethodImplementation(24)
-            if (loadsName) {
-                code.addInstruction(BuilderInstruction21c(Opcode.CONST_STRING, 3, ImmutableStringReference(REELS_MEGAPHONE)))
+            // Eleven registers, this in v10, as on 460. A higher answer register takes more, and the
+            // field reads then go through a copy of this, since they can't reach past v15.
+            val registers = maxOf(11, register + 2)
+            val self = if (static || registers > 16) "v6" else "p0"
+            val selfCopy = when {
+                static -> "const/4 v6, 0x0"
+                registers > 16 -> "move-object/from16 v6, p0"
+                else -> ""
             }
-            val jumpAt = code.instructions.size
-            if (jumpIn) code.addInstruction(BuilderInstruction10x(Opcode.NOP))
-            val gate = ImmutableMethodReference("Lfixture/Gate;", "A0U", listOf(SESSION), "Z")
-            repeat(gates) {
-                code.addInstruction(BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 1, 2, 0, 0, 0, gate))
-                code.addInstruction(BuilderInstruction11x(Opcode.MOVE_RESULT, register))
-            }
-            val ifAt = code.instructions.size
-            code.addInstruction(BuilderInstruction10x(Opcode.NOP))
-            code.addInstruction(BuilderInstruction11n(Opcode.CONST_4, 3, 0))
-            code.addInstruction(BuilderInstruction11x(Opcode.RETURN, 3))
-            val allowed = code.instructions.size
-            code.addInstruction(BuilderInstruction11n(Opcode.CONST_4, 3, 1))
-            code.addInstruction(BuilderInstruction11x(Opcode.RETURN, 3))
-            code.replaceInstruction(ifAt, BuilderInstruction21t(branch, register, code.newLabelForIndex(allowed)))
-            if (jumpIn) code.replaceInstruction(jumpAt, BuilderInstruction21t(Opcode.IF_EQZ, 1, code.newLabelForIndex(ifAt)))
-            val flags = AccessFlags.PUBLIC.value or if (static) AccessFlags.STATIC.value else 0
-            return ImmutableClassDef(
-                type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, null,
-                listOf(ImmutableMethod(type, "A00", emptyList(), "Z", flags, null, null, code)),
+            val gate = "Lfixture/Gate;"
+            val name = if (!loadsName) "" else """
+                iget-object v1, v8, Lfixture/Reel;->A0e:Ljava/lang/String;
+                const-string v0, "$REELS_MEGAPHONE"
+                invoke-virtual { v0, v1 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :gate
+                return v4
+            """
+            val asks = "invoke-virtual { v0, v5 }, $gate->A0V($SESSION)Z\nmove-result v$register\n".repeat(gates)
+            val method = assembled(
+                type, "A00", emptyList(), "Z", AccessFlags.PUBLIC.value or if (static) AccessFlags.STATIC.value else 0, registers,
+                """
+                    $selfCopy
+                    iget-object v0, $self, $type->A05:Lkotlin/jvm/functions/Function0;
+                    invoke-interface { v0 }, Lkotlin/jvm/functions/Function0;->invoke()Ljava/lang/Object;
+                    move-result-object v8
+                    const/4 v4, 0x0
+                    if-eqz v8, :deny
+                    iget-object v0, $self, $type->A0C:Lkotlin/jvm/functions/Function1;
+                    invoke-interface { v0, v8 }, Lkotlin/jvm/functions/Function1;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
+                    move-result-object v0
+                    check-cast v0, Ljava/lang/Boolean;
+                    invoke-virtual { v0 }, Ljava/lang/Boolean;->booleanValue()Z
+                    move-result v0
+                    if-nez v0, :deny
+                    $name
+                    :gate
+                    iget-object v5, $self, $type->A02:$SESSION
+                    sget-object v0, $gate->A00:$gate
+                    ${if (jumpIn) "if-eqz v5, :answer" else ""}
+                    $asks
+                    ${if (jumpIn) ":answer" else ""}
+                    ${branch.name} v$register, :allowed
+                    :deny
+                    return v4
+                    :allowed
+                    const/4 v3, 0x1
+                    return v3
+                """,
             )
+            val fields = listOf(
+                field(type, "A05", "Lkotlin/jvm/functions/Function0;"),
+                field(type, "A0C", "Lkotlin/jvm/functions/Function1;"),
+                field(type, "A02", SESSION),
+            )
+            return ImmutableClassDef(type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, fields, listOf(method))
         }
     }
 }

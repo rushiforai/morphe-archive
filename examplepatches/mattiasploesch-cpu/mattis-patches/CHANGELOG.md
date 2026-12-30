@@ -1,3 +1,19 @@
+## v1.2.0 (2026-12-30)
+
+**Full Changelog**: https://github.com/mattiasploesch-cpu/mattis-patches/compare/v1.1.0...v1.2.0
+
+## v1.1.0 (2026-12-29)
+
+### ✨ New Features
+
+* TimeTree Premium entsperren und PairIP universell entfernen ([2baac7f](https://github.com/mattiasploesch-cpu/mattis-patches/commit/2baac7f33fa1a3d99ec6c1ebcab840f1e544d15f))
+
+## [1.1.0](https://github.com/mattiasploesch-cpu/mattis-patches/compare/v1.0.6...v1.1.0) (2026-12-29)
+
+### ✨ New Features
+
+* TimeTree Premium entsperren und PairIP universell entfernen ([2baac7f](https://github.com/mattiasploesch-cpu/mattis-patches/commit/2baac7f33fa1a3d99ec6c1ebcab840f1e544d15f))
+
 ## v1.0.6 (2026-12-23)
 
 **Full Changelog**: https://github.com/mattiasploesch-cpu/mattis-patches/compare/v1.0.5...v1.0.6

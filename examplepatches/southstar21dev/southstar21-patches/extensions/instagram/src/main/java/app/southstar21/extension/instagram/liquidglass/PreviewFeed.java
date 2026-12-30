@@ -109,9 +109,7 @@ final class PreviewFeed {
         path.reset();
         switch (kind) {
             case IG_HEART:
-                path.moveTo(12f, 20.5f);
-                path.cubicTo(1.5f, 13f, 3.5f, 3.5f, 12f, 8f);
-                path.cubicTo(20.5f, 3.5f, 22.5f, 13f, 12f, 20.5f);
+                TabGlyphs.heart(path);
                 c.drawPath(path, p);
                 break;
             case IG_COMMENT:
@@ -516,6 +514,10 @@ final class PreviewFeed {
                 scroll += SPEED_DP * stage.feedSpeed * stage.density * Math.min((now - lastFrame) / 1e9f, 0.05f);
             }
             lastFrame = now;
+            if (stage.picture != null) {
+                drawPicture(canvas, stage.picture);
+                return false;
+            }
 
             int ink = stage.dark ? Color.WHITE : SystemColors.INK_ON_LIGHT;
             int faint = stage.dark ? 0xFF3A3A3C : 0xFFDADADF;
@@ -560,6 +562,18 @@ final class PreviewFeed {
             return false;
         }
 
+        /** The picture, filling the stage, its middle kept. */
+        private void drawPicture(Canvas canvas, android.graphics.Bitmap picture) {
+            float w = getWidth(), h = getHeight();
+            float k = Math.max(w / picture.getWidth(), h / picture.getHeight());
+            float pw = picture.getWidth() * k, ph = picture.getHeight() * k;
+            pictureAt.set((w - pw) / 2f, (h - ph) / 2f, (w + pw) / 2f, (h + ph) / 2f);
+            canvas.drawBitmap(picture, null, pictureAt, picturePaint);
+        }
+
+        private final RectF pictureAt = new RectF();
+        private final Paint picturePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+
         /**
          * Keeps the frames coming, which also keeps the glass and the demo running; a still
          * stops once settled.
@@ -568,7 +582,7 @@ final class PreviewFeed {
             if (stage.stillFrames < 0) {
                 if (stage.keepGoing()) postInvalidateOnAnimation();
             } else if (stage.stillFrames > 0) {
-                stage.stillFrames--;
+                if (!stage.stirring()) stage.stillFrames--;
                 postInvalidateOnAnimation();
             } else {
                 // Settled: the glass stops following the page's frames too.
@@ -1042,6 +1056,7 @@ final class PreviewFeed {
         @SuppressLint("ClickableViewAccessibility")
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (stage.picture != null) return false;
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     lastY = event.getY();

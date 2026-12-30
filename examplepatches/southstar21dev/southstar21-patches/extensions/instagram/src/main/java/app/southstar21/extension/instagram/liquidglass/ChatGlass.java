@@ -25,6 +25,8 @@ import android.graphics.RenderNode;
 import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -411,6 +413,15 @@ final class ChatGlass {
         private boolean headerDark, fieldDark;
         /** Id of the message field, looked up once. */
         private int textId = -1;
+        /** Id of the pinned message banner, looked up once. */
+        private int pinnedId = -1;
+        /**
+         * The pinned message banner's view that has Instagram's grey fill, and the capsule of the
+         * navigation bar's glass it shows instead (see {@link #glassBanner}).
+         */
+        private View banner;
+        private LiquidGlassDrawable bannerGlass;
+        private Drawable bannerPill;
 
         private final View topBar, bottomBar, topBranch, bottomBranch, topHolder, bottomHolder;
         private final View blurView, composerBlur, backdropView;
@@ -615,6 +626,7 @@ final class ChatGlass {
             fieldDark = textDark(bottomBar, topDark);
             if (pill != null) pill.setDark(fieldDark);
             if (headerPill != null) headerPill.setDark(headerDark);
+            if (bannerGlass != null && banner != null) bannerGlass.setDark(textDark(banner, headerDark));
         }
 
         /**
@@ -764,6 +776,7 @@ final class ChatGlass {
             floatHeader();
             clearTop();
             glassField();
+            glassBanner();
             if (full) {
                 watchContent();
             } else if (list.isDirty()) {
@@ -773,6 +786,7 @@ final class ChatGlass {
                     topBar.invalidate();
                 }
                 if (pill != null) pill.invalidateSelf();
+                if (bannerGlass != null && banner != null) bannerGlass.invalidateSelf();
             }
             return 0;
         }
@@ -1208,6 +1222,7 @@ final class ChatGlass {
             bottomBar.invalidate();
             if (headerPill != null) headerPill.invalidateSelf();
             if (pill != null && field != null) pill.invalidateSelf();
+            if (bannerGlass != null && banner != null) bannerGlass.invalidateSelf();
         }
 
 
@@ -1437,6 +1452,113 @@ final class ChatGlass {
             }
         }
 
+        /** How far the pinned banner's capsule stays from the screen's sides, and from its own top and bottom. */
+        private static final float BANNER_MARGIN_DP = 8f, BANNER_GAP_DP = 4f;
+
+        /**
+         * A pinned message's banner under the header becomes a capsule of the navigation bar's
+         * glass, like the header and the message field, in place of Instagram's grey bar. Its
+         * view with that fill (the banner or the first full width view in it) gets the glass,
+         * inset from the sides so it floats; full width fills inside it are cleared.
+         */
+        private void glassBanner() {
+            if (pinnedId == -1) {
+                pinnedId = topBar.getResources().getIdentifier("pinned_message_container", "id",
+                        topBar.getContext().getPackageName());
+            }
+            if (pinnedId == 0) return;
+            View root = topHolder.getParent() instanceof View
+                    ? ((View) topHolder.getParent()).findViewById(pinnedId) : null;
+            if (root == null || !root.isShown() || root.getWidth() <= 0 || root.getHeight() <= 0) return;
+            View host = fillOf(root, root.getWidth(), 0);
+            if (host == null) {
+                note("Chat glass: the pinned message has no fill of its own");
+                return;
+            }
+            if (host != banner) {
+                unglassBanner();
+                bannerGlass = barGlass(host, textDark(root, headerDark));
+                int mx = Math.round(BANNER_MARGIN_DP * density), my = Math.round(BANNER_GAP_DP * density);
+                bannerPill = new InsetDrawable(bannerGlass, mx, my, mx, my);
+                // Its parents up to the banner's own would cut the capsule's shadow off at the
+                // banner's edges.
+                if (root.getParent() instanceof View) unclipUpTo(host, (View) root.getParent());
+                banner = host;
+            }
+            castShadow(host, bannerShadow);
+            if (host.getBackground() != bannerPill) {
+                Saved sv = save(host);
+                // Set again by Instagram since the last time: that one is what goes back.
+                sv.background = host.getBackground();
+                sv.changedBackground = true;
+                host.setBackground(bannerPill);
+                clearFills(host, host.getWidth(), 0);
+                if (full) record(SystemClock.uptimeMillis());
+            }
+        }
+
+        /** The banner's own background, outline and elevation back, where the glass changed them. */
+        private void unglassBanner() {
+            View v = banner;
+            banner = null;
+            if (v == null) return;
+            for (Saved sv : saved) {
+                if (sv.view != v) continue;
+                if (sv.changedBackground && v.getBackground() == bannerPill) v.setBackground(sv.background);
+                sv.changedBackground = false;
+                if (sv.changedOutline) v.setOutlineProvider(sv.outline);
+                sv.changedOutline = false;
+                if (sv.changedElevation) v.setElevation(sv.elevation);
+                sv.changedElevation = false;
+            }
+        }
+
+        /**
+         * The outermost view, from {@code v} down, that spans the banner's width and has a
+         * background that fills it (not a bare ripple); null for none.
+         */
+        private static View fillOf(View v, int width, int depth) {
+            if (v.getVisibility() != View.VISIBLE) return null;
+            if (v.getWidth() >= width * 0.9f && fills(v.getBackground())) return v;
+            if (!(v instanceof ViewGroup) || depth >= 3) return null;
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0, n = g.getChildCount(); i < n; i++) {
+                View found = fillOf(g.getChildAt(i), width, depth + 1);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
+        private static boolean fills(Drawable d) {
+            if (d == null) return false;
+            if (d instanceof ColorDrawable) return Color.alpha(((ColorDrawable) d).getColor()) > 0;
+            if (d instanceof RippleDrawable) {
+                // Only the touch ripple (and its mask): nothing drawn at rest.
+                RippleDrawable r = (RippleDrawable) d;
+                for (int i = 0, n = r.getNumberOfLayers(); i < n; i++) {
+                    if (r.getId(i) != android.R.id.mask) return true;
+                }
+                return false;
+            }
+            return true;
+        }
+
+        /** The pinned banner's shadow: its inset capsule. */
+        private final ViewOutlineProvider bannerShadow = new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                int mx = Math.round(BANNER_MARGIN_DP * density), my = Math.round(BANNER_GAP_DP * density);
+                int h = view.getHeight() - 2 * my;
+                if (h <= 0 || view.getWidth() <= 2 * mx) {
+                    outline.setEmpty();
+                    return;
+                }
+                float r = h / 2f * NavbarStyle.get().roundness;
+                outline.setRoundRect(mx, my, view.getWidth() - mx, view.getHeight() - my, r);
+                outline.setAlpha(Math.min(1f, NavbarStyle.get().shadow));
+            }
+        };
+
         private void recordLater() {
             recordPosted = false;
             try {
@@ -1463,6 +1585,7 @@ final class ChatGlass {
                 }
             }
             field = null;
+            unglassBanner();
             recordPosted = false;
             // Instagram's latest padding, without what was added here. A side Instagram set
             // again since is its own and stays.

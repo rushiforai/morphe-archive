@@ -1,14 +1,14 @@
 // The 피드 tab: the posts of every creator the user follows, looking as a creator's own 피드 tab does.
 //
 // In Crack:
-//   - FeedList (module 8499) is the 피드 tab of a creator's page: a FlatList of FeedItems under a
+//   - FeedList (module 8466) is the 피드 tab of a creator's page: a FlatList of FeedItems under a
 //     SortView titled 게시글.
-//   - FeedItem (module 8502) is a post's card, with its likes, comments, poll, and menu. It loads with
+//   - FeedItem (module 8469) is a post's card, with its likes, comments, poll, and menu. It loads with
 //     the first creator's page the user opens, so findFeedItem may have to load it.
 //   - A card that links to a story or character counts as seen while it is on screen, which it can do
 //     only inside an ImpressionTrackingProvider (module 4216) that follows the list's scrolling.
 //   - A like or a vote changes the post in every react-query list whose key starts with 'getFeeds'
-//     (useFeedLike, module 6803, and useFeedPollVote, module 6784), so this list has such a key.
+//     (useFeedLike, module 6802, and useFeedPollVote, module 6783), so this list has such a key.
 //   - A like on a post's own screen also has every such list on screen read again. That would ask
 //     for every creator's feed, so this list is a disabled query, which react-query leaves out, and
 //     reads only when the tab says so.

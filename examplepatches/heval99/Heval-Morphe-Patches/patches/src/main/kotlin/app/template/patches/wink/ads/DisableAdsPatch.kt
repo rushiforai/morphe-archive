@@ -17,7 +17,7 @@ import app.template.patches.shared.misc.ads.neutraliseMobileAdsStatics
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Stops Google Mobile Ads and AppLovin MAX from loading or showing ads.",
+    description = "Removes ads.",
 ) {
     compatibleWith(COMPATIBILITY_WINK)
 

@@ -16,12 +16,14 @@ import app.southstar21.extension.instagram.settings.Setting;
  * won't open.
  */
 final class ReelsScene extends Scene {
-    private ReelsScene(Activity activity, Setting focus, boolean demo) {
-        super(activity, DisableReelsPatch.SETTINGS, focus, demo);
+    private ReelsScene(Activity activity, Setting focus) {
+        super(activity, DisableReelsPatch.SETTINGS, focus);
     }
 
-    static View create(Activity activity, Setting focus, boolean demo) {
-        return new ReelsScene(activity, focus, demo);
+    static View create(Activity activity, Setting focus) {
+        // Nothing on Instagram's screens changes: the explanation says it all.
+        if (focus == DisableReelsPatch.QUIET_SHARES) return null;
+        return new ReelsScene(activity, focus);
     }
 
     @Override
@@ -50,11 +52,9 @@ final class ReelsScene extends Scene {
         else feed(c);
     }
 
-    /** How strongly to outline what goes: always in a demo while it's there, briefly on a page. */
+    /** How strongly to outline what goes, while it's there. */
     private float outline(float gone) {
-        if (demo) return 1f - gone;
-        if (focus == null) return 0f;
-        return clamp(1f - (clock() - 1600) / 1800f) * (1f - gone);
+        return 1f - gone;
     }
 
     // region Home feed
@@ -160,7 +160,7 @@ final class ReelsScene extends Scene {
         float f = t < 650 ? 0f : t < 1250 ? 1f : 1f - span(t, 1250, 1500);
         finger(c, w / 2f, h - 40f - 90f * span(t, 650, 1200), resting() ? 0f : f);
         if (alone) {
-            float pill = resting() ? (demo ? 0f : 1f) : span(t, 1300, 1550) * (1f - span(t, 3000, 3300));
+            float pill = resting() ? 0f : span(t, 1300, 1550) * (1f - span(t, 3000, 3300));
             if (pill > 0f) {
                 String s = "Plays alone";
                 float pw = measure(s, 13f, true) + 46f;
@@ -223,7 +223,7 @@ final class ReelsScene extends Scene {
         c.clipPath(path);
         photo(c, l, tp, r - l, b - tp, 1, 0f);
         icon(c, "reels", r - 14f, tp + 14f, 15f, 0xFFFFFFFF, 2.2f, 255);
-        float veil = blocked ? (resting() ? (demo ? 0f : 1f) : span(t, 950, 1200) * (1f - span(t, 2900, 3200))) : 0f;
+        float veil = blocked ? (resting() ? 0f : span(t, 950, 1200) * (1f - span(t, 2900, 3200))) : 0f;
         if (veil > 0f) {
             paint.setColor(withAlpha(0xA6111114, veil));
             c.drawRect(rect, paint);

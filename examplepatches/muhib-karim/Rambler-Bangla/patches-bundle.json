@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-27T23:22:08",
-  "description": "Rambler Bangla v44.4.12 \u2014 Fixes the stock Bangla (Bangladesh) and Akkhor keyboard background color so it matches the active Gboard theme instead of falling back to the stock teal background, while keeping the ZWNJ/ZWJ key hidden by default with full-width Spacebar.",
-  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v44.4.12/patches-44.4.12.mpp",
+  "created_at": "2026-12-29T21:51:46",
+  "description": "Rambler Bangla v44.4.13 \u2014 Fixes Morphe Manager 2.14 / Patcher 2.10 compatibility so Gboard and Rambler helper methods with exception handlers assemble cleanly, while preserving compatibility with older Morphe Patcher builds.",
+  "download_url": "https://github.com/muhib-karim/Rambler-Bangla/releases/download/v44.4.13/patches-44.4.13.mpp",
   "signature_download_url": "",
-  "version": "44.4.12"
+  "version": "44.4.13"
 }

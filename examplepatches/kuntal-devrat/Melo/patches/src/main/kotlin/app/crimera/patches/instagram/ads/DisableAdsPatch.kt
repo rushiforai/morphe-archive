@@ -15,6 +15,8 @@ import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.crimera.patches.instagram.utils.addFlags
 import app.crimera.patches.instagram.utils.enableSettings
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
+import app.morphe.patcher.InstructionLocation.MatchAfterWithin
 import app.morphe.patcher.InstructionLocation.MatchFirst
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
@@ -50,6 +52,18 @@ internal object FeedAdInsertionFingerprint : Fingerprint(
     ),
 )
 
+internal object FeedAdInsertion459Fingerprint : Fingerprint(
+    returnType = "Z",
+    filters = listOf(
+        string("instagram_ad_async_ad_controller_action_success"),
+        string("timeline_request"),
+        methodCall(parameters = listOf(), returnType = "L"),
+        opcode(Opcode.MOVE_RESULT_OBJECT, location = MatchAfterImmediately()),
+        opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+        methodCall(opcode = Opcode.INVOKE_STATIC, parameters = listOf("L"), returnType = "Z", location = MatchAfterImmediately()),
+    ),
+)
+
 @Suppress("unused")
 val disableAdsPatch =
     patch(
@@ -77,7 +91,9 @@ val disableAdsPatch =
                 )
             }
 
-            val isAd = FeedAdInsertionFingerprint.instructionMatches.last().methodReference
+            val legacyFeedAd = FeedAdInsertionFingerprint.matchOrNull()
+            val isAd = (legacyFeedAd ?: FeedAdInsertion459Fingerprint.match()).instructionMatches.last().methodReference
+            val invokeIsAd = if (legacyFeedAd != null) "invoke-virtual {v0}, $isAd" else "invoke-static {v0}, $isAd"
 
             // Following can receive ads in the response itself, bypassing the injection hook above.
             ContextualFeedFilterFingerprint.let {
@@ -93,7 +109,7 @@ val disableAdsPatch =
                     invoke-virtual/range {p1 .. p1}, $getMedia
                     move-result-object v0
                     if-eqz v0, :piko_original
-                    invoke-virtual {v0}, $isAd
+                    $invokeIsAd
                     move-result v0
                     if-eqz v0, :piko_original
                     const/4 v0, 0x0

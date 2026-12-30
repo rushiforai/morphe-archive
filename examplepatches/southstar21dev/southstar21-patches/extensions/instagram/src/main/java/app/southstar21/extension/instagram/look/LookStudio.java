@@ -1,6 +1,6 @@
 package app.southstar21.extension.instagram.look;
 
-import app.southstar21.extension.instagram.Background;
+import app.southstar21.extension.shared.Background;
 
 import android.annotation.SuppressLint;
 import android.animation.Animator;
@@ -57,17 +57,18 @@ import app.southstar21.extension.instagram.compat.Yields;
 import app.southstar21.extension.instagram.liquidglass.GlassPresets;
 import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
-import app.southstar21.extension.shared.settings.BottomSheet;
 import app.southstar21.extension.instagram.settings.ChoiceSetting;
-import app.southstar21.extension.instagram.ui.ColorWheelView;
-import app.southstar21.extension.shared.settings.Fluid;
 import app.southstar21.extension.instagram.settings.IntSetting;
-import app.southstar21.extension.instagram.ui.PatchIcons;
-import app.southstar21.extension.shared.settings.RestartSplash;
 import app.southstar21.extension.instagram.settings.Setting;
-import app.southstar21.extension.instagram.ui.StudioBase;
-import app.southstar21.extension.shared.settings.SpringSwitch;
+import app.southstar21.extension.instagram.ui.ColorWheelView;
+import app.southstar21.extension.instagram.ui.PatchIcons;
 import app.southstar21.extension.instagram.ui.Restart;
+import app.southstar21.extension.instagram.ui.StudioBase;
+import app.southstar21.extension.shared.settings.BottomSheet;
+import app.southstar21.extension.shared.settings.Fluid;
+import app.southstar21.extension.shared.settings.RestartSplash;
+import app.southstar21.extension.shared.settings.SpringSwitch;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The Look studio: previews of Home, Profile and Chat you swipe between, whole looks in a tap, and
@@ -426,34 +427,35 @@ final class LookStudio extends StudioBase {
     /** Each part's row on the home page says what the draft has for it. */
     private void updateSections() {
         setRowValue(sectionRows[COLOR], colorSummary());
-        setRowValue(sectionRows[BACKGROUND], LookSettings.DARK.labels[v(LookSettings.DARK)] + " at night, "
-                + lower(LookSettings.LIGHT.labels[v(LookSettings.LIGHT)]) + " by day");
+        setRowValue(sectionRows[BACKGROUND], Tr.f("%1$s at night, %2$s by day", Tr.t(LookSettings.DARK.labels[v(LookSettings.DARK)]),
+                lower(Tr.t(LookSettings.LIGHT.labels[v(LookSettings.LIGHT)]))));
         setRowValue(sectionRows[SHAPES], shapesSummary());
         int size = v(LookSettings.TEXT_SIZE);
-        setRowValue(sectionRows[TYPE], fontLabel(v(LookSettings.FONT)) + (size == 100 ? ", normal size" : ", " + size + "% size"));
+        setRowValue(sectionRows[TYPE], size == 100 ? Tr.f("%s, normal size", Tr.t(fontLabel(v(LookSettings.FONT))))
+                : Tr.f("%1$s, %2$s%% size", Tr.t(fontLabel(v(LookSettings.FONT))), size));
         setRowValue(sectionRows[LAYOUT], layoutSummary());
-        setRowValue(sectionRows[GLOW], glowOn() ? LookSettings.GLOW.labels[v(LookSettings.GLOW)] + ", "
-                + v(LookSettings.GLOW_STRENGTH) + "% strength" : "Off");
+        setRowValue(sectionRows[GLOW], glowOn() ? Tr.f("%1$s, %2$s%% strength", Tr.t(LookSettings.GLOW.labels[v(LookSettings.GLOW)]),
+                v(LookSettings.GLOW_STRENGTH)) : "Off");
     }
 
     private String colorSummary() {
         int style = v(LookSettings.STYLE);
         if (style == LookSettings.STYLE_INSTAGRAM) {
-            return b(LookSettings.HEART) || b(LookSettings.ICONS) ? "Instagram's blue, on " + join(
-                    b(LookSettings.HEART) ? "hearts" : null, b(LookSettings.ICONS) ? "icons" : null) : "Instagram's blue";
+            return b(LookSettings.HEART) || b(LookSettings.ICONS) ? Tr.f("Instagram's blue, on %s", join(
+                    b(LookSettings.HEART) ? "hearts" : null, b(LookSettings.ICONS) ? "icons" : null)) : "Instagram's blue";
         }
         String where = join(b(LookSettings.RINGS) ? "rings" : null, b(LookSettings.BUBBLES) ? "bubbles" : null,
                 b(LookSettings.BADGES) ? "badges" : null, b(LookSettings.HEART) ? "hearts" : null,
                 b(LookSettings.ICONS) ? "icons" : null);
         String name = LookSettings.STYLE_NAMES[style];
-        return where.isEmpty() ? name : name + ", on " + where;
+        return where.isEmpty() ? name : Tr.f("%1$s, on %2$s", Tr.t(name), where);
     }
 
     private String shapesSummary() {
         int corners = v(LookSettings.CORNERS), buttons = v(LookSettings.BUTTONS);
         String text = join(corners == LookSettings.CORNERS_INSTAGRAM ? "Instagram's corners"
-                        : LookSettings.CORNERS.labels[corners] + " corners",
-                buttons == LookSettings.BUTTONS_INSTAGRAM ? null : lower(LookSettings.BUTTONS.labels[buttons]) + " buttons",
+                        : Tr.f("%s corners", Tr.t(LookSettings.CORNERS.labels[corners])),
+                buttons == LookSettings.BUTTONS_INSTAGRAM ? null : Tr.f("%s buttons", lower(Tr.t(LookSettings.BUTTONS.labels[buttons]))),
                 v(LookSettings.AVATARS) != LookSettings.AVATARS_CIRCLE ? "rounded pictures" : null,
                 v(LookSettings.POST_CORNERS) > 0 ? "rounded posts" : null,
                 b(LookSettings.POST_CARDS) ? "posts as cards" : null);
@@ -463,7 +465,7 @@ final class LookStudio extends StudioBase {
     private String layoutSummary() {
         int density = v(LookSettings.DENSITY), header = v(LookSettings.HEADER);
         return join(density == LookSettings.DENSITY_INSTAGRAM ? "Instagram's spacing"
-                        : LookSettings.DENSITY.labels[density] + " spacing",
+                        : Tr.f("%s spacing", Tr.t(LookSettings.DENSITY.labels[density])),
                 b(LookSettings.LARGE_STORIES) ? "large stories" : null,
                 b(LookSettings.THICK_STORY_BAR) ? "thick story bar" : null,
                 header == LookSettings.HEADER_LOGO ? null : header == LookSettings.HEADER_TEXT ? "your text on top"
@@ -477,19 +479,14 @@ final class LookStudio extends StudioBase {
     }
 
     private static String lower(String s) {
-        return s.isEmpty() ? s : Character.toLowerCase(s.charAt(0)) + s.substring(1);
+        return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(Tr.locale()) + s.substring(1);
     }
 
-    /** The words given, with commas and an "and" before the last; nulls left out. */
+    /** The words given, translated, with commas and an "and" before the last; nulls left out. */
     private static String join(String... parts) {
         List<String> on = new ArrayList<>();
-        for (String part : parts) if (part != null) on.add(part);
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < on.size(); i++) {
-            if (i > 0) out.append(i == on.size() - 1 ? " and " : ", ");
-            out.append(on.get(i));
-        }
-        return out.toString();
+        for (String part : parts) if (part != null) on.add(Tr.t(part));
+        return Tr.list(on);
     }
 
     /** The font, text size, picture shape and header the draft gives a preview (Instagram's while Look is off). */
@@ -786,13 +783,13 @@ final class LookStudio extends StudioBase {
         for (int i = 0; i < SECTION_NAMES.length; i++) {
             final int section = i;
             sectionRows[i] = openRow(SECTION_ICONS[i], SECTION_NAMES[i], null, () -> openSection(section));
-            sectionRows[i].setContentDescription(SECTION_NAMES[i] + ", opens its page");
+            sectionRows[i].setContentDescription(Tr.f("%s, opens its page", Tr.t(SECTION_NAMES[i])));
             parts.addView(sectionRows[i]);
         }
         list.addView(parts, cardLp(0));
         if (GlassPresets.available()) {
-            TextView glassNote = Fluid.text(activity, "Liquid Glass has its own page in the menu. Looks marked "
-                    + "+ glass turn it on too, and Apply says so.", 13, p.sub, Typeface.DEFAULT);
+            TextView glassNote = Fluid.text(activity, "Glass has a page of its own, under Style in the menu. Looks "
+                    + "marked + glass turn it on too, and Apply says so.", 13, p.sub, Typeface.DEFAULT);
             glassNote.setLineSpacing(0, 1.2f);
             glassNote.setPadding(dp(32), dp(14), dp(32), 0);
             list.addView(glassNote);
@@ -813,9 +810,13 @@ final class LookStudio extends StudioBase {
     private void addStage(LinearLayout page, int start) {
         Stage stage = new Stage(start);
         stages.add(stage);
+        // The box reaches into the room its phones keep for their shadows, above and below, so
+        // the page doesn't cut them off; everything else stays where it was.
+        int room = dp(app.southstar21.extension.instagram.liquidglass.PhoneFrame.SHADOW_ROOM_DP);
         LinearLayout.LayoutParams carouselLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(282));
-        carouselLp.topMargin = dp(12);
+                dp(282) + 2 * room);
+        carouselLp.topMargin = dp(12) - room;
+        carouselLp.bottomMargin = -room;
         page.addView(stage.box, carouselLp);
         page.addView(stage.controls());
     }
@@ -1131,7 +1132,7 @@ final class LookStudio extends StudioBase {
             plus.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             tile.addView(plus);
             tile.setClickable(true);
-            tile.setContentDescription(LookPresets.ALL[i].name + " look. " + LookPresets.ALL[i].note);
+            tile.setContentDescription(Tr.f("%s look.", Tr.t(LookPresets.ALL[i].name)) + " " + Tr.t(LookPresets.ALL[i].note));
             tile.setOnClickListener(v -> {
                 tick(v);
                 pickLook(index);
@@ -1197,7 +1198,7 @@ final class LookStudio extends StudioBase {
             lookNames.get(i).setTextColor(on ? p.text : p.sub);
             ((View) lookCards.get(i).getParent()).setSelected(on);
         }
-        looksStatus.setText(now >= 0 ? LookPresets.ALL[now].name : "Your own mix");
+        looksStatus.setText(Tr.t(now >= 0 ? LookPresets.ALL[now].name : "Your own mix"));
     }
 
     /** Puts a look in the draft: every setting it covers, and its glass when Liquid Glass is there. */
@@ -1297,10 +1298,10 @@ final class LookStudio extends StudioBase {
             Typeface face = fonts[i] == null ? Typeface.DEFAULT : fonts[i];
             fontNames[i].setTypeface(face, Typeface.BOLD);
             fontSamples[i].setTypeface(face);
-            fontSamples[i].setText(fontSample(i));
+            fontSamples[i].setText(Tr.t(fontSample(i)));
             fontTicks[i].setVisibility(i == chosen ? View.VISIBLE : View.INVISIBLE);
             View row = (View) fontNames[i].getParent().getParent();
-            row.setContentDescription(LookSettings.FONT_NAMES[i] + " font");
+            row.setContentDescription(Tr.f("%s font", Tr.t(LookSettings.FONT_NAMES[i])));
             row.setSelected(i == chosen);
         }
     }
@@ -1348,7 +1349,7 @@ final class LookStudio extends StudioBase {
         card.addView(headerChoice.block);
         headerField = new EditText(activity);
         headerField.setText(headerDraft);
-        headerField.setHint(LookSettings.HEADER_CUSTOM.hint);
+        headerField.setHint(Tr.t(LookSettings.HEADER_CUSTOM.hint));
         headerField.setHintTextColor(p.sub);
         headerField.setTextColor(p.text);
         headerField.setTextSize(16);
@@ -1358,7 +1359,7 @@ final class LookStudio extends StudioBase {
         headerField.setFilters(new InputFilter[]{new InputFilter.LengthFilter(LookSettings.HEADER_CUSTOM.maxLength)});
         headerField.setBackground(Fluid.card(activity, p, 14));
         headerField.setPadding(dp(16), dp(12), dp(16), dp(12));
-        headerField.setContentDescription(LookSettings.HEADER_CUSTOM.title);
+        headerField.setContentDescription(Tr.t(LookSettings.HEADER_CUSTOM.title));
         headerField.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -1486,7 +1487,7 @@ final class LookStudio extends StudioBase {
 
         private void describe() {
             int i = seg.chosen();
-            setContentDescription(name + ", " + labels[i] + ", " + (i + 1) + " of " + labels.length);
+            setContentDescription(Tr.f("%1$s, %2$s, %3$s of %4$s", Tr.t(name), Tr.t(labels[i]), i + 1, labels.length));
         }
 
         /** Picks {@code index} as a tap would. */
@@ -1676,10 +1677,10 @@ final class LookStudio extends StudioBase {
         StringBuilder text = new StringBuilder();
         for (Yields.Yield y : taken) {
             if (text.length() > 0) text.append('\n');
-            text.append(y.source.title).append("'s ").append(y.theirs).append(" is on, so ").append(y.result)
-                    .append(" in place of Look's ").append(y.lookPart()).append('.');
+            text.append(Tr.f("%1$s's %2$s is on, so %3$s in place of Look's %4$s.", y.source.title, y.theirs,
+                    Tr.t(y.result), Tr.t(y.lookPart())));
         }
-        text.append("\nWhat you pick here for those shows once theirs is off.");
+        text.append('\n').append(Tr.t("What you pick here for those shows once theirs is off."));
         TextView note = Fluid.text(activity, text.toString(), 13, p.sub, Typeface.DEFAULT);
         note.setLineSpacing(0, 1.15f);
         note.setPadding(dp(32), dp(12), dp(32), 0);
@@ -1693,11 +1694,11 @@ final class LookStudio extends StudioBase {
     /** The title's line and the Apply button, from the draft. */
     private void updateStatus() {
         int count = changes();
-        subtitle.setText(count == 0 ? "Colors, shapes and type for all of Instagram" : count
-                + (count == 1 ? " change" : " changes") + " not applied yet");
-        if (applying) apply.setText("Applying...");
-        else apply.setText(count == 0 ? "Applied" : "Apply " + count + (count == 1 ? " change" : " changes"));
-        apply.setContentDescription(count == 0 && !applying ? "Applied, nothing to apply" : null);
+        subtitle.setText(count == 0 ? Tr.t("Colors, shapes and type for all of Instagram")
+                : Tr.n(count, "1 change not applied yet", "%s changes not applied yet"));
+        if (applying) apply.setText(Tr.t("Applying..."));
+        else apply.setText(count == 0 ? Tr.t("Applied") : Tr.n(count, "Apply 1 change", "Apply %s changes"));
+        apply.setContentDescription(Tr.t(count == 0 && !applying ? "Applied, nothing to apply" : null));
         apply.setTextColor(count == 0 ? p.sub : Color.WHITE);
         apply.setBackground(Fluid.pill(count == 0 ? p.idle : p.accent));
     }
@@ -1831,6 +1832,16 @@ final class LookStudio extends StudioBase {
                 final int which = i;
                 FrameLayout frame = new FrameLayout(activity) {
                     @Override
+                    public boolean dispatchTouchEvent(MotionEvent e) {
+                        // The room around the phone is only for its shadow.
+                        if (e.getActionMasked() == MotionEvent.ACTION_DOWN
+                                && !app.southstar21.extension.instagram.liquidglass.PhoneFrame.onPhone(this, e)) {
+                            return false;
+                        }
+                        return super.dispatchTouchEvent(e);
+                    }
+
+                    @Override
                     public boolean onInterceptTouchEvent(MotionEvent e) {
                         // The previews only show: a tap picks the screen.
                         return true;
@@ -1851,9 +1862,12 @@ final class LookStudio extends StudioBase {
                                 dp(266), dp(300));
                 phone.setElevation(dp(10));
                 frame.addView(phone, new FrameLayout.LayoutParams(phone.fullWidth(), dp(266), Gravity.CENTER));
-                frame.setContentDescription(LookPreview.NAMES[i] + " preview");
+                frame.setContentDescription(Tr.f("%s preview", Tr.t(LookPreview.NAMES[i])));
                 frames[i] = frame;
-                box.addView(frame, new FrameLayout.LayoutParams(dp(150), dp(270), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+                // With room for the shadow all round (see PhoneFrame#SHADOW_ROOM_DP).
+                int room = dp(app.southstar21.extension.instagram.liquidglass.PhoneFrame.SHADOW_ROOM_DP);
+                box.addView(frame, new FrameLayout.LayoutParams(dp(150) + 2 * room, dp(270) + 2 * room,
+                        Gravity.TOP | Gravity.CENTER_HORIZONTAL));
             }
             placeFrames(false);
             return box;
@@ -1900,7 +1914,7 @@ final class LookStudio extends StudioBase {
         }
 
         private void showName(int which) {
-            stageName.setText(LookPreview.NAMES[which]);
+            stageName.setText(Tr.t(LookPreview.NAMES[which]));
             for (int i = 0; i < dots.getChildCount(); i++) {
                 View dot = dots.getChildAt(i);
                 boolean on = i == which;
@@ -2031,7 +2045,7 @@ final class LookStudio extends StudioBase {
             boolean on = index == style;
             ((Swatch) tag[0]).invalidate();
             ((TextView) tag[1]).setTextColor(on ? p.text : p.sub);
-            tile.setContentDescription(LookSettings.STYLE_NAMES[index] + " style");
+            tile.setContentDescription(Tr.f("%s style", Tr.t(LookSettings.STYLE_NAMES[index])));
             tile.setSelected(on);
         }
     }
@@ -2057,7 +2071,7 @@ final class LookStudio extends StudioBase {
             // The wheel reports every move; the previews redraw once a frame at most.
             redrawSoon();
         });
-        wheel.setContentDescription("Custom color wheel");
+        wheel.setContentDescription(Tr.t("Custom color wheel"));
         Runnable[] dismiss = new Runnable[1];
         sheet.addView(BottomSheet.buttons(activity, Fluid.button(activity, p, "Done", true, () -> dismiss[0].run())));
         dismiss[0] = BottomSheet.present(activity, sheet, 0.3f, p.dark, false, null);
@@ -2225,7 +2239,8 @@ final class LookStudio extends StudioBase {
      * is hidden without a tinted background: then it points out the Backgrounds card that shows it.
      */
     private void reveal(Setting s) {
-        if (closing || applying || list == null) return;
+        // Before Android 11 the page only says what Look needs: there are no controls to point out.
+        if (closing || applying || list == null || !LookEngine.supported()) return;
         ensureSections();
         // On a part's page: that page opens first, then the setting is pointed out once it's in.
         int section = sectionOf(s);
@@ -2367,12 +2382,12 @@ final class LookStudio extends StudioBase {
         sheet.addView(BottomSheet.title(activity, p, off ? "Turn off Look?" : "Apply your look?"));
         String glass = "";
         if (!off && glassChanged()) {
-            glass = draft.get(GLASS) == GlassPresets.ON ? " The look turns Liquid Glass on too."
-                    : " Liquid Glass goes off with it.";
+            glass = draft.get(GLASS) == GlassPresets.ON ? "The look turns Liquid Glass on too."
+                    : "Liquid Glass goes off with it.";
         }
         sheet.addView(BottomSheet.note(activity, p, off
                 ? "Instagram goes back to its own colors after it restarts."
-                : "Instagram restarts to paint the new look." + glass));
+                : Tr.t("Instagram restarts to paint the new look.") + (glass.isEmpty() ? "" : " " + Tr.t(glass))));
         Runnable[] dismiss = new Runnable[1];
         sheet.addView(BottomSheet.buttons(activity,
                 BottomSheet.plain(activity, p, "Restart later", () -> {
@@ -2456,11 +2471,11 @@ final class LookStudio extends StudioBase {
             boolean fontNever = fontLater && !FontFetch.providerUsable(app);
             activity.runOnUiThread(() -> {
                 if (fontNever) {
-                    Toast.makeText(app, LookSettings.FONT_NAMES[font] + " can't download on this phone: it needs "
-                            + "Google Play services. Instagram keeps its own font.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(app, Tr.f("%s can't download on this phone: it needs Google Play services. "
+                            + "Instagram keeps its own font.", LookSettings.FONT_NAMES[font]), Toast.LENGTH_LONG).show();
                 } else if (fontLater) {
-                    Toast.makeText(app, LookSettings.FONT_NAMES[font] + " couldn't download yet. It shows from "
-                            + "the next start.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(app, Tr.f("%s couldn't download yet. It shows from the next start.",
+                            LookSettings.FONT_NAMES[font]), Toast.LENGTH_LONG).show();
                 }
                 finishApply(restart, app);
             });

@@ -1,9 +1,7 @@
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,9 +23,6 @@ class RteNewsSmokeTest {
     lateinit var workDir: File
 
     private fun Method.label() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
-    private fun Method.strings() = implementation?.instructions?.mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }.orEmpty()
 
     // Opcode and reference of every instruction: equal lists mean the stock code.
     private fun Method.code(): List<String> = instructions().map { insn ->
@@ -126,5 +121,50 @@ class RteNewsSmokeTest {
             ((lastCall as ReferenceInstruction).reference as MethodReference).let { "${it.definingClass}->${it.name}" },
             "sharedSetup's last call",
         )
+    }
+
+    @Test
+    fun `Disable update prompts treats an update that is not required as no update`() {
+        assertEquals(true, app.template.patches.rtenews.update.disableUpdatePromptsPatch.default, "Manager default")
+        val root = repoRoot()
+        val apk = File(root, "apks/rtenews/base.apk")
+        assumeTrue(apk.exists(), "skipping: base.apk not present at ${apk.path}")
+
+        val classes = applyPatches(
+            apk = apk,
+            workDir = workDir,
+            pkg = PKG,
+            version = "10.0.5",
+            patchNames = setOf("Disable update prompts"),
+            allPatches = loadAllPatches(newestPatchBundle(root)),
+        )
+
+        // The server's answer; its one flag is the first value of its toString, isForced.
+        val toString = classes.theMethod("update info") { m -> m.name == "toString" && m.strings().any { it.startsWith("AppUpdateInfo(isForced=") } }
+        val info = toString.definingClass
+        val forced = toString.instructions().first { it.fieldRef()?.definingClass == info }.fieldRef()!!
+        assertEquals("Z", forced.type, "isForced")
+
+        val check = classes.theMethod("update check") { m ->
+            m.returnType == "Ljava/lang/Object;" && m.strings().containsAll(listOf("0.0.0", "v1", "v2")) &&
+                m.instructions().any { it.methodRef()?.name == "getPackageInfo" }
+        }
+        val stock = stockOf(check)
+        val code = stock.instructions()
+        val read = code.indices.single { code[it].opcode == Opcode.IGET_OBJECT && code[it].fieldRef()?.type == info }
+        val update = code[read].registerOf()
+        val answer = code[read + 1].registerOf()
+        // Stock: without an update the answer is null; otherwise it goes on to compare the versions.
+        assertEquals(listOf("const/4 v$answer #0", "if-nez v$update", "return-object v$answer"), (read + 1..read + 3).map { code[it].code() }, "the stock check")
+        assertTrue(update != answer && answer !in stock.liveRegistersAt(read + 1), "v$answer is in use")
+
+        assertInserted(
+            "update check", check,
+            mapOf(read + 1 to listOf("if-eqz v$update", "iget-boolean v$answer v$update $forced", "if-nez v$answer", "const/4 v$update #0")),
+            takesJumps = false,
+        )
+        // No update and a required one both go on with the stock check, with the update untouched.
+        val patched = check.instructions()
+        assertEquals(listOf(read + 5, read + 5), listOf(branchTargetOf(patched, read + 1), branchTargetOf(patched, read + 3)), "the way past it")
     }
 }

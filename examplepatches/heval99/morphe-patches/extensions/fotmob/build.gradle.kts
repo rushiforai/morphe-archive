@@ -11,7 +11,7 @@ android {
 
     // The floating glass navigation bar (glass/, ported from hxreborn) uses text blocks for its AGSL
     // shaders and pattern-matching instanceof. Language level only: minSdk stays the default, the glass
-    // needs API 31+ and FloatingNavigationBar.install returns below 32.
+    // needs API 31+ and FloatingNavigationBar.install returns below MIN_SDK (32).
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -25,6 +25,8 @@ dependencies {
     // JVM unit tests of the pure-Java picker helpers (CountryIconsTest, CompetitionFilterTest, CookieBannersTest): .\gradlew :extensions:fotmob:testDebugUnitTest
     testImplementation(project(":extensions:hevalcontrols:core"))
     testImplementation(libs.junit)
+    // The real org.json: CountryData reads the bundled leagues.
+    testImplementation(libs.json)
 }
 
 // Pure-Java extension. AGP's built-in Kotlin adds kotlin-stdlib by default, which would grow the

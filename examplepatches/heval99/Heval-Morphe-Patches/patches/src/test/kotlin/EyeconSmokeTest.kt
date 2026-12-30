@@ -33,13 +33,6 @@ class EyeconSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings() =
-        instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
-    private fun Method.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
-
-    private fun Method.params() = parameterTypes.map(CharSequence::toString)
-
     @Test
     fun `Enable Premium and Disable ads change the real code`() {
         val root = repoRoot()
@@ -163,7 +156,6 @@ class EyeconSmokeTest {
                 m.params() == listOf("Ljava/lang/String;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z") &&
                 "DBContacts.updateServer:" in m.strings()
         }
-        fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
         fun Instruction.args() = (this as? FiveRegisterInstruction)?.let {
             listOf(it.registerC, it.registerD, it.registerE, it.registerF, it.registerG).take(it.registerCount)
         }.orEmpty()
@@ -240,7 +232,7 @@ class EyeconSmokeTest {
 
         var patchedApkFile: File? = null
         val patched = applyPatches(
-            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.14.1611",
+            apk = apk, workDir = workDir, pkg = PKG, version = "4.2026.12.24.1446",
             patchNames = setOf(
                 "Enable Premium", "Disable ads", "Disable telemetry", "Disable nags",
                 "Disable contact upload", "Hide AI chat button", "Disable update prompts", "Skip contacts consent prompt",
@@ -506,6 +498,7 @@ class EyeconSmokeTest {
             "HouseAdInterstitialActivity.onCreate does not finish() right after super.onCreate"
         }
 
+        assertFirebaseSwitchesForced(patched, analytics = true, crashlytics = true, sessions = true, performance = true, crashlyticsGetter = patchedMethod(crashClass, crashGetter))
         // Disable telemetry: the analytics deactivated flag reads TRUE in every reader.
         for ((cls, m) in deactivatedReaders) {
             check(patchedMethod(cls, m).instructions().any {

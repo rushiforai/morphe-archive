@@ -1,9 +1,21 @@
 package app.fblite.extension.video;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.app.PictureInPictureParams;
+import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.Rational;
@@ -12,6 +24,9 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.MediaController;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import app.fblite.extension.settings.MorpheSettings;
 
@@ -30,6 +45,10 @@ public final class PictureInPicture {
 
     /** The video that goes into the small window if the app is left now. */
     private static View candidate;
+    private static final String ACTION_PREVIOUS = "app.morphe.fblite.PICTURE_IN_PICTURE_PREVIOUS";
+    private static final String ACTION_PLAY_PAUSE = "app.morphe.fblite.PICTURE_IN_PICTURE_PLAY_PAUSE";
+    private static final String ACTION_NEXT = "app.morphe.fblite.PICTURE_IN_PICTURE_NEXT";
+    private static boolean receiving;
     /** The last parameters given to Android, to give them only when they change. */
     private static String armed = "";
 
@@ -41,6 +60,8 @@ public final class PictureInPicture {
     private static boolean wasPlaying;
     private static boolean entered;
     private static boolean stopped;
+    private static boolean userPaused;
+    private static boolean reelButtons;
     private static long pausedAt;
 
     private PictureInPicture() {
@@ -84,14 +105,133 @@ public final class PictureInPicture {
         int[] location = new int[2];
         picture.getLocationInWindow(location);
         Rect source = new Rect(location[0], location[1], location[0] + width, location[1] + height);
-        String wanted = System.identityHashCode(front) + " " + source.flattenToString();
+        boolean reel = AutoNextReel.isReel(playing);
+        String wanted = System.identityHashCode(front) + " " + source.flattenToString() + " " + reel;
         if (wanted.equals(armed)) return;
         front.setPictureInPictureParams(new PictureInPictureParams.Builder()
                 .setAspectRatio(ratio(width, height))
                 .setSourceRectHint(source)
+                .setActions(actions(front, reel, true))
                 .setAutoEnterEnabled(true)
                 .build());
         armed = wanted;
+        reelButtons = reel;
+    }
+
+    /**
+     * The buttons in the small window: previous, play or pause, next. A video that is not a reel has only play or pause.
+     * Android sends a tap back to the app as a broadcast.
+     */
+    private static List<RemoteAction> actions(Activity front, boolean reel, boolean playing) {
+        Context app = front.getApplicationContext();
+        if (!receiving) {
+            IntentFilter filter = new IntentFilter(ACTION_PREVIOUS);
+            filter.addAction(ACTION_PLAY_PAUSE);
+            filter.addAction(ACTION_NEXT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                app.registerReceiver(BUTTONS, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                app.registerReceiver(BUTTONS, filter);
+            }
+            receiving = true;
+        }
+        List<RemoteAction> actions = new ArrayList<>();
+        if (reel) actions.add(action(app, ACTION_PREVIOUS, "Previous", previousIcon()));
+        actions.add(action(app, ACTION_PLAY_PAUSE, playing ? "Pause" : "Play", playing ? pauseIcon() : playIcon()));
+        if (reel) actions.add(action(app, ACTION_NEXT, "Next", nextIcon()));
+        return actions;
+    }
+
+    private static RemoteAction action(Context app, String name, String title, Icon icon) {
+        PendingIntent intent = PendingIntent.getBroadcast(app, 0, new Intent(name).setPackage(app.getPackageName()),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new RemoteAction(icon, title, title, intent);
+    }
+
+    /** Shows the pause or the play button, to match what the video is doing. */
+    private static void showActions() {
+        if (activity == null) return;
+        activity.setPictureInPictureParams(new PictureInPictureParams.Builder()
+                .setActions(actions(activity, reelButtons, !userPaused))
+                .build());
+        // Given again on the next scan, with the pause button.
+        armed = "";
+    }
+
+    // Icons are drawn in code, on a 24 unit grid: the extension cannot add drawables to the app.
+
+    private static Icon previousIcon() {
+        Path path = triangle(18, 18, 9.5f, 12, 18, 6);
+        path.addRect(6, 6, 8, 18, Path.Direction.CW);
+        return icon(path);
+    }
+
+    private static Icon nextIcon() {
+        Path path = triangle(6, 18, 14.5f, 12, 6, 6);
+        path.addRect(16, 6, 18, 18, Path.Direction.CW);
+        return icon(path);
+    }
+
+    private static Icon playIcon() {
+        return icon(triangle(8, 5, 19, 12, 8, 19));
+    }
+
+    private static Icon pauseIcon() {
+        Path path = new Path();
+        path.addRect(6, 5, 10, 19, Path.Direction.CW);
+        path.addRect(14, 5, 18, 19, Path.Direction.CW);
+        return icon(path);
+    }
+
+    private static Path triangle(float x1, float y1, float x2, float y2, float x3, float y3) {
+        Path path = new Path();
+        path.moveTo(x1, y1);
+        path.lineTo(x2, y2);
+        path.lineTo(x3, y3);
+        path.close();
+        return path;
+    }
+
+    private static Icon icon(Path path) {
+        Bitmap bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.scale(4, 4);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.WHITE);
+        canvas.drawPath(path, paint);
+        return Icon.createWithBitmap(bitmap);
+    }
+
+    private static final BroadcastReceiver BUTTONS = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!isShowing() || stopped || video == null) return;
+            try {
+                String name = intent.getAction();
+                VideoFeatures.log("Picture in picture: button " + name, null);
+                if (ACTION_PLAY_PAUSE.equals(name)) {
+                    playOrPause();
+                } else {
+                    AutoNextReel.move(video, ACTION_NEXT.equals(name) ? 1 : -1);
+                }
+            } catch (Throwable t) {
+                VideoFeatures.log("Picture in picture button failed", t);
+            }
+        }
+    };
+
+    private static void playOrPause() {
+        MediaController.MediaPlayerControl player = player();
+        if (player == null) return;
+        if (!userPaused && player.isPlaying()) {
+            userPaused = true;
+            player.pause();
+        } else {
+            userPaused = false;
+            wasPlaying = true;
+            player.start();
+        }
+        showActions();
     }
 
     /** MainActivity is being paused. This runs before the app's own pause code, so the video still plays. */
@@ -107,6 +247,7 @@ public final class PictureInPicture {
             wasPlaying = player != null && player.isPlaying();
             entered = false;
             stopped = false;
+            userPaused = false;
             pausedAt = SystemClock.uptimeMillis();
             ViewGroup.LayoutParams layout = root.getLayoutParams();
             savedWidth = layout.width;
@@ -159,14 +300,19 @@ public final class PictureInPicture {
                     || !mostlyInside(next, content)) continue;
             pause(player());
             video = next;
-            VideoFeatures.log("Picture in picture: moved to the next video", null);
+            VideoFeatures.log("Picture in picture: moved to another video", null);
+            if (userPaused) {
+                // Moving to another reel plays it.
+                userPaused = false;
+                showActions();
+            }
             return;
         }
     }
 
     /** The scan, which drives auto next reel, stops while the app is paused, so the window's video is watched here. */
     private static void autoNext() {
-        if (wasPlaying && !stopped && MorpheSettings.isEnabled(activity, MorpheSettings.AUTO_NEXT_REEL)) {
+        if (wasPlaying && !stopped && !userPaused && MorpheSettings.isEnabled(activity, MorpheSettings.AUTO_NEXT_REEL)) {
             AutoNextReel.watch(video);
         }
     }
@@ -195,8 +341,8 @@ public final class PictureInPicture {
     }
 
     private static void keepPlaying() {
-        if (!wasPlaying || stopped) return;
-        // The app pauses the video right after this window is opened, and nothing in the window can pause it.
+        if (!wasPlaying || stopped || userPaused) return;
+        // The app pauses the video right after this window is opened. A pause with the window's button is kept.
         MediaController.MediaPlayerControl player = player();
         if (player != null && !player.isPlaying()) player.start();
     }
@@ -297,6 +443,7 @@ public final class PictureInPicture {
         } catch (Throwable ignored) {
             // The player was released.
         }
+        final boolean keepPaused = userPaused;
         restore();
         // The app's own resume can move the video back to where the window started.
         final int position = reached;
@@ -306,6 +453,8 @@ public final class PictureInPicture {
                         && position < player.getDuration() - 3000) {
                     player.seekTo(position);
                 }
+                // Paused in the small window stays paused.
+                if (keepPaused && player != null && player.isPlaying()) player.pause();
             } catch (Throwable ignored) {
                 // The player was released.
             }
@@ -357,5 +506,6 @@ public final class PictureInPicture {
         content = null;
         entered = false;
         stopped = false;
+        userPaused = false;
     }
 }

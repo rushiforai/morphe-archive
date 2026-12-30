@@ -31,6 +31,7 @@ import app.southstar21.extension.instagram.settings.SettingsGroup;
 import app.southstar21.extension.instagram.settings.StringSetting;
 import app.southstar21.extension.instagram.settings.TimeSetting;
 import app.southstar21.extension.instagram.Health;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * Conscious gate patch: a daily time budget for the home feed, Reels, Explore, stories and post feeds.
@@ -475,35 +476,32 @@ public final class ConsciousGatePatch {
         String first;
         switch (reason) {
             case QUIET_HOURS:
-                first = whatOpens() + " again at " + opens + ".";
+                first = Tr.f("%1$s again at %2$s.", whatOpens(), opens);
                 break;
             case MORNING:
-                first = whatOpens() + " at " + opens + ".";
+                first = Tr.f("%1$s at %2$s.", whatOpens(), opens);
                 break;
             default:
                 long extra = extraMs / MINUTE_MS;
-                String had = allowanceMinutes() + " minutes"
-                        + (extra > 0 ? " and " + extra + " extra minute" + (extra == 1 ? "" : "s") : "");
-                first = "You've had your " + had + ". They open again at " + opens + ".";
+                String had = extra <= 0 ? Tr.f("%s minutes", allowanceMinutes())
+                        : Tr.f(extra == 1 ? "%1$s minutes and %2$s extra minute" : "%1$s minutes and %2$s extra minutes",
+                        allowanceMinutes(), extra);
+                first = Tr.f("You've had your %1$s. They open again at %2$s.", had, opens);
                 break;
         }
-        return first + "\nMessages, searching for people and profiles still work.";
+        return first + "\n" + Tr.t("Messages, searching for people and profiles still work.");
     }
 
     /** The gated screens that are switched on and their verb, such as "Feeds, Reels and stories open". */
     static String whatOpens() {
         List<String> names = new ArrayList<>();
-        if (GATE_HOME.get() || GATE_FEEDS.get()) names.add("Feeds");
-        if (GATE_REELS.get()) names.add("Reels");
-        if (GATE_STORIES.get()) names.add(names.isEmpty() ? "Stories" : "stories");
-        if (GATE_EXPLORE.get()) names.add("Explore");
-        if (names.isEmpty()) return "They open";
-        StringBuilder text = new StringBuilder(names.get(0));
-        for (int i = 1; i < names.size(); i++) {
-            text.append(i == names.size() - 1 ? " and " : ", ").append(names.get(i));
-        }
-        boolean single = names.size() == 1 && names.get(0).equals("Explore");
-        return text.append(single ? " opens" : " open").toString();
+        if (GATE_HOME.get() || GATE_FEEDS.get()) names.add(Tr.t("Feeds"));
+        if (GATE_REELS.get()) names.add(Tr.t("Reels"));
+        if (GATE_STORIES.get()) names.add(Tr.t(names.isEmpty() ? "Stories" : "stories"));
+        if (GATE_EXPLORE.get()) names.add(Tr.t("Explore"));
+        if (names.isEmpty()) return Tr.t("They open");
+        boolean single = names.size() == 1 && GATE_EXPLORE.get();
+        return Tr.f(single ? "%s opens" : "%s open", Tr.list(names));
     }
 
     /**
@@ -511,17 +509,24 @@ public final class ConsciousGatePatch {
      * they're open it counts down the last seconds.
      */
     static String badge(Reason reason) {
-        String active = "Conscious gate active";
         switch (reason) {
             case OPEN:
-                return active + ": " + (remainingMs() + 999) / 1000 + " s left";
+                return Tr.f("Conscious gate active: %s s left", (remainingMs() + 999) / 1000);
             case QUIET_HOURS:
-                return active + ": quiet hours";
+                return Tr.t("Conscious gate active: quiet hours");
             case MORNING:
-                return active + ": opens at " + TimeSetting.format(reopensAt());
+                return Tr.f("Conscious gate active: opens at %s", TimeSetting.format(reopensAt()));
             default:
-                return active;
+                return Tr.t("Conscious gate active");
         }
+    }
+
+    /**
+     * The day's extra time after one more grant: counted from the time used when that's already
+     * past the budget (the allowance was lowered during the day), so a grant always opens the gate.
+     */
+    static long extraAfterGrant(long extraMs, long usedMs, long allowanceMs, long grantMs) {
+        return Math.max(extraMs, usedMs - allowanceMs) + grantMs;
     }
 
     /** Called from the gate's extra time button. */
@@ -529,7 +534,7 @@ public final class ConsciousGatePatch {
         if (!canTakeExtra()) return;
         lastGrantMs = EXTRA_MINUTES.get() * MINUTE_MS;
         grantedAtMs = usedMs;
-        extraMs += lastGrantMs;
+        extraMs = extraAfterGrant(extraMs, usedMs, allowanceMinutes() * MINUTE_MS, lastGrantMs);
         extraCount++;
         save();
         GatedScreens screens = currentScreens();
@@ -616,6 +621,10 @@ public final class ConsciousGatePatch {
         try {
             loadState(activity);
             watchActivities(activity);
+            // Stories opened from a profile come up in an activity of their own, and the main one
+            // loses focus only after that: the gate stays with the one in front.
+            Activity followed = activityRef.get();
+            if (keepsFollowing(followed != null && followed != activity, activity.hasWindowFocus())) return;
             follow(activity);
         } catch (Throwable t) {
             Log.e(TAG, "Failed to start", t);
@@ -673,6 +682,11 @@ public final class ConsciousGatePatch {
         });
     }
 
+    /** Whether a focus change of the main activity leaves the gate with the activity it follows. */
+    static boolean keepsFollowing(boolean followsAnother, boolean mainFocused) {
+        return followsAnother && !mainFocused;
+    }
+
     /** Makes {@code activity} the one the ticker watches, and ticks right away. */
     private static void follow(Activity activity) {
         activityRef = new WeakReference<>(activity);
@@ -680,7 +694,9 @@ public final class ConsciousGatePatch {
             screensByActivity.put(activity, new GatedScreens(activity));
             // Other activities have no focus hook, so restart the ticker when they get focus.
             activity.getWindow().getDecorView().getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
-                if (focused && activityRef.get() == activity) restartTicker();
+                if (!focused) return;
+                activityRef = new WeakReference<>(activity);
+                restartTicker();
             });
         }
         restartTicker();

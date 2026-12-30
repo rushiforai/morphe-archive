@@ -14,6 +14,7 @@ import app.southstar21.extension.shared.settings.SystemColors;
 import java.util.List;
 
 import app.southstar21.extension.youtubemusic.compat.Compatibility;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The Compatibility page: Morphe Patches' settings known to break these patches. A status card
@@ -31,8 +32,8 @@ final class CompatibilityPage {
 
     /** The home's line under "Compatibility". */
     static String summary(List<Compatibility.Clash> active) {
-        if (active.isEmpty()) return "Nothing clashes right now";
-        return active.size() == 1 ? "1 Morphe Patches setting clashes" : active.size() + " Morphe Patches settings clash";
+        if (active.isEmpty()) return Tr.t("Nothing clashes right now");
+        return Tr.n(active.size(), "1 Morphe Patches setting clashes", "%s Morphe Patches settings clash");
     }
 
     /** The home's icon: a green shield, or an orange warning while something clashes. */
@@ -120,7 +121,7 @@ final class CompatibilityPage {
         TextView name = Fluid.text(activity, clash.setting, 17, p.text, Fluid.REGULAR);
         words.addView(name);
         words.addView(line(activity, clash.path(), 13, p.sub, 4));
-        words.addView(line(activity, "With " + clash.ours, 13, p.sub, 2));
+        words.addView(line(activity, Tr.f("With %s", Tr.t(clash.ours)), 13, p.sub, 2));
         words.addView(line(activity, clash.problem, 14, p.text, 8));
 
         String state;
@@ -129,7 +130,7 @@ final class CompatibilityPage {
             state = "On, clashing now";
             stateColor = ORANGE;
         } else if (!clash.oursInBuild()) {
-            state = clash.ours + " isn't in this build";
+            state = Tr.f("%s isn't in this build", Tr.t(clash.ours));
         } else if (!clash.theirsInBuild()) {
             state = "Morphe Patches' patch for it isn't in this build";
         } else if (clash.theirsOn()) {

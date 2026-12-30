@@ -17,8 +17,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * The checked smali helpers (shared/CheckedInstructions.kt) refuse every case that
- * InlineSmaliRegisterWidthTest shows the patcher dropping, and accept the controls.
+ * The checked smali helpers (shared/CheckedInstructions.kt) refuse an insert that adds more or fewer instructions
+ * than were written (InlineSmaliRegisterWidthTest shows when), name the method, and accept the controls.
  */
 class CheckedInstructionsTest {
 
@@ -45,64 +45,39 @@ class CheckedInstructionsTest {
     }
 
     @Test
-    fun `refuses const4 v17`() {
-        assertRefused { target().addInstructionsChecked(0, "const/4 v0, 0x1\nconst/4 v17, 0x0") }
-        assertRefused { target().addInstructionsChecked(0, "const/4 v17, 0x0") }
-    }
-
-    @Test
-    fun `refuses non-range invoke with v20`() {
-        assertRefused {
-            target().addInstructionsChecked(
-                0,
-                """
-                    const/4 v0, 0x1
-                    invoke-static {v20}, Lprobe/Hook;->hook(I)V
-                    const/4 v1, 0x0
-                """.trimIndent(),
-            )
-        }
-    }
-
-    @Test
-    fun `refuses const4 p1 above v15`() {
-        assertRefused { target().addInstructionsChecked(0, "const/4 p1, 0x0\nreturn-void") }
-        assertRefused { target().addInstructionsChecked("const/4 p1, 0x0") }
-    }
-
-    @Test
-    fun `refuses iget on p0 above v15`() {
+    fun `refuses an insert that needs a register copy`() {
+        // p0 = v18 does not fit iget; the patcher copies it first, which moves every index behind the snippet.
         assertRefused { target().addInstructionsChecked(0, "iget v0, p0, Lprobe/Target;->f:I\nreturn-void") }
-    }
-
-    @Test
-    fun `refuses an out-of-range const4 literal`() {
-        assertRefused { target().addInstructionsChecked(0, "const/4 v0, 0x8\nreturn-void") }
-    }
-
-    @Test
-    fun `refuses a dropped hook in addInstructionsWithLabels`() {
+        assertRefused { target().addInstructionsChecked("iget v0, p0, Lprobe/Target;->f:I") }
         val m = target()
         val ret = m.implementation!!.instructions.last()
         assertRefused {
             m.addInstructionsWithLabelsChecked(
-                0,
-                """
-                    const/4 v0, 0x1
-                    invoke-static {v20}, Lprobe/Hook;->hook(I)V
-                    if-eqz v0, :skip
-                    const/4 v1, 0x0
-                """.trimIndent(),
-                ExternalLabel("skip", ret),
+                0, "iget v0, p0, Lprobe/Target;->f:I\nif-eqz v0, :skip\nconst/4 v1, 0x0", ExternalLabel("skip", ret),
             )
         }
     }
 
     @Test
-    fun `addInstructionChecked refuses a bad register and multi-instruction snippets`() {
-        assertRefused { target().addInstructionChecked(0, "const/4 v17, 0x0") }
+    fun `refuses what cannot be compiled and names the method`() {
+        assertRefused { target().addInstructionsChecked(0, "const/4 v0, 0x1\nnot-an-opcode v0") }
+        assertRefused { target().addInstructionsChecked(0, "const/4 v0, 0x1\nconst/4 v0, 0x8") } // out of range
+        assertRefused { target().addInstructionsChecked(0, "const/4 v0, 0x1\nconst/4 v30, 0x0\niget v30, v31, Lprobe/Target;->f:I") }
+        assertRefused { target().addInstructionChecked(0, "iget v0, p0, Lprobe/Target;->f:I") }
+    }
+
+    @Test
+    fun `addInstructionChecked refuses multi-instruction snippets`() {
         // The patcher's addInstruction keeps only the first compiled instruction.
         assertRefused { target().addInstructionChecked(0, "const/4 v0, 0x0\nreturn-void") }
+    }
+
+    @Test
+    fun `accepts a wider form of the same instruction`() {
+        fun first(smali: String) = target().also { it.addInstructionsChecked(0, "const/4 v0, 0x1\n$smali") }.opcodes()[1]
+        assertEquals(Opcode.CONST_16, first("const/4 v17, 0x0"))
+        assertEquals(Opcode.CONST_16, first("const/4 p1, 0x0"))
+        assertEquals(Opcode.INVOKE_STATIC_RANGE, first("invoke-static {v20}, Lprobe/Hook;->hook(I)V"))
     }
 
     @Test

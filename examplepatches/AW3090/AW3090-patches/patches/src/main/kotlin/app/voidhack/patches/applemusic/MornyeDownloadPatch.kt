@@ -14,6 +14,7 @@ val mornyeDownloadPatch = bytecodePatch(
         "It opens the Mornye app on its search screen with the song or album and artist.",
     default = false,
 ) {
+    dependsOn(recordApplied("Download via Mornye"))
     category("Integrations & System")
 
     compatibleWith(appleMusicCompatibility)

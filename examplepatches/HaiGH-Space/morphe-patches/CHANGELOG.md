@@ -1,3 +1,19 @@
+## [1.23.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.22.0...v1.23.0) (2026-12-29)
+
+### ✨ New Features
+
+* **Day Counter:** Add login google via MicroG(v7/8) ([18c9b84](https://github.com/HaiGH-Space/morphe-patches/commit/18c9b84feff3a8d21d48f322a1f0b6ba25f21947))
+* **Day Counter:** Unlock premium ([b9fa2a8](https://github.com/HaiGH-Space/morphe-patches/commit/b9fa2a8f661c47a5a9e99752529d057612d0a76b))
+* **DuoCards:** Add login google via MicroG ([4ea493c](https://github.com/HaiGH-Space/morphe-patches/commit/4ea493cc5484eff75f66cf6f93d03d562439ebdb))
+* **DuoCards:** Unlocks client-side Premium features ([4c79dcc](https://github.com/HaiGH-Space/morphe-patches/commit/4c79dcc5a44f82fe095d102b797c79121d314fa0))
+
+## [1.23.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.22.0...v1.23.0-dev.1) (2026-12-29)
+
+### ✨ New Features
+
+* **Day Counter:** Add login google via MicroG(v7/8) ([18c9b84](https://github.com/HaiGH-Space/morphe-patches/commit/18c9b84feff3a8d21d48f322a1f0b6ba25f21947))
+* **Day Counter:** Unlock premium ([b9fa2a8](https://github.com/HaiGH-Space/morphe-patches/commit/b9fa2a8f661c47a5a9e99752529d057612d0a76b))
+
 ## [1.22.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-29)
 
 ### ✨ New Features

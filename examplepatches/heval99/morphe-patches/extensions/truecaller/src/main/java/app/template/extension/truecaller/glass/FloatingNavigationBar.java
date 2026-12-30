@@ -5,8 +5,10 @@ import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
 import android.graphics.Insets;
 import android.os.Build;
+import android.os.Parcelable;
 import android.util.Log;
 import android.util.Xml;
+import android.view.AbsSavedState;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -19,7 +21,7 @@ import app.template.extension.hevalcontrols.HevalSettings;
 /**
  * "Floating navigation bar": Truecaller's bottom tabs in a floating glass bar over the page (the
  * glass bar is ported from hxreborn, see FloatingNavigationView). Everything happens at run time on
- * the inflated main screen; no layout is edited.
+ * the inflated main screen; no layout is edited. Before Android 12 the bar is solid (#278).
  *
  * <p>The stock bar is a direct child of the main ConstraintLayout, and the page, two barriers, the
  * divider and the toast are constrained to it by id. ConstraintLayout's own members are renamed by
@@ -35,6 +37,14 @@ import app.template.extension.hevalcontrols.HevalSettings;
 @SuppressWarnings("unused")
 public final class FloatingNavigationBar {
     static final String FEATURE = "truecaller.floating_navigation_bar";
+
+    /**
+     * Oldest Android the bar runs on: the lowest this extension is built for. Before Android 12, which has no
+     * blur, it is drawn solid (GlassConfig.drawsSolid, #278).
+     */
+    static final int MIN_SDK = 23;
+
+    static final String MIN_ANDROID = "6";
 
     private static final String TAG = "Morphe-Truecaller";
 
@@ -71,13 +81,30 @@ public final class FloatingNavigationBar {
     }
 
     /**
+     * Stands in for the stock bar in its old place, under the bar's own id, so both are handed the bar's saved
+     * state when the screen is rebuilt. It saves nothing, or its empty state would overwrite the bar's selected
+     * tab, and it takes nothing: a plain View throws on the state of Material's bar, which closed the app once
+     * after Android had cleared it from memory (#304).
+     */
+    static final class PlaceholderView extends View {
+        PlaceholderView(Context context) {
+            super(context);
+            setSaveEnabled(false);
+        }
+
+        @Override
+        protected void onRestoreInstanceState(Parcelable state) {
+            super.onRestoreInstanceState(AbsSavedState.EMPTY_STATE);
+        }
+    }
+
+    /**
      * Patched in right after TruecallerInit.onCreate stores the BottomBarView (after setContentView),
      * with the bar as a plain View.
      */
     public static void install(View bar) {
         try {
-            // The module is built for API 32; never run the glass code on an older system.
-            if (Build.VERSION.SDK_INT < 32 || bar == null || !HevalSettings.isEnabled(FEATURE)) return;
+            if (bar == null || !HevalSettings.isEnabled(FEATURE)) return;
             installChecked(bar);
         } catch (Throwable failure) {
             Log.e(TAG, "Floating navigation bar not installed", failure);
@@ -108,12 +135,9 @@ public final class FloatingNavigationBar {
                 GlassConfig.firstFound(id(resources, LABEL_ID, pkg)),
                 GlassConfig.firstFound(id(resources, SOURCE_ID, pkg), id(resources, SOURCE_FALLBACK_ID, pkg)));
         glass.setId(View.generateViewId());
-        final View placeholder = new View(context);
+        final View placeholder = new PlaceholderView(context);
         placeholder.setId(barId);
         placeholder.setVisibility(View.GONE);
-        // Same id as the bar: without this its empty saved state would overwrite the bar's
-        // NavigationBarView state (selected tab) when the activity is recreated.
-        placeholder.setSaveEnabled(false);
 
         final int index = parent.indexOfChild(bar);
         try {
@@ -133,6 +157,7 @@ public final class FloatingNavigationBar {
         final int gap = GlassUnits.dp(context, GlassConfig.SYSTEM_BAR_GAP_DP);
         glass.setOnApplyWindowInsetsListener((view, insets) -> placeAboveSystemBars(view, insets, gap, space));
         parent.getViewTreeObserver().addOnGlobalLayoutListener(space);
+        glass.setPage(parent);
         GlassPreview.remember(glass);
         glass.requestApplyInsets();
         parent.requestLayout();
@@ -143,21 +168,37 @@ public final class FloatingNavigationBar {
      * margins, and hands the bar inside insets without the system bars, so the stock bar's own inset
      * padding drops to zero.
      */
+    @SuppressWarnings("deprecation") // the insets without a type, before Android 11
     private static WindowInsets placeAboveSystemBars(View glass, WindowInsets insets, int gap, BottomSpace space) {
         try {
-            final Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
-            space.setSystemBarBottom(bars.bottom);
+            final int left;
+            final int right;
+            final int bottomBar;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                final Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+                left = bars.left;
+                right = bars.right;
+                bottomBar = bars.bottom;
+            } else {
+                left = GlassConfig.systemBarInset(insets.getSystemWindowInsetLeft(), insets.getStableInsetLeft());
+                right = GlassConfig.systemBarInset(insets.getSystemWindowInsetRight(), insets.getStableInsetRight());
+                bottomBar = GlassConfig.systemBarInset(insets.getSystemWindowInsetBottom(),
+                        insets.getStableInsetBottom());
+            }
+            space.setSystemBarBottom(bottomBar);
             if (glass.getLayoutParams() instanceof ViewGroup.MarginLayoutParams margins) {
-                final int bottom = GlassConfig.barMargin(bars.bottom, gap);
-                if (margins.bottomMargin != bottom || margins.leftMargin != bars.left
-                        || margins.rightMargin != bars.right) {
+                final int bottom = GlassConfig.barMargin(bottomBar, gap);
+                if (margins.bottomMargin != bottom || margins.leftMargin != left || margins.rightMargin != right) {
                     margins.bottomMargin = bottom;
-                    margins.leftMargin = bars.left;
-                    margins.rightMargin = bars.right;
+                    margins.leftMargin = left;
+                    margins.rightMargin = right;
                     glass.setLayoutParams(margins);
                 }
             }
-            return insets.inset(bars.left, 0, bars.right, bars.bottom);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return insets.inset(left, 0, right, bottomBar);
+            return insets.replaceSystemWindowInsets(insets.getSystemWindowInsetLeft() - left,
+                    insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight() - right,
+                    insets.getSystemWindowInsetBottom() - bottomBar);
         } catch (Throwable failure) {
             // Switch the whole bar to its stock fallback (reported once) instead of reporting on
             // every insets dispatch while the glass keeps drawing.

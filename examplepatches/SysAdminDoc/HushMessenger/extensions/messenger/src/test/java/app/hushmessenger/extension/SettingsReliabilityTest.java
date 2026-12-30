@@ -316,6 +316,28 @@ public class SettingsReliabilityTest {
         }
     }
 
+    /** Any action but the main one is plain text (HushGram's paintAction): no fill, and no outline until it's focused. */
+    @Test @Config(sdk = 36, qualifiers = "mdpi")
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    public void secondaryActionsArePlainTextWithARingOnlyWhileFocused() {
+        for (boolean light : new boolean[] {false, true}) {
+            SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), light);
+            String theme = light ? "light" : "dark";
+            android.widget.Button[] plain = {ui.button("Cancel"), ui.destructiveButton("Clear log")};
+            int[] rings = {ui.heading, ui.error};
+            for (int i = 0; i < plain.length; i++) {
+                int[] resting = edge(ui, plain[i].getBackground(), false), focused = edge(ui, plain[i].getBackground(), true);
+                String which = theme + " " + plain[i].getText();
+                assertEquals(which + ": no outline at rest", ui.background, resting[0]);
+                assertEquals(which + ": no fill", ui.background, resting[2]);
+                assertEquals(which + ": a ring while focused", rings[i], focused[0]);
+                assertEquals(which + ": still no fill while focused", ui.background, focused[2]);
+                assertEquals(which, rings[i], plain[i].getCurrentTextColor());
+            }
+            assertEquals(theme + ": the main action stays filled", ui.accentFill, edge(ui, ui.primaryButton("Save").getBackground(), false)[2]);
+        }
+    }
+
     /** The outer ring, inner ring and fill pixels on a background's left edge, drawn over the page at 1px per dp. */
     private static int[] edge(SettingsUi ui, android.graphics.drawable.Drawable background, boolean focused) {
         android.graphics.Bitmap pixels = android.graphics.Bitmap.createBitmap(120, 60, android.graphics.Bitmap.Config.ARGB_8888);

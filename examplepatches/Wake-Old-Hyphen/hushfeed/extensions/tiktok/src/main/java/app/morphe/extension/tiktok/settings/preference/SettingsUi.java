@@ -29,6 +29,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
 import android.text.TextUtils;
+import android.text.method.PasswordTransformationMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -67,9 +68,11 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_SURFACE = Color.rgb(17, 17, 21);
     public static final @ColorInt int DARK_SURFACE_LIFTED = Color.rgb(27, 27, 33);
     public static final @ColorInt int DARK_BORDER = Color.rgb(53, 53, 62);
-    public static final @ColorInt int DARK_DIVIDER = Color.rgb(41, 41, 48);
+    /** The hairline between two rows of one card, a neutral grey (HushGram's 2026-12-28 redesign). */
+    public static final @ColorInt int DARK_DIVIDER = Color.rgb(42, 42, 45);
     public static final @ColorInt int DARK_TEXT_PRIMARY = Color.rgb(245, 245, 247);
-    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(168, 168, 179);
+    /** Neutral grey (the 2026-12-28 redesign): 8.1:1 on black, 7.3:1 on a card, 6.7:1 lifted. */
+    public static final @ColorInt int DARK_TEXT_SECONDARY = Color.rgb(161, 161, 166);
     public static final @ColorInt int DARK_TEXT_DISABLED = Color.argb(255, 109, 109, 118);
     public static final @ColorInt int DARK_ERROR = Color.rgb(255, 138, 147);
 
@@ -100,8 +103,8 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_HEADING = Color.rgb(32, 213, 236);
     /** The same cyan darkened for a light page: 7.10:1 on it, 7.72:1 on white, 6.62:1 on its tile. */
     public static final @ColorInt int LIGHT_HEADING = Color.rgb(5, 93, 90);
-    /** A field's placeholder: 6.16:1 on black, 5.52:1 on the surface, quieter than a summary (8.92:1). */
-    public static final @ColorInt int DARK_HINT = Color.rgb(138, 138, 150);
+    /** A field's placeholder: 6.4:1 on black, 5.7:1 on a card, quieter than a summary (8.1:1). */
+    public static final @ColorInt int DARK_HINT = Color.rgb(142, 142, 147);
     /** 4.63:1 on the light page and 5.04:1 on white, quieter than a summary (9.43:1). */
     public static final @ColorInt int LIGHT_HINT = Color.rgb(110, 110, 121);
     /** The tile behind a header icon. */
@@ -111,8 +114,11 @@ public final class SettingsUi {
     public static final @ColorInt int DARK_ON_ACCENT = Color.BLACK;
     /** White on {@link #LIGHT_ACCENT}, 5.39:1. */
     public static final @ColorInt int LIGHT_ON_ACCENT = Color.WHITE;
-    /** Cards and dialogs on the black page are black too, set apart by their outline alone. */
-    public static final @ColorInt int DARK_CARD = Color.BLACK;
+    /**
+     * The cards on the black page: a grey just raised enough to show the groups, with no outline
+     * (HushGram's 2026-12-28 redesign, after "too many outlined boxes"). Dialogs stay black.
+     */
+    public static final @ColorInt int DARK_CARD = Color.rgb(18, 18, 20);
     public static final @ColorInt int DARK_DIALOG = Color.BLACK;
     public static final @ColorInt int LIGHT_CARD = LIGHT_SURFACE;
     public static final @ColorInt int LIGHT_DIALOG = LIGHT_SURFACE;
@@ -306,10 +312,9 @@ public final class SettingsUi {
     public static final @ColorInt int LIGHT_OK = 0xFF1D7A37;
     /**
      * The home status card while Hushfeed is running, in the dark theme: the surface warmed
-     * toward the accent, with a border between the two. The light theme keeps the plain card.
+     * toward the accent. The light theme keeps the plain card.
      */
     public static final @ColorInt int DARK_STATUS_SURFACE = 0xFF1D1119;
-    public static final @ColorInt int DARK_STATUS_BORDER = 0xFF573244;
 
     public static @ColorInt int attentionColor() {
         return isDarkMode() ? DARK_ATTENTION : LIGHT_ATTENTION;
@@ -1330,16 +1335,14 @@ public final class SettingsUi {
     }
 
     /**
-     * A dialog's panel: the lifted surface inside a hairline, on the settings cards' radius. It
-     * stays a step up from the black page, so the panel's fields, buttons and choice cards,
-     * which are drawn in the page's own colour, read as controls set into it.
+     * A dialog's panel: the lifted surface on the settings cards' radius, with no outline. It
+     * stays a step up from the black page, so the panel's fields and choice cards, which are
+     * drawn in the page's own colour, read as controls set into it.
      */
     public static GradientDrawable dialogPanel(Context context) {
-        ScreenColors colors = ScreenColors.current();
         GradientDrawable panel = new GradientDrawable();
         panel.setColor(liftedSurface());
         panel.setCornerRadius(dp(context, RADIUS_SETTINGS_CARD));
-        panel.setStroke(Math.max(1, dp(context, 1)), colors.outline);
         return panel;
     }
 
@@ -1644,14 +1647,13 @@ public final class SettingsUi {
     }
 
     /**
-     * A dialog's button, drawn as one: a rounded surface inside a 2dp outline, the accent's for
-     * the action to take and the hairline's for the rest, with a heading outline on focus.
+     * A dialog's button. The action to take is filled in the accent on the settings fields'
+     * 12dp corners, with its words in the colour drawn on the accent, the way HushGram's apply
+     * button is. Every other button is plain words in the heading colour, with no fill or box,
+     * and a 2dp heading outline only while it has focus.
      *
-     * <p>The action to take keeps the accent in its text rather than as a fill, so it ranks
-     * above Cancel by colour and weight both, and every label on it reads at 4.5:1 or better
-     * on either theme's dialog. The visible shape sits 4dp in from the sides and 6dp from the
-     * top and bottom, so two buttons side by side don't touch and the 48dp touch area stays
-     * the button's whole box.
+     * <p>The fill and the bold rank the action to take above Cancel, and every label reads at
+     * 4.5:1 or better on either theme's dialog. The 48dp touch area stays the button's whole box.
      */
     public static void styleActionButton(Button button, boolean primary) {
         if (button == null) {
@@ -1659,10 +1661,11 @@ public final class SettingsUi {
         }
         Context context = button.getContext();
         ScreenColors colors = ScreenColors.current();
-        button.setTextColor(enabledTextColors(primary ? accent() : textSecondary()));
+        button.setTextColor(primary ? ScreenColors.dimmedWhenDisabled(colors.onAccent)
+                : enabledTextColors(colors.heading));
         button.setAllCaps(false);
         button.setTypeface(Typeface.create("sans-serif-medium", primary ? Typeface.BOLD : Typeface.NORMAL));
-        button.setTextSize(TEXT_TITLE);
+        button.setTextSize(TEXT_BODY);
         button.setSingleLine(false);
         button.setMaxLines(Integer.MAX_VALUE);
         button.setEllipsize(null);
@@ -1673,15 +1676,22 @@ public final class SettingsUi {
         button.setMinWidth(dp(context, 64));
         button.setMinimumWidth(dp(context, 64));
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(ScreenColors.dimmedWhenDisabled(primary ? colors.dialog : colors.card));
+        surface.setColor(primary ? ScreenColors.dimmedWhenDisabled(colors.accent)
+                : ColorStateList.valueOf(Color.TRANSPARENT));
         surface.setCornerRadius(dp(context, RADIUS_SETTINGS_FIELD));
-        surface.setStroke(Math.max(2, dp(context, FOCUS_RING_DP)),
-                colors.interactionOutline(primary ? colors.accent : colors.outline));
+        surface.setStroke(Math.max(2, dp(context, FOCUS_RING_DP)), primary
+                ? colors.interactionOutline(colors.accent, colors.onAccent)
+                : colors.interactionOutline(Color.TRANSPARENT, colors.heading, Color.TRANSPARENT));
+        // The mask keeps a press visible on the clear button too: with no mask the ripple is
+        // clipped to the clear fill, which shows nothing.
+        GradientDrawable mask = new GradientDrawable();
+        mask.setCornerRadius(dp(context, RADIUS_SETTINGS_FIELD));
+        mask.setColor(Color.WHITE);
         button.setBackgroundTintList(null);
-        RippleDrawable background = (RippleDrawable) new RippleDrawable(
-                ScreenColors.interactionRipple(colors.heading), surface, null).mutate();
-        background.setLayerInsetRelative(0, dp(context, 4), dp(context, 6), dp(context, 4), dp(context, 6));
-        button.setBackground(background);
+        // View's tint pass mutates the background after setting its state. Mutate first so that
+        // pass can't swap the enabled fill for a fresh, empty-state copy.
+        button.setBackground(new RippleDrawable(ScreenColors.interactionRipple(
+                primary ? colors.onAccent : colors.heading), surface, mask).mutate());
         button.setPaddingRelative(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
     }
 
@@ -2119,7 +2129,11 @@ public final class SettingsUi {
                 EditText input = (EditText) host;
                 // Keep these explicit. Dynamic fields can be disabled after construction, and
                 // their current value and required keyboard must survive that state change.
-                info.setText(input.getText());
+                // A password keeps the dots the platform hands over: its text went to screen
+                // readers and screen dumps as typed (the proxy password).
+                if (!(input.getTransformationMethod() instanceof PasswordTransformationMethod)) {
+                    info.setText(input.getText());
+                }
                 info.setEditable(true);
                 info.setEnabled(input.isEnabled());
                 info.setInputType(input.getInputType());

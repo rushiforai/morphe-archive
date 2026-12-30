@@ -2,7 +2,8 @@
 // Stories: the swipe controls' overlay style settings.
 import "./fullscreen.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { ART, def } from "../core.js";
-import { SCN_HOLD, scen, device, situation, buzz, at, fingerTo, miniVideo } from "./kit.js";
+import { SCN_HOLD, at, buzz, device, fingerTo, miniVideo, scen, situation } from "./kit.js";
+import { volAt, volSteps, volSwipe } from "../demos/gestures.js";
 
 // ------------------------------------------------------------------ swipe controls: overlay style settings feed the swipe demo
 def("fullscreen", "style", "swipe_overlay_background_opacity swipe_overlay_progress_volume_color swipe_overlay_progress_brightness_color swipe_overlay_progress_speed_color swipe_text_overlay_size swipe_zone_width");
@@ -22,9 +23,9 @@ scen("fullscreen", "swipe_change_video", (box, on) => {
 // changes the volume at once. Both phones get the same plain swipe first; On then presses, holds and swipes.
 SCN_HOLD.morphe_swipe_press_to_engage = 3400;
 scen("fullscreen", "swipe_press_to_engage", (box, on) => {
-  box.innerHTML = device("land", miniVideo(6) + `<div class="vl7 toastin" style="top:40%;translate:0 -50%;opacity:0;transition:opacity .2s">🔊 40%</div>`);
+  box.innerHTML = device("land", miniVideo(6) + `<div class="vl7 toastin" style="top:40%;translate:0 -50%;opacity:0;transition:opacity .2s">🔊 ${volAt(0)[1]}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vl = dev.querySelector(".vl7"); const W = dev.clientWidth, H = dev.clientHeight;
-  const level = (t0, ms) => { for (let i = 0; i <= 5; i++) at(t0 + ms * i / 5, () => { vl.style.opacity = 1; vl.textContent = `🔊 ${40 + 7 * i}%`; }); };
+  const level = (t0, ms) => { for (let i = 0; i <= 5; i++) at(t0 + ms * i / 5, () => { vl.style.opacity = 1; vl.textContent = `🔊 ${volSwipe(i / 5)[1]}`; }); };
   // a plain swipe up the right edge
   at(100, () => fingerTo(f, W * .82, H * .8)); at(250, () => fingerTo(f, W * .82, H * .25, 450));
   if (!on) { level(300, 400); at(1000, () => f.classList.remove("show")); return ""; }
@@ -38,9 +39,10 @@ scen("fullscreen", "swipe_press_to_engage", (box, on) => {
 });
 scen("fullscreen", "volume_boost", (box, on) => {
   situation("Swiping up at full volume");
-  box.innerHTML = device("land", `${miniVideo(6)}<div class="vb chg7 toastin" style="top:40%;translate:0 -50%">🔊 100%</div>`);
+  // SwipeControlsOverlayLayout.onVolumeChanged: without boost the volume step alone, with it 100% and 25 more per step
+  box.innerHTML = device("land", `${miniVideo(6)}<div class="vb chg7 toastin" style="top:40%;translate:0 -50%">🔊 ${on ? "100%" : volSteps()}</div>`);
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), vb = box.querySelector(".vb"); const W = dev.clientWidth, H = dev.clientHeight;
   at(100, () => fingerTo(f, W * .82, H * .7)); at(350, () => fingerTo(f, W * .82, H * .15, 900));
-  at(900, () => { vb.textContent = on ? "🔊 Boost 130%" : "🔊 100% (max)"; if (on) vb.style.color = "#ffb74d"; });
+  if (on) [125, 150].forEach((p, i) => at(900 + 250 * i, () => { vb.textContent = `🔊 ${p}%`; vb.style.color = "#ffb74d"; }));
   return on ? "Past maximum the volume is boosted" : "Volume stops at maximum";
 });

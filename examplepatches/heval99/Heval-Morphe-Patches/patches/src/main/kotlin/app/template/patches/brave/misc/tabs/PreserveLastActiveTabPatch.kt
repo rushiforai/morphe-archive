@@ -9,7 +9,7 @@ import app.template.patches.shared.Constants.COMPATIBILITY_BRAVE_EXPERIMENTAL
 @Suppress("unused")
 val preserveLastActiveTabPatch = bytecodePatch(
     name = "Preserve last active tab",
-    description = "Keeps your last open tab on start instead of opening a new tab page after a break.",
+    description = "Keeps your last open tab on start instead of opening a new tab page after a break. Brave has the same setting: \"Last open tab\" under \"Opening Screen\".",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)

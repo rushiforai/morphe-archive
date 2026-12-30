@@ -3,6 +3,8 @@ package app.template.patches.fotmob.countries
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
+import app.template.patches.fotmob.models.T_LEAGUE
+import app.template.patches.fotmob.models.T_TEAM
 import com.android.tools.smali.dexlib2.Opcode
 
 internal const val LIVE_MATCHES = "Lcom/fotmob/models/LiveMatches;"
@@ -44,4 +46,29 @@ internal object LeagueConverterFingerprint : Fingerprint(
             returnType = "Ljava/util/List;",
         ),
     ),
+)
+
+/**
+ * FotMob's in-memory index of the favourite leagues (246: Lft4;) and teams (Lbw4;): each favourites
+ * repository builds one from its database list at start-up and after every change. The constructor
+ * collects the model ids in a HashSet, which the repository's own isFavorite(int) reads.
+ */
+private fun followedIndexFilters(model: String) = listOf(
+    fieldAccess(definingClass = model, type = "I", opcode = Opcode.IGET),
+    methodCall(definingClass = "Ljava/util/HashSet;", name = "add"),
+    fieldAccess(type = "Ljava/util/HashSet;", opcode = Opcode.IPUT_OBJECT),
+)
+
+internal object FollowedLeaguesIndexFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("Ljava/util/List;"),
+    filters = followedIndexFilters(T_LEAGUE),
+)
+
+internal object FollowedTeamsIndexFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("Ljava/util/List;"),
+    filters = followedIndexFilters(T_TEAM),
 )

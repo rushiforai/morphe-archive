@@ -1,8 +1,8 @@
 package app.voidhack.extension.applemusic.library;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.content.Context;
-import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
@@ -35,7 +35,7 @@ public final class LibraryMenu {
             menu.add(Menu.NONE, MENU_ID, 90, LibraryStrings.text(activity, "download_all")).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
             menu.findItem(MENU_ID).setOnMenuItemClickListener(item -> { LibraryTools.open(activity, 3); return true; });
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            Log.w("AppleMusicLibraryTools", "Could not attach library menu", exception);
+            PatchLog.w("AppleMusicLibraryTools", "Could not attach library menu", exception);
         }
     }
 
@@ -73,7 +73,7 @@ public final class LibraryMenu {
             result.add(MusicReflection.create(COMPOSE_MENU_ITEM, LibraryStrings.text(activity, "download_all"), icon, null, null, callback));
             return result;
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            Log.w("AppleMusicLibraryTools", "Could not attach library menu", exception);
+            PatchLog.w("AppleMusicLibraryTools", "Could not attach library menu", exception);
             return items;
         }
     }

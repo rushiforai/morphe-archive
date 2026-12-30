@@ -23,7 +23,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import app.southstar21.extension.shared.liquidglass.GlassShaders;
-import app.southstar21.extension.shared.liquidglass.GlassyCapsule;
+import app.southstar21.extension.shared.liquidglass.Siblings;
 import app.southstar21.extension.shared.liquidglass.SurfaceSnapshots;
 import app.southstar21.extension.shared.settings.ColorMath;
 
@@ -36,58 +36,6 @@ final class LensPainter {
     private final LiquidGlassLens owner;
     private final float density;
 
-    private static final String LENS_SHADER =
-            "uniform shader content;\n" +
-            "uniform float2 center;\n" +
-            "uniform float2 halfSize;\n" +
-            "uniform float radius;\n" +
-            "uniform float mag;\n" +
-            "uniform float bezel;\n" +
-            "uniform float strength;\n" +
-            "uniform float dark;\n" +
-            "uniform float dispersion;\n" +
-            "uniform half4 wash;\n" +   // rgb the glass is washed towards, by alpha
-
-            GlassShaders.SD_ROUND_RECT +
-
-            "half4 main(float2 coord) {\n" +
-            "  float2 p = coord - center;\n" +
-            "  float d = sdRoundRect(p, halfSize, radius);\n" +
-            "  float coverage = clamp(0.5 - d, 0.0, 1.0);\n" +
-            "  if (coverage <= 0.0) return half4(0.0);\n" +
-
-            "  float e = 0.75;\n" +
-            "  float2 n = float2(\n" +
-            "    sdRoundRect(p + float2(e, 0.0), halfSize, radius) - sdRoundRect(p - float2(e, 0.0), halfSize, radius),\n" +
-            "    sdRoundRect(p + float2(0.0, e), halfSize, radius) - sdRoundRect(p - float2(0.0, e), halfSize, radius));\n" +
-            "  n = n / max(length(n), 1e-4);\n" +
-
-            "  float t = clamp(1.0 + d / bezel, 0.0, 1.0);\n" +
-            "  float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));\n" +
-            // Bend the rim outwards like a thick convex droplet (mag scales the middle, 1 = none).
-            "  float2 src = center + p / mag + n * bend * strength;\n" +
-            // Red and blue split apart towards the rim, like the dispersion of thick glass.
-            "  float2 fringe = n * bend * dispersion;\n" +
-
-            "  half4 col;\n" +
-            // Two taps per channel so a wide split reads as a smooth fringe, not a double image.
-            "  col.r = 0.5 * (content.eval(src + fringe).r + content.eval(src + fringe * 0.5).r);\n" +
-            "  col.g = content.eval(src).g;\n" +
-            "  col.b = 0.5 * (content.eval(src - fringe).b + content.eval(src - fringe * 0.5).b);\n" +
-            "  col.a = 1.0;\n" +
-
-            "  col.rgb = mix(col.rgb, wash.rgb, wash.a);\n" +
-
-            "  float2 light = normalize(float2(-0.45, -0.9));\n" +
-            "  float spec = pow(max(dot(n, light), 0.0), 2.0) + 0.5 * pow(max(dot(n, -light), 0.0), 2.0);\n" +
-            "  float rim = smoothstep(0.5, 1.0, t);\n" +
-            "  col.rgb += half3(rim * spec * mix(0.65, 0.4, dark));\n" +
-            // Darker lower inner edge gives the droplet some volume.
-            "  float lower = smoothstep(0.0, halfSize.y, p.y) * rim;\n" +
-            "  col.rgb -= half3(lower * 0.08);\n" +
-
-            "  return clamp(col, 0.0, 1.0) * coverage;\n" +
-            "}\n";
     /**
      * The southstar21 style drop: Kyant0/AndroidLiquidGlass's lens (Apache-2.0), refraction with
      * seven-tap dispersion as in its RoundedRectRefractionWithDispersion shader, then its
@@ -138,6 +86,11 @@ final class LensPainter {
     private RuntimeShader dropShader;
     private boolean dropShaderFailed;
 
+    /** The drop's shader with no drop in it (see {@link WarmUp}). */
+    static RuntimeShader empty() {
+        return new RuntimeShader(DROP_SHADER);
+    }
+
     LensPainter(LiquidGlassLens owner) {
         this.owner = owner;
         this.density = owner.density;
@@ -172,7 +125,7 @@ final class LensPainter {
      */
     void drawDrop(Canvas canvas) {
         float p = Math.max(0f, Math.min(1f, owner.press.value));
-        float inset = owner.style().selectionInsetDp * density * owner.glass.currentScale();
+        float inset = owner.style().selectionInsetDp * density;
         float restW = owner.layout.currentRestWidth();
         float restH = owner.pill.height() - 2 * inset;
         // As in Kyant's LiquidBottomTabs: wider and flatter one way, narrower and taller
@@ -218,13 +171,9 @@ final class LensPainter {
         // fading out over the glass as it opens.
         float rest = 1f - p;
         if (rest > 0.001f) {
-            if (owner.style().glassyPill) {
-                glassyCapsule.draw(canvas, owner.lens, r, dark, rest, density);
-            } else {
-                int a = owner.shadeAlpha(dark, rest);
-                owner.fill.setColor(dark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
-                canvas.drawRoundRect(owner.lens, r, r, owner.fill);
-            }
+            int a = owner.shadeAlpha(dark, rest);
+            owner.fill.setColor(dark ? Color.argb(a, 0xFF, 0xFF, 0xFF) : Color.argb(a, 0, 0, 0));
+            canvas.drawRoundRect(owner.lens, r, r, owner.fill);
         }
 
         // With the shader, Kyant's highlight is drawn inside it; otherwise a lit rim stroke.
@@ -233,29 +182,7 @@ final class LensPainter {
         canvas.drawRoundRect(owner.lens, r, r, owner.rim);
     }
 
-
-
-    final GlassyCapsule glassyCapsule = new GlassyCapsule();
     private final Outline clipOutline = new Outline();
-
-    /** Records everything up to and including the tab bar under the lens, then draws it as glass. */
-    void drawLens(Canvas canvas, float r, float p, boolean dark) {
-        // iOS style: no magnification (iOS Instagram's indicator doesn't zoom like the App
-        // Store's), a thin outward bend, the glass washed towards white and a red/blue split
-        // of up to 5dp along the rim.
-        boolean bends = owner.style().refraction > 0f;
-        float strength = bends ? 6f * density * p : 0f;
-        float dispersion = bends ? 5f * density * p * owner.style().edgeColors : 0f;
-        if (owner.shader == null) owner.shader = new RuntimeShader(LENS_SHADER);
-        owner.shader.setFloatUniform("mag", 1f);
-        owner.shader.setFloatUniform("bezel", Math.max(1f, Math.min(r, 16f * density)));
-        owner.shader.setFloatUniform("strength", strength);
-        owner.shader.setFloatUniform("wash", dark ? 0.85f : 1f, dark ? 0.85f : 1f, dark ? 0.85f : 1f, dark ? 0.16f : 0.32f);
-        owner.shader.setFloatUniform("dispersion", dispersion);
-        owner.shader.setFloatUniform("dark", dark ? 1f : 0f);
-        drawThroughShader(canvas, r, dark, owner.shader, Math.round(strength + dispersion + 4 * density),
-                Math.min(1f, p * 1.4f));
-    }
 
     /**
      * The southstar21 style drop, with Kyant0/AndroidLiquidGlass's lens, inner shadow and

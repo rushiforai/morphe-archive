@@ -24,10 +24,6 @@ class AddMusicSmokeTest {
     @TempDir
     lateinit var workDir: File
 
-    private fun Method.strings(): List<String> = instructions().mapNotNull {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string
-    }
-
     private fun Method.calls(owner: String, name: String): Boolean = instructions().any {
         val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
         ref?.definingClass == owner && ref.name == name

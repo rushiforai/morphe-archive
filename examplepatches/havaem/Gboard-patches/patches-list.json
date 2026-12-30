@@ -1,5 +1,5 @@
 {
-  "version": "5.0.6",
+  "version": "5.0.7-dev.1",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -99,7 +99,7 @@
     },
     {
       "name": "Custom Symbols",
-      "description": "Add a dedicated custom symbols tab and replace the long-press comma entry with a heart shortcut.\nThêm thẻ ký hiệu tùy chỉnh riêng và thay mục khi nhấn giữ phím phẩy bằng lối tắt hình trái tim.",
+      "description": "Open a toolbar panel with custom symbol groups, favorites, and recently used symbols.\nMở bảng ký hiệu từ thanh công cụ, có nhóm riêng, mục yêu thích và ký hiệu dùng gần đây.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {

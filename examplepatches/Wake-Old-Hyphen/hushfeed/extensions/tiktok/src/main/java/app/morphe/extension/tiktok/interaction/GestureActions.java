@@ -567,9 +567,11 @@ public final class GestureActions {
         // The window's width, not the display's: the press is placed against the window.
         Context context = Utils.getWindowContext();
         if (context == null) return SIDE_UNKNOWN;
-        int width = context.getResources().getDisplayMetrics().widthPixels;
-        if (width <= 0) return SIDE_UNKNOWN;
+        return sideOf(x, context.getResources().getDisplayMetrics().widthPixels);
+    }
 
+    private static int sideOf(float x, int width) {
+        if (width <= 0) return SIDE_UNKNOWN;
         // Whole pixels, so a press exactly on a third lands on one side of the line every
         // time. A screen width times a third does not, and 106.666664 sits below 106.66667.
         int third = width / 3;
@@ -582,8 +584,21 @@ public final class GestureActions {
     }
 
     /** {@link #sideOf(float)} for a press that may have no event to place. */
-    private static int sideOf(MotionEvent event) {
+    static int sideOf(MotionEvent event) {
         return event == null ? SIDE_UNKNOWN : sideOf(event.getX());
+    }
+
+    /**
+     * {@link #sideOf(MotionEvent)} placed against {@code window}'s own width (#732). The landscape
+     * viewer is its own activity, and the main activity it covers keeps its portrait width, so a
+     * press in the middle of a landscape video read as the right third.
+     */
+    static int sideOf(MotionEvent event, Activity window) {
+        if (event == null || window == null) return SIDE_UNKNOWN;
+        View decor = window.getWindow() == null ? null : window.getWindow().peekDecorView();
+        int width = decor == null ? 0 : decor.getWidth();
+        if (width <= 0) width = window.getResources().getDisplayMetrics().widthPixels;
+        return sideOf(event.getX(), width);
     }
 
     /**
@@ -626,6 +641,23 @@ public final class GestureActions {
     private static void logPress(String path, float x, boolean taken) {
         Logger.printDebug(() -> "Long press by the " + path + " at x " + x
                 + (taken ? ", taken by Hushfeed" : ", left to TikTok"));
+    }
+
+    static final String CLEAN_HOLD_FAMILY = "long press in clean mode";
+    private static final String FOLLOWING_PAGE = "homepage_follow";
+
+    /**
+     * Replaces the native press callback's playlist clean-mode check, which ends the press with
+     * no menu. TikTok also turns that mode on for Following while its row of stories and LIVE
+     * shows, so a hold there did nothing (#732). Following gets its menu; a real playlist keeps
+     * TikTok's answer.
+     */
+    public static boolean holdCleanMode(Object params) {
+        Object clean = Reflect.required(params, "isPlayListCleanMode", CLEAN_HOLD_FAMILY);
+        if (!Boolean.TRUE.equals(clean)) return false;
+        if (!FOLLOWING_PAGE.equals(Reflect.readField(params, "eventType"))) return true;
+        Logger.printDebug(() -> "Long press on Following in TikTok's clean mode, menu opened anyway");
+        return false;
     }
 
     private static boolean handleLongPress(long delta, int side) {

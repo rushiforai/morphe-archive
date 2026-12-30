@@ -1,3 +1,8 @@
+// Based on beepboopmachine/brave-patches (GPL-3.0), https://github.com/beepboopmachine/brave-patches:
+// patches/src/main/kotlin/dev/brave/patches/privacy/AllowIncognitoScreenshotsPatch.kt.
+// Modified for Heval's Morphe Patches on 2026-12-20: new anchors and design; sync, wallet and password screens
+// stay protected.
+
 package app.template.patches.brave.privacy.screenshots
 
 import app.morphe.patcher.Fingerprint
@@ -56,7 +61,7 @@ private fun MethodReference.signature() =
 @Suppress("unused")
 val allowIncognitoScreenshotsPatch = bytecodePatch(
     name = "Allow incognito screenshots",
-    description = "Allows screenshots, screen recording and recent-apps previews of incognito tabs.",
+    description = "Allows screenshots, screen recording and recent-apps previews of incognito tabs. Brave has the same setting: \"Allow screenshots in private tabs\".",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_BRAVE_EXPERIMENTAL)

@@ -11,6 +11,7 @@ import app.morphe.extension.shared.Utils;
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * The chip under a mirrored post, which should not look like something to press.
@@ -272,8 +273,7 @@ public final class MirroredChips {
     @Nullable
     private static Drawable heartFor(TextView said, int side) {
         try {
-            int which = said.getResources().getIdentifier(
-                    "sync_up_heart", "drawable", said.getContext().getPackageName());
+            int which = Ids.drawable("sync_up_heart");
             if (which == 0) {
                 return null;
             }

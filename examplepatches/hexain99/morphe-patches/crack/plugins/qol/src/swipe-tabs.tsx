@@ -2,9 +2,8 @@
 // follows the finger with the tab next to it at its side.
 //
 // In Crack:
-//   - ContentDetailShell (module 7545) draws the redesigned pages: one list that scrolls the top of
-//     the page, the tab bar, which sticks, and the tabs' contents. The older pages have a pager that
-//     swipes already.
+//   - ContentDetailShell (module 7539) draws the pages: one list that scrolls the top of the page, the
+//     tab bar, which sticks, and the tabs' contents.
 //   - Its body, a component the module keeps to itself, takes the shell's props with `scrollRef`,
 //     `scrollY`, and `pinY`, how far the page scrolls until the tab bar sticks. It draws the contents
 //     in the element with the key `tabBodies`: one page for each tab opened so far, with the tab's key,
@@ -15,11 +14,11 @@
 //     moves with the swipe in its place.
 //   - TabsSwipeGuard (module 2663) goes around a list that scrolls sideways, and keeps the swipes on it
 //     from the pager around it where TabsSwipeContext says that there is one. Crack left it off two
-//     lists of these pages: similar stories (SimilarStoriesSection, module 7685) and the tables of the
-//     wiki (WikiTable, module 7591). The older pages draw both in a pager of their own, and there they
-//     stay as Crack made them.
-import type { Context, PropsWithChildren } from 'react';
+//     lists of these pages: similar stories (SimilarStoriesSection, module 7679) and the tables of the
+//     wiki (WikiTable, module 7586).
+import type { Context, PropsWithChildren, RefObject } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
+import type { scheduleOnRN as ScheduleOnRN } from 'react-native-worklets';
 import { crackExport } from '../../lib/modules.ts';
 import { findMotion } from '../../lib/motion.ts';
 import type { Motion } from '../../lib/motion.ts';
@@ -56,13 +55,11 @@ interface BodyProps {
   pinY: number;
 }
 
-/** 1 for the next tab, -1 for the one before. */
-type Side = 1 | -1;
-
 /** The page drawn next to the active one while they move. */
 interface Beside {
   key: string;
-  side: Side;
+  /** How many tabs after the active one it is, below 0 before it. */
+  side: number;
   /** How far below the top of the active page it starts. */
   top: number;
 }
@@ -111,16 +108,20 @@ function moved(page: AnyElement, style: Style, other?: { key: string; content: N
 /** How far the page is scrolled beyond where the tab bar sticks. */
 const scrolledPast = ({ pinY, scrollY }: BodyProps) => Math.max(scrollY.value - pinY, 0);
 
-/** The line under the active tab. Places are counted in tabs from the first. */
+/** The line under the active tab. */
 interface Line {
-  /** Puts it at a place, which can be between two tabs. */
-  follow: (place: number) => void;
-  /** Slides it to a tab. */
-  slide: (index: number) => void;
+  /** How far it is moved from the first tab, in points to the right. */
+  x: SharedValue<number>;
+  /** How far apart its places under two tabs are, in points to the right. */
+  step: number;
+  /** Where it is or slides to, so that opening the tab a swipe turned to does not slide it again. */
+  goal: RefObject<number>;
 }
 
 interface PagesProps {
   motion: Motion;
+  /** Calls a function on the JavaScript thread from the UI thread. */
+  scheduleOnRN: typeof ScheduleOnRN;
   TabsSwipeContext: Context<boolean>;
   body: BodyProps;
   line: Line;
@@ -136,8 +137,9 @@ function leastHeight(bodies: AnyElement): number | undefined {
 }
 
 function Pages(props: PagesProps) {
-  const { TabsSwipeContext, line } = props;
+  const { TabsSwipeContext, line, scheduleOnRN } = props;
   const { activeTab, onChangeTab, renderTab, tabs } = props.body;
+  const { x: lineX, step: lineStep } = line;
   const { Gesture, GestureDetector } = props.motion.gestures;
   const { cancelAnimation, useSharedValue, withTiming } = props.motion.reanimated;
   const Animated = props.motion.reanimated.default;
@@ -151,7 +153,6 @@ function Pages(props: PagesProps) {
   // frame. At rest the strip covers the screen, since Android gives a view no touches outside its bounds.
   const x = useSharedValue(0);
   const [{ at, beside }, setPlace] = useState<{ at: number; beside?: Beside }>({ at: 0 });
-  const grabbed = useRef(0);
   const settling = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     x.value = -at * width * sign;
@@ -168,59 +169,103 @@ function Pages(props: PagesProps) {
   }, [at]);
 
   const index = tabs.findIndex(({ key }) => key === activeTab);
-  const neighbor = (side: Side) => tabs.find((_tab, place) => place === index + side)?.key;
-  /** How far the finger has moved the active page, below 0 towards the next tab. Stops without a tab. */
-  const dragged = (translationX: number) =>
-    Math.min(
-      Math.max(grabbed.current + translationX * sign, neighbor(1) ? -width : 0),
-      neighbor(-1) ? width : 0,
-    );
+  // The gesture runs on the UI thread, so the page follows the finger while React draws the next one. A
+  // swipe can start before React has drawn what the last one opened. So the functions below, which run
+  // on the JavaScript thread, take the tab they are given relative to the one opened last.
+  const opened = useRef(index);
+  /** The same for the UI thread: the tab the page rests on or slides to. */
+  const resting = useSharedValue(index);
+  useLayoutEffect(() => {
+    opened.current = index;
+    resting.value = index;
+  }, [index]);
+  const grab = () => clearTimeout(settling.current);
+  const show = (tab: number) => {
+    const side = tab - opened.current;
+    if (side === 1 || side === -1) {
+      const { key } = tabs[tab];
+      const top = scrolledPast(props.body);
+      setPlace((place) =>
+        place.beside?.key === key ? place : { ...place, beside: { key, side, top } },
+      );
+    }
+  };
+  const settle = (tab: number) => {
+    const from = opened.current;
+    const to = at + tab - index;
+    if (tab !== from) {
+      const { key } = tabs[tab];
+      const top = scrolledPast(props.body);
+      opened.current = tab;
+      setPlace((place) => ({
+        at: to,
+        beside: {
+          key: tabs[from].key,
+          side: from - tab,
+          top: -(place.beside?.key === key ? place.beside.top : top),
+        },
+      }));
+      line.goal.current = tab * lineStep;
+      onChangeTab(key);
+    }
+    clearTimeout(settling.current);
+    settling.current = setTimeout(() => setPlace({ at: to }), SLIDE_MS + 50);
+  };
 
+  /** Where the strip would be had the finger that holds it not moved. */
+  const grabbed = useSharedValue(0);
+  /** The tab whose page this swipe last had drawn at the side, or -1. */
+  const shown = useSharedValue(-1);
+  const last = tabs.length - 1;
+  /** How far the finger has moved the active page, below 0 towards the next tab. Stops without a tab. */
+  const dragged = (translationX: number) => {
+    'worklet';
+    const tab = resting.value;
+    return Math.min(
+      Math.max(
+        (grabbed.value + translationX) * sign + (at + tab - index) * width,
+        tab < last ? -width : 0,
+      ),
+      tab > 0 ? width : 0,
+    );
+  };
   const pan = Gesture.Pan()
-    .runOnJS(true)
     .enabled(on)
     .maxPointers(1)
     .activeOffsetX([-SWIPE_FROM, SWIPE_FROM])
     .failOffsetY([-SCROLL_FROM, SCROLL_FROM])
     .onStart((event) => {
-      clearTimeout(settling.current);
+      'worklet';
       cancelAnimation(x);
-      grabbed.current = (x.value - event.translationX) * sign + at * width;
+      grabbed.value = x.value - event.translationX;
+      shown.value = -1;
+      scheduleOnRN(grab);
     })
     .onUpdate((event) => {
+      'worklet';
       const offset = dragged(event.translationX);
-      x.value = (offset - at * width) * sign;
-      line.follow(index - offset / width);
-      const side = offset < 0 ? 1 : -1;
-      const key = neighbor(side);
-      if (offset && key && key !== beside?.key) {
-        setPlace({ at, beside: { key, side, top: scrolledPast(props.body) } });
+      const tab = resting.value;
+      x.value = (offset - (at + tab - index) * width) * sign;
+      lineX.value = (tab - offset / width) * lineStep;
+      const beyond = offset < 0 ? tab + 1 : tab - 1;
+      if (offset && beyond !== shown.value) {
+        shown.value = beyond;
+        scheduleOnRN(show, beyond);
       }
     })
     .onEnd((event, finished) => {
+      'worklet';
       const offset = dragged(event.translationX);
-      const side = offset < 0 ? 1 : -1;
-      const key = neighbor(side);
       const far =
         Math.abs(event.velocityX) >= FLING
           ? event.velocityX * sign * offset > 0
           : Math.abs(offset) > width / 2;
-      const turns = finished && offset !== 0 && far && key !== undefined;
-      const to = turns ? at + side : at;
-      x.value = withTiming(-to * width * sign, { duration: SLIDE_MS });
-      line.slide(turns ? index + side : index);
-      if (turns) {
-        setPlace({
-          at: to,
-          beside: {
-            key: activeTab,
-            side: side === 1 ? -1 : 1,
-            top: -(beside?.key === key ? beside.top : scrolledPast(props.body)),
-          },
-        });
-        onChangeTab(key);
-      }
-      settling.current = setTimeout(() => setPlace({ at: to }), SLIDE_MS + 50);
+      const side = finished && offset !== 0 && far ? (offset < 0 ? 1 : -1) : 0;
+      const tab = resting.value + side;
+      resting.value = tab;
+      x.value = withTiming(-(at + tab - index) * width * sign, { duration: SLIDE_MS });
+      lineX.value = withTiming(tab * lineStep, { duration: SLIDE_MS });
+      scheduleOnRN(settle, tab);
     });
 
   const least = leastHeight(props.bodies);
@@ -301,25 +346,15 @@ function Swiped(props: Omit<PagesProps, 'line' | 'bodies'> & { drawn: Node }): N
   const { body, drawn, motion } = props;
   const { useSharedValue, withTiming } = motion.reanimated;
   const lineWidth = native().useWindowDimensions().width / body.tabs.length;
-  /** How far apart the line's places under two tabs are, in points to the right. */
   const step = lineWidth * direction();
   const index = body.tabs.findIndex(({ key }) => key === body.activeTab);
   const lineX = useSharedValue(index * step);
-  /** Where the line is or slides to, so that opening the tab a swipe turned to does not slide it again. */
   const goal = useRef(index * step);
-  const slide = (to: number) => {
-    goal.current = to * step;
-    lineX.value = withTiming(goal.current, { duration: SLIDE_MS });
-  };
-  const line: Line = {
-    follow: (place) => {
-      lineX.value = place * step;
-    },
-    slide,
-  };
+  const line: Line = { x: lineX, step, goal };
   useEffect(() => {
     if (goal.current !== index * step) {
-      slide(index);
+      goal.current = index * step;
+      lineX.value = withTiming(goal.current, { duration: SLIDE_MS });
     }
   }, [index, step]);
 
@@ -350,6 +385,7 @@ function Swiped(props: Omit<PagesProps, 'line' | 'bodies'> & { drawn: Node }): N
           bodies,
           <Pages
             motion={motion}
+            scheduleOnRN={props.scheduleOnRN}
             TabsSwipeContext={props.TabsSwipeContext}
             body={body}
             line={line}
@@ -365,8 +401,15 @@ function SwipeBody(props: { Body: (props: BodyProps) => Node; body: BodyProps })
   const drawn = props.Body(props.body);
   const motion = findMotion();
   const TabsSwipeContext = crackExport<Context<boolean>>('TabsSwipeContext');
-  return motion && TabsSwipeContext ? (
-    <Swiped motion={motion} TabsSwipeContext={TabsSwipeContext} body={props.body} drawn={drawn} />
+  const scheduleOnRN = crackExport<typeof ScheduleOnRN>('scheduleOnRN');
+  return motion && TabsSwipeContext && scheduleOnRN ? (
+    <Swiped
+      motion={motion}
+      scheduleOnRN={scheduleOnRN}
+      TabsSwipeContext={TabsSwipeContext}
+      body={props.body}
+      drawn={drawn}
+    />
   ) : (
     drawn
   );

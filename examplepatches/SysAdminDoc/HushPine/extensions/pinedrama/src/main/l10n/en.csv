@@ -300,6 +300,7 @@ Check the brackets and quotes in this JSON,Check the brackets and quotes in this
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.,Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.
 Choose a backup file. Your current settings are kept for Undo.,Choose a backup file. Your current settings are kept for Undo.
 Choose a preset to fill the SIM details.,Choose a preset to fill the SIM details.
+"Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.","Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo."
 Choose a subfolder under %1$s.,Choose a subfolder under %1$s.
 Choose what reaches your feed,Choose what reaches your feed
 Choose which bottom tabs stay visible.,Choose which bottom tabs stay visible.
@@ -1361,6 +1362,7 @@ Save the sound as well,Save the sound as well
 Save the video's cover,Save the video's cover
 "Save the video's cover picture at the largest size PineDrama has, each time you tap Download. It goes to your photo folder, named after the video.","Save the video's cover picture at the largest size PineDrama has, each time you tap Download. It goes to your photo folder, named after the video."
 Save videos without sound,Save videos without sound
+"Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.","Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app."
 "Save, restore, reset and undo your settings","Save, restore, reset and undo your settings"
 Saved,Saved
 Saved %1$s,Saved %1$s

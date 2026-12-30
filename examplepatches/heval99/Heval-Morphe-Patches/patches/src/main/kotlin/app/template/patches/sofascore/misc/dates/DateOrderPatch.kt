@@ -40,7 +40,7 @@ internal val DATE_ORDER_FEATURES: List<HevalFeature> = listOf(
 val dateOrderPatch = bytecodePatch(
     name = "Date order",
     description = "Adds a setting to show dates in the order you choose.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_SOFASCORE)
 

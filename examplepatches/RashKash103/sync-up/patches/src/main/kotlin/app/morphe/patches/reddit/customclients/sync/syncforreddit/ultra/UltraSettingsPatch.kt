@@ -201,10 +201,12 @@ internal val ultraSettingsPatch = resourcePatch(
 
             val row = document.createElement(CHECK_BOX)
             row.setAttribute("android:key", WEBSITE_PREVIEWS)
-            row.setAttribute("android:title", "Show website previews")
+            row.setAttribute("android:title", "Preview cards under links")
             row.setAttribute(
                 "android:summary",
-                "Draw a card with a picture and a description under a link in a post or a comment",
+                "A card with a website's picture and description under each link to it, in a post " +
+                    "or a comment. Pictures and videos are Show pictures and videos inline in " +
+                    "comments",
             )
             // **No default of its own.** The key is Sync's and may already hold the reader's
             // answer; writing one here would overrule it the first time this screen is opened.

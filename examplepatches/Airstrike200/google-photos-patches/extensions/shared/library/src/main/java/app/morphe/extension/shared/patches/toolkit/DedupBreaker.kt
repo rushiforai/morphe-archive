@@ -24,21 +24,26 @@ internal object DedupBreaker {
 private val PNG_SIGNATURE = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
 private val PNG_IEND = byteArrayOf(0, 0, 0, 0, 73, 69, 78, 68, -82, 66, 96, -126)
 private val EBML_MAGIC = byteArrayOf(0x1A, 0x45, -33, -93)
+private const val JPEG_SOI_BYTES = 2L
 private const val JPEG_MAX_COMMENT = 65_533
 private const val GIF_MAX_BLOCK = 255
 private const val EBML_MAX_VOID = 126
 private const val COPY_BUFFER = 65_536
 
 private enum class Container {
-    /** A COM segment after the APPn segments. */
+    /**
+     * A COM segment in front of all others. Behind the APPn segments it would come between a
+     * second picture at the end of the file, such as an Ultra HDR photo's gain map, and the header
+     * that says how far away it is: the photo would lose its HDR.
+     */
     JPEG {
         override fun tag(file: File, token: String): Boolean =
             RandomAccessFile(file, "rw").use { input ->
-                val insertion = jpegInsertion(input) ?: return false
+                if (!jpegHeaderIsWellFormed(input)) return false
                 val payload = token.toByteArray(Charsets.UTF_8)
                 val payloadLength = minOf(payload.size, JPEG_MAX_COMMENT)
-                shiftTail(input, insertion, payloadLength + 4)
-                input.seek(insertion)
+                shiftTail(input, JPEG_SOI_BYTES, payloadLength + 4)
+                input.seek(JPEG_SOI_BYTES)
                 input.write(0xFF)
                 input.write(0xFE)
                 input.writeShort(payloadLength + 2)
@@ -220,16 +225,15 @@ private enum class Container {
 
 private data class JpegSegment(val marker: Int, val length: Int)
 
-private fun jpegInsertion(input: RandomAccessFile): Long? {
-    // After the last APPn segment; null when the segments do not parse.
-    var insertion = 2L
+private fun jpegHeaderIsWellFormed(input: RandomAccessFile): Boolean {
+    var position = JPEG_SOI_BYTES
     while (true) {
-        input.seek(insertion)
-        val segment = readJpegSegment(input) ?: return null
+        input.seek(position)
+        val segment = readJpegSegment(input) ?: return false
         if (segment.marker !in 0xE0..0xEF) {
-            return insertion
+            return true
         }
-        insertion = input.filePointer + segment.length - 2
+        position = input.filePointer + segment.length - 2
     }
 }
 

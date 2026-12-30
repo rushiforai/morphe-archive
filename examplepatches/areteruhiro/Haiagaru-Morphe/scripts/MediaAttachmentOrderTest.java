@@ -13,6 +13,12 @@ public final class MediaAttachmentOrderTest {
   if(!MediaAttachmentOrder.reorder(body,Arrays.asList(a,b,yt),map).equals(Arrays.asList(a,b,yt)))throw new AssertionError("repeat stable");checks++;
   if(!MediaAttachmentOrder.reorder(body,Arrays.asList(yt,a),Collections.emptyMap()).equals(Arrays.asList(yt,a)))throw new AssertionError("unresolved unchanged");checks++;
   if(!MediaAttachmentOrder.reorder(a+"\n"+body,Arrays.asList(a,yt),Collections.singletonMap(a,a.length()+1)).equals(Arrays.asList(a,yt)))throw new AssertionError("earlier direct image preserved");checks++;
+  String gif="https://i.imgur.com/LIGRC6S.gif",mp4="https://files.catbox.moe/9xr8sp.mp4",poster="https://poster.example/video.jpg";
+  body=gif+"\n"+mp4;
+  if(!MediaAttachmentOrder.reorder(body,Arrays.asList(mp4,gif),Collections.emptyMap()).equals(Arrays.asList(gif,mp4)))throw new AssertionError("mixed GIF/video order");checks++;
+  if(!MediaAttachmentOrder.reorder(body,Arrays.asList(poster,gif),Collections.singletonMap(poster,MediaAttachmentOrder.sourcePosition(body,mp4))).equals(Arrays.asList(gif,poster)))throw new AssertionError("generated video poster order");checks++;
+  if(!"https://i.imgur.com/1lAUY8Y.mp4".equals(ImgurDirectVideos.canonical("http://i.imgur.com/1lAUY8Y.mp4")))throw new AssertionError("scheme canonicalization");checks++;
+  if(MediaAttachmentOrder.sourcePosition("i.imgur.com/1lAUY8Y.mp4", "https://i.imgur.com/1lAUY8Y.mp4")!=0)throw new AssertionError("bare URL source");checks++;
   System.out.println("Attachment order: "+checks+" checks passed");
  }
 }

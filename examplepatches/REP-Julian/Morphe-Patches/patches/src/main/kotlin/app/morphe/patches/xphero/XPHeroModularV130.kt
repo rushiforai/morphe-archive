@@ -18,6 +18,9 @@ private object XP130 {
     // Original 29.0.0 APKS, SHA-256 validated separately.
     const val COST_29 = "assets/bin/Data/f84d30701149946f38aaa662c3ad0ba5"
     const val PRODUCTS_29 = "assets/bin/Data/e7185b0955d864cccbdc1a9d324f862f"
+    // Original 29.1.0 XAPK, SHA-256 validated separately.
+    const val COST_29_1 = "assets/bin/Data/30bde28d024a14ee2b5b525ac413195f"
+    const val PRODUCTS_29_1 = "assets/bin/Data/0e6708103ee714fdeb58bfeee6235f73"
     const val HERO_LEVEL = "assets/bin/Data/00199bb5af76d48728e982d6a69b40eb"
     const val HERO_LEVEL_29 = "assets/bin/Data/4dca17b90fa2140a8b45fec9aad17210"
     const val HERO_LEVEL_29_SHA = "9bbed5d9bf58ced7df654f25e9a74a23f444eca473bd619d0b7e18cf1e8670a6"
@@ -37,12 +40,14 @@ private object XP130 {
     private const val PRODUCT_HASH_27 = "1ccede689d592a34e60cea15a2d5a53d4c5f8f9b0fd27bbdfc25b38a0487d586"
     private const val PRODUCT_HASH_27_2 = "0a74abf8125ec3d9ea1c2ee87ba00de331355d393e78be695a2b61b227e08925"
     private const val PRODUCT_HASH_29 = "73818a2133d7adbaace41144fc7284d606d713bf4bfedcdad398d059d7852f6e"
+    private const val PRODUCT_HASH_29_1 = "6550342f2c709c4596b1877db82d046cd2ef3659e5058ec3283c697c6c9ed4a0"
     // Hash calculated after zeroing only verified non-IAP, per-item cost fields.
     // Allows multiple independent store modules to modify this one Unity asset.
     private const val NORMALIZED_COST_HASH = "56bb8ae552d1a7cf39518c905dcabeaa5c2fa868ac0df75be7b0014adf763b49"
     private const val NORMALIZED_COST_HASH_27 = "cc3f32818330d55de11167fdde0eb58c32992acd978a9eaba40d2d910a14e7fb"
     private const val NORMALIZED_COST_HASH_27_2 = "3751bc8e01c103459a8c0222569c2416755cd3d456aa53fff87fee1efad9e876"
     private const val NORMALIZED_COST_HASH_29 = "b471fa24e32d9c1a180d5e4f6bbb4e9adc7122ab2eae9dd7914e7fc47cecab4b"
+    private const val NORMALIZED_COST_HASH_29_1 = "679775962382c9ac8a90536bc6596db68a2c42406d9c86b837af147aa694c5d9"
 
     private val productPattern = Regex("""\{[^{}]*"category_id":"(\d+)","cost_group_id":"(\d+)"[^{}]*\}""")
     private val pricePattern = Regex("""\{"cost_param":"(\d+)","cost_type":"(\d+)","cost_value":"(\d+)","group_id":"(\d+)","id":"(\d+)","max_purchase_count":"(-?\d+)","org_price_iap":"(\d+)","priority":"(\d+)"\}""")
@@ -100,12 +105,14 @@ private object XP130 {
     fun store(costBytes: ByteArray, productBytes: ByteArray, categoryIds: Set<Int>,
               expectedRowCount: Int, other: Boolean = false): ByteArray {
         val productDigest = digest(productBytes)
+        val v291 = productDigest == PRODUCT_HASH_29_1
         val v29 = productDigest == PRODUCT_HASH_29
         val v272 = productDigest == PRODUCT_HASH_27_2
         val v27 = productDigest == PRODUCT_HASH_27
-        require(v29 || v272 || v27 || productDigest == PRODUCT_HASH) { "Unsupported XP Hero product asset" }
+        require(v291 || v29 || v272 || v27 || productDigest == PRODUCT_HASH) { "Unsupported XP Hero product asset" }
         val products = productPattern.findAll(String(productBytes, Charsets.ISO_8859_1)).toList()
         val expectedProducts = when {
+            v291 -> 852
             v29 -> 848
             v272 -> 809
             v27 -> 801
@@ -119,7 +126,7 @@ private object XP130 {
 
         val original = String(costBytes, Charsets.ISO_8859_1)
         val expectedPrices = when {
-            v29 -> 906
+            v291 || v29 -> 906
             v272 -> 865
             v27 -> 855
             else -> 829
@@ -131,6 +138,7 @@ private object XP130 {
             if (it.groupValues[2] == "1" && it.groupValues[7] == "0") zero(it) else it.value
         }
         val expectedCostHash = when {
+            v291 -> NORMALIZED_COST_HASH_29_1
             v29 -> NORMALIZED_COST_HASH_29
             v272 -> NORMALIZED_COST_HASH_27_2
             v27 -> NORMALIZED_COST_HASH_27
@@ -250,31 +258,36 @@ val xpHeroFreeShops = rawResourcePatch(
     )
 
     execute {
+        val v291Costs = get(XP130.COST_29_1)
+        val v291Products = get(XP130.PRODUCTS_29_1)
+        val v291 = v291Costs.isFile && v291Products.isFile
         val v29Costs = get(XP130.COST_29)
         val v29Products = get(XP130.PRODUCTS_29)
-        val v29 = v29Costs.isFile && v29Products.isFile
+        val v29 = !v291 && v29Costs.isFile && v29Products.isFile
         val v272Costs = get(XP130.COST_27_2)
         val v272Products = get(XP130.PRODUCTS_27_2)
-        val v272 = !v29 && v272Costs.isFile && v272Products.isFile
+        val v272 = !v291 && !v29 && v272Costs.isFile && v272Products.isFile
         val v27Costs = get(XP130.COST_27)
         val v27Products = get(XP130.PRODUCTS_27)
-        val v27 = !v29 && !v272 && v27Costs.isFile && v27Products.isFile
+        val v27 = !v291 && !v29 && !v272 && v27Costs.isFile && v27Products.isFile
         val selected = listOf(
             Triple(dailyGems.value == true, setOf(15), 300),
-            Triple(chests.value == true, setOf(4, 8), when { v29 -> 28; v272 || v27 -> 24; else -> 20 }),
-            Triple(tokens.value == true, setOf(34), if (v29) 32 else 27),
-            Triple(invasion.value == true, setOf(9), if (v29 || v272) 39 else 38),
+            Triple(chests.value == true, setOf(4, 8), when { v291 || v29 -> 28; v272 || v27 -> 24; else -> 20 }),
+            Triple(tokens.value == true, setOf(34), if (v291 || v29) 32 else 27),
+            Triple(invasion.value == true, setOf(9), if (v291 || v29 || v272) 39 else 38),
             Triple(exchange.value == true, setOf(6, 7), 24),
         )
         val extra = otherShops.value == true
         if (selected.any { it.first } || extra) {
             val shopCosts = when {
+                v291 -> v291Costs
                 v29 -> v29Costs
                 v272 -> v272Costs
                 v27 -> v27Costs
                 else -> get(XP130.COST)
             }
             val productData = (when {
+                v291 -> v291Products
                 v29 -> v29Products
                 v272 -> v272Products
                 v27 -> v27Products
@@ -286,7 +299,7 @@ val xpHeroFreeShops = rawResourcePatch(
             }
             if (extra) {
                 bytes = XP130.store(bytes, productData,
-                    setOf(15, 4, 8, 34, 9, 6, 7), when { v29 -> 37; v272 -> 31; else -> 27 }, true)
+                    setOf(15, 4, 8, 34, 9, 6, 7), when { v291 || v29 -> 37; v272 -> 31; else -> 27 }, true)
             }
             shopCosts.writeBytes(bytes)
         }

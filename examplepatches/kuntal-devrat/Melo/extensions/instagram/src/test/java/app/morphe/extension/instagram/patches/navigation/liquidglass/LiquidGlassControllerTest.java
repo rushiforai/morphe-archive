@@ -120,6 +120,67 @@ public class LiquidGlassControllerTest {
     }
 
     @Test
+    public void pillDropsDuplicateBottomNavPaddingWhenParentAlreadyClearsNavBar() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).create().start().resume();
+        Activity activity = controller.get();
+        activity.getResources().getDisplayMetrics().density = 2f;
+
+        FrameLayout root = new FrameLayout(activity);
+        WindowInsets insets = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), android.graphics.Insets.of(0, 0, 0, 100))
+                .build();
+
+        // Parent stops at y=900 (100px above decor bottom 1000), already clearing the 3-button nav bar.
+        FrameLayout parent = new FrameLayout(activity);
+        LinearLayout bar = new LinearLayout(activity) {
+            @Override
+            public WindowInsets getRootWindowInsets() {
+                return insets;
+            }
+        };
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        View tab = new View(activity);
+        tab.setSelected(true);
+        bar.addView(tab, new LinearLayout.LayoutParams(120, 96));
+        bar.setPadding(0, 0, 0, 100);
+
+        parent.addView(bar, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, 196, Gravity.BOTTOM));
+        FrameLayout.LayoutParams parentLp = new FrameLayout.LayoutParams(
+                400, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.TOP);
+        parentLp.bottomMargin = 100;
+        root.addView(parent, parentLp);
+        activity.setContentView(root);
+        controller.visible();
+
+        View decor = activity.getWindow().getDecorView();
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        LiquidGlassController glassController = new LiquidGlassController(bar, null, true);
+        glassController.install();
+
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+        glassController.onPreDraw();
+
+        decor.measure(
+                View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY));
+        decor.layout(0, 0, 400, 1000);
+
+        // 52dp pill (104px) + 8dp gap (16px) = 120px total height (no duplicate 100px nav inset).
+        assertEquals(120, bar.getHeight());
+        assertEquals(20, bar.getPaddingBottom());
+        bar.removeCallbacks(null);
+        controller.destroy();
+    }
+
+    @Test
     public void seekbarPlacementSettingsClampAndApplyDefaults() {
         boolean prev = SettingsStatus.reelSeekBar;
         try {

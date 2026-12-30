@@ -17,6 +17,7 @@ val COMPATIBILITY_CALISTREE = Compatibility(
         AppTarget(version = "6.1.6"),
         AppTarget(version = "6.1.7"),
         AppTarget(version = "6.2.4"),
+        AppTarget(version = "6.2.5"),
     )
 )
 

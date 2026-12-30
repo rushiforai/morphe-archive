@@ -165,8 +165,9 @@ private fun MutableMethod.routeSongs(songs: MutableMethod) {
 val androidAutoFullLibraryPatch = bytecodePatch(
     name = "Android Auto full library lists",
     description = "Adds Songs to the Android Auto library and shows complete song, album, artist, and playlist lists.",
-    default = false,
+    default = true,
 ) {
+    dependsOn(recordApplied("Android Auto full library lists"))
     category("Android Auto")
 
     compatibleWith(appleMusicCompatibility)

@@ -299,11 +299,17 @@ final class ScriptDatabase {
     }
 
     static String read(InputStream in, int max) throws Exception {
+        return read(in, max, () -> { });
+    }
+
+    /** Reads at most {@code max} bytes of UTF-8; {@code stop} is asked before every block. */
+    static String read(InputStream in, int max, MonkeyStore.Stop stop) throws Exception {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         byte[] b = new byte[8192];
         int n;
         long total = 0;
         while ((n = in.read(b)) != -1) {
+            stop.check();
             total += n;
             if (total > max) throw new Exception("File is too large");
             o.write(b, 0, n);

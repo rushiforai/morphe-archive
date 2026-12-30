@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.glass;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -114,7 +115,7 @@ public final class LiquidGlass {
                 if (source == null) throw new IllegalStateException("BlurTarget has no RenderNode");
                 return new GlassBackdrop(source, target, surface);
             } catch (ReflectiveOperationException | RuntimeException exception) {
-                Log.w(TAG, "Using Apple Music blur: refractive backdrop unavailable", exception);
+                PatchLog.w(TAG, "Using Apple Music blur: refractive backdrop unavailable", exception);
             }
         }
         return null;

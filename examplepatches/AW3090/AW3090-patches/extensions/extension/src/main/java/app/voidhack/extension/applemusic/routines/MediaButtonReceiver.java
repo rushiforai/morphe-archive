@@ -1,5 +1,6 @@
 package app.voidhack.extension.applemusic.routines;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -11,7 +12,6 @@ import android.os.BadParcelableException;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.KeyEvent;
 
 public final class MediaButtonReceiver extends BroadcastReceiver {
@@ -130,7 +130,7 @@ public final class MediaButtonReceiver extends BroadcastReceiver {
 
         @Override
         public void onConnectionFailed() {
-            Log.w(TAG, "Unable to connect to the Apple Music playback service");
+            PatchLog.w(TAG, "Unable to connect to the Apple Music playback service");
             finish();
         }
 

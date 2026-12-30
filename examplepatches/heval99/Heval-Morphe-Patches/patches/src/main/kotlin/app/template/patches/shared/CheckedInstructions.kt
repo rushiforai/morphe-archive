@@ -6,30 +6,23 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.util.addInstructionsAtControlFlowLabel
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 
 /*
  * Count-checked versions of the patcher's smali `addInstruction(s)` extensions.
  *
- * Why: morphe-patcher 1.8.0's InlineSmaliCompiler throws on parser/lexer syntax errors only.
- * Register width is checked later by smali's tree walker, whose error count the compiler never
- * reads. An instruction whose register does not fit its operand (v16+ in a 4-bit slot:
- * const/4, non-range invoke-*, iget/iput, instance-of, if-eq/ne/lt/ge/gt/le, 12x moves and
- * /2addr ops) is printed to stderr ("Invalid register: v17. Must be between v0 and v15") and
- * left out; the rest of the snippet is inserted. The patch applies, the dex verifies and the
- * hook never runs. An out-of-range literal (`const/4 v0, 0x8`) is dropped the same way.
- * If *every* instruction is dropped the compiler instead throws an opaque
- * NoSuchElementException ("Collection is empty."). Pinned by InlineSmaliRegisterWidthTest.
+ * morphe-patcher 2.9.0 and later never drops an instruction that does not fit: it refuses it, or makes it fit, if
+ * needed by copying a register to one below v16 first (InlineSmaliRegisterWidthTest). Such a copy is an instruction
+ * the snippet did not write, so every index a patch counted on behind it is wrong, without an error. These wrappers
+ * therefore throw a PatchException naming the method when it gained more or fewer instructions than the snippet
+ * names. addInstruction still uses only the first instruction of its snippet, which they refuse too.
  *
- * These wrappers count the instructions the snippet names and the instructions the method
- * gained, and throw a PatchException naming the method when they differ. NOPs are left out
- * of both counts, because dexlib2 adds or removes payload-alignment NOPs whenever an insert
+ * NOPs are left out of both counts, because dexlib2 adds or removes payload-alignment NOPs whenever an insert
  * shifts a packed-switch/sparse-switch/array-data payload (raw count off by one per payload).
  *
- * Use them for every new smali injection, especially when p-registers or high v-registers
- * appear in a 4-bit operand. They are drop-in: same parameters as the patcher's versions.
+ * Use them for every new smali injection. They are drop-in: same parameters as the patcher's versions.
  */
 
 /** Checked [addInstructions] at [index]. */
@@ -107,18 +100,14 @@ private inline fun MutableMethod.checkedInsert(
     val before = impl.instructions.count { it.opcode != Opcode.NOP }
     try {
         insert()
-    } catch (e: NoSuchElementException) {
-        throw PatchException(
-            "$api: the inline smali compiler kept no instruction for ${signature()}; " +
-                "${registerHint()}\n$smali",
-            e,
-        )
+    } catch (e: Exception) { // the patcher's message names neither the method nor its registers
+        throw PatchException("$api: ${signature()}: ${e.message}\n${registerHint()}", e)
     }
     val kept = impl.instructions.count { it.opcode != Opcode.NOP } - before
     if (kept != written) {
         throw PatchException(
-            "$api: ${signature()} gained $kept of the $written instructions written " +
-                "(the inline smali compiler dropped ${written - kept}); ${registerHint()}\n$smali"
+            "$api: ${signature()} gained $kept instructions for the $written written, so later indexes would be wrong; " +
+                "${registerHint()}\n$smali"
         )
     }
 }

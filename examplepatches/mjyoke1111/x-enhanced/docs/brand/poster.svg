@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" width="1200" height="1600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070B14"/>
+      <stop offset="0.5" stop-color="#0D1526"/>
+      <stop offset="1" stop-color="#080D1A"/>
+    </linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#60A5FA"/>
+      <stop offset="0.5" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111C2E"/>
+      <stop offset="1" stop-color="#0B1220"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="1600" fill="url(#bg)"/>
+  <circle cx="1010" cy="120" r="280" fill="#22D3EE" opacity="0.08"/>
+  <circle cx="140" cy="1450" r="300" fill="#8B5CF6" opacity="0.09"/>
+
+  <!-- Header -->
+  <g transform="translate(72 64)">
+    <rect width="76" height="76" rx="18" fill="#0B1220" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2"/>
+    <g stroke="url(#brand)" stroke-width="8" stroke-linecap="round">
+      <line x1="22" y1="22" x2="54" y2="54"/>
+      <line x1="54" y1="22" x2="22" y2="54"/>
+    </g>
+    <text x="96" y="34" font-family="DejaVu Sans, Roboto, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">X Enhanced</text>
+    <text x="96" y="62" font-family="DejaVu Sans, Roboto, sans-serif" font-size="17" fill="#94A3B8">Morphe patch bundle for X (Twitter)</text>
+  </g>
+  <text x="1128" y="106" text-anchor="end" font-family="DejaVu Sans, Roboto, sans-serif" font-size="17" fill="#64748B">X Enhanced · Production</text>
+
+  <!-- Hero -->
+  <text x="72" y="290" font-family="DejaVu Sans, Roboto, sans-serif" font-size="92" font-weight="700" fill="#FFFFFF">X, refined.</text>
+  <text x="76" y="356" font-family="DejaVu Sans, Roboto, sans-serif" font-size="28" fill="#94A3B8">Stock-first Morphe patch bundle for X 12.48–12.51</text>
+  <text x="76" y="396" font-family="DejaVu Sans, Roboto, sans-serif" font-size="20" fill="#64748B">79 modular NewX patches · instant translation, Post Filter v3, media, privacy &amp; Mount/Clone</text>
+
+  <!-- Version pill -->
+  <g transform="translate(72 440)">
+    <rect width="740" height="76" rx="18" fill="url(#card)" stroke="#22D3EE" stroke-opacity="0.4" stroke-width="2"/>
+    <circle cx="44" cy="38" r="12" fill="#22D3EE"/>
+    <text x="76" y="34" font-family="DejaVu Sans, Roboto, sans-serif" font-size="17" fill="#94A3B8">Supported builds</text>
+    <text x="76" y="60" font-family="DejaVu Sans, Roboto, sans-serif" font-size="24" font-weight="700" fill="#FFFFFF">X 12.48.1 – 12.51.0-prod.01</text>
+    <text x="716" y="50" text-anchor="end" font-family="DejaVu Sans, Roboto, sans-serif" font-size="16" fill="#94A3B8">312510001 · minSdk 32</text>
+  </g>
+
+  <!-- Feature grid -->
+  <g font-family="DejaVu Sans, Roboto, sans-serif">
+    <!-- card 1 -->
+    <g transform="translate(72 560)">
+      <rect width="508" height="196" rx="22" fill="url(#card)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+      <rect x="28" y="28" width="44" height="44" rx="12" fill="#22D3EE" opacity="0.15"/>
+      <text x="50" y="57" text-anchor="middle" font-size="22" fill="#22D3EE">✦</text>
+      <text x="92" y="58" font-size="25" font-weight="700" fill="#FFFFFF">Instant Translation</text>
+      <text x="28" y="110" font-size="17" fill="#94A3B8">Scroll-ahead prefetch (+30/-4), mixed-language</text>
+      <text x="28" y="138" font-size="17" fill="#94A3B8">batching, 450 ms pre-translate hold, video</text>
+      <text x="28" y="166" font-size="17" fill="#94A3B8">captions, nested quotes &amp; 113+ languages.</text>
+    </g>
+    <!-- card 2 -->
+    <g transform="translate(620 560)">
+      <rect width="508" height="196" rx="22" fill="url(#card)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+      <rect x="28" y="28" width="44" height="44" rx="12" fill="#60A5FA" opacity="0.15"/>
+      <text x="50" y="57" text-anchor="middle" font-size="22" fill="#60A5FA">◎</text>
+      <text x="92" y="58" font-size="25" font-weight="700" fill="#FFFFFF">Timeline &amp; Filter v3</text>
+      <text x="28" y="110" font-size="17" fill="#94A3B8">Remove ads, promos, Grok &amp; AI posts; filter</text>
+      <text x="28" y="138" font-size="17" fill="#94A3B8">by regex, hashtags, 7 media modes, verified</text>
+      <text x="28" y="166" font-size="17" fill="#94A3B8">type, language, and restore home position.</text>
+    </g>
+    <!-- card 3 -->
+    <g transform="translate(72 784)">
+      <rect width="508" height="196" rx="22" fill="url(#card)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+      <rect x="28" y="28" width="44" height="44" rx="12" fill="#A78BFA" opacity="0.15"/>
+      <text x="50" y="57" text-anchor="middle" font-size="22" fill="#A78BFA">↓</text>
+      <text x="92" y="58" font-size="25" font-weight="700" fill="#FFFFFF">Media &amp; Video Player</text>
+      <text x="28" y="110" font-size="17" fill="#94A3B8">Inline download button, custom folders,</text>
+      <text x="28" y="138" font-size="17" fill="#94A3B8">lossless PNG, animated GIF, HLS/.m4a audio,</text>
+      <text x="28" y="166" font-size="17" fill="#94A3B8">Force PiP, speed controls &amp; swipe-free view.</text>
+    </g>
+    <!-- card 4 -->
+    <g transform="translate(620 784)">
+      <rect width="508" height="196" rx="22" fill="url(#card)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+      <rect x="28" y="28" width="44" height="44" rx="12" fill="#34D399" opacity="0.15"/>
+      <text x="50" y="57" text-anchor="middle" font-size="22" fill="#34D399">⚿</text>
+      <text x="92" y="58" font-size="25" font-weight="700" fill="#FFFFFF">Privacy &amp; Link Hygiene</text>
+      <text x="28" y="110" font-size="17" fill="#94A3B8">Biometric/PIN App Lock, ScribesWorker block,</text>
+      <text x="28" y="138" font-size="17" fill="#94A3B8">strip tracking params, canonical URLs, native</text>
+      <text x="28" y="166" font-size="17" fill="#94A3B8">selection menu &amp; opt-in withheld bypass.</text>
+    </g>
+    <!-- card 5 -->
+    <g transform="translate(72 1008)">
+      <rect width="508" height="196" rx="22" fill="url(#card)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+      <rect x="28" y="28" width="44" height="44" rx="12" fill="#F472B6" opacity="0.15"/>
+      <text x="50" y="57" text-anchor="middle" font-size="22" fill="#F472B6">◈</text>
+      <text x="92" y="58" font-size="25" font-weight="700" fill="#FFFFFF">Themes &amp; Navigation</text>
+      <text x="28" y="110" font-size="17" fill="#94A3B8">AMOLED, Material You &amp; Dim themes, custom</text>
+      <text x="28" y="138" font-size="17" fill="#94A3B8">fonts, reorder NavBar/Drawer/Profile tabs,</text>
+      <text x="28" y="166" font-size="17" fill="#94A3B8">bookmark folders &amp; classic Twitter branding.</text>
+    </g>
+    <!-- card 6 -->
+    <g transform="translate(620 1008)">
+      <rect width="508" height="196" rx="22" fill="url(#card)" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+      <rect x="28" y="28" width="44" height="44" rx="12" fill="#FBBF24" opacity="0.15"/>
+      <text x="50" y="57" text-anchor="middle" font-size="22" fill="#FBBF24">◷</text>
+      <text x="92" y="58" font-size="25" font-weight="700" fill="#FFFFFF">Clone, Mount &amp; Updater</text>
+      <text x="28" y="110" font-size="17" fill="#94A3B8">Side-by-side Clone or root Mount support,</text>
+      <text x="28" y="138" font-size="17" fill="#94A3B8">in-app SHA-256 updater, per-category reset,</text>
+      <text x="28" y="166" font-size="17" fill="#94A3B8">JSON backup/restore &amp; sanitized crash logs.</text>
+    </g>
+  </g>
+
+  <!-- Install -->
+  <text x="72" y="1280" font-family="DejaVu Sans, Roboto, sans-serif" font-size="30" font-weight="700" fill="#FFFFFF">Install in Morphe Manager</text>
+  <g font-family="DejaVu Sans, Roboto, sans-serif" font-size="19" fill="#CBD5E1">
+    <text x="72" y="1330">1  Tap Add to Morphe or paste github.com/mjyoke1111/x-enhanced</text>
+    <text x="72" y="1368">2  Select the complete stock X APKM (12.48–12.51) &amp; enable desired patches</text>
+    <text x="72" y="1406">3  Patch, install (Standard / Clone / Mount), and toggle features live</text>
+  </g>
+
+  <!-- Footer -->
+  <line x1="72" y1="1470" x2="1128" y2="1470" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="2"/>
+  <text x="72" y="1516" font-family="DejaVu Sans, Roboto, sans-serif" font-size="17" fill="#94A3B8">Built on Piko by crimera &amp; Morphe · GPL-3.0 · Verified 4-mode APK patching on X 12.51</text>
+  <text x="72" y="1550" font-family="DejaVu Sans, Roboto, sans-serif" font-size="17" fill="#64748B">github.com/mjyoke1111/x-enhanced</text>
+</svg>

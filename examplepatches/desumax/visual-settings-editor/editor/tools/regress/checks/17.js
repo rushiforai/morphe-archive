@@ -11,11 +11,14 @@ module.exports = [
       try {
         const result = await p.evaluate(async () => {
           await __rt.show("morphe_live_chat_translate_copy_button");
-          clock.stop("steps");
-          const dev = $("canvas").querySelector(".dev.pu7"), pill = document.createElement("div");
+          // (the comparison is drawn once more a frame or two after it is selected: on a fast machine the pill was put on phones about to go)
+          const frame = () => new Promise(r => requestAnimationFrame(r));
+          let dev = null; for (let same = 0; same < 10;) { await frame(); const d = $("canvas").querySelector(".dev.pu7"); same = d && d === dev ? same + 1 : 0; dev = d; }
+          clock.stop("steps"); clock.stop("scenario");
+          const pill = document.createElement("div");
           pill.className = "toastin"; pill.textContent = "Copied"; dev.appendChild(pill);
           await __rt.wait(600);
-          const orig = pillProbe, frame = () => new Promise(r => requestAnimationFrame(r));
+          const orig = pillProbe;
           let probes = 0; window.pillProbe = (...args) => { probes++; return orig(...args); };
           try {
             for (let i = 0; i < 20; i++) await frame();

@@ -63,4 +63,6 @@
     <string name="rambler_byok_backup_off">關閉</string>
     <string name="rambler_byok_backup_same">請為備援選擇另一項服務。</string>
     <string name="rambler_byok_backup_no_key">請新增備援服務的 API 金鑰。</string>
+    <string name="rambler_wt_editor_long_note">%1$s / %2$s 個字元。提示詞越長，每次編輯就越慢，也會更快用完免費額度。建議搭配你自己的 AI 服務使用。</string>
+    <string name="rambler_wt_editor_err_too_long">提示詞太長：%1$s 個字元，上限為 %2$s。</string>
 </resources>

@@ -40,3 +40,36 @@ internal object KeyboardServiceCreateFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf(),
 )
+
+/** The keyboard service's key handlers (the volume keys reach them only while the keyboard is running). */
+private const val KEYBOARD_SERVICE = "Lcom/samsung/android/honeyboard/service/HoneyBoardService;"
+
+internal object KeyboardServiceKeyDownFingerprint : Fingerprint(
+    definingClass = KEYBOARD_SERVICE,
+    name = "onKeyDown",
+    returnType = "Z",
+    parameters = listOf("I", "Landroid/view/KeyEvent;"),
+)
+
+internal object KeyboardServiceKeyUpFingerprint : Fingerprint(
+    definingClass = KEYBOARD_SERVICE,
+    name = "onKeyUp",
+    returnType = "Z",
+    parameters = listOf("I", "Landroid/view/KeyEvent;"),
+)
+
+/** The keyboard went away: where the text editing buttons are closed. */
+internal object KeyboardServiceWindowHiddenFingerprint : Fingerprint(
+    definingClass = KEYBOARD_SERVICE,
+    name = "onWindowHidden",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+/** The keyboard is shown: where old clips are looked for. */
+internal object KeyboardServiceWindowShownFingerprint : Fingerprint(
+    definingClass = KEYBOARD_SERVICE,
+    name = "onWindowShown",
+    returnType = "V",
+    parameters = listOf(),
+)

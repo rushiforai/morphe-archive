@@ -91,6 +91,13 @@ public final class MainTabs {
         return feature != null && HevalSettings.isEnabled(feature);
     }
 
+    /** Shows the failure on the row of every tab that is switched off: those tabs are still there. */
+    static void reportFailure(Throwable failure) {
+        for (String feature : new String[] {NEWS, FOLLOWING, PICKS, BETTING, PROMOTIONS}) {
+            if (HevalSettings.isEnabled(feature)) HevalSettings.reportFailure(feature, failure);
+        }
+    }
+
     private static int idOf(Object item) throws ReflectiveOperationException {
         Field field = idField;
         if (field == null || field.getDeclaringClass() != item.getClass()) {
@@ -114,7 +121,7 @@ public final class MainTabs {
                 if (hidden(ids.get(idOf(item)))) iterator.remove();
             }
         } catch (Throwable failure) {
-            HevalSettings.reportFailure("scores365.hide_main_tab", failure);
+            reportFailure(failure);
         }
         return items;
     }
@@ -127,7 +134,7 @@ public final class MainTabs {
         try {
             if (tab instanceof Enum && hidden(((Enum<?>) tab).name())) return null;
         } catch (Throwable failure) {
-            HevalSettings.reportFailure("scores365.hide_main_tab", failure);
+            reportFailure(failure);
         }
         return tab;
     }
@@ -142,7 +149,7 @@ public final class MainTabs {
                 }
             }
         } catch (Throwable failure) {
-            HevalSettings.reportFailure("scores365.hide_main_tab", failure);
+            reportFailure(failure);
         }
         return id;
     }

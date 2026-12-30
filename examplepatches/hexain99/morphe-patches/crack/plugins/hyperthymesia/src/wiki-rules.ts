@@ -20,7 +20,7 @@ export interface PageRules {
 /**
  * The most code points of a section one rule holds, unless a single line is longer. Encoders on the
  * device read only the start of a longer text (128 tokens), and a message has room for 700 of
- * reminders in all.
+ * reminders in all, or 1,400 when the reply before it holds them.
  */
 const PART = 300;
 

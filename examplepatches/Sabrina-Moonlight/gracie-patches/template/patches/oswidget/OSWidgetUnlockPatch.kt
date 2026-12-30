@@ -57,7 +57,7 @@ private object PairipCheckLicenseFingerprint : Fingerprint(
 @Suppress("unused")
 val oSWidgetUnlockPatch = bytecodePatch(
     name = "OS Widget unlock and touch fix",
-    description = "Corrige el desfase de toques, PairIP y anuncios.",
+    description = "Fixes the touch offset, disables PairIP, and removes ads.",
     default = true,
 ) {
     compatibleWith(OS_WIDGET)

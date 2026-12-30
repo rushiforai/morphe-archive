@@ -6333,7 +6333,7 @@
     "key": "bottom_navigation",
     "default": false,
     "type": "bool",
-    "row": "Filter bottom tabs",
+    "row": "Modify bottom bar",
     "restart": true
    },
    {
@@ -6358,43 +6358,43 @@
     "key": "bottom_tab_icon_style",
     "default": "tiktok",
     "type": "string",
-    "row": "Bottom bar icons"
+    "row": "Modify bottom bar"
    },
    {
     "key": "bottom_bar_height",
     "default": "tiktok",
     "type": "string",
-    "row": "Bottom bar height"
+    "row": "Modify bottom bar"
    },
    {
     "key": "home_tab_opens_settings",
     "default": true,
     "type": "bool",
-    "row": "Long-press Home for Hushfeed settings"
+    "row": "Modify bottom bar"
    },
    {
     "key": "profile_tab_switches_accounts",
     "default": false,
     "type": "bool",
-    "row": "Long-press Profile to switch accounts"
+    "row": "Modify bottom bar"
    },
    {
     "key": "inbox_tab_flips_read_receipts",
     "default": false,
     "type": "bool",
-    "row": "Long-press Inbox for read receipts"
+    "row": "Modify bottom bar"
    },
    {
     "key": "search_instead_of_home",
     "default": false,
     "type": "bool",
-    "row": "Search instead of Home"
+    "row": "Modify bottom bar"
    },
    {
     "key": "search_bottom_tab",
     "default": false,
     "type": "bool",
-    "row": "Search in the bottom bar"
+    "row": "Modify bottom bar"
    },
    {
     "key": "keep_for_you_on_tab_tap",
@@ -6412,7 +6412,7 @@
     "key": "bottom_tab_name_inbox",
     "default": "",
     "type": "string",
-    "row": "Inbox tab name"
+    "row": "Modify bottom bar"
    }
   ],
   "surface": "feed",
@@ -6588,7 +6588,7 @@
    },
    {
     "id": "filter-bottom-tabs",
-    "what": "With Filter bottom tabs on and Friends left out of its ticks, the Friends tab leaves the bottom bar and the ticked tabs stay; with the switch off it's back.",
+    "what": "With the older bottom tab filter on and Friends left out of its tabs, the Friends tab leaves the bottom bar and the others stay; with the filter off it's back.",
     "steps": [
      {
       "set": {
@@ -10051,7 +10051,7 @@
     "key": "see_through_bottom_bar",
     "default": false,
     "type": "bool",
-    "row": "See-through bottom bar"
+    "row": "Modify bottom bar"
    },
    {
     "key": "hide_quick_share_bar",
@@ -11730,6 +11730,12 @@
     "default": false,
     "type": "bool",
     "row": "Hide read receipts"
+   },
+   {
+    "key": "read_receipts_after_reply",
+    "default": false,
+    "type": "bool",
+    "row": "Send them once I reply"
    }
   ],
   "surface": "apk",
@@ -15571,7 +15577,7 @@
     "key": "home_tab_opens_settings",
     "default": true,
     "type": "bool",
-    "row": "Long-press Home for Hushfeed settings"
+    "row": "Modify bottom bar"
    },
    {
     "key": "settings_row_picks",
@@ -17365,6 +17371,46 @@
    }
   ],
   "notes": "The probe call proves only that the extension answers the setting; TikTok's passkey prompt appears at sign-in, which needs a signed-out session and a passkey on the account, so the audit cannot show TikTok choosing the password path. Read the setting through EarlySwitch before the settings context exists (PasskeySignIn.SWITCH_KEY), so a restart is not needed for the answer."
+ },
+ {
+  "name": "Skip sponsor reads",
+  "category": "Playback",
+  "default": false,
+  "kind": "runtime",
+  "source": [
+   "patches/src/main/kotlin/app/morphe/patches/tiktok/interaction/captions/SkipSponsorReadsPatch.kt",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/captions/SponsorReads.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/captions/SponsorClassifier.java",
+   "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/captions/PromoSkip.java"
+  ],
+  "settings": [
+   {
+    "key": "skip_sponsor_reads",
+    "default": false,
+    "type": "bool",
+    "row": "Skip sponsor reads"
+   }
+  ],
+  "surface": "feed",
+  "checks": [
+   {
+    "id": "patch-applied",
+    "what": "SettingsStatus.sponsorReadsEnabled is true, so the patch is in this APK and the extension loaded it.",
+    "steps": [
+     {
+      "probe": "fields",
+      "extras": {
+       "class": "app.morphe.extension.tiktok.settings.SettingsStatus",
+       "names": "sponsorReadsEnabled,promoSkipEnabled"
+      },
+      "expect": "\\bsponsorReadsEnabled=true\\b[^\\n]*\\bpromoSkipEnabled=true\\b",
+      "waitMs": 1500
+     }
+    ],
+    "auto": true
+   }
+  ],
+  "notes": "The patch only turns on the switch; the progress hook and caption reader are Subtitle tools' (Skip promo lines). With skip_sponsor_reads on, PromoSkip writes the hook status 'skipped a sponsor read' and shows the 'Skipped a sponsor read' banner with Undo when a captioned English or Russian video reaches a read. To check by hand, open a video whose captions say something like 'use my code ... for 20% off' and watch it jump past that part, then play an ordinary captioned video and see it play through. Skip promo lines can stay off."
  },
  {
   "name": "Skip the splash ad",

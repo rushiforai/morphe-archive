@@ -14,6 +14,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/ElectroUndead/Gboard-ASR?style=flat-square&color=green" alt="GPL-3.0" /></a>
 </p>
 
+<p>
+  <a href="https://morphe.software/add-source?github=ElectroUndead/Gboard-ASR&amp;name=Gboard%20ASR"><img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20INSTALL-1a73e8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
+</p>
+
 </div>
 
 ---
@@ -22,7 +26,13 @@
 
 ## Установка через Morphe Manager
 
-Чтобы пропатчить свой APK файл Gboard, добавьте этот источник в **Morphe Manager**:
+Нажмите кнопку ниже, чтобы добавить источник **Gboard ASR** в **Morphe Manager** в один клик (для бета-канала `dev` включите тумблер **Предрелизные патчи** в карточке источника):
+
+<p>
+  <a href="https://morphe.software/add-source?github=ElectroUndead/Gboard-ASR&amp;name=Gboard%20ASR"><img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20INSTALL-1a73e8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
+</p>
+
+Или добавьте этот источник вручную в **Morphe Manager**, чтобы пропатчить свой APK файл Gboard:
 
 ```text
 https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.json

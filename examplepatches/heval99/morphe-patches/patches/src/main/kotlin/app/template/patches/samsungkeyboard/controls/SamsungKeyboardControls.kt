@@ -26,6 +26,8 @@ internal object SamsungKeyboardControlsCategory {
     const val TOOLBAR = "Toolbar"
     const val PRIVACY = "Privacy"
     const val GIFS = "GIFs"
+    const val APPEARANCE = "Appearance"
+    const val POPUPS = "Pop-ups and banners"
 }
 
 /**

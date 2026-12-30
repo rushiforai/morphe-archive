@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
@@ -18,6 +19,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -26,10 +28,14 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
         ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnWindowFocusChangeListener, View.OnAttachStateChangeListener {
     private static final Map<View, WeakReference<CommentSurface>> WINDOWS = new WeakHashMap<>();
     private final Map<View, Saved> saved = new WeakHashMap<>();
+    // Only layers we acquired from NONE. Each visible voice row renews its entry on draw.
+    private final Map<View, Boolean> voices = new WeakHashMap<>();
+    private Paint voicePaint;
     private final Rect visible = new Rect();
     private final View window;
     private ViewTreeObserver observer;
-    private ViewGroup sheet;
+    private ViewGroup sheet, composer;
+    private int panelId, fieldId, sendId;
     private boolean dirty = true;
     private long nextCheck, nextPalette, nextDialog;
     private int budget;
@@ -53,6 +59,7 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
     }
 
     @Override public void onViewAttachedToWindow(View view) {
+        if (view != window) return;
         ViewTreeObserver current = view.getViewTreeObserver();
         if (observer == current || !current.isAlive()) return;
         observer = current;
@@ -64,6 +71,10 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
     }
 
     @Override public void onViewDetachedFromWindow(View view) {
+        if (view != window) {
+            if (voices.remove(view) != null) releaseVoice(view);
+            return;
+        }
         if (observer != null && observer.isAlive()) {
             observer.removeOnPreDrawListener(this);
             observer.removeOnGlobalLayoutListener(this);
@@ -94,6 +105,10 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
 
     @Override public void onWindowFocusChanged(boolean focused) {
         if (focused || android.os.Build.VERSION.SDK_INT < 29) return;
+        // The post-save share sheet can replace the original dialog without
+        // focus returning to the feed. Try before its first animated frame.
+        ThemePanelContrast.popup(window);
+        window.postOnAnimation(() -> ThemePanelContrast.popup(window));
         window.postDelayed(() -> ThemePanelContrast.popup(window), 160);
         window.postDelayed(() -> ThemePanelContrast.popup(window), 600);
     }
@@ -116,49 +131,183 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
 
     private void refresh() {
         long now = SystemClock.uptimeMillis();
-        if (sheet == null && !dirty && now < nextCheck) return;
+        if (sheet == null && composer == null && !dirty && now < nextCheck) return;
+        boolean layoutChanged = dirty;
         dirty = false;
         Context context = window.getContext();
         String selected = ThemeStateStore.currentPreset(context);
         if ("default".equals(selected)) {
-            if (sheet != null || !saved.isEmpty()) restore();
+            if (sheet != null || composer != null || !saved.isEmpty()) restore();
             nextCheck = now + 240;
             return;
         }
-        if (sheet != null && (!sheet.isShown() || sheet.getRootView() != window
-                || sheet.getAlpha() == 0f || !sheet.getGlobalVisibleRect(visible))) restore();
-        if (sheet == null) {
+        if ((sheet != null && !visibleHere(sheet)) || (composer != null
+                && (!visibleHere(composer) || (layoutChanged && !isComposer(composer))))) restore();
+        if (sheet == null && (composer == null || layoutChanged)) {
             budget = 180;
             sheet = locate(window, 0);
-            if (sheet == null) {
-                nextCheck = now + 300;
-                return;
-            }
+        }
+        if (composer == null) composer = expandedComposer(layoutChanged);
+        if (sheet == null && composer == null) {
+            nextCheck = now + 300;
+            return;
         }
         if (!selected.equals(preset) || now >= nextPalette) {
             preset = selected;
             nextPalette = now + 500;
             surface = ThemeEngine.surfaceColor(context) | 0xff000000;
-            input = ThemeEngine.backgroundColor(context) | 0xff000000;
+            int background = ThemeEngine.backgroundColor(context) | 0xff000000;
             secondary = ThemeEngine.secondaryTextColor(context);
             int color = ThemeEngine.textColor(context);
+            if (voicePaint != null && (background != input || color != text)) {
+                sweepVoices(true);
+                voicePaint = null;
+            }
+            input = background;
             if (icon == null || color != text) icon = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN);
             text = color;
         }
-        budget = 900;
-        visit(sheet, 0);
+        if (sheet != null) {
+            budget = 900;
+            visit(sheet, 0);
+            sweepVoices(false);
+        }
+        if (composer != null) {
+            budget = 160;
+            paintComposer(composer, 0);
+        }
     }
 
     private void restore() {
+        sweepVoices(true);
+        voicePaint = null;
         for (Map.Entry<View, Saved> entry : saved.entrySet()) {
             View view = entry.getKey();
             if (view == null) continue;
             try { entry.getValue().restore(view); } catch (RuntimeException | LinkageError ignored) { }
         }
         saved.clear();
-        sheet = null;
+        sheet = composer = null;
         preset = null;
         dirty = true;
+    }
+
+    private boolean visibleHere(View view) {
+        return view.isShown() && view.getRootView() == window && view.getAlpha() > 0f
+                && view.getGlobalVisibleRect(visible);
+    }
+
+    // The expanded editor is a sibling of the comments sheet on the A56. Its
+    // k99 panel ends ABOVE the IME spacer (rfu). Never style their shared host.
+    private ViewGroup expandedComposer(boolean layoutChanged) {
+        View focus = window.findFocus();
+        boolean editing = focus != null && "gxs".equals(part(focus));
+        if (!editing && (sheet == null || !layoutChanged)) return null;
+        if (panelId == 0) {
+            panelId = resource("k99", 0x7f0a2a01);
+            fieldId = resource("gxs", 0x7f0a184e);
+            sendId = resource("fgb", 0x7f0a106f);
+        }
+        // Prefer the active field's own panel over a cached or hidden duplicate.
+        if (editing) {
+            View v = focus;
+            for (int i = 0; i < 14 && v.getParent() instanceof ViewGroup; i++) {
+                ViewGroup parent = (ViewGroup) v.getParent();
+                if (parent.getId() == panelId && visibleHere(parent) && isComposer(parent)) return parent;
+                v = parent;
+            }
+        }
+        // A layout pass can precede focus delivery. Do not scan the decor every frame.
+        if (!layoutChanged || sheet == null) return null;
+        View panel = window.findViewById(panelId);
+        return panel instanceof ViewGroup && visibleHere(panel) && isComposer((ViewGroup) panel)
+                ? (ViewGroup) panel : null;
+    }
+
+    private int resource(String name, int fallback) {
+        int id = window.getResources().getIdentifier(name, "id", window.getContext().getPackageName());
+        return id != 0 ? id : fallback;
+    }
+
+    private boolean isComposer(ViewGroup panel) {
+        View field = panel.findViewById(fieldId), send = panel.findViewById(sendId);
+        return "k99".equals(part(panel)) && field instanceof TextView && field.isShown()
+                && "gxs".equals(part(field)) && field.getParent() instanceof ViewGroup
+                && "gxq".equals(part((View) field.getParent())) && send != null && "fgb".equals(part(send));
+    }
+
+    // Prefer TikTok's resource names. Numeric fallbacks are from 48.4.2 only
+    // and never override a competing resource name.
+    private static String part(View view) {
+        String name = ThemePanelContrast.name(view);
+        if (!name.isEmpty()) return name;
+        switch (view.getId()) {
+            case 0x7f0a2a01: return "k99";
+            case 0x7f0a184c: return "gxq";
+            case 0x7f0a184d: return "gxr";
+            case 0x7f0a184e: return "gxs";
+            case 0x7f0a3b0b: return "nf5";
+            case 0x7f0a4329: return "oyb";
+            case 0x7f0a106f: return "fgb";
+            case 0x7f0a76a5: return "ykk";
+            case 0x7f0a76a2: return "ykh";
+            case 0x7f0a76a3: return "yki";
+            case 0x7f0a3f88: return "o_8";
+            case 0x7f0a3ec0: return "o4t";
+            case 0x7f0a3dba: return "nxq";
+            case 0x7f0a41a8: return "onx";
+            case 0x7f0a4069: return "ofa";
+            default: return "";
+        }
+    }
+
+    private void paintComposer(View view, int depth) {
+        if (budget-- <= 0 || depth > 16 || view.getVisibility() != View.VISIBLE
+                || view.getAlpha() == 0f || view instanceof WebView) return;
+        String slot = part(view);
+        switch (slot) {
+            case "fgb": case "rfu": case "ips": case "jqo":
+            case "gzh": case "dfx": // Preserve send state, emojis and attachments.
+                return;
+            case "k99": case "r5n": case "mfr": case "ipj": case "k95":
+            case "nin": case "gx2": case "gxr": case "k9k": case "nf5": case "gxq":
+            case "ykk": case "ykh": case "yki":
+                if (!(view instanceof ViewGroup)) return;
+                Drawable fill = view.getBackground();
+                if (fill instanceof ColorDrawable) {
+                    if (view == composer || Color.alpha(((ColorDrawable) fill).getColor()) != 0)
+                        background(view, surface);
+                } else if (fill != null) {
+                    backdrop(view, surface); // Keep the native corner radius and outline.
+                } else if (view == composer) background(view, surface);
+                if ("k95".equals(slot)) return; // Do not descend into the emoji adapter.
+                break;
+            case "oyb":
+                backdrop(view);
+                return;
+            case "gxs":
+                if (view instanceof TextView) {
+                    backdrop(view);
+                    label((TextView) view, text, true);
+                }
+                return;
+            case "o_8": case "o4t": case "nxq": case "onx": case "ofa":
+                if (view instanceof ImageView) {
+                    ImageView button = (ImageView) view;
+                    Drawable glyph = button.getDrawable();
+                    if (button.isSelected() || button.isActivated() || glyph == null
+                            || glyph instanceof android.graphics.drawable.BitmapDrawable
+                            || glyph instanceof android.graphics.drawable.Animatable) {
+                        Saved old = saved.remove(button);
+                        if (old != null) old.restore(button);
+                    } else control(button);
+                }
+                return;
+        }
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount() && budget > 0; i++)
+            paintComposer(group.getChildAt(i), depth + 1);
     }
 
     // The active 48.4.2 sheet is a sibling of the feed in gz4, not a pager page.
@@ -183,9 +332,17 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
             return column != null && direct(column, 0x7f0a18b1) != null
                     && group.isShown() && group.getGlobalVisibleRect(visible) ? group : null;
         }
-        if (id == 0x7f0a6ea3) { // x36: only inspect the overlay host, never its chat or feed siblings.
-            ViewGroup overlay = direct(group, 0x7f0a187f);
-            return overlay == null ? null : locate(overlay, depth + 1);
+        if (id == 0x7f0a6ea3) {
+            // Search in SplashActivity nests a second x36 around the detail player.
+            // Only follow direct x36 hosts and their gz4 overlays in front-to-back
+            // order. Never walk the retained pager, chat or the collapsed footer.
+            for (int i = group.getChildCount() - 1; i >= 0 && budget > 0; i--) {
+                View child = group.getChildAt(i);
+                if (child.getId() != 0x7f0a187f && child.getId() != 0x7f0a6ea3) continue;
+                ViewGroup found = locate(child, depth + 1);
+                if (found != null) return found;
+            }
+            return null;
         }
         if (id == 0x7f0a1523 || id == 0x7f0a9cf2 || id == 0x7f0a4c3e) return null;
         for (int i = group.getChildCount() - 1; i >= 0 && budget > 0; i--) {
@@ -195,11 +352,61 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
         return null;
     }
 
+    // The recorder reuses gwe and its waveform. Only the comment's own gwb contains
+    // the playback bubble and transcript together. Map their native ink once.
+    private void voice(ViewGroup group) {
+        if (!(group.getParent() instanceof ViewGroup)
+                || ((ViewGroup) group.getParent()).getId() != 0x7f0a1abb // hdk
+                || !group.isHardwareAccelerated() || !visibleHere(group)) return;
+        ViewGroup player = direct(group, 0x7f0a1817); // gwa
+        ViewGroup row = player == null ? null : direct(player, 0x7f0a181b); // gwe
+        if (row == null) return;
+        View wave = row.findViewById(0x7f0a9c92); // wave_view_audio_preview
+        View time = row.findViewById(0x7f0a8ccd); // tv_audio_playback_time
+        if (wave == null || wave.getParent() != row || !(time instanceof TextView)
+                || time.getParent() != row || !time.isShown()) return;
+        // A light timestamp indicates that TikTok already uses a dark player.
+        int ink = ((TextView) time).getCurrentTextColor();
+        if (Color.alpha(ink) == 0 || Color.luminance(ink) >= .45f) return;
+        int type = group.getLayerType();
+        if (type == View.LAYER_TYPE_NONE) {
+            if (voicePaint == null) {
+                if (!ThemeEngine.isDarkUi(group.getContext())) return;
+                voicePaint = SparkPanel.palette(input, text);
+            }
+            group.setLayerType(View.LAYER_TYPE_HARDWARE, voicePaint);
+            if (!voices.containsKey(group)) group.addOnAttachStateChangeListener(this);
+        } else if (type != View.LAYER_TYPE_HARDWARE || !voices.containsKey(group)) return;
+        voices.put(group, Boolean.TRUE);
+    }
+
+    private void releaseVoice(View group) {
+        group.removeOnAttachStateChangeListener(this);
+        if (group.getLayerType() == View.LAYER_TYPE_HARDWARE) group.setLayerType(View.LAYER_TYPE_NONE, null);
+    }
+
+    private void sweepVoices(boolean all) {
+        if (voices.isEmpty()) return;
+        Iterator<Map.Entry<View, Boolean>> it = voices.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<View, Boolean> entry = it.next();
+            if (!all && entry.getValue()) entry.setValue(Boolean.FALSE);
+            else {
+                View group = entry.getKey();
+                it.remove();
+                if (group != null) releaseVoice(group);
+            }
+        }
+    }
+
     private void visit(View view, int depth) {
-        if (budget-- <= 0 || depth > 32 || view.getVisibility() != View.VISIBLE
+        if (view == composer || budget-- <= 0 || depth > 32 || view.getVisibility() != View.VISIBLE
                 || view.getAlpha() == 0f || view instanceof WebView) return;
         int id = view.getId();
         switch (id) {
+            case 0x7f0a1818: // gwb, no separate tints inside the composited bubble
+                if (view instanceof ViewGroup) voice((ViewGroup) view);
+                return;
             case 0x7f0a2cfe: // avatar
             case 0x7f0a1866: // attachment
             case 0x7f0a6c5b: // sibling content page
@@ -288,13 +495,15 @@ final class CommentSurface implements ViewTreeObserver.OnPreDrawListener,
         }
     }
 
-    private void backdrop(View view) {
+    private void backdrop(View view) { backdrop(view, input); }
+
+    private void backdrop(View view, int color) {
         if (view.getBackground() == null) return;
         Saved s = state(view);
         ColorStateList current = view.getBackgroundTintList();
-        if (current != null && current == s.appliedBackdrop && current.getDefaultColor() == input) return;
+        if (current != null && current == s.appliedBackdrop && current.getDefaultColor() == color) return;
         if (current != s.appliedBackdrop) s.backgroundTint = current;
-        view.setBackgroundTintList(ColorStateList.valueOf(input));
+        view.setBackgroundTintList(ColorStateList.valueOf(color));
         s.appliedBackdrop = view.getBackgroundTintList();
     }
 

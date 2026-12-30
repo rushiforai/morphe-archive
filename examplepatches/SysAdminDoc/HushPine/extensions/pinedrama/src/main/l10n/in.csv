@@ -233,6 +233,7 @@ Cancel,Batal
 Capture crash reports locally,Rekam laporan mogok di perangkat
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.,Pilih %1$d sampai %2$d video. Nilai di luar rentang ini memakai batas valid terdekat. Mulai ulang PineDrama agar berlaku.
 Choose a backup file. Your current settings are kept for Undo.,Pilih berkas cadangan. Pengaturanmu yang sekarang disimpan untuk Urungkan.
+"Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.","Pilih file pengaturan. Pengaturan di dalamnya berlaku untuk semua akun di aplikasi PineDrama ini, dan pengaturanmu yang sekarang disimpan untuk Urungkan."
 "Pick a folder on internal storage, not an SD card","Pilih folder di penyimpanan internal, bukan kartu SD"
 Choose a preset to fill the SIM details.,Pilih preset untuk mengisi detail SIM.
 Choose a subfolder under %1$s.,Pilih subfolder di %1$s.
@@ -823,6 +824,7 @@ Save field values,Simpan nilai bidang
 Save full report,Simpan laporan lengkap
 Save media,Simpan media
 Saves your HushPine settings and Feature Gate Lab rules to a file.,Menyimpan pengaturan HushPine dan aturan Feature Gate Lab ke satu file.
+"Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.","Simpan sakelar dan pilihan daftar HushPine ke satu file, bersama aturan Feature Gate Lab. Semuanya berlaku untuk semua akun di aplikasi PineDrama ini."
 Saves PineDrama's latest crash report on this phone so it can go in the diagnostic report.,Menyimpan laporan error PineDrama terbaru di ponsel ini agar bisa dimasukkan ke laporan diagnostik.
 Save the sound as well,Simpan suaranya juga
 Save videos without sound,Simpan video tanpa suara

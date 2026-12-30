@@ -49,10 +49,12 @@ $WalkSteps = @(
     [pscustomobject]@{ Id = 'inbox'; Kind = 'inbox'; Link = ''
         Activity = '^com\.facebook\.orca/(?:\.auth\.StartScreenActivity|com\.facebook\.messenger\.neue\.MainActivity)\z'
         Marker = '<node\b[^>]*\bcontent-desc="New message"' }
-    # The main page shows its groups under small-caps names (PRIVACY first), which only it writes in capitals; a
-    # category page shows its own settings, and Your choices is the one with Copy setup near its top.
+    # The main page (the 2026-12-28 redesign) names HushMessenger in its bar, where a category page names itself, and
+    # lists the categories as rows, Privacy first. A category page's tabs name Privacy too, but never with the brand,
+    # and a main page whose rows didn't build has the brand alone. A row with new settings reads "Privacy. New" to
+    # TalkBack. Your choices is the page with Copy setup near its top.
     [pscustomobject]@{ Id = 'settings-home'; Kind = 'settings'; Page = 'home'; Activity = $WalkSettingsComponent
-        Marker = '(?-i)<node\b[^>]*\btext="PRIVACY"' }
+        Marker = '(?s-i)\A(?=.*?<node\b[^>]*\btext="HushMessenger"[^>]*\bclass="android\.widget\.TextView")(?=.*?<node\b[^>]*\bclass="android\.widget\.Button"[^>]*\bcontent-desc="Privacy(?:\. [^"]*)?")' }
     [pscustomobject]@{ Id = 'settings-choices'; Kind = 'settings'; Page = 'choices'; Activity = $WalkSettingsComponent
         Marker = '<node\b[^>]*\btext="Copy setup"' }
     # Section is the category page holding the button, opened through the launch extra.

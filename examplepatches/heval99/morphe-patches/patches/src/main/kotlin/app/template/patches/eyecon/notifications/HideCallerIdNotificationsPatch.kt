@@ -31,7 +31,7 @@ private const val STOP_FOREGROUND_REMOVE = 1
 @Suppress("unused")
 val hideCallerIdNotificationsPatch = bytecodePatch(
     name = "Hide caller ID notifications",
-    description = "Hides the 'Caller ID is active' and 'Starting caller ID' notifications.",
+    description = "Hides the 'Caller ID is active' and 'Starting caller ID' notifications. Android may then stop caller ID sooner in the background.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_EYECON)

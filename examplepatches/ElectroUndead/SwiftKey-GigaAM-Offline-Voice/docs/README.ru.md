@@ -21,6 +21,10 @@
   <a href="https://boosty.to/electroundead"><img src="https://img.shields.io/badge/Boosty-Поддержать-F15F2C" alt="Boosty" /></a>
 </p>
 
+<p align="center">
+  <a href="https://morphe.software/add-source?github=ElectroUndead/SwiftKey-GigaAM-Offline-Voice&amp;name=SwiftKey%20Reborn"><img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20INSTALL-1a73e8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
+</p>
+
 # SwiftKey Reborn — Офлайн-голос (GigaAM и TinyASR) и моды
 
 **SwiftKey Reborn** — набор патчей Morphe для Microsoft SwiftKey с офлайн- и облачным голосовым вводом (**GigaAM v4 ONNX**, **GigaAM v4 Dev GGUF**, **GigaAM Multilingual v2 (21 язык, Q4_K_M / Q8_0 / ONNX)**, **Telegram TinyASR**, **GigaAM Ukrainian**, а также **Deepgram / Groq / ElevenLabs** и кнопка **✨ AI**), **встроенной панелью диктовки**, **каталогом 76 тем и 31 раскладки**, **Студией тем (Theme Studio)**, **Студией раскладок (Layout Studio)**, **Зонами жестов**, **Жидким стеклом (Liquid Glass v2)**, **Keys Cafe 60 FPS**, **панелью редактирования текста 5×6**, **бесконечным буфером обмена с бэкапом** и фирменным оформлением **SwiftKey Reborn**.
@@ -57,8 +61,14 @@
 
 ### Сборка через Morphe Manager
 
-1. Установите [Morphe Manager](https://github.com/MorpheApp/morphe-manager).
-2. Добавьте удалённый источник патчей (прямая `raw`-ссылка):
+1. Установите [Morphe Manager](https://morphe.software/).
+2. Нажмите кнопку ниже, чтобы добавить источник **SwiftKey Reborn** в Morphe Manager в один клик (для бета-сборок SwiftKey Beta `9.13.22.5` достаточно включить тумблер **Предрелизные патчи** в карточке источника):
+
+<p>
+  <a href="https://morphe.software/add-source?github=ElectroUndead/SwiftKey-GigaAM-Offline-Voice&amp;name=SwiftKey%20Reborn"><img src="https://img.shields.io/badge/ADD%20TO%20MORPHE-1--TAP%20INSTALL-1a73e8?style=for-the-badge&amp;logo=android&amp;logoColor=white" alt="Add to Morphe — 1-Tap Install" /></a>
+</p>
+
+Или добавьте удалённый источник вручную (прямая `raw`-ссылка):
 
 | Вариант | Ветка | Ссылка источника для Morphe Manager |
 |---|---|---|

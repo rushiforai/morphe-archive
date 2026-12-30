@@ -34,14 +34,15 @@ internal const val EVENT_LIST_RESPONSE = "Lcom/sofascore/model/newNetwork/EventL
  * them so a rename fails here, not silently at runtime.
  */
 internal val REFLECTED_METHODS = mapOf(
-    "${MODEL}Category;" to listOf("getAlpha2", "getSlug", "getName"),
+    "${MODEL}Category;" to listOf("getAlpha2", "getSlug", "getName", "getSport"),
+    "${MODEL}Sport;" to listOf("getSlug"),
     "Lcom/sofascore/model/newNetwork/CategoryWrapper;" to listOf("getCategory", "getUniqueTournamentIds"),
     "Lcom/sofascore/model/network/response/SearchEntity;" to listOf("getType", "getEntity"),
     "${MODEL}Event;" to listOf("getTournament", "getHomeTeam", "getAwayTeam"),
-    "${MODEL}Tournament;" to listOf("getCategory", "getUniqueTournament"),
-    "${MODEL}UniqueTournament;" to listOf("getCategory", "getId", "getName"),
+    "${MODEL}Tournament;" to listOf("getCategory", "getUniqueTournament", "getCompetitionType"),
+    "${MODEL}UniqueTournament;" to listOf("getCategory", "getId", "getName", "getSlug", "getGender", "getCompetitionType"),
     "${MODEL}UniqueStage;" to listOf("getCategory"),
-    "${MODEL}Team;" to listOf("getCategory", "getCountry", "getId"),
+    "${MODEL}Team;" to listOf("getCategory", "getCountry", "getId", "getNational"),
     "${MODEL}Country;" to listOf("getAlpha2", "getSlug", "getName"),
     "${MODEL}Player;" to listOf("getTeam"),
     EVENT_LIST_RESPONSE to listOf("getEvents"),
@@ -73,7 +74,7 @@ internal fun MethodReference.sameMethod(other: MethodReference) =
  * it. In 26.10.19 to 26.12.07 these are R8-merged invokeSuspend switches, one case per request; each
  * request's case returns its result, directly or after resuming, through one return-object.
  */
-private fun BytecodePatchContext.requestCallers(apis: List<MethodReference>): List<MutableMethod> {
+internal fun BytecodePatchContext.requestCallers(apis: List<MethodReference>): List<MutableMethod> {
     val found = apis.map { mutableListOf<Pair<String, Method>>() }
     classDefForEach { classDef ->
         classDef.methods.forEach { m ->
@@ -86,7 +87,7 @@ private fun BytecodePatchContext.requestCallers(apis: List<MethodReference>): Li
     }
     return apis.mapIndexed { i, api ->
         val (type, caller) = found[i].singleOrNull()
-            ?: throw PatchException("Hide countries/competitions: ${found[i].size} callers of ${api.definingClass}->${api.name}, expected one")
+            ?: throw PatchException("${found[i].size} callers of ${api.definingClass}->${api.name}, expected one")
         mutableClassDefBy(type).methods.single { MethodUtil.methodSignaturesMatch(it, caller) }
     }
 }
@@ -120,7 +121,7 @@ private val MOVE_OBJECTS = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, 
  * suspended path returns the suspend marker in v0 and the resumed path copies p1 into v0, all
  * through the same return).
  */
-private fun MutableMethod.requestReturn(api: MethodReference): Pair<Int, Int> {
+internal fun MutableMethod.requestReturn(api: MethodReference): Pair<Int, Int> {
     val calls = instructions.indices.filter { getInstruction(it).methodReference()?.sameMethod(api) == true }
     val call = calls.singleOrNull()
         ?: throw PatchException("$definingClass->$name calls $api ${calls.size} times")

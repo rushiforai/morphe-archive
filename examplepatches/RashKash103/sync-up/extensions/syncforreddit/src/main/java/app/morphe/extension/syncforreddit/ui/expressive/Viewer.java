@@ -1,5 +1,6 @@
 package app.morphe.extension.syncforreddit.ui.expressive;
 
+import app.morphe.extension.syncforreddit.ui.Ids;
 import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -238,7 +239,7 @@ final class Viewer {
     @SuppressWarnings("deprecation")
     private static void footInTheGround(Activity activity, View root, boolean shown) {
         android.view.Window window = activity.getWindow();
-        if (window == null || !activity.getClass().getSimpleName().startsWith("MultiImage")) return;
+        if (window == null || !Ids.className(activity).startsWith("MultiImage")) return;
         View decor = window.getDecorView();
         if (!shown) {
             Integer was = bars.remove(decor);
@@ -323,22 +324,115 @@ final class Viewer {
             this.density = density;
         }
 
+        /*
+         * Sync moves the slider from a timer about every 30ms, and a GIF's slider counts frames,
+         * so a short clip's position arrives in steps a screen drawing 120 times a second shows
+         * as jumps. The track is drawn moving at the pace the clip has played since it last
+         * started or was moved, worked out over that whole stretch so one late position does not
+         * change it, and eases toward each position Sync gives rather than jumping to it. The
+         * handle is drawn here at the same place. A step back or a large step forward (a seek or
+         * a loop) starts it again from the position given, at the pace it had, and no new
+         * position for three times as long as they have been taking (a pause) settles it back on
+         * the position given. While playing on it never steps back, and while the slider is held
+         * it is drawn exactly where the slider is.
+         */
+        private int lastLevel = -1;
+        private double lastAt;
+        private int fromLevel;
+        private double fromAt;
+        private double gap;
+        private float drawnLast = -1;
+        private double drawnAt;
+        /** The pace worked out before the last seek or loop, which neither of them changes. */
+        private double pace;
+
+        private static double now() {
+            return System.nanoTime() / 1e6;
+        }
+
         @Override
         protected boolean onLevelChange(int level) {
+            double now = now();
+            int step = level - lastLevel;
+            double took = now - lastAt;
+            if (lastLevel < 0 || step < 0 || step > 1500 || took > 500) {
+                if (lastAt - fromAt >= 100 && lastLevel > fromLevel) {
+                    pace = (lastLevel - fromLevel) / (lastAt - fromAt);
+                }
+                fromLevel = level;
+                fromAt = now;
+                gap = 0;
+                drawnLast = -1;
+            } else {
+                gap = gap > 0 ? gap * 0.8 + took * 0.2 : took;
+            }
+            lastLevel = level;
+            lastAt = now;
             invalidateSelf();
             return true;
         }
 
+        /** Where the track is drawn to, as a level out of 10000. */
+        private float shown() {
+            double now = now();
+            Callback holder = getCallback();
+            boolean held = holder instanceof android.view.View
+                    && ((android.view.View) holder).isPressed();
+            double span = lastAt - fromAt;
+            double perMs = span >= 100 && lastLevel > fromLevel
+                    ? (lastLevel - fromLevel) / span : pace;
+            if (held || lastLevel < 0 || perMs <= 0) {
+                // Being dragged, or nothing to go on: exactly where the slider is.
+                drawnLast = -1;
+                return getLevel();
+            }
+            double since = now - lastAt;
+            double patience = Math.max(90, gap * 3);
+            double drawn;
+            if (since <= patience) {
+                double target = lastLevel + perMs * since;
+                if (drawnLast < 0) {
+                    drawn = target;
+                } else {
+                    drawn = drawnLast + perMs * (now - drawnAt);
+                    drawn += (target - drawn) * 0.12;
+                    drawn = Math.max(drawn, drawnLast);
+                }
+                invalidateSelf();
+            } else {
+                // Paused: settle back on the position the video stopped at.
+                drawn = drawnLast < 0 ? lastLevel : drawnLast + (lastLevel - drawnLast) * 0.25;
+                if (Math.abs(drawn - lastLevel) > 1) invalidateSelf();
+                else drawn = lastLevel;
+            }
+            drawnLast = (float) Math.min(10000, drawn);
+            drawnAt = now;
+            return drawnLast;
+        }
+
+        /** The handle, drawn at the track's own position rather than at the step Sync gave. */
+        private void drawHandle(Canvas canvas, float at) {
+            if (handle == null) return;
+            float wide = handle.getIntrinsicWidth();
+            float tall = handle.getIntrinsicHeight();
+            float middle = getBounds().exactCenterY();
+            rect.set(at - wide / 2f, middle - tall / 2f, at + wide / 2f, middle + tall / 2f);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFFFFFFFF);
+            canvas.drawRoundRect(rect, wide / 2f, wide / 2f, paint);
+        }
+
         @Override
         public void draw(@NonNull Canvas canvas) {
+            float level = shown();
             if (ExpressiveConfig.wavySeek) {
-                drawWave(canvas);
+                drawWave(canvas, level);
                 return;
             }
             Rect bounds = getBounds();
             float tall = Math.min(16 * density, bounds.height());
             float top = bounds.exactCenterY() - tall / 2f;
-            float at = bounds.left + bounds.width() * getLevel() / 10000f;
+            float at = bounds.left + bounds.width() * level / 10000f;
             float clear = 2 * density + 6 * density;
             float round = tall / 2f;
             float inner = 2 * density;
@@ -353,6 +447,7 @@ final class Viewer {
                 rect.set(at + clear, top, bounds.right, top + tall);
                 drawRounded(canvas, rect, inner, round);
             }
+            drawHandle(canvas, at);
         }
 
         private final android.graphics.Path wave = new android.graphics.Path();
@@ -363,13 +458,13 @@ final class Viewer {
          * handle as the flat track is. Sync moves the slider every 30ms while a video plays, so
          * the wave moves on its own and stands still while the video is paused (issue #88).
          */
-        private void drawWave(Canvas canvas) {
+        private void drawWave(Canvas canvas, float level) {
             Rect bounds = getBounds();
             float stroke = 4 * density;
             float amplitude = 3 * density;
             float length = 24 * density;
             float middle = bounds.exactCenterY();
-            float at = bounds.left + bounds.width() * getLevel() / 10000f;
+            float at = bounds.left + bounds.width() * level / 10000f;
             float clear = 2 * density + 6 * density;
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
@@ -395,6 +490,7 @@ final class Viewer {
                 canvas.drawLine(at + clear, middle, bounds.right - stroke / 2f, middle, paint);
             }
             paint.setStyle(Paint.Style.FILL);
+            drawHandle(canvas, at);
         }
 
         private void drawRounded(Canvas canvas, RectF rect, float left, float right) {
@@ -425,21 +521,18 @@ final class Viewer {
 
     /** The slider's handle: a bar 4dp wide, taller than the track. */
     private static final class Handle extends Drawable {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF rect = new RectF();
         private final float density;
 
         Handle(float density) {
             this.density = density;
-            paint.setColor(0xFFFFFFFF);
         }
 
+        /**
+         * Nothing: the track draws the handle where it draws the position, which moves more
+         * smoothly than the slider places its thumb. The thumb is still there to be held.
+         */
         @Override
-        public void draw(@NonNull Canvas canvas) {
-            Rect bounds = getBounds();
-            rect.set(bounds);
-            canvas.drawRoundRect(rect, rect.width() / 2f, rect.width() / 2f, paint);
-        }
+        public void draw(@NonNull Canvas canvas) {}
 
         @Override
         public int getIntrinsicWidth() {

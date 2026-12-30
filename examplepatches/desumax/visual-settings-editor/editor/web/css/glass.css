@@ -63,7 +63,7 @@
   --g-bg-img: radial-gradient(120% 55% at 0% 0%, rgba(72,112,255,.46), transparent 62%), radial-gradient(90% 50% at 100% 28%, rgba(0,186,176,.32), transparent 62%), radial-gradient(110% 60% at 22% 100%, rgba(150,78,255,.36), transparent 64%), radial-gradient(80% 45% at 100% 92%, rgba(255,110,150,.2), transparent 60%);
   /* Flat: nothing bends, so what floats over the list is near opaque */
   --gx-dlg: rgba(24,22,36,.95); --gx-menu: rgba(24,22,36,.95); --gx-snack: rgba(24,22,36,.92); --gx-float-fx: none; --gx-dlg-fx: none; --gx-knob-fx: none;
-  --m-bg: #0a0c14; --m-surface: #0a0c14; --m-c-lowest: rgba(0,0,0,.25); --m-c: rgba(255,255,255,.035); --m-c-high: rgba(255,255,255,.09); --m-c-highest: rgba(255,255,255,.14);
+  --m-bg: #0a0c14; --m-c-lowest: rgba(0,0,0,.25); --m-c: rgba(255,255,255,.035); --m-c-high: rgba(255,255,255,.09); --m-c-highest: rgba(255,255,255,.14);
   --m-on: #f4f6fc; --m-on-var: rgba(236,240,252,.82); --m-outline: rgba(255,255,255,.32); --m-outline-var: rgba(255,255,255,.16);
   --m-primary: #9fcaff; --m-on-primary: #05213f; --m-primary-c: rgba(120,170,255,.22); --m-on-primary-c: #dcebff; --m-secondary-c: rgba(255,255,255,.12);
   --lk-grey: rgba(28,28,38,.9); --lk-veil: rgba(28,28,38,.84); --r-l: 22px; --r-li: 24px;
@@ -106,19 +106,19 @@ html.inapp .phone.theme-glass #picker { background-image: linear-gradient(var(--
 
 /* role: card */
 .theme-glass .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards */
-.theme-glass .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--g-card); border-radius: 22px; margin-bottom: 2px; overflow: hidden; } /* close together, only a hair apart */
+.theme-glass .group > :is(.row, .unit, .shared) { background-color: var(--g-card); border-radius: 22px; margin-bottom: 2px; overflow: hidden; } /* close together, only a hair apart */
 .theme-glass .group > .row { box-shadow: var(--g-card-edge); }
 .theme-glass .group > :is(.unit, .shared) { display: flow-root; } /* overflow: clip alone let the first part's margin out of the card */
-.theme-glass .group > :is(.unit, .zgrid, .shared) { position: relative; isolation: isolate; overflow: clip; } /* isolate: the rim stays under the sticky preview and the menus */
+.theme-glass .group > :is(.unit, .shared) { position: relative; isolation: isolate; overflow: clip; } /* isolate: the rim stays under the sticky preview and the menus */
 /* the rim over the rows inside, in two parts that never change size: the top and sides, taller than any group and cut
    off by it, and the bottom with its corners, which moves with its end (all but the outermost pixel at each side, which the tall part draws: drawn by both it was darker there). As one box as tall as the group, the whole rim was drawn
    anew at every frame of a fold. (overflow: clip above: the tall part must not make the group scroll) */
-.theme-glass .group > :is(.unit, .zgrid, .shared)::after { content: ""; position: absolute; inset: 0 0 auto; height: 20000px; border-radius: inherit; box-shadow: var(--g-card-edge); pointer-events: none; z-index: 6; }
-.theme-glass .group > :is(.unit, .zgrid, .shared)::before { content: ""; position: absolute; inset: auto 0 0; height: 44px; border-radius: 0 0 22px 22px; box-shadow: inset 0 0 0 1px var(--g-card-rim); clip-path: inset(2px 1px 0); pointer-events: none; z-index: 6; }
-.theme-glass .group > .row, .theme-glass .group > .shared, .theme-glass .group > .unit > .row:first-child, .theme-glass .group > .zgrid, .theme-glass .group > * + .zgrid, .theme-glass .zgrid + * { border-top: 0; }
+.theme-glass .group > :is(.unit, .shared)::after { content: ""; position: absolute; inset: 0 0 auto; height: 20000px; border-radius: inherit; box-shadow: var(--g-card-edge); pointer-events: none; z-index: 6; }
+.theme-glass .content.stacked .group > :is(.unit, .shared)::after { height: auto; bottom: 0; } /* (a tablet's two columns are balanced by what the cards hold, cut off or not) */
+.theme-glass .group > :is(.unit, .shared)::before { content: ""; position: absolute; inset: auto 0 0; height: 44px; border-radius: 0 0 22px 22px; box-shadow: inset 0 0 0 1px var(--g-card-rim); clip-path: inset(2px 1px 0); pointer-events: none; z-index: 6; }
+.theme-glass .group > .row, .theme-glass .group > .shared, .theme-glass .group > .unit > .row:first-child { border-top: 0; }
 .theme-glass .group > .row:is(.sel, .selout)::before, .theme-glass .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
-.theme-glass .kids .row, .theme-glass .shared > .row + .row, .theme-glass .zcol .row + .row, .theme-glass .zcol .unit + .row, .theme-glass .zcol .unit + .unit > .row:first-child, .theme-glass .zcol .row + .unit > .row:first-child { border-top-color: var(--g-line); }
-.theme-glass .zgrid > .row.zprev { border-left-color: var(--g-line); }
+.theme-glass .kids .row, .theme-glass .shared > .row + .row { border-top-color: var(--g-line); }
 .theme-glass .pick { background-color: var(--g-card); box-shadow: var(--g-card-edge); border-radius: 18px; }
 .theme-glass .pick[aria-current="true"] { background-color: rgba(255,255,255,.14); box-shadow: var(--g-thumb-edge); }
 .theme-glass .tut .tlist, .theme-glass .tut .tbar7, .theme-glass .tut .tres, .theme-glass .tut .tstyle { background: rgba(255,255,255,.07); box-shadow: var(--g-card-edge); }

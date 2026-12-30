@@ -13,6 +13,7 @@ public enum FlagState {
 
     @Override
     public String toString() {
-        return name().toLowerCase();
+        // The saved value: in Turkish the default locale would turn DISABLE into "d\u0131sable".
+        return name().toLowerCase(java.util.Locale.ROOT);
     }
 }

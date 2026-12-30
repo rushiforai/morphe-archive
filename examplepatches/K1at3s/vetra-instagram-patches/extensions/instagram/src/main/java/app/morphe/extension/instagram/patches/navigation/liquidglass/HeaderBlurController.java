@@ -400,6 +400,8 @@ final class HeaderBlurController {
         View scroller = scroller(h);
         if (live && scroller != null) followChip.apply(scroller);
         enforceTitle(h, scroller, tray != 0);
+        View titleText = titleTextId != 0 ? h.header.findViewById(titleTextId) : null;
+        if (titleText != null) centerTitle(h.header, titleText);
         if (h.shift != null && h.shift.apply(inset)) relaidOut = true;
         if (scroller != null && inset > 0) {
             // The list's padding now covers the status bar: let content show there.
@@ -873,6 +875,24 @@ final class HeaderBlurController {
                 chevron.setColorFilter(h.chevronOwn);
             }
         }
+    }
+
+    /**
+     * Instagram lays "For you" out at the top of its box, a few dp above the buttons beside it.
+     * On iOS they share one line, so the title's row moves to the middle of the header.
+     */
+    static void centerTitle(View header, View title) {
+        if (!(title.getParent() instanceof View)) return;
+        View row = (View) title.getParent();
+        if (row == header || row.getHeight() <= 0 || row.getHeight() > header.getHeight()) return;
+        float center = row.getHeight() / 2f;
+        for (View v = row; v != header; ) {
+            center += v.getTop();
+            if (!(v.getParent() instanceof View)) return;
+            v = (View) v.getParent();
+        }
+        float shift = header.getHeight() / 2f - center;
+        if (Math.abs(row.getTranslationY() - shift) >= 1f) row.setTranslationY(shift);
     }
 
     /** The feed is at its top: nothing above it, or its stories row still reaches under the header. */

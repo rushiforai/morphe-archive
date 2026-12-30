@@ -31,6 +31,7 @@ final class Diagnostics {
         line(out, "engine", (HevalSettings.isReady() ? "ready" : "not initialised") + " via " + HevalSettings.initSource()
                 + (HevalSettings.isEngineFailed() ? ", failed: " + HevalSettings.engineError() : ""));
         line(out, "paused", String.valueOf(HevalSettings.isPaused()));
+        if (HevalSettings.isShowingHidden()) line(out, "showing_hidden_matches", "true");
         line(out, "safe_mode", String.valueOf(HevalSettings.isSafeMode()));
         line(out, "crash_streak", String.valueOf(CrashGuard.crashStreak()));
         String lastCrash = CrashGuard.lastCrash();
@@ -56,6 +57,9 @@ final class Diagnostics {
             String missing = HevalSettings.missingDependency(feature);
             if (missing != null) out.append(", missing=").append(missing);
             out.append('\n');
+        }
+        for (java.util.Map.Entry<String, String> failure : HevalSettings.sharedFailures().entrySet()) {
+            out.append("  ").append(failure.getKey()).append(": failure=").append(failure.getValue()).append('\n');
         }
         return out.toString();
     }

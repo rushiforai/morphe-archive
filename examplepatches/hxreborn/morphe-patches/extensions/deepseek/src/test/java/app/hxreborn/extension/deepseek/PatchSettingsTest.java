@@ -485,6 +485,23 @@ public final class PatchSettingsTest {
     }
 
     @Test
+    public void keepContinueInNewChatOffWhenThePatchIsNotApplied() {
+        PatchSettings.initialize(RuntimeEnvironment.getApplication());
+
+        Assert.assertFalse(PatchSettings.continueInNewChat());
+    }
+
+    @Test
+    @Config(shadows = AppliedContinueInNewChat.class)
+    public void continueInNewChatUntilTheSwitchIsTurnedOff() {
+        PatchSettings.initialize(RuntimeEnvironment.getApplication());
+
+        Assert.assertTrue(PatchSettings.continueInNewChat());
+        PatchSettings.setEnabled(PatchSettings.CONTINUE_IN_NEW_CHAT, false);
+        Assert.assertFalse(PatchSettings.continueInNewChat());
+    }
+
+    @Test
     public void keepTextWaveOffWhenThePatchIsNotApplied() {
         PatchSettings.initialize(RuntimeEnvironment.getApplication());
 
@@ -493,19 +510,39 @@ public final class PatchSettingsTest {
 
     @Test
     @Config(shadows = AppliedTextWave.class)
-    public void waveTextWhenThePatchIsAppliedByDefault() {
+    public void waveTextWhenTheSwitchIsOn() {
         PatchSettings.initialize(RuntimeEnvironment.getApplication());
+        PatchSettings.setEnabled(PatchSettings.TEXT_WAVE, true);
 
         Assert.assertTrue(PatchSettings.textWave());
     }
 
     @Test
     @Config(shadows = AppliedTextWave.class)
-    public void keepTextPlainWhenTheWaveSwitchIsOff() {
+    public void keepTextPlainUntilTheWaveSwitchIsTurnedOn() {
         PatchSettings.initialize(RuntimeEnvironment.getApplication());
-        PatchSettings.setEnabled(PatchSettings.TEXT_WAVE, false);
 
         Assert.assertFalse(PatchSettings.textWave());
+    }
+
+    @Test
+    @Config(shadows = AppliedEveryPatch.class)
+    public void keepTheHomeWhaleStillUntilTheSwitchIsTurnedOn() {
+        PatchSettings.initialize(RuntimeEnvironment.getApplication());
+
+        Assert.assertFalse(PatchSettings.spinHomeWhale());
+        PatchSettings.setEnabled(PatchSettings.SPIN_HOME_WHALE, true);
+        Assert.assertTrue(PatchSettings.spinHomeWhale());
+    }
+
+    @Test
+    @Config(shadows = AppliedEveryPatch.class)
+    public void keepBackgroundRepliesOffUntilTheSwitchIsTurnedOn() {
+        PatchSettings.initialize(RuntimeEnvironment.getApplication());
+
+        Assert.assertFalse(PatchSettings.backgroundReplies());
+        PatchSettings.setEnabled(PatchSettings.BACKGROUND_REPLIES, true);
+        Assert.assertTrue(PatchSettings.backgroundReplies());
     }
 
     @Implements(AppliedPatches.class)
@@ -551,6 +588,17 @@ public final class PatchSettingsTest {
         @Implementation
         protected static String metadata(String key, boolean description) {
             return (AppliedPatches.COPY_REPLY_REASONING.equals(key)) ? key : null;
+        }
+
+    }
+
+    @Implements(AppliedPatches.class)
+    @SuppressWarnings("unused")
+    public static final class AppliedContinueInNewChat {
+
+        @Implementation
+        protected static String metadata(String key, boolean description) {
+            return (AppliedPatches.CONTINUE_IN_NEW_CHAT.equals(key)) ? key : null;
         }
 
     }
@@ -619,6 +667,14 @@ public final class PatchSettingsTest {
             return (AppliedPatches.AMOLED_THEME.equals(key)) ? key : null;
         }
 
+    }
+
+    @Test
+    public void ignoreSavedInstructionsWhenThePatchIsNotApplied() {
+        PatchSettings.initialize(RuntimeEnvironment.getApplication());
+        PatchSettings.setText(PatchSettings.CUSTOM_INSTRUCTIONS, "Answer in three bullet points.");
+
+        Assert.assertEquals("", PatchSettings.customInstructions());
     }
 
     @Test

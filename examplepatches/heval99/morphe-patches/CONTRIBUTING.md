@@ -48,8 +48,9 @@ to it would send every user to a different bundle: a pull request that touches i
 - **One `AppTarget` per app: the newest version you verified.** On an update, replace the target and
   the test's version, do not append. Check that the APK's signer matches the developer's and keep or
   update the `signatures` hash in the `Compatibility`.
-- **Add a dated note** in `Constants.kt` saying what you verified (version, what you tested,
-  what you did not). Keep it truthful: "not run on a device" is a fine thing to write.
+- **Add a dated note** at the end of `docs/app-notes/<app>.md` saying what you verified (version, what
+  you tested, what you did not). A new app gets its own file; see the README there. Keep it truthful:
+  "not run on a device" is a fine thing to write.
 - **Fail loudly.** Use `.method` for anchors that must match. `methodOrNull?.` makes a patch report
   "Applied" while changing nothing once an update renames the target.
 - **Do not anchor on obfuscated class or method names.** They change every release. Use stable strings,

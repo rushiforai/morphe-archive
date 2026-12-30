@@ -208,6 +208,10 @@ public final class HarpyActivity extends Activity
     private LoginPage loginPage;
     private boolean showsLoginOverlay;
     private boolean loginAddMode;
+    private long loginOverlayInitialUid;
+    private int loginOverlayInitialAccountCount;
+    private Runnable backendReadyListener;
+    private boolean initialHomeRefreshTriggered;
     private android.view.ViewTreeObserver.OnGlobalLayoutListener imeLayoutListener;
     private int lastImeInsetPx;
     private LinearLayout topBar;
@@ -250,6 +254,7 @@ public final class HarpyActivity extends Activity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         activeInstance = this;
+        BackendInstaller.bootstrap(getApplicationContext());
         loadPreferences();
         HarpyI18n.init(this, appLanguage);
         if (TabSpec.migrateLegacyNames(tabSpecs)) {
@@ -436,12 +441,32 @@ public final class HarpyActivity extends Activity
             timelinePage.setFilterState(filterState);
             List<TweetModel> cached = TweetCache.load(this);
             if (!cached.isEmpty()) timelinePage.submitModels(cached);
+            initialHomeRefreshTriggered = HarpyBackend.isReady();
             hydrateCurrentUserProfile();
             routeLaunchDeepLink(getIntent());
         } else {
             timelinePage.setFilterState(filterState);
             showLoginOverlay();
         }
+        backendReadyListener = new Runnable() {
+            @Override
+            public void run() {
+                if (isFinishing() || isDestroyed()) return;
+                HarpyAccount.loadCurrentAccount(HarpyActivity.this);
+                if (!showsLoginOverlay && HarpyAccount.readActiveUserId(HarpyActivity.this) > 0L) {
+                    hydrateCurrentUserProfile();
+                    if (!initialHomeRefreshTriggered && timelinePage != null) {
+                        initialHomeRefreshTriggered = true;
+                        timelinePage.refreshHome();
+                    }
+                    if (pages[PAGE_MENTIONS] instanceof MentionsPage) {
+                        ((MentionsPage) pages[PAGE_MENTIONS]).prefetchNotifications();
+                    }
+                    routeLaunchDeepLink(getIntent());
+                }
+            }
+        };
+        HarpyAccount.addBackendReadyListener(backendReadyListener);
     }
 
     private void showLoginOverlay() {
@@ -467,6 +492,8 @@ public final class HarpyActivity extends Activity
         if (pageHost != null) pageHost.setVisibility(View.INVISIBLE);
         if (shellLayout != null) shellLayout.setVisible(false);
         loginAddMode = addMode;
+        loginOverlayInitialUid = HarpyAccount.readActiveUserId(this);
+        loginOverlayInitialAccountCount = HarpyAccount.listAccounts(this).size();
         loginPage = new LoginPage(this, new LoginPage.Host() {
             @Override
             public void onLoginSuccess(StockLoginClient.LoginAccount account) {
@@ -482,14 +509,12 @@ public final class HarpyActivity extends Activity
             @Override
             public void onOpenStockLogin() {
                 Intent stockIntent = new Intent();
-                stockIntent.setClassName(getPackageName(), "com.x.android.main.MainActivity");
-                stockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                stockIntent.putExtra(NavIntents.EXTRA_STOCK_HANDOFF, true);
+                stockIntent.setComponent(new android.content.ComponentName(
+                        getPackageName(), "com.x.android.main.MainActivity"));
                 try {
                     startActivity(stockIntent);
                 } catch (Throwable ignored) {
                 }
-                finish();
             }
         }, theme, statusBarHeightPx, resourceDimen("navigation_bar_height"),
                 addMode, addMode);
@@ -1040,14 +1065,50 @@ public final class HarpyActivity extends Activity
         }
     }
 
+    private static final String EXTRA_DEEPLINK_CONSUMED = "f4t_deeplink_consumed";
+    private static final String EXTRA_HOST_DEEP_LINK_INTENT = "com.x.deeplink.EXTRA_DEEP_LINK_INTENT";
+
+    @SuppressWarnings("deprecation")
+    private Intent unwrapIncomingIntent(Intent raw) {
+        if (raw == null) return null;
+        if ((raw.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return null;
+        }
+        try {
+            Intent nested;
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                nested = raw.getParcelableExtra(EXTRA_HOST_DEEP_LINK_INTENT, Intent.class);
+            } else {
+                android.os.Parcelable extra = raw.getParcelableExtra(EXTRA_HOST_DEEP_LINK_INTENT);
+                nested = extra instanceof Intent ? (Intent) extra : null;
+            }
+            if (nested != null) return nested;
+        } catch (Throwable ignored) {
+        }
+        try {
+            android.content.ClipData clip = raw.getClipData();
+            if (clip != null && clip.getItemCount() > 0) {
+                Intent clipIntent = clip.getItemAt(0).getIntent();
+                if (clipIntent != null) return clipIntent;
+            }
+        } catch (Throwable ignored) {
+        }
+        return raw;
+    }
+
     private void routeLaunchDeepLink(Intent intent) {
         if (intent == null) return;
-        if (intent.getBooleanExtra(NavIntents.EXTRA_STOCK_HANDOFF, false)) return;
-        String action = intent.getAction();
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if (intent.getBooleanExtra(EXTRA_DEEPLINK_CONSUMED, false)) return;
+        if (showsLoginOverlay) return;
+        Intent effective = unwrapIncomingIntent(intent);
+        if (effective == null) return;
+        String action = effective.getAction();
         if (Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) {
-            final String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
+            intent.putExtra(EXTRA_DEEPLINK_CONSUMED, true);
+            final String sharedText = effective.getStringExtra(Intent.EXTRA_TEXT);
             final String trimmedText = sharedText != null ? sharedText.trim() : "";
-            final List<android.net.Uri> sharedUris = extractSharedMediaUris(intent);
+            final List<android.net.Uri> sharedUris = extractSharedMediaUris(effective);
             if (!trimmedText.isEmpty() || !sharedUris.isEmpty()) {
                 rootView.post(new Runnable() {
                     @Override
@@ -1067,17 +1128,27 @@ public final class HarpyActivity extends Activity
             }
             return;
         }
-        if (!Intent.ACTION_VIEW.equals(action) || intent.getData() == null) {
+        if (!Intent.ACTION_VIEW.equals(action) || effective.getData() == null) {
             return;
         }
-        final String url = intent.getDataString();
+        final String url = effective.getDataString();
         if (url == null || url.isEmpty()) return;
+        intent.putExtra(EXTRA_DEEPLINK_CONSUMED, true);
         rootView.post(new Runnable() {
             @Override
             public void run() {
                 if (isFinishing() || isDestroyed()) return;
                 if (!openXUrlInternally(url)) {
-                    finish();
+                    android.net.Uri parsed = null;
+                    try {
+                        parsed = android.net.Uri.parse(url);
+                    } catch (Throwable ignored) {
+                    }
+                    String sch = parsed != null ? parsed.getScheme() : null;
+                    if ("http".equalsIgnoreCase(sch) || "https".equalsIgnoreCase(sch)) {
+                        openTransient(new WebviewPage(HarpyActivity.this, HarpyActivity.this,
+                                theme, getTransientTopInsetPx(), url));
+                    }
                 }
             }
         });
@@ -1227,7 +1298,16 @@ public final class HarpyActivity extends Activity
             return;
         }
         if (showsLoginOverlay) {
-            if (loginPage == null) handleLoginSuccess();
+            if (loginAddMode) {
+                long currentUid = HarpyAccount.readActiveUserId(this);
+                int accountCount = HarpyAccount.listAccounts(this).size();
+                if ((currentUid > 0L && currentUid != loginOverlayInitialUid)
+                        || accountCount > loginOverlayInitialAccountCount) {
+                    handleLoginSuccess();
+                }
+            } else if (hasSession) {
+                handleLoginSuccess();
+            }
             return;
         }
         if (HarpyAccount.syncActiveAccount(this)) {
@@ -1347,6 +1427,10 @@ public final class HarpyActivity extends Activity
     @Override
     protected void onDestroy() {
         InlineMediaPlayer.pauseAll();
+        if (backendReadyListener != null) {
+            HarpyAccount.removeBackendReadyListener(backendReadyListener);
+            backendReadyListener = null;
+        }
         unregisterNetworkCallback();
         dismissTabletDrawer();
         if (activeInstance == this) activeInstance = null;
@@ -3295,6 +3379,10 @@ public final class HarpyActivity extends Activity
         recreateKeepingSettings("GENERAL");
     }
 
+    boolean isOpenLinksExternallyEnabled() {
+        return openLinksExternally;
+    }
+
     /** Routes clicked web links inside Harpy when X-native, or via WebView / external browser. */
     void openWebLink(String url) {
         if (url == null || url.isEmpty()) return;
@@ -3306,7 +3394,7 @@ public final class HarpyActivity extends Activity
         }
     }
 
-    private boolean openXUrlInternally(String rawUrl) {
+    boolean openXUrlInternally(String rawUrl) {
         if (rawUrl == null || rawUrl.isEmpty()) return false;
         android.net.Uri uri;
         try {
@@ -3314,20 +3402,29 @@ public final class HarpyActivity extends Activity
         } catch (Throwable ignored) {
             return false;
         }
+        String scheme = uri.getScheme();
+        if ("twitter".equalsIgnoreCase(scheme) || "x".equalsIgnoreCase(scheme)) {
+            return openCustomSchemeUrl(uri);
+        }
         String hostName = uri.getHost();
         if (hostName == null) return false;
         String lowerHost = hostName.toLowerCase(java.util.Locale.ROOT);
         if (!"x.com".equals(lowerHost) && !"www.x.com".equals(lowerHost)
+                && !"mobile.x.com".equals(lowerHost) && !"m.x.com".equals(lowerHost)
                 && !"twitter.com".equals(lowerHost) && !"www.twitter.com".equals(lowerHost)
                 && !"mobile.twitter.com".equals(lowerHost) && !"m.twitter.com".equals(lowerHost)) {
             return false;
         }
         List<String> segs = uri.getPathSegments();
-        if (segs == null || segs.isEmpty()) return false;
+        if (segs == null || segs.isEmpty()) {
+            showPage(PAGE_TIMELINE);
+            return true;
+        }
 
-        // Tweet status URL: /<user>/status/<id> or /i/status/<id>
+        // Tweet status URL: /<user>/status/<id>, /<user>/statuses/<id>, or /i/status/<id>
         for (int i = 0; i < segs.size() - 1; i++) {
-            if ("status".equals(segs.get(i))) {
+            String seg = segs.get(i);
+            if ("status".equalsIgnoreCase(seg) || "statuses".equalsIgnoreCase(seg)) {
                 try {
                     final long tweetId = Long.parseLong(segs.get(i + 1));
                     if (tweetId > 0) {
@@ -3428,29 +3525,45 @@ public final class HarpyActivity extends Activity
                 }
                 return false;
             }
-            if ("tweet".equals(intentKind)) {
+            if ("tweet".equals(intentKind) || "post".equals(intentKind)) {
                 String idParam = uri.getQueryParameter("in_reply_to");
                 if (idParam == null || idParam.isEmpty()) {
                     idParam = uri.getQueryParameter("tweet_id");
                 }
+                long intentTweetId = 0L;
                 if (idParam != null && !idParam.isEmpty()) {
                     try {
-                        long intentTweetId = Long.parseLong(idParam);
-                        if (intentTweetId > 0) {
-                            TweetModel found = findTweetById(intentTweetId);
-                            if (found == null) {
-                                found = new TweetModel();
-                                found.tweetId = intentTweetId;
-                            }
-                            openTweetDetail(found);
-                            return true;
-                        }
+                        intentTweetId = Long.parseLong(idParam);
                     } catch (NumberFormatException ignored) {
                     }
                 }
-                return false;
+                String prefill = buildShareIntentText(uri);
+                if (!prefill.isEmpty()) {
+                    openComposeWithText(prefill, intentTweetId > 0L ? intentTweetId : 0L, "", "");
+                    return true;
+                }
+                if (intentTweetId > 0L) {
+                    TweetModel found = findTweetById(intentTweetId);
+                    if (found == null) {
+                        found = new TweetModel();
+                        found.tweetId = intentTweetId;
+                    }
+                    openTweetDetail(found);
+                    return true;
+                }
+                openComposer();
+                return true;
             }
             return false;
+        }
+        if ("share".equals(first)) {
+            String prefill = buildShareIntentText(uri);
+            if (!prefill.isEmpty()) {
+                openComposeWithText(prefill, 0L, "", "");
+            } else {
+                openComposer();
+            }
+            return true;
         }
         if ("explore".equals(first)) {
             String tab = "";
@@ -3471,12 +3584,20 @@ public final class HarpyActivity extends Activity
             return true;
         }
         if ("compose".equals(first)) {
-            openComposer();
+            String prefill = buildShareIntentText(uri);
+            if (!prefill.isEmpty()) {
+                openComposeWithText(prefill, 0L, "", "");
+            } else {
+                openComposer();
+            }
             return true;
         }
         if ("settings".equals(first)) {
-            openSettings();
-            return true;
+            if (segs.size() == 1) {
+                openSettings();
+                return true;
+            }
+            return false;
         }
 
         String handle = stripAt(segs.get(0));
@@ -3522,6 +3643,167 @@ public final class HarpyActivity extends Activity
             return true;
         }
         return false;
+    }
+
+    private boolean openCustomSchemeUrl(android.net.Uri uri) {
+        if (uri == null) return false;
+        String cmd = uri.getHost();
+        List<String> segs = uri.getPathSegments();
+        if (cmd == null || cmd.isEmpty()) {
+            if (segs != null && !segs.isEmpty()) {
+                cmd = segs.get(0);
+            } else {
+                showPage(PAGE_TIMELINE);
+                return true;
+            }
+        }
+        String lower = cmd.toLowerCase(java.util.Locale.ROOT);
+        if ("status".equals(lower) || "tweet".equals(lower) || "post".equals(lower)) {
+            String idStr = firstNonEmptyParam(uri, "status_id", "id", "tweet_id");
+            if (idStr.isEmpty() && segs != null && !segs.isEmpty()) {
+                idStr = segs.get(segs.size() - 1);
+            }
+            if (!idStr.isEmpty()) {
+                try {
+                    long tweetId = Long.parseLong(idStr);
+                    if (tweetId > 0L) {
+                        TweetModel found = findTweetById(tweetId);
+                        if (found == null) {
+                            found = new TweetModel();
+                            found.tweetId = tweetId;
+                        }
+                        openTweetDetail(found);
+                        return true;
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            String prefill = buildShareIntentText(uri);
+            if (!prefill.isEmpty()) {
+                openComposeWithText(prefill, 0L, "", "");
+                return true;
+            }
+            if ("post".equals(lower)) {
+                openComposer();
+                return true;
+            }
+            showPage(PAGE_TIMELINE);
+            return true;
+        }
+        if ("explore".equals(lower)) {
+            openExplorePage("");
+            return true;
+        }
+        if ("user".equals(lower) || "profile".equals(lower)) {
+            String handle = stripAt(firstNonEmptyParam(uri, "screen_name", "handle"));
+            if (!handle.isEmpty()) {
+                TweetModel seed = new TweetModel();
+                seed.authorHandle = handle;
+                openAuthor(seed);
+                return true;
+            }
+            String userId = firstNonEmptyParam(uri, "user_id", "id");
+            if (!userId.isEmpty()) {
+                openTransient(new WebviewPage(this, this, theme, getTransientTopInsetPx(),
+                        "https://x.com/i/user/" + android.net.Uri.encode(userId)));
+                return true;
+            }
+            showPage(PAGE_TIMELINE);
+            return true;
+        }
+        if ("hashtag".equals(lower)) {
+            String tag = firstNonEmptyParam(uri, "tag");
+            if (tag.isEmpty() && segs != null && !segs.isEmpty()) {
+                tag = segs.get(0);
+            }
+            tag = tag.trim();
+            if (tag.startsWith("#")) tag = tag.substring(1).trim();
+            if (!tag.isEmpty()) {
+                onOpenTweetSearch("#" + tag);
+            } else {
+                showPage(PAGE_SEARCH);
+            }
+            return true;
+        }
+        if ("search".equals(lower)) {
+            String q = firstNonEmptyParam(uri, "query", "q");
+            if (!q.isEmpty()) {
+                onOpenTweetSearch(q);
+            } else {
+                showPage(PAGE_SEARCH);
+            }
+            return true;
+        }
+        if ("timeline".equals(lower) || "home".equals(lower) || "feed".equals(lower)) {
+            showPage(PAGE_TIMELINE);
+            return true;
+        }
+        if ("mentions".equals(lower) || "notifications".equals(lower) || "connect".equals(lower)) {
+            showPage(PAGE_MENTIONS);
+            return true;
+        }
+        if ("messages".equals(lower) || "dm".equals(lower) || "direct_messages".equals(lower)) {
+            showPage(PAGE_MESSAGES);
+            return true;
+        }
+        if ("compose".equals(lower) || "intent".equals(lower)) {
+            String prefill = buildShareIntentText(uri);
+            if (!prefill.isEmpty()) {
+                openComposeWithText(prefill, 0L, "", "");
+            } else {
+                openComposer();
+            }
+            return true;
+        }
+        if ("lists".equals(lower)) {
+            String listId = firstNonEmptyParam(uri, "list_id", "id");
+            if (!listId.isEmpty()) {
+                openListById(listId);
+            } else {
+                openTransient(new ListShowPage(this, this, theme, getTransientTopInsetPx()));
+            }
+            return true;
+        }
+        showPage(PAGE_TIMELINE);
+        return true;
+    }
+
+    private static String firstNonEmptyParam(android.net.Uri uri, String... names) {
+        if (uri == null || names == null) return "";
+        for (int i = 0; i < names.length; i++) {
+            String val = uri.getQueryParameter(names[i]);
+            if (val != null && !val.trim().isEmpty()) {
+                return val.trim();
+            }
+        }
+        return "";
+    }
+
+    private static String buildShareIntentText(android.net.Uri uri) {
+        if (uri == null) return "";
+        StringBuilder sb = new StringBuilder();
+        String text = firstNonEmptyParam(uri, "text", "message");
+        String url = firstNonEmptyParam(uri, "url");
+        String hashtags = firstNonEmptyParam(uri, "hashtags");
+        if (!text.isEmpty()) {
+            sb.append(text);
+        }
+        if (!url.isEmpty()) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(url);
+        }
+        if (!hashtags.isEmpty()) {
+            String[] parts = hashtags.split(",");
+            for (int i = 0; i < parts.length; i++) {
+                String tag = parts[i] != null ? parts[i].trim() : "";
+                if (tag.isEmpty()) continue;
+                if (tag.startsWith("#")) tag = tag.substring(1).trim();
+                if (tag.isEmpty()) continue;
+                if (sb.length() > 0) sb.append(' ');
+                sb.append('#').append(tag);
+            }
+        }
+        return sb.toString().trim();
     }
 
     private TweetModel findTweetById(long tweetId) {
@@ -4013,7 +4295,14 @@ public final class HarpyActivity extends Activity
 
     @Override
     public void onOpenOriginal() {
-        finish();
+        Intent stockIntent = new Intent();
+        stockIntent.setComponent(new android.content.ComponentName(
+                getPackageName(), "com.x.android.main.MainActivity"));
+        try {
+            startActivity(stockIntent);
+        } catch (Throwable t) {
+            android.util.Log.w("F4THarpy", "open original X failed", t);
+        }
     }
 
     @Override

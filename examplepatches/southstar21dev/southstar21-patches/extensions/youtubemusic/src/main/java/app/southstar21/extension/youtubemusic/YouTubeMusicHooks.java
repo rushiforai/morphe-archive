@@ -3,6 +3,7 @@ package app.southstar21.extension.youtubemusic;
 import android.app.Activity;
 import android.util.Log;
 
+import app.southstar21.extension.shared.community.ThemeLinks;
 import app.southstar21.extension.youtubemusic.askmusic.HideAskMusicPatch;
 import app.southstar21.extension.youtubemusic.compat.Compatibility;
 import app.southstar21.extension.youtubemusic.home.HomeBackgroundPatch;
@@ -10,6 +11,7 @@ import app.southstar21.extension.youtubemusic.home.HomeShelvesPatch;
 import app.southstar21.extension.youtubemusic.library.LibraryTweaksPatch;
 import app.southstar21.extension.youtubemusic.lists.ListCoverSizePatch;
 import app.southstar21.extension.youtubemusic.liquidglass.LiquidGlassNavBarPatch;
+import app.southstar21.extension.youtubemusic.logo.CustomLogoPatch;
 import app.southstar21.extension.youtubemusic.notification.NotificationTweaksPatch;
 import app.southstar21.extension.youtubemusic.player.PlayerTweaksPatch;
 import app.southstar21.extension.youtubemusic.playercolor.PlayerColorPatch;
@@ -27,11 +29,23 @@ import app.southstar21.extension.youtubemusic.settings.WelcomeBanner;
 public final class YouTubeMusicHooks {
     public static final String TAG = "southstar21";
 
+    private static java.lang.ref.WeakReference<Activity> main = new java.lang.ref.WeakReference<>(null);
+
     private YouTubeMusicHooks() {
+    }
+
+    /**
+     * YouTube Music's main screen, which the patches change, for a setting changed from the menu:
+     * that may be open over YouTube Music's own Settings, another activity. {@code other} without one.
+     */
+    public static Activity mainOr(Activity other) {
+        Activity activity = main.get();
+        return activity == null || activity.isDestroyed() ? other : activity;
     }
 
     public static void onMainActivityWindowFocusChanged(Activity activity) {
         try {
+            main = new java.lang.ref.WeakReference<>(activity);
             Settings.init(activity);
             // After a restart from the menu: "Changes applied", then YouTube Music.
             RestartSplash.continueAfterRestart(activity, SettingsMenu.SPLASH);
@@ -58,7 +72,7 @@ public final class YouTubeMusicHooks {
         // The menu, for every patch with settings.
         if (glass || askMusic || player || home || color
                 || NotificationTweaksPatch.isIncluded() || shelves
-                || ListCoverSizePatch.isIncluded() || library) {
+                || ListCoverSizePatch.isIncluded() || library || CustomLogoPatch.isIncluded()) {
             start("Settings button", () -> SettingsButton.ensureInstalled(activity));
         }
         // Once ever: thanks, where the settings are, and how to get the full glass.
@@ -66,6 +80,7 @@ public final class YouTubeMusicHooks {
         start("Welcome", () -> {
             if (LiquidGlassNavBarPatch.active()) WelcomeBanner.maybeShow(activity);
         });
+        if (glass) start("Theme links", () -> ThemeLinks.follow(activity, SettingsMenu::openTheme)); // i18n: skip
         // A toast when one of Morphe Patches' settings that break these patches comes on.
         start("Compatibility", () -> Compatibility.onFocus(activity));
     }

@@ -25,8 +25,7 @@ import androidx.annotation.Nullable;
 import java.io.File;
 
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.ResourceType;
-import app.morphe.extension.shared.ResourceUtils;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Keeps a recording going, says so in a notification, and records the screen where asked.
@@ -240,7 +239,7 @@ public class RecordingService extends Service {
         PendingIntent open = opening == null ? null : PendingIntent.getActivity(context, 2,
                 opening, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
 
-        int icon = ResourceUtils.getIdentifier(ResourceType.DRAWABLE, "sync_up_recording");
+        int icon = Ids.drawable("sync_up_recording");
         built.setSmallIcon(icon != 0 ? icon : android.R.drawable.presence_video_online)
                 .setContentTitle(Recording.screenCut() != null
                         ? "Recording the log only" : "Recording what happens")

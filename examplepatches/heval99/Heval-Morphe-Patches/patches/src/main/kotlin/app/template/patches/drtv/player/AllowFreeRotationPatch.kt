@@ -32,7 +32,7 @@ private const val FULL_SENSOR = 10
 @Suppress("unused")
 val allowFreeRotationPatch = bytecodePatch(
     name = "Allow free rotation",
-    description = "Lets the video player turn to portrait as well as landscape.",
+    description = "Lets the video player turn to portrait too, even when auto-rotate is off.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_DRTV)

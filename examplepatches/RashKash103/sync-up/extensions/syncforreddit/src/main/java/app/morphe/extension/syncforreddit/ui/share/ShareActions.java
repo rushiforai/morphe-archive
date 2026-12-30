@@ -17,6 +17,7 @@ import java.util.List;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.syncforreddit.api.Browsers;
+import app.morphe.extension.syncforreddit.ui.Ids;
 
 /**
  * Puts actions of Sync's own at the top of Android's share sheet, from Android 14 on.
@@ -121,8 +122,7 @@ public final class ShareActions {
     @SuppressLint({"NewApi", "DiscouragedApi"})
     private static ChooserAction action(Context context, String drawable, String label,
                                         PendingIntent does) {
-        int id = context.getResources().getIdentifier(drawable, "drawable",
-                context.getPackageName());
+        int id = Ids.drawable(drawable);
         Icon icon = id != 0
                 ? Icon.createWithResource(context, id)
                 : Icon.createWithResource(context, android.R.drawable.ic_menu_share);

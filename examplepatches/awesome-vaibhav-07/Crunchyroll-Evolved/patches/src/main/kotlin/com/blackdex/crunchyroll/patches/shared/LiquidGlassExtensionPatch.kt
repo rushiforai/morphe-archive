@@ -9,7 +9,9 @@ private val cleanLegacyModClassesPatch = patch {
             cls.type.startsWith("Lcom/crunchyroll/player/presentation/controls/LiquidGlass") ||
                 cls.type == "Lbp0/PosterGlowDrawer;" ||
                 cls.type == "Lvt0/ModSettingsSection;" ||
-                cls.type == "Lvt0/ModSettingsCallback;"
+                cls.type == "Lvt0/ModSettingsCallback;" ||
+                cls.type == "Llt0/d0\$a;" ||
+                cls.type == "Llt0/DownloadsFragmentFactory;"
         }
     }
 }

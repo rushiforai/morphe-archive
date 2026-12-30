@@ -153,7 +153,7 @@ class ShazamSmokeTest {
         // SharedPreferences key its class reads) reports automatic collection as off, so no
         // crash report is sent even through the readers that bypass the public getter.
         val arbiterGetters = classes
-            .filter { cls -> cls.methods.any { m -> m.instructions().any { it.stringOrNull() == CRASHLYTICS_COLLECTION_KEY } } }
+            .filter { cls -> cls.methods.any { m -> m.instructions().any { it.stringRef() == CRASHLYTICS_COLLECTION_KEY } } }
             .flatMap { cls -> cls.methods }
             .filter { it.implementation != null && it.returnType == "Z" && it.parameterTypes.isEmpty() }
         check(arbiterGetters.isNotEmpty()) {
@@ -341,7 +341,7 @@ class ShazamSmokeTest {
                 m.parameterTypes.map(CharSequence::toString).let { p ->
                     p.size == 4 && p[0] == "Landroid/content/Context;" && p[1] == STRING && p[2] == "Z" && p[3].startsWith("L")
                 } &&
-                m.instructions().any { it.stringOrNull() == "prefkey_should_attempt_silent_sign_in" }
+                m.instructions().any { it.stringRef() == "prefkey_should_attempt_silent_sign_in" }
         }
         check(silentSignIn.size == 1) { "expected one silent sign-in entry, found ${silentSignIn.map { (c, m) -> "${c.type}.${m.name}" }}" }
         val (silentClass, silentMethod) = silentSignIn.single()
@@ -372,7 +372,7 @@ class ShazamSmokeTest {
         // The Apple Music card (R8-renamed, found like the patch by its toString prefix) is built in
         // one place, the Library card use case, which now returns null just before building it.
         val upsellCard = classes.single { cls ->
-            cls.methods.any { m -> m.instructions().any { it.stringOrNull()?.startsWith(APPLE_MUSIC_UPSELL_CARD_TO_STRING) == true } }
+            cls.methods.any { m -> m.instructions().any { it.stringRef()?.startsWith(APPLE_MUSIC_UPSELL_CARD_TO_STRING) == true } }
         }.type
         val upsellSites = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
             m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == upsellCard }
@@ -381,7 +381,7 @@ class ShazamSmokeTest {
         val (upsellClass, upsellMethod) = upsellSites.single()
         val upsellLabel = "${upsellClass.type}.${upsellMethod.name} (Apple Music card use case)"
         val upsellInsns = upsellMethod.instructions()
-        check(upsellInsns.any { it.stringOrNull() == "my_shazam_am_upsell_dismissed" }) { "$upsellLabel no longer reads the dismissed key" }
+        check(upsellInsns.any { it.stringRef() == "my_shazam_am_upsell_dismissed" }) { "$upsellLabel no longer reads the dismissed key" }
         val newCard = upsellInsns.indexOfFirst {
             it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == upsellCard
         }
@@ -400,8 +400,8 @@ class ShazamSmokeTest {
         // key and SharedPreferences.getInt) boxes a constant false.
         val previewChecks = classes.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
             val insns = m.instructions()
-            insns.any { it.stringOrNull() == "preview_upsell_times_pressed_preview" } &&
-                insns.any { it.stringOrNull() == "preview_upsell_last_displayed_timestamp" } &&
+            insns.any { it.stringRef() == "preview_upsell_times_pressed_preview" } &&
+                insns.any { it.stringRef() == "preview_upsell_last_displayed_timestamp" } &&
                 insns.any { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name == "getInt" }
         }
         check(previewChecks.size == 1) { "expected one preview offer check, found ${previewChecks.map { (c, m) -> "${c.type}.${m.name}" }}" }
@@ -422,7 +422,7 @@ class ShazamSmokeTest {
         for (key in listOf("apple_music_classical_upsell_dismissed_post_release", "apple_music_classical_tooltip_dismissed")) {
             val sites = classes.flatMap { cls -> cls.methods.map { cls to it } }.mapNotNull { (cls, m) ->
                 val insns = m.instructions()
-                val keyIndex = insns.indexOfFirst { it.stringOrNull() == key }
+                val keyIndex = insns.indexOfFirst { it.stringRef() == key }
                 if (keyIndex < 0) return@mapNotNull null
                 val boxIndex = (keyIndex + 1 until insns.size).firstOrNull { insns[it].isBooleanValueOf() } ?: return@mapNotNull null
                 val between = insns.subList(keyIndex + 1, boxIndex)
@@ -430,7 +430,7 @@ class ShazamSmokeTest {
                     ((it as? ReferenceInstruction)?.reference as? MethodReference)?.definingClass == "Landroid/content/SharedPreferences;"
                 }
                 // The forced constant itself sits between the read and the call now.
-                if (reads == 1 && between.none { it.stringOrNull() != null }) Triple(cls, m, boxIndex) else null
+                if (reads == 1 && between.none { it.stringRef() != null }) Triple(cls, m, boxIndex) else null
             }
             check(sites.size == 1) { "expected one check boxing \"$key\", found ${sites.map { (c, m, _) -> "${c.type}.${m.name}" }}" }
             val (cls, m, boxIndex) = sites.single()
@@ -439,12 +439,12 @@ class ShazamSmokeTest {
 
         // The "Open song in" sheet state: its constructor clears the Apple Music banner parameter first.
         val bannerType = classes.single { cls ->
-            cls.methods.any { m -> m.instructions().any { it.stringOrNull()?.startsWith("AppleMusicUpsellUiModel(text=") == true } }
+            cls.methods.any { m -> m.instructions().any { it.stringRef()?.startsWith("AppleMusicUpsellUiModel(text=") == true } }
         }.type
         val sheetState = classes.single { cls ->
             cls.methods.any { m ->
                 m.name == "toString" &&
-                    m.instructions().any { it.stringOrNull()?.startsWith("BottomSheetDefaultStreamingProviderSelectorUiModel(") == true }
+                    m.instructions().any { it.stringRef()?.startsWith("BottomSheetDefaultStreamingProviderSelectorUiModel(") == true }
             }
         }
         val stateInit = sheetState.methods.single { it.name == "<init>" && it.parameterTypes.any { t -> t.toString() == bannerType } }
@@ -460,7 +460,7 @@ class ShazamSmokeTest {
 
         // The Apple Music Classical home card: its only builder returns an empty list just before it.
         val classicalCard = classes.single { cls ->
-            cls.methods.any { m -> m.instructions().any { it.stringOrNull()?.startsWith("AppleMusicClassicalAnnouncement(title=") == true } }
+            cls.methods.any { m -> m.instructions().any { it.stringRef()?.startsWith("AppleMusicClassicalAnnouncement(title=") == true } }
         }.type
         val classicalSites = classes.filter { it.type != classicalCard }.flatMap { cls -> cls.methods.map { cls to it } }.filter { (_, m) ->
             m.instructions().any { it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type == classicalCard }

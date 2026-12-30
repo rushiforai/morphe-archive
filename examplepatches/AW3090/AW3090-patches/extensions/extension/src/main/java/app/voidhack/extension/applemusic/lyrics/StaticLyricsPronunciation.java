@@ -1,10 +1,10 @@
 package app.voidhack.extension.applemusic.lyrics;
 
+import app.voidhack.extension.applemusic.diagnostics.PatchLog;
 import android.text.Html;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.RelativeSizeSpan;
-import android.util.Log;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
@@ -58,7 +58,7 @@ public final class StaticLyricsPronunciation {
         try {
             call(adapter, "voidhackRefreshStaticLyrics");
         } catch (ReflectiveOperationException | RuntimeException e) {
-            Log.w(TAG, "Could not refresh the static lyrics adapter", e);
+            PatchLog.w(TAG, "Could not refresh the static lyrics adapter", e);
         }
     }
 
@@ -71,7 +71,7 @@ public final class StaticLyricsPronunciation {
             try {
                 sheet.withGuide = addGuide(original, sheet.song);
             } catch (ReflectiveOperationException | RuntimeException e) {
-                Log.w(TAG, "Could not show the static lyrics pronunciation", e);
+                PatchLog.w(TAG, "Could not show the static lyrics pronunciation", e);
             }
         }
         return sheet.withGuide;

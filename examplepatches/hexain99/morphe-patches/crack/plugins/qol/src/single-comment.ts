@@ -1,9 +1,10 @@
 // Keeps Crack from posting a comment several times.
 //
 // In Crack:
-//   - The API client (module 1709) gives up on a request after 5 seconds and sends it again, up to three
-//     times, also a POST that the server may have carried out. It counts the retries in the request's
-//     metadata. Crack leaves votes in a feed's poll out of this (module 1845), but not comments.
+//   - The API client (modules 1709 and 1844) gives up on a request after 5 seconds and sends it again,
+//     once after a timeout and up to three times after other connection errors, also a POST that the
+//     server may have carried out. It counts the retries in the request's metadata. Crack leaves votes
+//     in a feed's poll out of this (module 1845), but not comments.
 //   - The comment inputs (CommentInput, module 4925, on most screens) keep the text and the 등록 button
 //     until the server answers, so every further press posts the comment again.
 //   - Every comment screen, of feeds, stories, characters, and visual novels, posts through the

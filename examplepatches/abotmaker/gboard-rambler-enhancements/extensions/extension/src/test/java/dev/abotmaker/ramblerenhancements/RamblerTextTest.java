@@ -21,11 +21,24 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.ConscryptMode;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33, manifest = Config.NONE)
@@ -211,6 +224,121 @@ public final class RamblerTextTest {
                 "Hub UI language row should display Traditional Chinese title",
                 containsText(zhLangRow, "介面語言"));
         zhCtrl.pause().stop().destroy();
+    }
+
+    @Test
+    public void fullLocalesStayInSyncWithEnglishSourceAndNoOrphanKeys() throws Exception {
+        File settingsTextDir = findSettingsTextDir();
+        assertNotNull("Could not locate src/main/settings-text directory", settingsTextDir);
+
+        File englishFile = new File(settingsTextDir, "values/rambler_settings_strings.xml");
+        assertTrue("Missing English settings text file: " + englishFile, englishFile.isFile());
+
+        ParsedXmlStrings english = parseXmlStrings(englishFile);
+        assertTrue("Expected at least 500 English strings", english.strings.size() >= 500);
+        assertTrue("Expected at least 15 English plurals", english.plurals.size() >= 15);
+
+        Set<String> fullLocales = new LinkedHashSet<String>(Arrays.asList("values-ru", "values-uk"));
+        File[] localeDirs = settingsTextDir.listFiles();
+        assertNotNull(localeDirs);
+        Arrays.sort(localeDirs);
+
+        Set<String> checkedFullLocales = new LinkedHashSet<String>();
+        for (File dir : localeDirs) {
+            if (!dir.isDirectory() || !dir.getName().startsWith("values-")) {
+                continue;
+            }
+            File xml = new File(dir, "rambler_settings_strings.xml");
+            if (!xml.isFile()) {
+                continue;
+            }
+            String localeName = dir.getName();
+            ParsedXmlStrings localized = parseXmlStrings(xml);
+
+            Set<String> orphanStrings = new TreeSet<String>(localized.strings.keySet());
+            orphanStrings.removeAll(english.strings.keySet());
+            assertTrue(
+                    localeName + " has orphan <string> keys not in values/: " + orphanStrings,
+                    orphanStrings.isEmpty());
+
+            Set<String> orphanPlurals = new TreeSet<String>(localized.plurals.keySet());
+            orphanPlurals.removeAll(english.plurals.keySet());
+            assertTrue(
+                    localeName + " has orphan <plurals> keys not in values/: " + orphanPlurals,
+                    orphanPlurals.isEmpty());
+
+            for (Map.Entry<String, String> entry : localized.strings.entrySet()) {
+                assertFalse(
+                        localeName + " has empty <string name=\"" + entry.getKey() + "\">",
+                        entry.getValue().trim().isEmpty());
+            }
+
+            if (fullLocales.contains(localeName)) {
+                checkedFullLocales.add(localeName);
+                Set<String> missingStrings = new TreeSet<String>(english.strings.keySet());
+                missingStrings.removeAll(localized.strings.keySet());
+                assertTrue(
+                        localeName + " is missing <string> translations: " + missingStrings,
+                        missingStrings.isEmpty());
+
+                Set<String> missingPlurals = new TreeSet<String>(english.plurals.keySet());
+                missingPlurals.removeAll(localized.plurals.keySet());
+                assertTrue(
+                        localeName + " is missing <plurals> translations: " + missingPlurals,
+                        missingPlurals.isEmpty());
+            }
+        }
+        assertEquals("Expected all full locales to be present", fullLocales, checkedFullLocales);
+    }
+
+    private static final class ParsedXmlStrings {
+        final Map<String, String> strings = new LinkedHashMap<String, String>();
+        final Map<String, Set<String>> plurals = new LinkedHashMap<String, Set<String>>();
+    }
+
+    private static File findSettingsTextDir() {
+        File[] candidates = new File[]{
+                new File("src/main/settings-text"),
+                new File("extensions/extension/src/main/settings-text"),
+        };
+        for (File candidate : candidates) {
+            if (candidate.isDirectory()) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    private static ParsedXmlStrings parseXmlStrings(File file) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        Document doc = factory.newDocumentBuilder().parse(file);
+        Element root = doc.getDocumentElement();
+        ParsedXmlStrings parsed = new ParsedXmlStrings();
+        NodeList children = root.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node node = children.item(i);
+            if (node.getNodeType() != Node.ELEMENT_NODE) {
+                continue;
+            }
+            Element el = (Element) node;
+            String tag = el.getNodeName();
+            String name = el.getAttribute("name");
+            if ("string".equals(tag)) {
+                parsed.strings.put(name, el.getTextContent());
+            } else if ("plurals".equals(tag)) {
+                Set<String> quantities = new LinkedHashSet<String>();
+                NodeList items = el.getChildNodes();
+                for (int j = 0; j < items.getLength(); j++) {
+                    Node item = items.item(j);
+                    if (item.getNodeType() == Node.ELEMENT_NODE && "item".equals(item.getNodeName())) {
+                        quantities.add(((Element) item).getAttribute("quantity"));
+                    }
+                }
+                parsed.plurals.put(name, quantities);
+            }
+        }
+        return parsed;
     }
 
     private static boolean containsText(View view, String expected) {

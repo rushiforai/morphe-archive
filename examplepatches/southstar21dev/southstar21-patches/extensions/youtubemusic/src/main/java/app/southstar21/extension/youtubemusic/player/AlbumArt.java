@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import app.southstar21.extension.shared.settings.Dims;
 import java.lang.ref.WeakReference;
@@ -34,7 +35,12 @@ final class AlbumArt {
     static float density = 1f;
     /** Weak: found again whenever they're gone or off the window, never kept past their activity. */
     private static WeakReference<View> coverRef = new WeakReference<>(null), pagerRef = new WeakReference<>(null),
-            thumbnailRef = new WeakReference<>(null), miniPlayerRef = new WeakReference<>(null);
+            thumbnailRef = new WeakReference<>(null), scrimRef = new WeakReference<>(null), miniPlayerRef = new WeakReference<>(null);
+
+    /** The album art, or the video, in the player and the mini player. */
+    static View cover() {
+        return coverRef.get();
+    }
 
     static View miniPlayer() {
         return miniPlayerRef.get();
@@ -52,6 +58,7 @@ final class AlbumArt {
                 coverRef = new WeakReference<>(cover);
                 pagerRef = new WeakReference<>(find(root, PlayerTweaksPatch.pagerId));
                 thumbnailRef = new WeakReference<>(find(root, PlayerTweaksPatch.thumbnailId));
+                scrimRef = new WeakReference<>(find(root, PlayerTweaksPatch.scrimTopId));
                 miniPlayerRef = new WeakReference<>(find(root, PlayerTweaksPatch.miniPlayerId));
                 View bar = find(root, PlayerTweaksPatch.actionBarId);
                 if (bar != null) PlayerTweaksPatch.actionBar = new WeakReference<>(bar);
@@ -59,7 +66,7 @@ final class AlbumArt {
             boolean glass = LiquidGlassNavBarPatch.active();
             // A song, not a video: the video's thumbnail view is hidden while a video plays.
             View pager = pagerRef.get(), thumbnail = thumbnailRef.get();
-            boolean song = thumbnail != null && thumbnail.getVisibility() == View.VISIBLE;
+            boolean song = thumbnail != null && thumbnail.getVisibility() == View.VISIBLE && !drawnByOthers(thumbnail);
             float open = openFraction();
             // The art fades between the mini player's choice and the full player's as it grows.
             // The mini player hides a video too (it has no room for it); the full player shows it.
@@ -69,6 +76,8 @@ final class AlbumArt {
             setAlpha(cover, alpha);
             setAlpha(pager, playerAlpha == 0f ? alpha : 1f);
             scaleCover(open, song, glass);
+            SpinningCover.apply(activity, root, cover, thumbnail, open, thumbnail != null && drawnByOthers(thumbnail),
+                    relayout);
 
             boolean changed = false;
             if (relayout) {
@@ -78,12 +87,25 @@ final class AlbumArt {
                 View bar = PlayerTweaksPatch.actionBar.get();
                 if (bar != null) IconOnlyButtons.centerIcons(bar, Settings.iconOnlyButtons());
                 MiniPlayerSeek.setUpSeekButtons(root);
+                ButtonSize.apply(root);
+                QueueCovers.apply(root);
+                SaveButton.apply(root);
+                PlaybackSpeed.apply(activity, root);
             }
             return changed;
         } catch (Throwable t) {
             Log.e(YouTubeMusicHooks.TAG, "Player tweaks", t);
             return false;
         }
+    }
+
+    /**
+     * Whether another patch draws in the album art's place, which it makes see-through then: Morphe
+     * Patches' Animated artwork, with a video over the whole player. It's in the same views as the
+     * art, so sizing or hiding those would shrink the video too, to a box of the art's size.
+     */
+    private static boolean drawnByOthers(View thumbnail) {
+        return thumbnail instanceof ImageView && ((ImageView) thumbnail).getImageAlpha() == 0;
     }
 
     /**
@@ -110,6 +132,8 @@ final class AlbumArt {
         int miniSize = glass ? YT_MINI_COVER_DP : MINI_COVER_DP[clamp(Settings.miniCoverSize(), MINI_COVER_DP.length)];
         float miniScale = miniSize / (float) YT_MINI_COVER_DP;
         float playerScale = song ? COVER_SCALES[clamp(Settings.coverSize(), COVER_SCALES.length)] : 1f;
+        // Across the whole top of the screen the art has no frame to be smaller in.
+        playerScale += (1f - playerScale) * FullScreenArt.amount(scrimRef.get());
         float scale = miniScale + (playerScale - miniScale) * open;
         if (scale == 1f) {
             if (scaled.remove(cover) != null) {
@@ -186,6 +210,16 @@ final class AlbumArt {
 
     static View find(View root, int id) {
         return id == 0 ? null : root.findViewById(id);
+    }
+
+    /**
+     * One of the full player's playback buttons. The video's own controls, on the album art, have
+     * some with the same ids, and come first.
+     */
+    static View findControl(View root, int id) {
+        View controls = find(root, PlayerTweaksPatch.controlsId);
+        View control = controls == null ? null : find(controls, id);
+        return control != null ? control : find(root, id);
     }
 
     /** Fades a view to {@code alpha} times what YouTube Music gave it. */

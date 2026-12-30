@@ -33,7 +33,7 @@
     <string name="piko_plus_message_peek">Message preview</string>
     <string name="piko_plus_message_peek_desc">Hold a chat in the inbox to preview it.</string>
     <string name="piko_plus_chat_fonts">Chat fonts</string>
-    <string name="piko_plus_chat_fonts_desc">Adds the subscriber fonts in direct messages.</string>
+    <string name="piko_plus_chat_fonts_desc">Adds the subscriber fonts to a chat\'s theme screen.</string>
     <string name="piko_plus_silent_profile">Quiet post to profile</string>
     <string name="piko_plus_silent_profile_desc">Post to your profile without showing it in followers\' feeds.</string>
     <string name="piko_plus_bio_font">Bio font</string>
@@ -51,6 +51,8 @@
 
     <!-- Links Section -->
     <string name="piko_category_links">Links</string>
+    <string name="piko_open_instagram_links">Open Instagram links in this app</string>
+    <string name="piko_open_instagram_links_desc">Links from other apps open in the browser until you allow it: tap “Add link” on the page that opens and select the instagram.com addresses</string>
     <string name="piko_open_links_externally">Open links externally</string>
     <string name="piko_open_links_externally_desc">Open links in external browser instead of in-app browser</string>
     <string name="piko_sanitize_share_links">Sanitize share links</string>

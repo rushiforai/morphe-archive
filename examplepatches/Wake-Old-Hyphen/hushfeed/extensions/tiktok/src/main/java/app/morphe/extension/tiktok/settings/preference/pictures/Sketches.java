@@ -117,6 +117,8 @@ public final class Sketches {
         toggle("hide_bottom_tab_labels", HushfeedSketches::hideBottomTabLabels);
         toggle("collapse_bottom_bar", HushfeedSketches::collapseBottomBar);
         toggle("hide_bottom_bar_line", FeedSketches::hideBottomBarLine);
+        choice("feed_videos_under_bar", FeedSketches::videosUnderBar,
+                () -> L10n.t("All go under"), () -> L10n.t("None go under"));
         toggle("tab_hold_menu", HushfeedSketches::tabHoldMenu);
         toggle("hide_tako_ai", HushfeedSketches::hideTakoBubble);
         // Playback: the progress bar and how a video fills the screen.
@@ -148,6 +150,7 @@ public final class Sketches {
         toggle("hide_comment_quick_reactions", PageSketches::hideQuickReactions);
         toggle("hide_comment_eggs", PageSketches::hideCommentAds);
         toggle("hide_first_comment_label", PageSketches::hideFirstCommentLabel);
+        toggle("comment_plain_mentions", PageSketches::plainMentions);
         toggle("enable_voice_comments", PageSketches::voiceComments);
         // Inbox and chats.
         toggle("hide_inbox_new_followers", PageSketches::hideNewFollowers);
@@ -177,6 +180,7 @@ public final class Sketches {
         toggle("hide_profile_rewards_shortcut", PageSketches::hideRewardsShortcut);
         toggle("hide_profile_thoughts", PageSketches::hideThoughts);
         toggle("hide_profile_photo_plus", PageSketches::hidePhotoPlus);
+        toggle("default_profile_photo_row", PageSketches::defaultPhotoRow);
         toggle("enable_thoughts", PageSketches::turnOnThoughts);
         toggle("profile_background", PageSketches::profileBackground);
         toggle("hide_ai_cast", PageSketches::hideAiCast);

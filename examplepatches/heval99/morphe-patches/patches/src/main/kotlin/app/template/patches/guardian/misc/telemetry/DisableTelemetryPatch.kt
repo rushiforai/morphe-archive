@@ -69,7 +69,7 @@ private fun MutableMethod.isStatic() = AccessFlags.STATIC.isSet(accessFlags)
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Disables analytics, tracking and crash reporting.",
+    description = "Disables analytics, tracking and crash reporting. Also hides some promo banners and picks ad-free article podcasts.",
 ) {
     compatibleWith(COMPATIBILITY_GUARDIAN)
 

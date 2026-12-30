@@ -1,6 +1,8 @@
 package app.voidhack.extension.applemusic.quality;
 
+import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -293,9 +295,11 @@ public final class UsbAudioDescriptorParser {
         public final int uac3BaddSubClass;
         public final ParsedUsbAudioDevice device;
         public final List<String> functionSummaries;
+        private final byte[] audioDescriptors;
 
         private ParsedConfiguration(int index, int value, int length, boolean complete,
-                                    boolean uac3, int badd, ParsedUsbAudioDevice device, List<String> functions) {
+                                    boolean uac3, int badd, ParsedUsbAudioDevice device, List<String> functions,
+                                    byte[] audioDescriptors) {
             this.configIndex = index;
             this.configValue = value;
             this.totalLength = length;
@@ -304,6 +308,7 @@ public final class UsbAudioDescriptorParser {
             this.uac3BaddSubClass = badd;
             this.device = device;
             this.functionSummaries = Collections.unmodifiableList(functions);
+            this.audioDescriptors = audioDescriptors;
         }
     }
 
@@ -362,8 +367,14 @@ public final class UsbAudioDescriptorParser {
             ParsedConfiguration match = null;
             for (ParsedConfiguration config : configurations) {
                 if (config.configValue != value) continue;
-                if (match != null) return null;
-                match = config;
+                if (match == null) {
+                    match = config;
+                    continue;
+                }
+                // Some DACs repeat bConfigurationValue. Match the first Android configuration
+                // only if every copy describes the same audio function.
+                if (!match.complete || !config.complete || match.audioDescriptors.length == 0
+                        || !Arrays.equals(match.audioDescriptors, config.audioDescriptors)) return null;
             }
             return match;
         }
@@ -459,6 +470,10 @@ public final class UsbAudioDescriptorParser {
                         && original.configValue == config.configValue))) config = original;
             }
             if (config != null) configs.add(config);
+        }
+        // An understated configuration count must not hide a conflicting copy from the raw dump.
+        if (count < inventory.configurations.size()) {
+            configs.addAll(inventory.configurations.subList(count, inventory.configurations.size()));
         }
         return new ParsedDeviceInventory(configs, count);
     }
@@ -669,12 +684,19 @@ public final class UsbAudioDescriptorParser {
         Map<Integer, AudioFunction> functions = new LinkedHashMap<>();
         List<Association> associations = new ArrayList<>();
         List<String> summaries = new ArrayList<>();
+        ByteArrayOutputStream audioDescriptors = new ByteArrayOutputStream();
+        boolean inAudioInterface = false;
         AudioFunction ac = null;
         boolean hasUac3 = false;
         int badd = 0;
         for (int i = start; i < end; i += raw[i] & 0xff) {
             int length = raw[i] & 0xff;
             int type = raw[i + 1] & 0xff;
+            // Include associations, clocks, controls, formats and endpoints verbatim.
+            // Configuration power fields and unrelated interfaces (e.g. HID) can differ.
+            if (type == DESC_INTERFACE_ASSOCIATION) inAudioInterface = false;
+            if (type == DESC_INTERFACE) inAudioInterface = length >= 9 && raw[i + 5] == USB_CLASS_AUDIO;
+            if (type == DESC_INTERFACE_ASSOCIATION || inAudioInterface) audioDescriptors.write(raw, i, length);
             if (type == DESC_INTERFACE_ASSOCIATION && length >= 8) {
                 Association group = new Association(raw, i);
                 associations.add(group);
@@ -686,7 +708,7 @@ public final class UsbAudioDescriptorParser {
                 ac = null;
             } else if (type == DESC_INTERFACE) {
                 ac = null;
-                if (length < 9 || (raw[i + 5] & 0xff) != USB_CLASS_AUDIO) continue;
+                if (!inAudioInterface) continue;
                 int protocol = raw[i + 7] & 0xff;
                 if ((raw[i + 6] & 0xff) == SUBCLASS_AUDIOCONTROL && raw[i + 3] == 0) {
                     ac = new AudioFunction(raw[i + 2] & 0xff, protocol);
@@ -857,7 +879,8 @@ public final class UsbAudioDescriptorParser {
         }
         ParsedUsbAudioDevice device = new ParsedUsbAudioDevice(version, primaryControl, owners, units,
                 alts.isEmpty() ? null : units.get(alts.get(0)), alts);
-        return new ParsedConfiguration(index, value, total, complete, hasUac3, badd, device, summaries);
+        return new ParsedConfiguration(index, value, total, complete, hasUac3, badd, device, summaries,
+                audioDescriptors.toByteArray());
     }
 
     private static FeatureUnitInfo findPlaybackFeatureUnit(
@@ -946,7 +969,7 @@ public final class UsbAudioDescriptorParser {
     }
 
     enum PlaybackFailure {
-        CHANNEL_UNSUPPORTED, RATE_UNSUPPORTED, SETUP_FAILED, OPEN_FAILED, STREAM_FAILED, UAC3_UNSUPPORTED;
+        CHANNEL_UNSUPPORTED, RATE_UNSUPPORTED, SETUP_FAILED, DESCRIPTOR_FAILED, OPEN_FAILED, STREAM_FAILED, UAC3_UNSUPPORTED;
 
         PlaybackFailure combine(PlaybackFailure other) {
             // An inconclusive setup/claim failure outranks a rate rejection from another alternate.

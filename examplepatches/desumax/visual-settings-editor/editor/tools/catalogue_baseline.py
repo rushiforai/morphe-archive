@@ -22,11 +22,11 @@ cur = json.loads(cur_path.read_text(encoding="utf-8"))
 want = (cur.get("newSince") or {}).get("source")
 base = cur
 if want:
-    rel = subprocess.run(["git", "ls-files", "--full-name", str(cur_path)], capture_output=True, text=True, check=True).stdout.strip()
-    revs = subprocess.run(["git", "log", "--format=%H", "--", str(cur_path)], capture_output=True, text=True, check=True).stdout.split()
+    rel = subprocess.run(["git", "ls-files", "--full-name", str(cur_path)], capture_output=True, encoding="utf-8", check=True).stdout.strip()
+    revs = subprocess.run(["git", "log", "--format=%H", "--", str(cur_path)], capture_output=True, encoding="utf-8", check=True).stdout.split()
     for rev in revs:
         try:
-            old = json.loads(subprocess.run(["git", "show", f"{rev}:{rel}"], capture_output=True, text=True, check=True).stdout)
+            old = json.loads(subprocess.run(["git", "show", f"{rev}:{rel}"], capture_output=True, encoding="utf-8", check=True).stdout)
         except (subprocess.CalledProcessError, json.JSONDecodeError):
             continue
         if old.get("source") == want:

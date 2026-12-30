@@ -26,7 +26,7 @@ private fun MutableMethod.returnFalseAtZero(label: String) {
 val hideCastPatch = bytecodePatch(
     name = "Hide Cast",
     description = "Hides Google Cast / Chromecast buttons, player overlays, and mini-controller UI.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
     category("UI")

@@ -89,11 +89,15 @@ and a little dragon tail. 🐉✨
 - 🏷️ Patched package: `company.thebrowser.arc.gecko.morphe`
   ("Arcgon Morphe") — installs **side-by-side** with Arc Search,
   your original app and data stay untouched 🤍
+## 🚀 How to install Arcgon
+
+- Go to release section
+- Download Arcgon Apk
+- Install Apk file
+- Enjoy 😊
+
 
 ## 🚀 How to patch Arc Search with Morphe (complete guide)
-
-Arcgon is **not** a ready-made APK. You patch your own copy of
-Arc Search locally with Morphe, start to finish, like this 🐉
 
 ### 0. What you need
 

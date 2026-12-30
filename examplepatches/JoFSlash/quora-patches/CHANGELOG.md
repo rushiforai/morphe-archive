@@ -1,3 +1,9 @@
+## [1.19.1](https://github.com/JoFSlash/morphe-patches/compare/v1.19.0...v1.19.1) (2026-12-29)
+
+### Updated app support
+
+* Support LingQ 7.1.0 ([#206](https://github.com/JoFSlash/morphe-patches/issues/206)) ([37b412d](https://github.com/JoFSlash/morphe-patches/commit/37b412d9a61c2df1b4f07173686e9de35fd4b467))
+
 ## [1.19.0](https://github.com/JoFSlash/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-28)
 
 ### New features

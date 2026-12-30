@@ -66,6 +66,24 @@ final class MapsCameraBridge {
     private static volatile double recentLastLat = Double.NaN, recentLastLng = Double.NaN;
     private static volatile float recentLastZoom = Float.NaN, recentLastBearing = 0f, recentLastTilt = 0f;
 
+    private static final class QueryDepthThreadLocal extends ThreadLocal<int[]> {
+        @Override
+        protected int[] initialValue() {
+            return new int[1];
+        }
+    }
+
+    private static final ThreadLocal<int[]> INTERNAL_CAM_QUERY_DEPTH = new QueryDepthThreadLocal();
+
+    private static void enterInternalCamQuery() {
+        INTERNAL_CAM_QUERY_DEPTH.get()[0]++;
+    }
+
+    private static void exitInternalCamQuery() {
+        int[] d = INTERNAL_CAM_QUERY_DEPTH.get();
+        if (d[0] > 0) d[0]--;
+    }
+
     private static volatile Object synthesizedBoundsConverter = null;
     private static volatile boolean boundsConverterInitTried = false;
     private static volatile boolean synthesizedBoundsBroken = false;
@@ -227,7 +245,7 @@ final class MapsCameraBridge {
     }
 
     private static void recordCameraSlot(Object cam, boolean fromAoqa) {
-        if (cam == null) return;
+        if (cam == null || INTERNAL_CAM_QUERY_DEPTH.get()[0] > 0) return;
         mapCameraRef = new WeakReference<>(cam);
         long now = SystemClock.elapsedRealtime();
         boolean nav = MobileSpeedCameras.isNavigatingSnapshot();
@@ -307,6 +325,47 @@ final class MapsCameraBridge {
         lastLiveCamAtElapsed = 0L;
         if (!enteringNav) {
             navEndedAtElapsed = SystemClock.elapsedRealtime();
+        }
+    }
+
+    static void registerCamPosMethodForTest(Class<?> camCls, Method getter) {
+        if (camCls != null && getter != null) {
+            getter.setAccessible(true);
+            mapCamPosMethods.put(camCls, getter);
+        }
+    }
+
+    static void resetForTest() {
+        flushForNavTransition(false);
+        navEndedAtElapsed = 0L;
+        sharedCameraRef = new WeakReference<>(null);
+        cameraReaderRef = new WeakReference<>(null);
+        boundsConverterRef = new WeakReference<>(null);
+        mapCameraRef = new WeakReference<>(null);
+        readerLastLat = Double.NaN;
+        readerLastLng = Double.NaN;
+        readerLastZoom = Float.NaN;
+        readerLastBearing = 0f;
+        readerLastTilt = 0f;
+        recentLastLat = Double.NaN;
+        recentLastLng = Double.NaN;
+        recentLastZoom = Float.NaN;
+        recentLastBearing = 0f;
+        recentLastTilt = 0f;
+        synchronized (camSlotRefs) {
+            for (int i = 0; i < MAX_CAM_SLOTS; i++) {
+                camSlotRefs[i] = null;
+                camSlotElapsed[i] = 0L;
+                camSlotNav[i] = false;
+                camSlotFromAoqa[i] = false;
+                camSlotActuallyMoved[i] = false;
+                camSlotChangedElapsed[i] = 0L;
+                camSlotLastLat[i] = Double.NaN;
+                camSlotLastLng[i] = Double.NaN;
+                camSlotLastZoom[i] = Float.NaN;
+                camSlotLastBearing[i] = 0f;
+                camSlotLastTilt[i] = 0f;
+            }
         }
     }
 
@@ -473,7 +532,13 @@ final class MapsCameraBridge {
             }
             if (m == null || !m.getParameterTypes()[0].isInstance(cam)) return null;
 
-            Object bounds = m.invoke(conv, cam, probeRect);
+            enterInternalCamQuery();
+            Object bounds;
+            try {
+                bounds = m.invoke(conv, cam, probeRect);
+            } finally {
+                exitInternalCamQuery();
+            }
             if (bounds == null) return null;
 
             if (boundsSwField == null || boundsNeField == null) {
@@ -535,7 +600,13 @@ final class MapsCameraBridge {
         try {
             Method m = findCamPosMethodForClass(cam.getClass());
             if (m == null) return null;
-            Object pos = m.invoke(cam);
+            enterInternalCamQuery();
+            Object pos;
+            try {
+                pos = m.invoke(cam);
+            } finally {
+                exitInternalCamQuery();
+            }
             if (pos == null) return null;
             return extractViewportFromPos(pos, 1080, 2200, 2.625f, "camObj");
         } catch (Throwable ignored) {
@@ -563,7 +634,7 @@ final class MapsCameraBridge {
         return MobileSpeedCameras.isNavigatingSnapshot() ? navPivotYFrac : 0.50f;
     }
 
-    private static boolean camMatchesViewport(Object cam, MobileSpeedCameras.MapViewport vp, int maxScreenW) {
+    static boolean camMatchesViewport(Object cam, MobileSpeedCameras.MapViewport vp, int maxScreenW) {
         if (cam == null || vp == null) return true;
         MobileSpeedCameras.MapViewport camVp = readCamViewportSafe(cam);
         if (camVp == null) return true;
@@ -580,18 +651,21 @@ final class MapsCameraBridge {
         return MobileSpeedCameras.distMeters(camVp.lat, camVp.lng, vp.lat, vp.lng) <= maxDistM;
     }
 
-    private static boolean camWithinPass1Sanity(Object cam, MobileSpeedCameras.MapViewport vp, int maxScreenW) {
+    static boolean camWithinPass1Sanity(Object cam, MobileSpeedCameras.MapViewport vp, int maxScreenW) {
         if (cam == null) return false;
         if (vp == null) return true;
         MobileSpeedCameras.MapViewport camVp = readCamViewportSafe(cam);
         if (camVp == null) return true;
-        if (Math.abs(camVp.zoom - vp.zoom) > 1.35f) return false;
-        if (MobileSpeedCameras.angleDiff(camVp.bearing, vp.bearing) > 35.0) return false;
-        if (Math.abs(camVp.tilt - vp.tilt) > 22.0f) return false;
+        boolean navTilted = MobileSpeedCameras.isNavigatingSnapshot() || vp.tilt >= 1.8f;
+        if (Math.abs(camVp.zoom - vp.zoom) > (navTilted ? 0.70f : 0.38f)) return false;
+        if (MobileSpeedCameras.angleDiff(camVp.bearing, vp.bearing) > (navTilted ? 24.0 : 10.0)) return false;
+        if (Math.abs(camVp.tilt - vp.tilt) > (navTilted ? 14.0f : 7.0f)) return false;
         double cosLat = Math.max(0.25, Math.cos(Math.toRadians(vp.lat)));
         double worldPx = 256.0 * Math.max(1.0f, vp.density) * Math.pow(2.0, Math.min(vp.zoom, camVp.zoom));
         double mpp = (40_075_016.686 * cosLat) / Math.max(1.0, worldPx);
-        double maxDistM = Math.max(250.0, Math.min(45_000.0, mpp * Math.max(400, maxScreenW) * 0.65));
+        double distFrac = navTilted ? 0.35 : 0.22;
+        double minDistM = navTilted ? 150.0 : 40.0;
+        double maxDistM = Math.max(minDistM, Math.min(22_000.0, mpp * Math.max(400, maxScreenW) * distFrac));
         return MobileSpeedCameras.distMeters(camVp.lat, camVp.lng, vp.lat, vp.lng) <= maxDistM;
     }
 
@@ -653,6 +727,7 @@ final class MapsCameraBridge {
         List<Method> methods = findNativeStgMethodsForClass(cam.getClass());
         for (int i = 0; i < methods.size(); i++) {
             Method m = methods.get(i);
+            enterInternalCamQuery();
             try {
                 Class<?>[] pt = m.getParameterTypes();
                 Object res;
@@ -671,7 +746,10 @@ final class MapsCameraBridge {
                 if (ll != null && Math.abs(ll[0]) <= 85.0511) {
                     return ll;
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            } finally {
+                exitInternalCamQuery();
+            }
         }
         return null;
     }
@@ -724,7 +802,13 @@ final class MapsCameraBridge {
                 }
             }
             if (bm == null) return null;
-            Object bounds = bm.invoke(cam);
+            enterInternalCamQuery();
+            Object bounds;
+            try {
+                bounds = bm.invoke(cam);
+            } finally {
+                exitInternalCamQuery();
+            }
             if (bounds == null) return null;
             if (boundsSwField == null || boundsNeField == null) {
                 Field fa = bounds.getClass().getDeclaredField("a");
@@ -988,6 +1072,17 @@ final class MapsCameraBridge {
                         || vpy < mapBoundsPx.top + mh * 0.06f || vpy > mapBoundsPx.bottom - mh * 0.06f) {
                     continue;
                 }
+                if (camVp != null) {
+                    double duLive = normMercU(vp.lng) - uC;
+                    if (duLive > 0.5) duLive -= 1.0; else if (duLive < -0.5) duLive += 1.0;
+                    double dvLive = normMercV(vp.lat) - vC;
+                    double liveX = cx + invA * duLive + invB * dvLive;
+                    double liveY = cy + invC * duLive + invD * dvLive;
+                    if (liveX < mapBoundsPx.left - mw * 0.25f || liveX > mapBoundsPx.right + mw * 0.25f
+                            || liveY < mapBoundsPx.top - mh * 0.25f || liveY > mapBoundsPx.bottom + mh * 0.25f) {
+                        continue;
+                    }
+                }
 
                 verifiedMapCameraRef = new WeakReference<>(cam);
                 if (refVp.tilt < 1.5f) {
@@ -1233,22 +1328,27 @@ final class MapsCameraBridge {
         Class<?>[] pt = gts.getParameterTypes();
         Object arg0 = makeNativeCoordForClass(pt[0], lat, lng);
         if (arg0 == null) return false;
-        if (pt.length == 1) {
-            return extractScreenXY(gts.invoke(cam, arg0), outXY);
-        }
-        if (pt.length == 2) {
-            Object outBuf;
-            if (pt[1] == PointF.class) outBuf = new PointF();
-            else if (pt[1] == Point.class) outBuf = new Point();
-            else if (pt[1] == float[].class) outBuf = new float[4];
-            else return false;
-            Object ret = gts.invoke(cam, arg0, outBuf);
-            if (gts.getReturnType() == boolean.class && Boolean.FALSE.equals(ret)) {
-                return false;
+        enterInternalCamQuery();
+        try {
+            if (pt.length == 1) {
+                return extractScreenXY(gts.invoke(cam, arg0), outXY);
             }
-            return extractScreenXY(outBuf, outXY);
+            if (pt.length == 2) {
+                Object outBuf;
+                if (pt[1] == PointF.class) outBuf = new PointF();
+                else if (pt[1] == Point.class) outBuf = new Point();
+                else if (pt[1] == float[].class) outBuf = new float[4];
+                else return false;
+                Object ret = gts.invoke(cam, arg0, outBuf);
+                if (gts.getReturnType() == boolean.class && Boolean.FALSE.equals(ret)) {
+                    return false;
+                }
+                return extractScreenXY(outBuf, outXY);
+            }
+            return false;
+        } finally {
+            exitInternalCamQuery();
         }
-        return false;
     }
 
     static Object resolveNativeProjector(MobileSpeedCameras.MapViewport vp, Rect mapBoundsPx) {
@@ -1307,7 +1407,8 @@ final class MapsCameraBridge {
                         double dy = p1[1] - p0[1];
                         double distPx = Math.hypot(dx, dy);
                         if (distPx < 4.5) continue;
-                        double ratio = distPx / 80.0;
+                        double expectedPx = (dLngStep / 360.0) * worldPx;
+                        double ratio = distPx / Math.max(1.0, expectedPx);
                         if (ratio < minRatio || ratio > maxRatio) continue;
 
                         double dot = (dx / distPx) * expCos + (dy / distPx) * expSin;
@@ -1333,6 +1434,14 @@ final class MapsCameraBridge {
                         float gy = p0[1] + offY;
                         if (gx < minX || gx > maxX || gy < minY || gy > maxY) {
                             continue;
+                        }
+                        if (camVp != null && invokeNativeGts(cam, gts, vp.lat, vp.lng, p2)) {
+                            float lvx = p2[0] + offX;
+                            float lvy = p2[1] + offY;
+                            if (lvx < mapBoundsPx.left - mw * 0.25f || lvx > mapBoundsPx.right + mw * 0.25f
+                                    || lvy < mapBoundsPx.top - mh * 0.25f || lvy > mapBoundsPx.bottom + mh * 0.30f) {
+                                continue;
+                            }
                         }
 
                         double[] invRaw = queryScreenPointViaStg(cam, p0[0], p0[1]);
@@ -1508,6 +1617,15 @@ final class MapsCameraBridge {
                         || testXY[1] < mapBoundsPx.top - mh * 0.18f || testXY[1] > mapBoundsPx.bottom + mh * 0.30f) {
                     continue;
                 }
+                if (camVp != null) {
+                    if (!projectHomography(candidateOut, vp.lat, vp.lng, testXY)) continue;
+                    if (testXY[0] < mapBoundsPx.left - mw * 0.25f || testXY[0] > mapBoundsPx.right + mw * 0.25f
+                            || testXY[1] < mapBoundsPx.top - mh * 0.25f || testXY[1] > mapBoundsPx.bottom + mh * 0.35f) {
+                        continue;
+                    }
+                    // Restore refVp projection Y if needed below for navPivotYFrac
+                    projectHomography(candidateOut, refVp.lat, refVp.lng, testXY);
+                }
 
                 if (nav || refVp.tilt >= 1.8f) {
                     float frac = (testXY[1] - mapBoundsPx.top) / Math.max(1f, (float) mh);
@@ -1536,11 +1654,12 @@ final class MapsCameraBridge {
         if (nav
                 && cachedHomValid
                 && cachedHomW == mw && cachedHomH == mh
-                && (now - cachedHomElapsed) <= 450L
+                && (now - cachedHomElapsed) <= 140L
                 && !Double.isNaN(cachedHomLat)
-                && MobileSpeedCameras.distMeters(vp.lat, vp.lng, cachedHomLat, cachedHomLng) <= 22.0
-                && Math.abs(vp.zoom - cachedHomZoom) <= 0.35f
-                && MobileSpeedCameras.angleDiff(vp.bearing, cachedHomBearing) <= 10.0) {
+                && MobileSpeedCameras.distMeters(vp.lat, vp.lng, cachedHomLat, cachedHomLng) <= 2.0
+                && Math.abs(vp.zoom - cachedHomZoom) <= 0.04f
+                && MobileSpeedCameras.angleDiff(vp.bearing, cachedHomBearing) <= 1.5
+                && Math.abs(vp.tilt - cachedHomTilt) <= 2.0f) {
             System.arraycopy(cachedHomParams, 0, outParams, 0, 11);
             return true;
         }
@@ -1752,7 +1871,6 @@ final class MapsCameraBridge {
             int w, int h, float density,
             MobileSpeedCameras.MapViewport readerVp, MobileSpeedCameras.MapViewport recentVp) {
         long now = SystemClock.elapsedRealtime();
-        boolean continuousPoll = (lastSlotPollElapsed > 0L) && (now - lastSlotPollElapsed) <= 250L;
         lastSlotPollElapsed = now;
 
         boolean nav = MobileSpeedCameras.isNavigatingSnapshot();
@@ -1774,7 +1892,13 @@ final class MapsCameraBridge {
             try {
                 Method m = findCamPosMethodForClass(mapCam.getClass());
                 if (m == null) continue;
-                Object pos = m.invoke(mapCam);
+                enterInternalCamQuery();
+                Object pos;
+                try {
+                    pos = m.invoke(mapCam);
+                } finally {
+                    exitInternalCamQuery();
+                }
                 if (pos == null) continue;
                 MobileSpeedCameras.MapViewport vp = extractViewportFromPos(pos, w, h, density, "camSlot");
                 if (vp == null) continue;
@@ -1801,10 +1925,7 @@ final class MapsCameraBridge {
                             camSlotLastTilt[slot] = vp.tilt;
                             if (hadPrev) {
                                 camSlotActuallyMoved[slot] = true;
-                                long changeTs = continuousPoll
-                                        ? now
-                                        : Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
-                                camSlotChangedElapsed[slot] = changeTs;
+                                camSlotChangedElapsed[slot] = now;
                                 notifyOverlay = true;
                             } else {
                                 camSlotChangedElapsed[slot] = Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
@@ -1825,7 +1946,7 @@ final class MapsCameraBridge {
                 boolean matchesReader = viewportsClose(vp, readerVp, w);
                 boolean matchesRecent = recentVp != null
                         && lastRecentCamChangedElapsed > 0L
-                        && (now - lastRecentCamChangedElapsed) <= 15_000L
+                        && (now - lastRecentCamChangedElapsed) <= 2_500L
                         && viewportsClose(vp, recentVp, w);
 
                 boolean candBeatsReader = genuinelyMoved && slotChanged > readerChangedElapsed + 150L;
@@ -1834,12 +1955,17 @@ final class MapsCameraBridge {
                 if (bestVp == null) {
                     take = true;
                 } else if (matchesRecent != bestMatchesRecent
-                        && lastRecentCamChangedElapsed >= Math.max(readerChangedElapsed, bestChanged) - 120L) {
+                        && lastRecentCamChangedElapsed > Math.max(readerChangedElapsed, bestChanged) + 120L) {
                     take = matchesRecent;
                 } else if (candBeatsReader != bestBeatsReader) {
                     take = candBeatsReader;
                 } else if (!candBeatsReader && matchesReader != bestMatchesReader) {
                     take = matchesReader;
+                } else if ((fromAoqa || genuinelyMoved) != (bestFromAoqa || bestIsGenuine)
+                        && (bestFromAoqa || bestIsGenuine)
+                        && (now - bestChanged) <= 3_500L
+                        && !candBeatsReader) {
+                    take = false;
                 } else if (slotChanged > bestChanged + 80L) {
                     take = true;
                 } else if (Math.abs(slotChanged - bestChanged) <= 80L && fromAoqa != bestFromAoqa) {
@@ -1928,7 +2054,7 @@ final class MapsCameraBridge {
 
             boolean recentFresh = recentVp != null
                     && lastRecentCamChangedElapsed > 0L
-                    && (now - lastRecentCamChangedElapsed) <= 8_000L;
+                    && (now - lastRecentCamChangedElapsed) <= 2_500L;
 
             if (readerVp != null && slotVp != null) {
                 double dist = MobileSpeedCameras.distMeters(readerVp.lat, readerVp.lng, slotVp.lat, slotVp.lng);
@@ -1945,34 +2071,36 @@ final class MapsCameraBridge {
                         bestGenuineSlotMovedElapsed,
                         bestCamSlotChangedElapsed > 1L ? bestCamSlotChangedElapsed : 0L);
 
-                if (diverge) {
-                    if (recentFresh) {
-                        boolean slotMatchesRecent = viewportsClose(slotVp, recentVp, w);
-                        boolean readerMatchesRecent = viewportsClose(readerVp, recentVp, w);
-                        if (slotMatchesRecent && !readerMatchesRecent) {
-                            return recordLiveCamera(slotVp);
-                        }
-                        if (readerMatchesRecent && !slotMatchesRecent) {
-                            return recordLiveCamera(readerVp);
-                        }
-                    }
-                    if (slotActivityElapsed > readerChangedElapsed + 120L) {
-                        return recordLiveCamera(slotVp);
-                    }
+                if (!diverge) {
+                    // Two independent live camera readers agree; never let a stray bjow allocation override consensus.
                     return recordLiveCamera(readerVp);
                 }
 
+                if (bestGenuineSlotMovedElapsed > readerChangedElapsed + 120L
+                        && bestGenuineSlotMovedElapsed >= lastRecentCamChangedElapsed - 80L) {
+                    return recordLiveCamera(slotVp);
+                }
                 if (recentFresh
-                        && !viewportsClose(readerVp, recentVp, w)
-                        && lastRecentCamChangedElapsed > Math.max(readerChangedElapsed, slotActivityElapsed) + 350L) {
-                    return recordLiveCamera(recentVp);
+                        && lastRecentCamChangedElapsed >= Math.max(readerChangedElapsed, slotActivityElapsed) - 80L) {
+                    boolean slotMatchesRecent = viewportsClose(slotVp, recentVp, w);
+                    boolean readerMatchesRecent = viewportsClose(readerVp, recentVp, w);
+                    if (slotMatchesRecent && !readerMatchesRecent) {
+                        return recordLiveCamera(slotVp);
+                    }
+                    if (readerMatchesRecent && !slotMatchesRecent) {
+                        return recordLiveCamera(readerVp);
+                    }
+                }
+                if (slotActivityElapsed > readerChangedElapsed + 120L) {
+                    return recordLiveCamera(slotVp);
                 }
                 return recordLiveCamera(readerVp);
             }
             if (readerVp != null) {
                 if (recentFresh
+                        && (now - lastRecentCamChangedElapsed) <= 2_000L
                         && !viewportsClose(readerVp, recentVp, w)
-                        && lastRecentCamChangedElapsed > readerChangedElapsed + 350L) {
+                        && lastRecentCamChangedElapsed > readerChangedElapsed + 450L) {
                     return recordLiveCamera(recentVp);
                 }
                 return recordLiveCamera(readerVp);
@@ -1982,8 +2110,10 @@ final class MapsCameraBridge {
                         bestGenuineSlotMovedElapsed,
                         bestCamSlotChangedElapsed > 1L ? bestCamSlotChangedElapsed : 0L);
                 if (recentFresh
+                        && (now - lastRecentCamChangedElapsed) <= 2_000L
+                        && (now - slotActivityElapsed) > 1_200L
                         && !viewportsClose(slotVp, recentVp, w)
-                        && lastRecentCamChangedElapsed > slotActivityElapsed + 350L) {
+                        && lastRecentCamChangedElapsed > slotActivityElapsed + 450L) {
                     return recordLiveCamera(recentVp);
                 }
                 return recordLiveCamera(slotVp);

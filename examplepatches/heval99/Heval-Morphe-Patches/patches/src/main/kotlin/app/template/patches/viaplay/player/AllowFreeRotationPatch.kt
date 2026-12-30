@@ -33,7 +33,7 @@ private const val UNSPECIFIED = -1
 @Suppress("unused")
 val allowFreeRotationPatch = bytecodePatch(
     name = "Allow free rotation",
-    description = "Lets the video player turn to portrait as well as landscape.",
+    description = "Lets the video player turn to portrait too when auto-rotate is on.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_VIAPLAY)

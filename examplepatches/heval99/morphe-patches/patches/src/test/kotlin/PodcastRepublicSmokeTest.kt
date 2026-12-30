@@ -224,9 +224,6 @@ private fun assertStockBehind(method: Method, added: Int, label: String) {
     )
 }
 
-private fun Method.strings(): List<String> =
-    instructions().mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }
-
 private fun List<ClassDef>.methodsWith(value: String): List<Method> =
     flatMap { c -> c.methods.filter { value in it.strings() } }
 

@@ -7,13 +7,16 @@
 package app.crimera.patches.instagram.misc.instants
 
 import app.crimera.patches.instagram.entity.decoder.MEDIA_CLASS_NAME
+import app.crimera.patches.instagram.entity.decoder.USER_MODEL_CLASS_NAME
 import app.crimera.patches.instagram.entity.mediadata.mediaDataEntity
 import app.crimera.patches.instagram.misc.download.downloadCachePatch
+import app.crimera.patches.instagram.misc.download.reserveFreeRegisters
 import app.crimera.patches.instagram.misc.settings.settingsPatch
 import app.crimera.patches.instagram.utils.Constants.COMPATIBILITY_INSTAGRAM
 import app.crimera.patches.instagram.utils.Constants.INSTANTS_DESCRIPTOR
 import app.crimera.patches.instagram.utils.enableSettings
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 
@@ -41,11 +44,25 @@ val instantsDownloadPatch =
             if (constructor.parameterTypes.firstOrNull() != MEDIA_CLASS_NAME) {
                 throw PatchException("Expected the instant item's first constructor parameter to be Media")
             }
-            // p0 is the item being constructed, p1 its Media.
-            constructor.addInstruction(
-                0,
-                "invoke-static/range {p1 .. p1}, $INSTANTS_DOWNLOAD_HOOK_DESCRIPTOR->noteInstantMedia(Ljava/lang/Object;)V",
-            )
+            // p0 is the item being constructed, p1 its Media, and userParamIndex (if present) its sender User.
+            val userParamIndex = constructor.parameterTypes.indexOf(USER_MODEL_CLASS_NAME)
+            if (userParamIndex >= 0) {
+                val senderReg = userParamIndex + 1
+                val (mediaReg, userReg) = constructor.reserveFreeRegisters(0, 2, 15)
+                constructor.addInstructions(
+                    0,
+                    """
+                    move-object/from16 v$mediaReg, p1
+                    move-object/from16 v$userReg, p$senderReg
+                    invoke-static {v$mediaReg, v$userReg}, $INSTANTS_DOWNLOAD_HOOK_DESCRIPTOR->noteInstantMedia(Ljava/lang/Object;Ljava/lang/Object;)V
+                    """.trimIndent(),
+                )
+            } else {
+                constructor.addInstruction(
+                    0,
+                    "invoke-static/range {p1 .. p1}, $INSTANTS_DOWNLOAD_HOOK_DESCRIPTOR->noteInstantMedia(Ljava/lang/Object;)V",
+                )
+            }
             enableSettings("instantsDownload")
         }
     }

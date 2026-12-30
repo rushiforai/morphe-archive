@@ -1,3 +1,8 @@
+// Based on bearinmindcat/morphe-patches (GPL-3.0), https://github.com/bearinmindcat/morphe-patches:
+// extensions/samsungkeyboard/src/main/java/org/ungoogled/samsungkeyboard/SBoard.java.
+// Modified for Heval's Morphe Patches on 2026-12-20: package renamed, only the size range part taken, other
+// look settings added.
+
 package app.template.extension.samsungkeyboard.look;
 
 import app.template.extension.hevalcontrols.HevalSettings;
@@ -30,6 +35,11 @@ public final class Look {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** [color] as opaque as it was before the glass set its opacity to 0, or null when it was not opaque ([alpha], 0-255). */
+    static Integer ownColor(int color, int alpha) {
+        return alpha == 0xFF ? color | 0xFF000000 : null;
     }
 
     /** The backspace's repeat interval in ms: halved (at least 10 ms) while Faster backspace is on. */

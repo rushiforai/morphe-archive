@@ -19,6 +19,7 @@ public final class Features {
     public static final String BOARD_COLORS = "board_colors";
     public static final String COORDINATES = "coordinates";
     public static final String ACCENT = "accent";
+    public static final String AMOLED = "amoled";
     public static final String THEME_UNLOCK = "theme_unlock";
     public static final String NO_ADS = "no_ads";
     public static final String NO_RATING_PROMPTS = "no_rating_prompts";
@@ -108,6 +109,9 @@ public final class Features {
         new Feature(ACCENT, "Look", "glyph_element_droplet", "Accent color",
             "In place of chess.com's green.",
             PAGE_ACCENT, Features::accentPatched),
+        new Feature(AMOLED, "Look", "glyph_circle_fill_contrast", "AMOLED Black",
+            "Pure black backgrounds instead of dark gray.",
+            null, Features::amoledPatched),
         new Feature(THEME_UNLOCK, "Look", "glyph_board_simple_brush", "Unlock all themes",
             "All boards, piece sets and sounds.",
             null, Features::themeUnlockPatched),
@@ -190,6 +194,7 @@ public final class Features {
     public static boolean boardColorsPatched() { return false; }
     public static boolean coordinatesPatched() { return false; }
     public static boolean accentPatched() { return false; }
+    public static boolean amoledPatched() { return false; }
     public static boolean themeUnlockPatched() { return false; }
     public static boolean noAdsPatched() { return false; }
     public static boolean noRatingPromptsPatched() { return false; }
@@ -216,7 +221,7 @@ public final class Features {
     }
 
     public static boolean isEnabled(String id) {
-        boolean defaultOn = !COORDINATES.equals(id) && !BOARD_COLORS.equals(id);
+        boolean defaultOn = !COORDINATES.equals(id) && !BOARD_COLORS.equals(id) && !AMOLED.equals(id);
         SharedPreferences preferences = preferences();
         return preferences == null ? defaultOn : preferences.getBoolean(id, defaultOn);
     }

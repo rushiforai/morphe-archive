@@ -19,29 +19,25 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import app.southstar21.extension.shared.settings.Fluid;
-import app.southstar21.extension.shared.settings.SpringSwitch;
 import app.southstar21.extension.shared.settings.Icons;
 import app.southstar21.extension.shared.settings.Motion;
+import app.southstar21.extension.shared.settings.SpringSwitch;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import app.southstar21.extension.instagram.compat.Compatibility;
-import app.southstar21.extension.instagram.compat.Overlaps;
 import app.southstar21.extension.instagram.Crashes;
 import app.southstar21.extension.instagram.Health;
 import app.southstar21.extension.instagram.InstagramHooks;
 import app.southstar21.extension.instagram.PatchRegistry;
-import app.southstar21.extension.instagram.menu.SettingsMenu.LatePage;
-import app.southstar21.extension.instagram.ui.Logo;
-import app.southstar21.extension.instagram.ui.PatchIcons;
-import app.southstar21.extension.instagram.ui.StoppedNote;
-import app.southstar21.extension.instagram.ui.StatusNote;
 import app.southstar21.extension.instagram.community.HealthMessages;
+import app.southstar21.extension.instagram.compat.Compatibility;
+import app.southstar21.extension.instagram.compat.Overlaps;
 import app.southstar21.extension.instagram.menu.Changelog;
 import app.southstar21.extension.instagram.menu.CompatTiles;
 import app.southstar21.extension.instagram.menu.MenuPages;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
+import app.southstar21.extension.instagram.menu.SettingsMenu.LatePage;
 import app.southstar21.extension.instagram.menu.WhatsNew;
 import app.southstar21.extension.instagram.settings.ActionSetting;
 import app.southstar21.extension.instagram.settings.BooleanSetting;
@@ -49,6 +45,11 @@ import app.southstar21.extension.instagram.settings.IntSetting;
 import app.southstar21.extension.instagram.settings.PatchSettings;
 import app.southstar21.extension.instagram.settings.Setting;
 import app.southstar21.extension.instagram.settings.SettingsGroup;
+import app.southstar21.extension.instagram.ui.Logo;
+import app.southstar21.extension.instagram.ui.PatchIcons;
+import app.southstar21.extension.instagram.ui.StatusNote;
+import app.southstar21.extension.instagram.ui.StoppedNote;
+import app.southstar21.extension.shared.settings.Tr;
 
 /** The menu's pages: the patch list, each patch's page, Customize and About pages, the changelog, Community and Compatibility. */
 final class MenuPages {
@@ -63,7 +64,7 @@ final class MenuPages {
 
         // southstar21.dev's logo as a banner: the mark large, a star circling it, the wordmark under it.
         LogoHero logo = new LogoHero(settingsMenu.activity, settingsMenu.pal().accent);
-        logo.setContentDescription("southstar21.dev");
+        logo.setContentDescription(Tr.t("southstar21.dev"));
         // Holding the logo replays the first-launch welcome.
         logo.setOnLongClickListener(v -> {
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
@@ -79,23 +80,37 @@ final class MenuPages {
     }
 
     /** Community themes' pages, made the first time Community is opened. */
-    private app.southstar21.extension.instagram.community.Pages communityPages;
+    private app.southstar21.extension.shared.community.Pages communityPages;
 
     void openCommunity() {
-        if (!app.southstar21.extension.instagram.community.CommunityPatch.isIncluded()) {
+        if (!app.southstar21.extension.shared.community.CommunityPatch.isIncluded()) {
             settingsMenu.push(this::buildCommunityPage, true);
             return;
         }
         communityPages().open();
     }
 
+    /** A theme's page, from a link to it. */
+    void openTheme(String id) {
+        if (app.southstar21.extension.shared.community.CommunityPatch.isIncluded()) communityPages().openLinked(id);
+    }
+
     /** Report a bug: Community's bug pages, or GitHub's own form without the Community patch. */
     void openBugReports() {
-        if (!app.southstar21.extension.instagram.community.Community.canReport()) {
-            app.southstar21.extension.instagram.community.Community.openNewIssue(settingsMenu.activity);
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewIssue(settingsMenu.activity);
             return;
         }
-        communityPages().openBugs();
+        communityPages().reports.open();
+    }
+
+    /** Community's "Suggest a feature" row. */
+    void openSuggestion() {
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewSuggestion(settingsMenu.activity);
+            return;
+        }
+        communityPages().reports.suggest();
     }
 
     /** A new bug report about {@code patch}, from the foot of its page. */
@@ -105,26 +120,26 @@ final class MenuPages {
 
     /** As above, by the patch's title. */
     void reportBug(String patch) {
-        if (!app.southstar21.extension.instagram.community.Community.canReport()) {
-            app.southstar21.extension.instagram.community.Community.openNewIssue(settingsMenu.activity);
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewIssue(settingsMenu.activity);
             return;
         }
-        communityPages().reportBug(patch);
+        communityPages().reports.reportBug(patch);
     }
 
-    /** A new report about a crash (see Pages#reportCrash), about {@code patch} or none. */
+    /** A new report about a crash (see Reports#reportCrash), about {@code patch} or none. */
     void reportCrash(String patch) {
-        if (!app.southstar21.extension.instagram.community.Community.canReport()) {
-            app.southstar21.extension.instagram.community.Community.openNewIssue(settingsMenu.activity);
+        if (!app.southstar21.extension.shared.community.Community.canReport()) {
+            app.southstar21.extension.shared.community.Community.openNewIssue(settingsMenu.activity);
             return;
         }
-        communityPages().reportCrash(patch);
+        communityPages().reports.reportCrash(patch);
     }
 
-    private app.southstar21.extension.instagram.community.Pages communityPages() {
+    private app.southstar21.extension.shared.community.Pages communityPages() {
         if (communityPages == null) {
-            communityPages = app.southstar21.extension.instagram.community.Community.pages(settingsMenu.activity,
-                    new app.southstar21.extension.instagram.community.Host() {
+            communityPages = new app.southstar21.extension.shared.community.Pages(settingsMenu.activity,
+                    new app.southstar21.extension.shared.community.Host() {
                         @Override
                         public void push(PageBuilder page) {
                             settingsMenu.push((LatePage) page::build, true);
@@ -137,7 +152,9 @@ final class MenuPages {
 
                         @Override
                         public void refresh() {
-                            settingsMenu.refreshTop();
+                            // An answer can come while a page still slides in: it's drawn once that has settled.
+                            if (settingsMenu.animating && !settingsMenu.closing) settingsMenu.pages.postDelayed(this::refresh, 60);
+                            else settingsMenu.refreshTop();
                         }
 
                         @Override
@@ -166,7 +183,7 @@ final class MenuPages {
 
     /** Without the Community patch: what it is, and how to get it. */
     private View buildCommunityPage() {
-        return app.southstar21.extension.instagram.community.Community.unavailablePage(settingsMenu.activity, () -> {
+        return app.southstar21.extension.shared.community.Pages.unavailable(settingsMenu.activity, () -> {
             if (!settingsMenu.pop()) settingsMenu.close();
         });
     }
@@ -174,14 +191,14 @@ final class MenuPages {
     /** Performance: switches for older phones, to turn off what costs the most to draw. */
     View buildPerformancePage() {
         LinearLayout list = settingsMenu.pageList();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.performance(settingsMenu.activity),
                 "Performance", Performance.LINE, null, null));
         list.addView(settingsMenu.sectionHeader("Menu"));
         LinearLayout card = settingsMenu.cardView();
         card.addView(settingsMenu.rowKit.switchRow(Performance.LIGHTER_MENU, Performance.LIGHTER_MENU.title,
                 Performance.LIGHTER_MENU.summary, on -> {
-                    app.southstar21.extension.instagram.preview.Hero.refreshAll();
+                    app.southstar21.extension.shared.settings.HeroView.refreshAll();
                     app.southstar21.extension.instagram.liquidglass.BarCard.refreshAll();
                 }));
         list.addView(card);
@@ -194,6 +211,7 @@ final class MenuPages {
                     "Solid navigation bar", "A plain floating bar instead of Liquid Glass: nothing behind it is "
                             + "blurred or bent, so it's by far the lightest. The same as Solid on the Navigation bar "
                             + "page.", on -> {
+                        app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch.leaveExpressive();
                         // The menu's own switches and buttons are glass or solid with the bar: the page
                         // is made again (fading over), so the ones on it change too, as on Navigation bar.
                         settingsMenu.replaceTopFading();
@@ -210,7 +228,7 @@ final class MenuPages {
     View buildHealthPage() {
         Fluid.Palette p = settingsMenu.pal();
         LinearLayout list = settingsMenu.pageList();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.health(settingsMenu.activity, Health.stoppedCount()), "Health",
                 "If a part of a patch runs into something Instagram changed, it switches itself off so Instagram keeps "
                         + "working, and shows up here.", null, null));
@@ -356,7 +374,7 @@ final class MenuPages {
     View buildChangelogPage() {
         Fluid.Palette p = settingsMenu.pal();
         LinearLayout list = settingsMenu.pageList();
-        list.addView(app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity,
+        list.addView(app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity,
                 app.southstar21.extension.instagram.preview.PageHeroes.changelog(settingsMenu.activity,
                         app.southstar21.extension.instagram.BuildConfig.PATCHES_VERSION), "Changelog",
                 "Instagram changes only", null, null));
@@ -471,10 +489,10 @@ final class MenuPages {
                 words = "All picked";
                 color = GREEN;
             } else {
-                words = left == 1 ? "1 overlap to pick" : left + " overlaps to pick";
+                words = Tr.n(left, "1 overlap to pick", "%s overlaps to pick");
                 color = ORANGE;
             }
-            status.setText(words);
+            status.setText(Tr.t(words));
             int ink = settingsMenu.dark ? lightenInk(color) : darkenInk(color);
             status.setTextColor(ink);
             status.setBackground(Fluid.pill((color & 0x00FFFFFF) | (settingsMenu.dark ? 0x33000000 : 0x1F000000)));
@@ -503,12 +521,10 @@ final class MenuPages {
                 }
                 if (!skipped.isEmpty()) {
                     // Their side of these can't be switched from here: say which, and where to look.
-                    String names = skipped.size() == 1 ? skipped.get(0)
-                            : TextUtils.join(", ", skipped.subList(0, skipped.size() - 1)) + " and "
-                            + skipped.get(skipped.size() - 1);
-                    Toast.makeText(settingsMenu.activity, names + (skipped.size() == 1 ? " stays" : " stay")
-                            + ": it can't be turned off from here. Tap southstar21 on its row to see how.",
-                            Toast.LENGTH_LONG).show();
+                    Toast.makeText(settingsMenu.activity, Tr.f(skipped.size() == 1
+                            ? "%s stays: it can't be turned off from here. Tap southstar21 on its row to see how."
+                            : "%s stay: it can't be turned off from here. Tap southstar21 on its row to see how.",
+                            Tr.list(skipped)), Toast.LENGTH_LONG).show();
                 }
                 fixed(restart);
             });
@@ -519,7 +535,7 @@ final class MenuPages {
             list.addView(settingsMenu.sectionHeader(null));
             LinearLayout card = settingsMenu.cardView();
             card.addView(statusRow(Icons.Glyph.CHECK, GREEN, "Nothing overlaps",
-                    "None of your " + name + " settings change what yours do."));
+                    Tr.f("None of your %s settings change what yours do.", name)));
             list.addView(card);
         }
 
@@ -554,7 +570,7 @@ final class MenuPages {
                 LinearLayout toggle = new LinearLayout(settingsMenu.activity);
                 toggle.setGravity(Gravity.CENTER);
                 toggle.setMinimumHeight(dp(48));
-                TextView words = Fluid.text(settingsMenu.activity, "Show " + more.size() + " more", 15, p.accentInk, Fluid.BOLD);
+                TextView words = Fluid.text(settingsMenu.activity, Tr.f("Show %s more", more.size()), 15, p.accentInk, Fluid.BOLD);
                 toggle.addView(words);
                 ImageView arrow = new ImageView(settingsMenu.activity);
                 arrow.setImageDrawable(PatchIcons.line("chev", p.accentInk, settingsMenu.density, 13, 2.8f));
@@ -570,18 +586,18 @@ final class MenuPages {
                         if (open) Motion.expand(row);
                         else Motion.collapse(row, 1f);
                     }
-                    words.setText(open ? "Show fewer" : "Show " + more.size() + " more");
+                    words.setText(open ? Tr.t("Show fewer") : Tr.f("Show %s more", more.size()));
                     arrow.animate().rotation(open ? -90 : 90).setDuration(Motion.SLOW).setInterpolator(Motion.EASE).start();
                 });
                 card.addView(toggle, matchWrap());
             }
             list.addView(card);
-            list.addView(settingsMenu.sectionFooter("Tap one to see what happens with both on. " + source.tested));
+            list.addView(settingsMenu.sectionFooter(Tr.t("Tap one to see what happens with both on.") + " " + source.tested()));
         }
 
         if (installed) {
             list.addView(settingsMenu.sectionHeader(null));
-            TextView open = Fluid.text(settingsMenu.activity, "Open " + name + " settings", 17, p.text, Fluid.REGULAR);
+            TextView open = Fluid.text(settingsMenu.activity, Tr.f("Open %s settings", name), 17, p.text, Fluid.REGULAR);
             open.setGravity(Gravity.CENTER);
             open.setMinHeight(dp(54));
             open.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null,
@@ -597,7 +613,7 @@ final class MenuPages {
             open.setOnClickListener(v -> {
                 settingsMenu.closeThen(() -> {
                     if (!Compatibility.openSettings(source, settingsMenu.activity)) {
-                        Toast.makeText(settingsMenu.activity, source.settingsHint, Toast.LENGTH_LONG).show();
+                        Toast.makeText(settingsMenu.activity, Tr.t(source.settingsHint), Toast.LENGTH_LONG).show();
                     }
                 });
             });
@@ -642,7 +658,7 @@ final class MenuPages {
         nameRow.addView(Fluid.text(settingsMenu.activity, o.topic, 17, p.text, Fluid.REGULAR));
         if (o.crash) {
             TextView crash = Fluid.betaBadge(settingsMenu.activity, p);
-            crash.setText("Crashes");
+            crash.setText(Tr.t("Crashes"));
             // Red, not Beta's orange: it's a warning.
             crash.setTextColor(settingsMenu.dark ? lightenInk(RED) : RED);
             crash.setBackground(Fluid.pill((RED & 0x00FFFFFF) | (settingsMenu.dark ? 0x33000000 : 0x1F000000)));
@@ -666,18 +682,17 @@ final class MenuPages {
                 chosen, 42, 14);
         keep.accent();
         // "Look's Font", not "Look > Font", which reads as "greater than" out loud.
-        keep.setContentDescription("Keep " + o.source.title + "'s " + o.theirs + " or your "
-                + o.ours.replace(" > ", "'s "));
+        keep.setContentDescription(Tr.f("Keep %1$s's %2$s or your %3$s", o.source.title, o.theirs, Tr.path(o.ours)));
         Runnable describe = () -> {
             Overlaps.Side now = Overlaps.side(o);
             if (now == Overlaps.Side.OURS) {
-                line.setText(Overlaps.keepOursText(o));
+                line.setText(Tr.t(Overlaps.keepOursText(o)));
                 line.setTextColor(p.accentInk);
             } else if (now == Overlaps.Side.THEIRS) {
-                line.setText(Overlaps.keepTheirsText(o));
+                line.setText(Tr.t(Overlaps.keepTheirsText(o)));
                 line.setTextColor(p.accentInk);
             } else {
-                line.setText(o.theirs + " and " + o.ours);
+                line.setText(Tr.f("%1$s and %2$s", o.theirs, Tr.path(o.ours)));
                 line.setTextColor(p.sub);
             }
         };
@@ -686,7 +701,7 @@ final class MenuPages {
             Overlaps.Side before = Overlaps.side(o);
             Overlaps.Side pick = index == 0 ? Overlaps.Side.THEIRS : Overlaps.Side.OURS;
             if (pick == Overlaps.Side.OURS && o.cantTurnOff != null) {
-                Toast.makeText(settingsMenu.activity, o.cantTurnOff, Toast.LENGTH_LONG).show();
+                Toast.makeText(settingsMenu.activity, Tr.t(o.cantTurnOff), Toast.LENGTH_LONG).show();
                 keep.setChosen(before == Overlaps.Side.THEIRS ? 0 : -1, false);
                 return;
             }
@@ -726,7 +741,7 @@ final class MenuPages {
         words.setOrientation(LinearLayout.VERTICAL);
         TextView theirs = Fluid.text(settingsMenu.activity, k.theirs, 17, p.text, Fluid.REGULAR);
         words.addView(theirs);
-        TextView ours = Fluid.text(settingsMenu.activity, k.ours, 13, p.sub, Typeface.DEFAULT);
+        TextView ours = Fluid.text(settingsMenu.activity, Tr.path(k.ours), 13, p.sub, Typeface.DEFAULT);
         ours.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 PatchIcons.line("swap", p.sub, settingsMenu.density, 12, 2.4f), null, null, null);
         ours.setCompoundDrawablePadding(dp(6));
@@ -758,7 +773,7 @@ final class MenuPages {
         int openColor = settingsMenu.dark ? 0xFF232328 : 0x0F000000;
         float[] lit = {0f};
         android.animation.ValueAnimator[] fade = {null};
-        row.setContentDescription(k.theirs + " and " + k.ours);
+        row.setContentDescription(Tr.f("%1$s and %2$s", k.theirs, Tr.path(k.ours)));
         row.setOnClickListener(v -> {
             boolean open = holder.getVisibility() != View.VISIBLE || holder.getTag(R_CLOSING) != null;
             holder.setTag(R_CLOSING, open ? null : Boolean.TRUE);
@@ -829,8 +844,9 @@ final class MenuPages {
 
         // The patch's own switch, in a card of its own, with its colored icon.
         settingsMenu.restartNames.put(patch.enabled.key, patch.title);
-        TextView offHint = settingsMenu.footnote("While it's off, Instagram works as without the patch."
-                + (patch.pageSettings().isEmpty() ? "" : " Your settings here are kept."));
+        TextView offHint = settingsMenu.footnote(patch.pageSettings().isEmpty()
+                ? "While it's off, Instagram works as without the patch."
+                : "While it's off, Instagram works as without the patch. Your settings here are kept.");
         offHint.setVisibility(patch.enabled.get() ? View.GONE : View.VISIBLE);
         ImageView tile = new ImageView(settingsMenu.activity);
         tile.setImageDrawable(PatchIcons.tile(patch, settingsMenu.density, 34));
@@ -840,7 +856,7 @@ final class MenuPages {
         BooleanSetting enabledSetting = patch.enabled;
         SpringSwitch toggle = new SpringSwitch(settingsMenu.activity, settingsMenu.dark, settingsMenu.pal().accent);
         toggle.setChecked(enabledSetting.get(), false);
-        toggle.setContentDescription(patch.title);
+        toggle.setContentDescription(Tr.t(patch.title));
         toggle.setListener(enabled -> {
             enabledSetting.set(enabled);
             settingsMenu.trackChange(enabledSetting, !enabled, enabled);
@@ -869,16 +885,39 @@ final class MenuPages {
         View status = StatusNote.lines(settingsMenu.activity, settingsMenu.pal(), patch.title, 16);
         if (status != null) list.addView(status, matchWrap());
 
+        boolean bar = patch == app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch.SETTINGS;
+        if (bar) {
+            // The style isn't only the bar's: it's picked on its own page.
+            LinearLayout style = settingsMenu.homeCard();
+            style.addView(settingsMenu.stylePages.row());
+            LinearLayout.LayoutParams styleLp = matchWrap();
+            styleLp.topMargin = dp(12);
+            list.addView(style, styleLp);
+        }
         if (patch.header != null) {
             View block = null;
             try {
-                block = patch.header.create(settingsMenu.activity, settingsMenu::replaceTopFading);
+                block = patch.header.create(settingsMenu.activity, () -> {
+                    // The garage may have changed the color the menu takes from the bar.
+                    settingsMenu.forgetColors();
+                    settingsMenu.replaceTopFading();
+                });
             } catch (Throwable t) {
                 android.util.Log.e(app.southstar21.extension.instagram.InstagramHooks.TAG, "Header failed", t);
             }
             if (block != null) {
+                // The cards' picture, for when the menu opened right on this page.
+                if (bar) settingsMenu.stylePages.redrawWithPicture(block);
                 LinearLayout.LayoutParams blockLp = matchWrap();
-                blockLp.topMargin = dp(16);
+                boolean choice = bar && app.southstar21.extension.instagram.liquidglass.InstagramStyle.current()
+                        == app.southstar21.extension.instagram.liquidglass.InstagramStyle.EXPRESSIVE;
+                if (choice) {
+                    View heading = settingsMenu.sectionHeader("Bar");
+                    list.addView(heading);
+                    dependent.add(heading);
+                } else {
+                    blockLp.topMargin = dp(bar ? 12 : 16);
+                }
                 list.addView(block, blockLp);
                 dependent.add(block);
             }
@@ -906,7 +945,7 @@ final class MenuPages {
             list.addView(settingsMenu.footnote("A dot marks a setting you changed from its default. Long press a row to reset "
                     + "just that one."));
             View reset = settingsMenu.pillButton("Reset to defaults", false, () -> settingsMenu.undoStack.resetWithUndo(patch.pageSettings(),
-                    patch.title + " reset to defaults", patch::resetSettings));
+                    Tr.f("%s reset to defaults", Tr.t(patch.title)), patch::resetSettings));
             LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
             resetLp.topMargin = dp(22);
             list.addView(reset, resetLp);
@@ -935,8 +974,9 @@ final class MenuPages {
             return null;
         }
         settingsMenu.watchScene(hero);
-        String line = patch.tagline != null ? patch.tagline + "." : patch.description;
-        return app.southstar21.extension.instagram.preview.HeroHeader.build(settingsMenu.activity, hero, patch.title, line,
+        // Translated before the full stop goes on: the tagline is a string of its own.
+        String line = patch.tagline != null ? Tr.t(patch.tagline) + "." : Tr.t(patch.description);
+        return app.southstar21.extension.shared.settings.HeroHeader.build(settingsMenu.activity, hero, patch.title, line,
                 "Learn more", TextUtils.isEmpty(patch.aboutWhat) ? null : () -> settingsMenu.push(() -> buildAboutPage(patch), true));
     }
 
@@ -948,27 +988,27 @@ final class MenuPages {
         try {
             list.addView(settingsMenu.sectionHeader("Something wrong?"));
             LinearLayout card = settingsMenu.cardView();
-            boolean inApp = app.southstar21.extension.instagram.community.Community.canReport();
-            card.addView(footerRow("bug", "Report a bug with " + patch.title, inApp
+            boolean inApp = app.southstar21.extension.shared.community.Community.canReport();
+            card.addView(footerRow("bug", Tr.f("Report a bug with %s", Tr.t(patch.title)), inApp
                     ? "Opens a report with this patch and its settings filled in."
                     : "Opens an issue form on GitHub.", null, () -> reportBug(patch)));
             card.addView(settingsMenu.dividerView(56)); // where the rows' words start
             TextView[] count = new TextView[1];
-            View known = footerRow("list", "Known issues", "Open on GitHub for " + patch.title
-                    + ". Yours may be there already.", count, () -> app.southstar21.extension.instagram.community
+            View known = footerRow("list", "Known issues", Tr.f("Open on GitHub for %s. Yours may be there already.",
+                    Tr.t(patch.title)), count, () -> app.southstar21.extension.shared.community
                     .Community.openKnownIssues(settingsMenu.activity, patch.title));
             card.addView(known);
             list.addView(card);
-            app.southstar21.extension.instagram.community.Community.knownIssues(patch.title, (open, error) -> {
+            app.southstar21.extension.shared.community.Community.knownIssues(patch.title, (open, error) -> {
                 if (open == null || !known.isAttachedToWindow() && known.getParent() == null) return;
                 View sub = known.findViewWithTag("row_sub");
                 if (sub instanceof TextView) {
-                    ((TextView) sub).setText(open == 0 ? "None open on GitHub for " + patch.title + " right now."
-                            : (open == 1 ? "1 open" : open + " open") + " on GitHub for " + patch.title
-                            + ". Yours may be there already.");
+                    ((TextView) sub).setText(open == 0 ? Tr.f("None open on GitHub for %s right now.", Tr.t(patch.title))
+                            : Tr.f(open == 1 ? "1 open on GitHub for %2$s. Yours may be there already."
+                            : "%1$s open on GitHub for %2$s. Yours may be there already.", open, Tr.t(patch.title)));
                 }
                 if (count[0] != null && open > 0) {
-                    count[0].setText(open + " open");
+                    count[0].setText(Tr.f("%s open", open));
                     count[0].setVisibility(View.VISIBLE);
                 }
             });
@@ -1013,7 +1053,7 @@ final class MenuPages {
         addGroups(list, patch, page.groups, new ArrayList<>(), true);
 
         View reset = settingsMenu.pillButton("Reset to defaults", false, () -> settingsMenu.undoStack.resetWithUndo(page.settings,
-                page.title + " reset to defaults", () -> {
+                Tr.f("%s reset to defaults", Tr.t(page.title)), () -> {
                     for (Setting setting : page.settings) setting.reset();
                 }));
         LinearLayout.LayoutParams resetLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52));

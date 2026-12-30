@@ -122,9 +122,8 @@ private val ramblerAppIdentityResourcePatch = resourcePatch(
 @Suppress("unused")
 val ramblerAppNameAndIdPatch = bytecodePatch(
     name = APP_NAME_AND_ID_PATCH_NAME,
-    description = "Makes these patches work on their own: installs as \"$DEFAULT_APP_NAME\" next to " +
-        "Google's Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and " +
-        "GboardWu's name and ID are kept, so you can leave it on.",
+    description = "Lets these patches work on their own, as a separate keyboard called \"$DEFAULT_APP_NAME\" next to " +
+        "Google's Gboard. Also using GboardWu? You can leave this on.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GBOARD)

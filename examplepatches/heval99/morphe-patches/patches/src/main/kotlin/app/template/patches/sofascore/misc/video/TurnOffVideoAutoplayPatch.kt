@@ -44,7 +44,7 @@ internal object LoadOrCueVideoFingerprint : Fingerprint(
 @Suppress("unused")
 val turnOffVideoAutoplayPatch = sofascoreControls.featurePatch(
     TURN_OFF_VIDEO_AUTOPLAY,
-    default = false,
+    default = true,
 ) {
     val loadOrCue = LoadOrCueVideoFingerprint.method
     // The method has no local register (4 registers, all parameters), so the gate cannot use a

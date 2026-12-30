@@ -39,6 +39,7 @@ import org.w3c.dom.Element
 import kotlin.math.pow
 
 private const val RESOURCES = "Landroid/content/res/Resources;"
+private const val ACCENT_HOOK = "Lapp/voidhack/extension/applemusic/appearance/AccentOverride;"
 private const val ACCENT_METHOD = "voidhackWithMaterialYouAccent"
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private const val ACCENT_FILL = "@color/voidhack_material_you_accent_fill"
@@ -227,6 +228,7 @@ val materialYouAccentPatch = bytecodePatch(
     description = "Sets Apple Music's accent to a custom HEX color or the Android 12+ system palette.",
     default = false,
 ) {
+    dependsOn(recordApplied("Material You accent"))
     category("Appearance")
 
     compatibleWith(appleMusicCompatibility)
@@ -240,9 +242,17 @@ val materialYouAccentPatch = bytecodePatch(
     )
     fun accent(): String? = customAccentColor?.trim()?.takeIf { it.isNotEmpty() }
         ?.let { "#" + it.removePrefix("#") }
-    dependsOn(materialYouAccentResources(::accent))
+    extendWith("extensions/extension.mpe")
+    dependsOn(appleMusicSettingsPatch, materialYouAccentResources(::accent))
 
     execute {
+        // Lets the user override this at runtime from the app's own Settings > Appearance,
+        // without rebuilding the APK. See AccentPreferences / MaterialYouAccent in the extension.
+        enableSettingsEntry("materialYouAccent")
+        mutableClassDefBy("Lcom/apple/android/music/AppleMusicApplication;")
+            .methods.first { it.name == "onCreate" }
+            .addInstruction(0, "invoke-static/range {p0 .. p0}, $ACCENT_HOOK->init(Landroid/app/Application;)V")
+
         val colors = AppleColors.classDef
         val customColor = accent()
         val version = packageMetadata.versionName
@@ -255,6 +265,15 @@ val materialYouAccentPatch = bytecodePatch(
         for (button in buttons) {
             val index = button.instructionMatches.first().index
             val code = button.method.instructions
+            // A color picked in settings replaces the result. Added first so the indices below stay valid.
+            val wide = (code[index + 2] as OneRegisterInstruction).registerA
+            button.method.addInstructions(
+                index + 3,
+                """
+                    invoke-static/range {v$wide .. v${wide + 1}}, $ACCENT_HOOK->composeColor(J)J
+                    move-result-wide v$wide
+                """,
+            )
             if (customColor != null) {
                 // A Compose sRGB color stores ARGB in the high 32 bits of a long.
                 val result = (code[index + 2] as OneRegisterInstruction).registerA
@@ -366,6 +385,8 @@ private fun MutableClass.addAccentCopy(customColor: String?, toneCount: Int) {
         """
             move-object/from16 v3, p0
             $resolveColor
+            invoke-static {v0}, $ACCENT_HOOK->themeColor(I)I
+            move-result v0
             int-to-long v0, v0
             const/16 v2, 0x20
             shl-long/2addr v0, v2

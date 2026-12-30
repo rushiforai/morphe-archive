@@ -29,11 +29,11 @@ object Constants {
         appIconColor = 0x146478,
         targets = listOf(
             AppTarget(
-                version = "2.5.1.1",
+                version = "2.5.1.5",
                 minSdk = 32
             ),
             AppTarget(
-                version = "2.5.1.5",
+                version = "2.5.1.1",
                 minSdk = 32
             ),
             AppTarget(
@@ -77,6 +77,42 @@ object Constants {
                 version = null,
                 isExperimental = true,
                 minSdk = 28
+            )
+        )
+    )
+
+    val COMPATIBILITY_FILEMANAGER = Compatibility(
+        name = "File Manager Plus",
+        packageName = "com.alphainventor.filemanager",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0xF5A623,
+        targets = listOf(
+            AppTarget(
+                version = "3.8.6",
+                minSdk = 29
+            ),
+            AppTarget(
+                version = null,
+                isExperimental = true,
+                minSdk = 29
+            )
+        )
+    )
+
+    val COMPATIBILITY_SAI = Compatibility(
+        name = "SAI",
+        packageName = "com.mtv.sai",
+        apkFileType = ApkFileType.XAPK,
+        appIconColor = 0x3DDC84,
+        targets = listOf(
+            AppTarget(
+                version = "2.4.3",
+                minSdk = 29
+            ),
+            AppTarget(
+                version = null,
+                isExperimental = true,
+                minSdk = 29
             )
         )
     )

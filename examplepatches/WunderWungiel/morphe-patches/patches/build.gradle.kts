@@ -159,7 +159,7 @@ sourceSets["test"].java.apply {
     // These need a newer Android API than the test classpath offers.
     exclude("**/WebMessages.java", "**/AppAccounts.java", "**/AppDatabase.java", "**/AppMessages.java", "**/CredentialStore.java", "**/LoginDialog.java", "**/WidgetLifetime.java",
         "**/ClosingAnimation.java", "**/TouchOverlay.java", "**/TouchReleaseActivity.java", "**/OpenMeteo.java", "**/WeatherApp.java",
-        "**/CloseToIcon.java", "**/IconFinder.java", "**/IconSearch.java", "**/ShellService.java",
+        "**/CloseToIcon.java", "**/IconFinder.java", "**/IconSearch.java", "**/SearchKeyboard.java", "**/ShellService.java",
         "**/ShizukuAccess.java", "**/TouchSetup.java")
 }
 tasks.compileTestJava { options.release.set(11) }

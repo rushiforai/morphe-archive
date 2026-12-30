@@ -62,6 +62,7 @@ public final class CallRecorder {
     private static File wavFile;
     private static String peerName;
     private static long peerUid;
+    private static int callId;
     private static boolean outgoing;
     private static boolean nextOutgoing;
     /** The current call already had its one auto-start chance (or was recorded by hand). */
@@ -274,6 +275,7 @@ public final class CallRecorder {
             peerName = callerName(app);
             // Read now: Zalo resets it to -1 while tearing the call down.
             peerUid = callPeerUid();
+            callId = currentCallId();
             outgoing = nextOutgoing;
             boolean videoOption = NezumiPrefs.bool(app, NezumiPrefs.CALL_RECORDING_VIDEO, true);
             boolean videoCall = Boolean.TRUE.equals(isVideoCall());
@@ -314,6 +316,7 @@ public final class CallRecorder {
         File file;
         String name;
         long uid;
+        int id;
         boolean out;
         long duration;
         CallVideoCapture capture;
@@ -325,6 +328,7 @@ public final class CallRecorder {
             file = wavFile;
             name = peerName;
             uid = peerUid;
+            id = callId;
             out = outgoing;
             duration = System.currentTimeMillis() - startedAt;
             wavFile = null;
@@ -351,8 +355,11 @@ public final class CallRecorder {
         job.wav = file;
         job.peerName = name;
         job.peerUid = uid;
+        job.callId = id;
+        job.chatUid = uid > 0 ? String.valueOf(uid) : null;
         job.outgoing = out;
         job.when = System.currentTimeMillis();
+        job.startedAt = job.when - duration;
         job.minDurationMs = MIN_DURATION_MS;
         job.videoFailed = lostVideo;
         if (pauses != null) {
@@ -451,6 +458,17 @@ public final class CallRecorder {
         }
     }
 
+    /** xat.a (the 1-1 call session), H: the "callId" of the call's chat message; 0 when unknown. */
+    private static int currentCallId() {
+        try {
+            Object session = Class.forName("xat").getField("a").get(null);
+            return session.getClass().getField("H").getInt(session);
+        } catch (Throwable failure) {
+            NezumiLog.swallowedOnce(Patch.CALL_RECORDING, TAG, "call id unavailable, recording matched by time", failure);
+            return 0;
+        }
+    }
+
     private static String callerName(Context context) {
         try {
             Object model = callModel();
@@ -491,6 +509,21 @@ public final class CallRecorder {
             NezumiLog.w(Patch.CALL_RECORDING, TAG, "open folder failed", failure);
             String folder = tree != null ? RecordingFolder.describe(context) : relative;
             Toast.makeText(context, "Thư mục bản ghi: " + folder, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Opens a saved recording in another app. */
+    static void openFile(Context context, android.net.Uri uri, String name) {
+        try {
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW)
+                .setDataAndType(uri, RecordingSaver.mimeOfName(name))
+                .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(android.content.Intent.createChooser(intent, name)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException failure) {
+            NezumiLog.w(Patch.CALL_RECORDING, TAG, "opening the recording failed", failure);
+            Toast.makeText(context, (ZaloEnv.isVietnamese(Patch.CALL_RECORDING, context) ? "Không mở được bản ghi: "
+                : "Cannot open the recording: ") + name, Toast.LENGTH_LONG).show();
         }
     }
 

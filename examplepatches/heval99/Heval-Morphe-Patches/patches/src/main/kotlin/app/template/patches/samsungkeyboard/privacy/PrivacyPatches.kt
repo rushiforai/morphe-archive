@@ -112,6 +112,7 @@ val disableTelemetryPatch = bytecodePatch(
         classDefByOrNull(GSIM_LOGGER)?.let { cls ->
             mutableClassDefBy(cls.type).methods.singleOrNull { it.name == "insertLogData" }
                 ?.returnFirst("return-void")
+                ?: throw PatchException("$GSIM_LOGGER.insertLogData not found")
         }
 
         // Galaxy AI's consent upload (not in every build).
@@ -184,14 +185,14 @@ val alwaysIncognitoPatch = samsungKeyboardControls.featurePatch(
     HevalFeature(
         id = "samsungkeyboard.always_incognito",
         name = "Always use incognito mode",
-        description = "Makes the keyboard's own incognito check always say yes, so it never learns from what you type.",
+        description = "Stops the keyboard learning from what you type. The clipboard and recent emojis are still kept.",
         category = SamsungKeyboardControlsCategory.PRIVACY,
         // On once the patch is selected (the patch itself is opt-in in Manager).
         default = true,
         icon = "eye_off",
     ),
     name = "Always incognito",
-    description = "Never learns from what you type.",
+    description = "Never learns from what you type; the clipboard and recent emojis are still kept.",
     default = false,
 ) {
     run {

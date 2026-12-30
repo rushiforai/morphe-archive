@@ -7,7 +7,7 @@ import app.template.patches.shared.misc.telemetry.forceFirebaseManifestSwitches
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Turns off analytics and crash reporting.",
+    description = "Turns off analytics and crash reporting. The ad SDK's own tracking stops with Disable ads.",
 ) {
     compatibleWith(COMPATIBILITY_LWPPLUS)
 

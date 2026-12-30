@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "patches": [
     {
       "name": "Auto Shakeomat",
@@ -1287,6 +1287,89 @@
                 "ARMEABI_V7A": 42500001,
                 "X86_64": 42500001,
                 "X86": 42500001
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable deposits screen",
+      "description": "Forces the deposits feature flag on, so the \"My deposits\" button opens the bottle deposit screen even when Firebase Remote Config is unavailable in a re-signed build.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.lidl.eci.lidlplus",
+          "name": "Lidl Plus",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#0050AA",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "17.13.6",
+              "versionCodes": {
+                "ARM64_V8A": 1470410212
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.6",
+              "versionCodes": {
+                "ARM64_V8A": 1470410272
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.7",
+              "versionCodes": {
+                "ARM64_V8A": 1470410282
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.21",
+              "versionCodes": {
+                "ARM64_V8A": 1470410422
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.23",
+              "versionCodes": {
+                "ARM64_V8A": 1470410442
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.24",
+              "versionCodes": {
+                "ARM64_V8A": 1470410452
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "17.14.25",
+              "versionCodes": {
+                "ARM64_V8A": 1470410462
               },
               "isExperimental": false,
               "minSdk": null,

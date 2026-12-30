@@ -1,3 +1,17 @@
+## [5.0.7-dev.1](https://github.com/havaem/Gboard-patches/compare/v5.0.6...v5.0.7-dev.1) (2026-12-30)
+
+### ✨ New Features
+
+* **Gboard / Custom Symbols:** redesigned as a panel you open from the toolbar or the **Second Toolbar Row**, on every keyboard language. (upstream)
+  * Create up to 32 symbol groups of your own, and keep up to 512 favorites. Long-press and drag to reorder them.
+  * Choose 4 to 10 symbols per row, and pin the panel to insert several symbols in a row.
+  * Export and import your groups as a JSON file. Groups, favorites and recent symbols are also part of the Patches settings backup.
+  * New settings page: **Patches → Keys, Layout & Symbols → Custom Symbols**.
+
+### ⚠️ Changes
+
+* **Gboard / Custom Symbols:** the **♥** shortcut on the comma key and the symbols tab in the emoji keyboard are removed. Open Custom Symbols from the toolbar instead. The 11 built-in categories and your recent symbols are kept when you update.
+
 ## [5.0.6](https://github.com/havaem/Gboard-patches/compare/v5.0.5...v5.0.6) (2026-12-29)
 
 ### ✨ New Features

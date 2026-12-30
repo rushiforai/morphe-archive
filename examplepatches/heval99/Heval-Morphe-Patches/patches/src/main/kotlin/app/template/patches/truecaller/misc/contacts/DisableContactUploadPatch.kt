@@ -29,7 +29,7 @@ private fun Instruction.arguments(): List<Int>? = when (this) {
 @Suppress("unused")
 val disableContactUploadPatch = bytecodePatch(
     name = "Disable contact upload",
-    description = "Stops uploading your contacts. Chat can no longer find which contacts use it.",
+    description = "Stops uploading your contacts. Chat can no longer find which contacts use it, and Call Assistant no longer knows your contacts.",
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)
 

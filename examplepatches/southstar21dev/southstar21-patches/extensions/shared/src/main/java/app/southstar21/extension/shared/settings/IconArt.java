@@ -29,10 +29,26 @@ public final class IconArt {
     private IconArt() {
     }
 
-    /** A tile in {@code color}, {@code size} px square, with the shape {@code svg}. */
+    /**
+     * A tile in {@code color}, {@code size} px square, with the shape {@code svg}. In the Material
+     * look it's one of Material's shapes in one of the menu's own tones instead.
+     */
     public static Drawable tile(String key, String svg, int color, float density, int size) {
-        return new Tile(key, svg, color, density, size);
+        MaterialControls.Colors m = Fluid.materialNow();
+        if (m != null) {
+            // The same shape and tone for an icon wherever it's shown.
+            int mixed = (key.hashCode() ^ color * 0x9E3779B1) * 0x85EBCA6B;
+            int pick = (mixed ^ mixed >>> 15) >>> 8;
+            int tone = pick / 7 % 3;
+            return new Tile(key, svg, tone == 0 ? m.primary : tone == 1 ? m.tertiaryContainer : m.secondaryContainer,
+                    density, size, SHAPES[pick % SHAPES.length],
+                    tone == 0 ? m.onPrimary : tone == 1 ? m.onTertiaryContainer : m.onSurface);
+        }
+        return new Tile(key, svg, color, density, size, -1, Color.WHITE);
     }
+
+    private static final int[] SHAPES = {ExpressiveShapes.COOKIE_9, ExpressiveShapes.COOKIE_4, ExpressiveShapes.SUNNY,
+            ExpressiveShapes.CLOVER, ExpressiveShapes.COOKIE_7};
 
     /** A thin line icon in {@code color}, {@code size} px square, {@code stroke} wide on the grid. */
     public static Drawable line(String key, String svg, int color, int size, float stroke) {
@@ -122,6 +138,9 @@ public final class IconArt {
         private final String key, svg;
         private final int color, size;
         private final float density;
+        /** One of Material's shapes, or -1 for the squircle. */
+        private final int material;
+        private final int on;
         private final List<Shape> shapes;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -130,7 +149,9 @@ public final class IconArt {
         private int alpha = 255;
         private int builtFor = -1;
 
-        Tile(String key, String svg, int color, float density, int size) {
+        Tile(String key, String svg, int color, float density, int size, int material, int on) {
+            this.material = material;
+            this.on = on;
             this.key = key;
             this.svg = svg;
             this.color = color;
@@ -145,6 +166,11 @@ public final class IconArt {
             float s = Math.min(b.width(), b.height());
             if (Math.round(s) == builtFor) return;
             builtFor = Math.round(s);
+            if (material >= 0) {
+                ExpressiveShapes.path(squircle, material, material, 0f, s / 2f, s / 2f, s / 2f, 0f);
+                fill.setColor(color);
+                return;
+            }
             rect.set(0, 0, s, s);
             float r = s * 0.3f;
             squircle.reset();
@@ -175,16 +201,18 @@ public final class IconArt {
             canvas.translate(b.left + (b.width() - s) / 2f, b.top + (b.height() - s) / 2f);
             fill.setAlpha(alpha);
             canvas.drawPath(squircle, fill);
-            ink.setShader(null);
-            ink.setStyle(Paint.Style.FILL);
-            ink.setColor(Color.WHITE);
-            ink.setAlpha(Math.round(alpha * 0.35f));
-            canvas.drawPath(light, ink);
-            ink.setColor(Color.BLACK);
-            ink.setAlpha(Math.round(alpha * 0.07f));
-            canvas.drawPath(shade, ink);
+            if (material < 0) {
+                ink.setStyle(Paint.Style.FILL);
+                ink.setColor(Color.WHITE);
+                ink.setAlpha(Math.round(alpha * 0.35f));
+                canvas.drawPath(light, ink);
+                ink.setColor(Color.BLACK);
+                ink.setAlpha(Math.round(alpha * 0.07f));
+                canvas.drawPath(shade, ink);
+            }
 
-            float g = s * 0.68f;
+            // The shapes are narrower than the squircle between their points.
+            float g = s * (material < 0 ? 0.68f : 0.54f);
             canvas.translate((s - g) / 2f, (s - g) / 2f);
             canvas.scale(g / 24f, g / 24f);
             for (Shape shape : shapes) {
@@ -204,7 +232,7 @@ public final class IconArt {
         }
 
         private void setInk(char kind, float opacity) {
-            int c = kind == 'C' ? color : Color.WHITE;
+            int c = kind == 'C' ? color : on;
             float a = kind == 'w' ? 0.52f : 1f;
             ink.setColor(c);
             ink.setAlpha(Math.round(alpha * a * opacity));
@@ -240,7 +268,7 @@ public final class IconArt {
             return new ConstantState() {
                 @Override
                 public Drawable newDrawable() {
-                    return new Tile(key, svg, color, density, size);
+                    return new Tile(key, svg, color, density, size, material, on);
                 }
 
                 @Override

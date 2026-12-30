@@ -17,7 +17,7 @@ val hidePromotionsPatch = truecallerControls.featurePatch(
     HevalFeature(
         id = FEATURE,
         name = "Hide promotions",
-        description = "Hides promo banners, referral offers, share and invite cards and Who viewed me promos.",
+        description = "Hides promo banners, referral offers, share and invite cards and the Who viewed me banner after calls.",
         category = TruecallerControlsCategory.PROMOTIONS,
         restartRequired = true,
     ),
@@ -49,13 +49,11 @@ val hidePromotionsPatch = truecallerControls.featurePatch(
         FEATURE,
     )
 
-    // 2. The Firebase experiment "DisableWVMNotifications_65487" (read through the Firebase
-    // resolver) reads as on, so the Who-viewed-me notification check returns false before it
-    // schedules anything. The key's experiment suffix can change with an update; the read
-    // check then fails the patch.
-    overrideReadFeatureToggles(listOf("DisableWVMNotifications_65487"), true, FEATURE)
+    // The experiment "DisableWVMNotifications_65487" is left alone since 2026-12-26: read as on, it stopped every
+    // "someone viewed your profile" notification, also for a user who turned them on in Privacy Center. That is the job
+    // of "No profile view notifications" (Privacy defaults), which only changes the start value.
 
-    // 2b. Two more Firebase experiments read as off (2026-12-14): "ShowSocialProofBanner_60490"
+    // 2. Two Firebase experiments read as off (2026-12-14): "ShowSocialProofBanner_60490"
     // (default on) is the "a friend upgraded" social proof banner and the "N people searched for
     // you" teaser on the home screen (three readers, each skips the banner when off; Who searched
     // for me itself, "featureWhoSearchedForMe", is left alone), and "EnableACSPremiumPromo_45105"

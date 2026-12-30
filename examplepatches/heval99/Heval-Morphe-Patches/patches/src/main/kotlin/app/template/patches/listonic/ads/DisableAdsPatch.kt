@@ -13,7 +13,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads."
+    description = "Removes all ads. Rewarded videos no longer give rewards."
 ) {
     compatibleWith(COMPATIBILITY_LISTONIC)
 

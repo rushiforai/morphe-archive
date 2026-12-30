@@ -1,33 +1,27 @@
 package app.southstar21.extension.instagram.menu;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.util.Log;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
-import app.southstar21.extension.shared.settings.Dims;
-import app.southstar21.extension.shared.settings.SystemColors;
+import app.southstar21.extension.shared.settings.ColorMath;
+import app.southstar21.extension.shared.settings.PatchesEntry;
 import java.lang.ref.WeakReference;
 
 import app.southstar21.extension.instagram.InstagramHooks;
+import app.southstar21.extension.instagram.PatchRegistry;
+import app.southstar21.extension.instagram.liquidglass.InstagramStyle;
+import app.southstar21.extension.instagram.liquidglass.LiquidGlassNavBarPatch;
 import app.southstar21.extension.instagram.menu.SettingsMenu;
 import app.southstar21.extension.instagram.menu.SettingsScreenRow;
-import app.southstar21.extension.instagram.menu.WhatsNew;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The menu's row on Instagram's own Settings and activity screen. Instagram draws that screen in
@@ -83,72 +77,61 @@ public final class SettingsScreenRow {
 
     private static View addRow(View screen) {
         Context context = screen.getContext();
-        Colors colors = Colors.of(context);
+        int background = background(context);
         if (screen instanceof LinearLayout) {
             // HushGram's column (its row, a line, then the screen): ours goes in under its line.
             LinearLayout column = (LinearLayout) screen;
             if (column.findViewWithTag(TAG) != null) return screen;
             for (int i = 0; i < column.getChildCount(); i++) {
                 if (!HUSHGRAM_TAG.equals(column.getChildAt(i).getTag())) continue;
-                int at = Math.min(i + 2, column.getChildCount());
-                column.addView(row(context, colors), at, new LinearLayout.LayoutParams(
+                column.addView(row(context, background), Math.min(i + 2, column.getChildCount()), new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-                column.addView(divider(context, colors), at + 1,
-                        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Dims.hairline(context.getResources().getDisplayMetrics().density)));
                 return screen;
             }
         }
         if (screen.getParent() != null) return screen;
         LinearLayout column = new LinearLayout(context);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setBackgroundColor(colors.background);
-        column.addView(row(context, colors), new LinearLayout.LayoutParams(
+        column.setBackgroundColor(background);
+        column.addView(row(context, background), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        column.addView(divider(context, colors), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Dims.hairline(context.getResources().getDisplayMetrics().density)));
         column.addView(screen, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         return column;
     }
 
-    private static View divider(Context context, Colors colors) {
-        View divider = new View(context);
-        divider.setBackgroundColor(colors.divider);
-        return divider;
-    }
-
-    private static View row(Context context, Colors colors) {
-        float density = context.getResources().getDisplayMetrics().density;
-        LinearLayout row = new LinearLayout(context);
+    private static View row(Context context, int background) {
+        PatchesEntry row = new PatchesEntry(context);
         row.setTag(TAG);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(density, 56));
-        row.setPaddingRelative(dp(density, 16), dp(density, 8), dp(density, 16), dp(density, 8));
-        row.setBackground(new RippleDrawable(ColorStateList.valueOf((colors.summary & 0x00FFFFFF) | 0x80000000),
-                null, new ColorDrawable(0xFFFFFFFF)));
-        row.setClickable(true);
-        row.setFocusable(true);
-
-        Icon icon = new Icon(context, colors.title, false);
-        int size = dp(density, 28);
-        LinearLayout.LayoutParams iconSize = new LinearLayout.LayoutParams(size, size);
-        iconSize.setMarginEnd(dp(density, 16));
-        row.addView(icon, iconSize);
-
-        TextView title = new TextView(context);
-        title.setText("southstar21 Patches");
-        title.setTextColor(colors.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        row.addView(new Icon(context, colors.summary, true),
-                new LinearLayout.LayoutParams(dp(density, 16), dp(density, 24)));
-
+        row.setColors(0, background, ColorMath.luminance(background) < 0.5f);
+        row.setLine(SettingsScreenRow::line);
         row.setOnClickListener(tapped -> {
             Activity activity = activityOf(tapped.getContext());
             if (activity == null) return;
-            SettingsMenu.show(activity, icon, "Settings");
+            SettingsMenu.show(activity, icon(row), "Settings");
         });
         return row;
+    }
+
+    /**
+     * The style of the bar that's on, else how many patches there are. The row asks again each time its
+     * window is back in front, so this never throws.
+     */
+    private static CharSequence line() {
+        try {
+            if (LiquidGlassNavBarPatch.barActive()) return InstagramStyle.name(InstagramStyle.current());
+            int patches = PatchRegistry.includedPatches().size();
+            return patches == 0 ? null : Tr.n(patches, "1 patch", "%s patches");
+        } catch (Throwable t) {
+            Log.e(InstagramHooks.TAG, "Settings screen row's line failed", t);
+            return null;
+        }
+    }
+
+    /** The mark on the row's card, which the menu grows out of; the row itself if it isn't there. */
+    private static View icon(PatchesEntry row) {
+        View card = row.getChildAt(0);
+        View mark = card instanceof ViewGroup ? ((ViewGroup) card).getChildAt(0) : null;
+        return mark != null ? mark : row;
     }
 
     private static Activity activityOf(Context context) {
@@ -159,79 +142,14 @@ public final class SettingsScreenRow {
         return null;
     }
 
-    private static int dp(float density, int value) {
-        return Dims.dp(density, value);
-    }
-
-    /** The settings button's sliders, or the row's chevron, in {@code color}. */
-    @SuppressLint("ViewConstructor")
-    private static final class Icon extends View {
-        private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final boolean chevron;
-        private final float density;
-
-        Icon(Context context, int color, boolean chevron) {
-            super(context);
-            this.chevron = chevron;
-            density = context.getResources().getDisplayMetrics().density;
-            line.setStyle(Paint.Style.STROKE);
-            line.setStrokeCap(Paint.Cap.ROUND);
-            line.setStrokeJoin(Paint.Join.ROUND);
-            line.setStrokeWidth(2f * density);
-            line.setColor(color);
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            float cx = getWidth() / 2f, cy = getHeight() / 2f;
-            if (chevron) {
-                // Material's chevron: 4.6 dp wide, 9.2 dp tall, pointing the way the row reads.
-                float half = 4.6f * density;
-                float reach = (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -half : half) / 2;
-                canvas.drawLine(cx - reach, cy - half, cx + reach, cy, line);
-                canvas.drawLine(cx + reach, cy, cx - reach, cy + half, line);
-                return;
-            }
-            float size = 24 * density;
-            WhatsNew.drawSliders(canvas, cx - size / 2, cy - size / 2, size, line, line, null);
-        }
-    }
-
-    /**
-     * The page, text and line colours of the screen the row joins, from Instagram's theme, or
-     * Instagram's own light and dark values when the theme leaves one out.
-     */
-    private static final class Colors {
-        final int background;
-        final int title;
-        final int summary;
-        final int divider;
-
-        private Colors(int background, int title, int summary, int divider) {
-            this.background = background;
-            this.title = title;
-            this.summary = summary;
-            this.divider = divider;
-        }
-
-        static Colors of(Context context) {
-            int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-            boolean dark = night == Configuration.UI_MODE_NIGHT_YES;
-            return new Colors(
-                    themeColor(context, android.R.attr.colorBackground, dark ? 0xFF000000 : 0xFFFFFFFF),
-                    themeColor(context, android.R.attr.textColorPrimary, dark ? SystemColors.TEXT_ON_DARK : SystemColors.PREVIEW_DARK),
-                    themeColor(context, android.R.attr.textColorSecondary, dark ? 0xFFA8A8A8 : 0xFF737373),
-                    dark ? 0xFF262626 : 0xFFDBDBDB);
-        }
-
-        private static int themeColor(Context context, int attribute, int fallback) {
-            TypedArray theme = context.obtainStyledAttributes(new int[]{attribute});
-            try {
-                return theme.getColor(0, fallback);
-            } finally {
-                theme.recycle();
-            }
+    /** The page color of the screen the row joins, from Instagram's theme, or its own when the theme leaves it out. */
+    private static int background(Context context) {
+        int night = context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        TypedArray theme = context.obtainStyledAttributes(new int[]{android.R.attr.colorBackground});
+        try {
+            return theme.getColor(0, night == Configuration.UI_MODE_NIGHT_YES ? 0xFF000000 : 0xFFFFFFFF);
+        } finally {
+            theme.recycle();
         }
     }
 }

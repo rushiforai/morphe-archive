@@ -9,7 +9,7 @@ Open it from **Settings → Record a problem**, or from **Report a Sync problem 
 1. Choose what goes with it:
    - **Record the screen** adds a video. It keeps the last minute or so, however long the recording runs, so you can start it and wait for the problem to turn up. On Android 7 and older it stops at 10 MB instead, which is about a minute.
    - **Include my settings** adds a copy of your settings, cleaned as described below.
-2. Tap **Start recording**. If you asked for the screen, Android asks first. The whole screen is recorded, so close anything private before you start. While it records, Sync shows your account names as `[you]`, and your keys and servers hidden, wherever it draws them. What you type is shown as you type it, in the field and in your keyboard's suggestions, so avoid typing anything private.
+2. Tap **Start recording**. If you asked for the screen, Android asks first. The whole screen is recorded, so close anything private before you start. While it records, Sync shows your account names as `[you]` and hides your keys and servers wherever it draws them. What you type is shown as you type it, in the field and in your keyboard's suggestions, so avoid typing anything private.
 3. Leave Settings and make the problem happen.
 4. Right after the problem happens, tap **Done** on the floating button, which sits on every Sync screen while recording and can be dragged out of the way. The recording goes on for ten more seconds, so it catches what came straight after, and then stops by itself. The report says where in the video you tapped.
 

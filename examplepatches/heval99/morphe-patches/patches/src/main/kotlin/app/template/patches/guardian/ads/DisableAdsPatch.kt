@@ -82,7 +82,7 @@ private fun MethodReference.smali() =
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads."
+    description = "Removes ads. For article podcasts without ads, keep Disable telemetry on too."
 ) {
     compatibleWith(COMPATIBILITY_GUARDIAN)
 

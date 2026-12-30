@@ -24,13 +24,13 @@ import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.view.Surface;
 
+import app.morphe.extension.instagram.patches.uploadQuality.UploadQuality;
+
 import java.io.File;
 import java.nio.ByteBuffer;
 
 final class InstantsVideoTranscoder {
     private static final int TIMEOUT_US = 10_000;
-    private static final int TARGET_BITRATE = 6_000_000;
-    private static final int FRAME_RATE = 30;
 
     // Fail when the encoder makes no progress this long after decoder EOS.
     private static final long ENCODER_STALL_TIMEOUT_NS = 15_000_000_000L;
@@ -86,8 +86,8 @@ final class InstantsVideoTranscoder {
                     MediaFormat.MIMETYPE_VIDEO_AVC, encWidth, encHeight);
             encoderFormat.setInteger(MediaFormat.KEY_COLOR_FORMAT,
                     MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-            encoderFormat.setInteger(MediaFormat.KEY_BIT_RATE, TARGET_BITRATE);
-            encoderFormat.setInteger(MediaFormat.KEY_FRAME_RATE, FRAME_RATE);
+            encoderFormat.setInteger(MediaFormat.KEY_BIT_RATE, UploadQuality.instantsTranscodeBitrate());
+            encoderFormat.setInteger(MediaFormat.KEY_FRAME_RATE, UploadQuality.instantsTranscodeFrameRate(encWidth, encHeight));
             encoderFormat.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
 
             encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);

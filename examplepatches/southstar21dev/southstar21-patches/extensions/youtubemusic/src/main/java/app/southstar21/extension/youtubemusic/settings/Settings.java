@@ -2,6 +2,7 @@ package app.southstar21.extension.youtubemusic.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import app.southstar21.extension.shared.settings.Tr;
 
 /**
  * The settings of the southstar21 Patches menu, stored in YouTube Music's own preferences.
@@ -16,6 +17,8 @@ public final class Settings {
     private static final String KEY_HIDE_COVER = "player_hide_cover";
     private static final String KEY_LIBRARY_CHIP = "library_filter_chip";
     private static final String KEY_LIBRARY_CHIP_LABEL = "library_filter_chip_label";
+    static final String KEY_LOGO_NAME = "logo_name";
+    private static final String KEY_SONG_SPEEDS = "player_song_speeds";
     private static final String KEY_HIDDEN_SHELVES = "home_hidden_shelves";
     private static final String KEY_SEEN_SHELVES = "home_seen_shelves";
     /** How many shelf titles the menu remembers having seen. */
@@ -142,11 +145,44 @@ public final class Settings {
     static final StoredBoolean LIGHTER_MENU = new StoredBoolean("lighter_menu", false);
     static final StoredBoolean HIDE_SPEED_DIAL = new StoredBoolean("home_hide_speed_dial", false);
     static final StoredBoolean HIDE_SMART_DOWNLOADS = new StoredBoolean("home_hide_smart_downloads", true);
+    static final StoredBoolean HIDE_YOUR_DOWNLOADS = new StoredBoolean("home_hide_your_downloads", false);
+    static final StoredInt FADE_OUTPUT = new StoredInt("player_fade_output", 0);
+    static final StoredBoolean HOLD_TO_SEEK = new StoredBoolean("player_hold_to_seek", false);
+    static final StoredBoolean HIDE_SEEK_NOTICE = new StoredBoolean("player_hide_seek_notice", false);
+    static final StoredBoolean FULL_PLAYER_SEEK = new StoredBoolean("player_full_seek", false);
+    static final StoredInt SEEK_BAR_COLOR = new StoredInt("player_bar_color", 0);
+    static final StoredInt SEEK_BAR_HUE = new StoredInt("player_bar_hue", 200);
+    static final StoredInt PLAYER_BUTTON_SIZE = new StoredInt("player_button_size", 1);
+    static final StoredInt QUEUE_COVER_SIZE = new StoredInt("player_queue_cover_size", 0);
+    static final StoredBoolean SQUARE_ART = new StoredBoolean("player_square_art", false);
+    static final StoredBoolean COVER_DOUBLE_TAP = new StoredBoolean("player_cover_double_tap", false);
+    static final StoredBoolean TITLE_ALBUM = new StoredBoolean("player_title_album", false);
+    static final StoredBoolean MINI_SAVE = new StoredBoolean("player_mini_save", false);
+    static final StoredBoolean SPEED_BUTTON = new StoredBoolean("player_speed_button", false);
+    static final StoredInt SPEED_MEMORY = new StoredInt("player_speed_memory", 0);
+    /** The speed picked with that button, in percent. */
+    private static final StoredInt SPEED = new StoredInt("player_speed", 100);
+    static final StoredBoolean AUTO_PLAY_BLUETOOTH = new StoredBoolean("player_auto_play_bluetooth", false);
+    static final StoredBoolean AUTO_PLAY_WIRED = new StoredBoolean("player_auto_play_wired", false);
+    static final StoredBoolean AUTO_PLAY_OPEN = new StoredBoolean("player_auto_play_open", false);
+    static final StoredBoolean HIDE_SEARCH_START = new StoredBoolean("library_hide_search_start", false);
+    static final StoredBoolean HIDE_LIKED_SONGS = new StoredBoolean("library_hide_liked_songs", false);
+    static final StoredInt LOGO_SHOW = new StoredInt("logo_show", 0);
+    static final StoredInt LOGO_COLOR = new StoredInt("logo_color", 0);
+    static final StoredInt LOGO_HUE = new StoredInt("logo_hue", 200);
+    static final StoredBoolean LOGO_NAME_COLORED = new StoredBoolean("logo_name_colored", false);
+    static final StoredInt LOGO_SIZE = new StoredInt("logo_size", 1);
     static final StoredInt LOCK_SCREEN_ART_STYLE = new StoredInt("notification_lock_wallpaper_style", 0);
     static final StoredInt LOCK_WALLPAPER_EFFECT = new StoredInt("notification_lock_wallpaper_effect", 0);
+    static final StoredInt LOCK_ART_SIZE = new StoredInt("notification_lock_wallpaper_size", 78);
+    static final StoredInt LOCK_ART_PLACE = new StoredInt("notification_lock_wallpaper_place", 45);
+    static final StoredBoolean LOCK_ART_QUALITY = new StoredBoolean("notification_lock_wallpaper_quality", false);
+    static final StoredBoolean MINI_SPIN = new StoredBoolean("player_mini_spin", false);
+    static final StoredBoolean JELLY_MODE = new StoredBoolean("liquid_glass_jelly", true);
 
     // endregion
 
+    private static volatile String logoName = "";
     private static volatile java.util.List<String> buttonOrder = java.util.Collections.emptyList();
     /** Replaced whole on each change, so Litho's threads can read them without a lock. */
     private static volatile java.util.Set<String> hiddenShelves = java.util.Collections.emptySet();
@@ -167,11 +203,40 @@ public final class Settings {
         boolean hideCover = prefs.getBoolean(KEY_HIDE_COVER, false);
         HIDE_PLAYER_COVER.load(prefs, hideCover);
         HIDE_MINI_COVER.load(prefs, hideCover);
+        logoName = prefs.getString(KEY_LOGO_NAME, "");
         buttonOrder = lines(prefs.getString(KEY_BUTTON_ORDER, ""));
         hiddenShelves = java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(
                 lines(prefs.getString(KEY_HIDDEN_SHELVES, ""))));
         seenShelves = java.util.Collections.unmodifiableList(lines(prefs.getString(KEY_SEEN_SHELVES, "")));
         preferences = prefs;
+        applyMenuLanguage(appContext);
+    }
+
+    /** The menu's language: {@link Tr#SYSTEM} (the default), {@link Tr#APP} or a language's code. Not reset by Reset all. */
+    private static final String KEY_MENU_LANGUAGE = "menu_language";
+
+    public static String menuLanguage() {
+        ensureLoaded();
+        SharedPreferences prefs = preferences;
+        String value = prefs != null ? prefs.getString(KEY_MENU_LANGUAGE, Tr.SYSTEM) : Tr.SYSTEM;
+        return value == null || value.isEmpty() ? Tr.SYSTEM : value;
+    }
+
+    public static void setMenuLanguage(String choice) {
+        ensureLoaded();
+        if (preferences != null) preferences.edit().putString(KEY_MENU_LANGUAGE, choice).apply();
+    }
+
+    /**
+     * Uses the chosen language for the menu's text: only the menu and the patches' own notes, never
+     * YouTube Music's. Called as the menu opens, so a change to the phone's language shows the next time.
+     */
+    public static void applyMenuLanguage(Context context) {
+        try {
+            Tr.use(context, menuLanguage());
+        } catch (Throwable ignored) {
+            // English, as before.
+        }
     }
 
     /** The non-empty lines of a stored list. */
@@ -185,6 +250,12 @@ public final class Settings {
      * Some hooks run before the main activity has focus (YouTube Music colors its player while
      * starting up), so this loads the preferences from the application if init() hasn't run yet.
      */
+    /** The preferences themselves, for values kept elsewhere (the glass look); null before they can be read. */
+    public static android.content.SharedPreferences preferences() {
+        ensureLoaded();
+        return preferences;
+    }
+
     private static void ensureLoaded() {
         if (preferences != null) return;
         try {
@@ -213,6 +284,11 @@ public final class Settings {
     public static void setLightweightGlass(boolean on) {
         if (LIGHTWEIGHT_GLASS.value == on) return;
         LIGHTWEIGHT_GLASS.set(on);
+    }
+
+    /** Jelly mode: the glass parts melt out of each other and back as they move. On by default. */
+    public static boolean jellyMode() {
+        return JELLY_MODE.get();
     }
 
     /** Disable dynamic player color is switched on in the menu (off by default, even once the patch is included). */
@@ -295,6 +371,26 @@ public final class Settings {
         return LOCK_WALLPAPER_EFFECT.get();
     }
 
+    /** Notification tweaks: the width of the album art wallpaper's sharp art, in percent of the screen's. */
+    public static int lockArtSize() {
+        return LOCK_ART_SIZE.get();
+    }
+
+    /** Notification tweaks: where that art's middle is, in percent of the screen's height. */
+    public static int lockArtPlace() {
+        return LOCK_ART_PLACE.get();
+    }
+
+    /** Notification tweaks: the playing song's codec, bitrate and sample rate on that art. */
+    public static boolean lockArtQuality() {
+        return LOCK_ART_QUALITY.get();
+    }
+
+    /** Player tweaks: the mini player's album art as a record that turns, in the song's progress ring. */
+    public static boolean miniSpin() {
+        return MINI_SPIN.get();
+    }
+
     /** Player tweaks: the buttons under the song (like, lyrics, save...) show only their icons. */
     public static boolean iconOnlyButtons() {
         return ICON_ONLY_BUTTONS.get();
@@ -344,6 +440,116 @@ public final class Settings {
         return FADE_DEPTH.get();
     }
 
+    /** Player tweaks: what the fades play on, an index into PlayerFade.OUTPUT_NAMES. Everything by default. */
+    public static int fadeOutput() {
+        return FADE_OUTPUT.get();
+    }
+
+    /** Player tweaks: a long press on previous or next keeps seeking until it's let go. */
+    public static boolean holdToSeek() {
+        return HOLD_TO_SEEK.get();
+    }
+
+    /** Player tweaks: seeking with a long press shows no "+10 s". */
+    public static boolean hideSeekNotice() {
+        return HIDE_SEEK_NOTICE.get();
+    }
+
+    /** Player tweaks: the long press works on the full player's previous and next buttons too. */
+    public static boolean fullPlayerSeek() {
+        return FULL_PLAYER_SEEK.get();
+    }
+
+    /** Player tweaks: the seek bar's color, an index into SeekBarColor.NAMES (0 is YouTube Music's). */
+    public static int seekBarColor() {
+        return SEEK_BAR_COLOR.get();
+    }
+
+    /** Player tweaks: the custom seek bar color's hue, 0 to 359. */
+    public static int seekBarHue() {
+        return SEEK_BAR_HUE.get();
+    }
+
+    /** Player tweaks: the size of the player's buttons, an index into PlayerTweaksPatch.BUTTON_SIZE_NAMES. */
+    public static int playerButtonSize() {
+        return PLAYER_BUTTON_SIZE.get();
+    }
+
+    /** Player tweaks: the covers in Up next, an index into PlayerTweaksPatch.QUEUE_COVER_NAMES. */
+    public static int queueCoverSize() {
+        return QUEUE_COVER_SIZE.get();
+    }
+
+    /** Player tweaks: a double tap on the middle of the album art switches between song and video. */
+    /** The full player keeps its framed cover where YouTube Music shows it across the screen. Read through SquareArt. */
+    public static boolean squareArt() {
+        return SQUARE_ART.get();
+    }
+
+    public static boolean coverDoubleTap() {
+        return COVER_DOUBLE_TAP.get();
+    }
+
+    /** Player tweaks: a tap on the full player's title opens the song's album. */
+    public static boolean titleOpensAlbum() {
+        return TITLE_ALBUM.get();
+    }
+
+    /** Player tweaks: a Save button in the mini player, in place of the cast button. */
+    public static boolean miniSave() {
+        return MINI_SAVE.get();
+    }
+
+    /** Player tweaks: a playback speed button at the top of the player. */
+    public static boolean speedButton() {
+        return SPEED_BUTTON.get();
+    }
+
+    /** Player tweaks: what the speed is remembered for, an index into PlaybackSpeed.MEMORY_NAMES. */
+    public static int speedMemory() {
+        return SPEED_MEMORY.get();
+    }
+
+    /** Player tweaks: the speed for every song, in percent. */
+    public static int speed() {
+        return SPEED.get();
+    }
+
+    public static void setSpeed(int percent) {
+        SPEED.set(percent);
+    }
+
+    /** Player tweaks: the speeds picked for single songs, as SpeedMemory writes them. */
+    public static String songSpeeds() {
+        ensureLoaded();
+        return preferences == null ? "" : preferences.getString(KEY_SONG_SPEEDS, "");
+    }
+
+    public static void setSongSpeeds(String speeds) {
+        if (preferences != null) preferences.edit().putString(KEY_SONG_SPEEDS, speeds).apply();
+    }
+
+    /** Player tweaks: forgets the speeds picked. */
+    public static void forgetSpeeds() {
+        SPEED.set(SPEED.defaultValue);
+        if (preferences != null) preferences.edit().remove(KEY_SONG_SPEEDS).apply();
+    }
+
+    /** Player tweaks: the last song plays when Bluetooth headphones connect. */
+    public static boolean autoPlayBluetooth() {
+        return AUTO_PLAY_BLUETOOTH.get();
+    }
+
+    /** Player tweaks: the last song plays when a wired headset is plugged in. */
+    public static boolean autoPlayWired() {
+        return AUTO_PLAY_WIRED.get();
+    }
+
+    /** Player tweaks: the last song plays when YouTube Music is opened. */
+    public static boolean autoPlayOpen() {
+        return AUTO_PLAY_OPEN.get();
+    }
+
     /** Player tweaks: the album art's size in the full player, an index into PlayerTweaksPatch.COVER_SIZE_NAMES. */
     public static int coverSize() {
         return COVER_SIZE.get();
@@ -378,6 +584,52 @@ public final class Settings {
         if (position < 0 || label == null || label.isEmpty()) editor.remove(KEY_LIBRARY_CHIP_LABEL);
         else editor.putString(KEY_LIBRARY_CHIP_LABEL, label);
         editor.apply();
+    }
+
+    /** Library tweaks: search opens without past searches and suggestions. */
+    public static boolean hideSearchStart() {
+        return HIDE_SEARCH_START.get();
+    }
+
+    /** Library tweaks: no Liked songs in the Library. */
+    public static boolean hideLikedSongs() {
+        return HIDE_LIKED_SONGS.get();
+    }
+
+    /** Custom logo: what shows, an index into CustomLogoPatch.SHOW_NAMES. */
+    public static int logoShow() {
+        return LOGO_SHOW.get();
+    }
+
+    /** Custom logo: its color, an index into CustomLogoPatch.COLOR_NAMES. */
+    public static int logoColor() {
+        return LOGO_COLOR.get();
+    }
+
+    /** Custom logo: the custom color's hue, 0 to 359. */
+    public static int logoHue() {
+        return LOGO_HUE.get();
+    }
+
+    /** Custom logo: the name has the logo's color too. */
+    public static boolean logoNameColored() {
+        return LOGO_NAME_COLORED.get();
+    }
+
+    /** Custom logo: its size, an index into CustomLogoPatch.SIZE_NAMES. */
+    public static int logoSize() {
+        return LOGO_SIZE.get();
+    }
+
+    /** Custom logo: the name next to it, or "" for YouTube Music's. */
+    public static String logoName() {
+        ensureLoaded();
+        return logoName;
+    }
+
+    public static void setLogoName(String name) {
+        logoName = name;
+        if (preferences != null) preferences.edit().putString(KEY_LOGO_NAME, name).apply();
     }
 
     /** List cover size: an index into ListCoverSizePatch.SIZE_NAMES. */
@@ -444,6 +696,11 @@ public final class Settings {
     /** Hide Home shelves: Premium's "Turn on Smart downloads" card is hidden. On by default. */
     public static boolean hideSmartDownloads() {
         return HIDE_SMART_DOWNLOADS.get();
+    }
+
+    /** Hide Home shelves: the Your downloads shelf is hidden. Off by default. */
+    public static boolean hideYourDownloads() {
+        return HIDE_YOUR_DOWNLOADS.get();
     }
 
     /** Hide Home shelves: the titles of the shelves to hide. */

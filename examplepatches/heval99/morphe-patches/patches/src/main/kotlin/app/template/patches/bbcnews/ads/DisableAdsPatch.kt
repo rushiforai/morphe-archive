@@ -32,7 +32,7 @@ private const val NATIVE_MODULE = "${RN}ReactNativeGoogleMobileAdsNativeModule;"
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Stops every Google Mobile Ads banner, native, interstitial, rewarded and app-open load.",
+    description = "Removes ads.",
 ) {
     compatibleWith(COMPATIBILITY_BBCNEWS)
 

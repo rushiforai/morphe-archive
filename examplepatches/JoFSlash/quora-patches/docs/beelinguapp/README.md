@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.19.0, 4 patches. Supported Beelinguapp versions: 3.307.
+Version 1.19.1, 4 patches. Supported Beelinguapp versions: 3.307.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

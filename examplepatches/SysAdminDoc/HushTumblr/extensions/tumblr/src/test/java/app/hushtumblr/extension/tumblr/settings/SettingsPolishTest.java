@@ -237,7 +237,7 @@ public class SettingsPolishTest {
                 Arrays.stream(resting).anyMatch(color -> color == ScreenColors.DEFAULT.switchOff));
         assertTrue(ScreenColorsTest.contrast(ScreenColors.DEFAULT.switchOff, ScreenColors.DEFAULT.card) >= 3);
         assertActionStates(clear());
-        assertActionStates(SettingsL10nTest.backOf(settings));
+        assertBareButtonStates(SettingsL10nTest.backOf(settings));
         clear().setEnabled(false);
         render("search-clear-disabled", settings.getView());
         clear().setEnabled(true);
@@ -998,6 +998,24 @@ public class SettingsPolishTest {
                     android.R.attr.state_hovered, -android.R.attr.state_enabled}) {
                 background.setState(state < 0 ? new int[0] : new int[]{android.R.attr.state_enabled, state});
                 assertFalse("action state has no visible surface change: " + state, Arrays.equals(idle, pixels(background)));
+            }
+        } finally {
+            background.setState(original);
+        }
+    }
+
+    /** The bar's Back: no box behind the arrow at rest, a visible change under a key's focus and a pointer. */
+    private static void assertBareButtonStates(View button) {
+        Drawable background = button.getBackground();
+        assertNotNull("button has no feedback surface", background);
+        int[] original = background.getState();
+        try {
+            background.setState(new int[]{android.R.attr.state_enabled});
+            int[] idle = pixels(background);
+            assertTrue("a box shows behind the button at rest", Arrays.stream(idle).allMatch(color -> Color.alpha(color) == 0));
+            for (int state : new int[]{android.R.attr.state_focused, android.R.attr.state_hovered}) {
+                background.setState(new int[]{android.R.attr.state_enabled, state});
+                assertFalse("button state has no visible change: " + state, Arrays.equals(idle, pixels(background)));
             }
         } finally {
             background.setState(original);

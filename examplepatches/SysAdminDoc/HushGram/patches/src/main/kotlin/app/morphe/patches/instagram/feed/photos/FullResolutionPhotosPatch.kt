@@ -13,7 +13,6 @@ import app.morphe.patches.instagram.download.IMAGE_INFO
 import app.morphe.patches.instagram.download.MEDIA
 import app.morphe.patches.instagram.download.imageBridges
 import app.morphe.patches.instagram.download.pickerPagesBridge
-import app.morphe.patches.instagram.download.pickerSizesBridge
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.instagram.misc.extension.enableStatus
 import app.morphe.patches.instagram.misc.extension.instagramExtensionPatch
@@ -89,8 +88,7 @@ val fullResolutionPhotosPatch = patch(
         val start = findStart()
         val decodes = findDecodes()
         val writeBridges = imageBridges(PATCH)
-        val writePickerBridge = pickerSizes.helper?.let { pickerSizesBridge(PATCH, it) }
-            ?: pickerPagesBridge(PATCH, pickerSizes.holder!!, pickerSizes.pages)
+        val writePickerBridge = pickerPagesBridge(PATCH, pickerSizes.holder, pickerSizes.pages)
         loadFullResolution(site)
         askForLarger(larger)
         forgetAtStart(start)
@@ -131,16 +129,9 @@ internal class FullResolutionSite(
  * of it isn't there exactly once, since that's an update this patch hasn't seen.
  */
 internal fun findFullResolution(): FullResolutionSite {
-    // 459's 386513438 and 386513440 move the log line into a static beside the method that picks
-    // the address (02BK.A00 beside 02BK.A01, 00f9.A00 beside 00f9.A01), so the methods of the
-    // logger's class calling it count as logging too.
+    // Every 460 build logs in the method that picks the address (00c2.A00 on 386614099).
     val sources = classesLoadingString(NO_IMAGE_URL).flatMap { holder ->
-        val loggers = holder.methods.filter { method -> loadsString(method, NO_IMAGE_URL) }
-        val signatures = loggers.mapTo(HashSet()) { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
-        val callers = holder.methods.filter { method ->
-            method.implementation?.instructions?.any { "${(it as? ReferenceInstruction)?.reference}" in signatures } == true
-        }
-        loggers + callers
+        holder.methods.filter { method -> loadsString(method, NO_IMAGE_URL) }
     }.distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }.filter { method ->
         method.parameterTypes.size == 3 && method.parameterTypes.first() == CONTEXT && method.parameterTypes.last() == MEDIA
     }
@@ -148,26 +139,18 @@ internal fun findFullResolution(): FullResolutionSite {
         ?: refuse("expected exactly one feed photo address method logging that it found none in this Instagram build, found ${sources.ifEmpty { null }?.joinToString { "${it.definingClass}->${it.name}" } ?: "none"}")
     val where = "${method.definingClass}->${method.name}"
     val code = method.instructions()
-    // 451 asks the helper for the size for a Context. 452 inlines that helper, so the pick is the
-    // helper for a width, handed the width of the Context's screen by the call just before it.
-    val forContext = code.indices.filter { at ->
+    // Every 460 build asks the helper for the size for a Context (LX/09bt;->A0A from 00c2.A00 on 386614099).
+    val calls = code.indices.filter { at ->
         val called = code[at].staticCall()
         called != null && called.definingClass == MEDIA_EXT &&
             called.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, MEDIA) && called.returnType == EXTENDED_IMAGE_URL
     }
-    val forWidth = code.indices.filter { at ->
-        val called = code[at].staticCall()
-        called != null && called.definingClass == MEDIA_EXT &&
-            called.parameterTypes.map(CharSequence::toString) == listOf(MEDIA, "I") && called.returnType == EXTENDED_IMAGE_URL
-    }
-    val calls = forContext.ifEmpty { forWidth }
     val call = calls.singleOrNull()
         ?: refuse("expected $where to ask Media's helpers once for the size for a Context, found ${calls.size}")
-    val mediaArgument = if (forContext.isEmpty()) 0 else 1
     val result = code.getOrNull(call + 1)
     if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where doesn't keep the size it's handed")
     val size = (result as OneRegisterInstruction).registerA
-    val media = code[call].arguments()[mediaArgument]
+    val media = code[call].arguments()[1]
     if (size == media) refuse("$where keeps the size in the post's own register v$media")
     if (size > 15 || media > 15) refuse("$where keeps the post in v$media and the size in v$size, past what a plain invoke can name")
     if (call + 2 in method.jumpTargets()) {
@@ -182,76 +165,46 @@ internal fun findFullResolution(): FullResolutionSite {
 }
 
 /**
- * Finds the helper Instagram's picker reads a post's sizes through. The helper [site] calls for
- * the screen's size makes one static call to Media's helpers with the post and a width, and that
- * one makes one static call to Media's helpers taking only the post and answering an
- * [IMAGE_INFO], whose answer it hands first to a static method answering the size. Under two of
- * Instagram's server flags that helper answers a carousel page's sizes rather than the post's own.
- * Where Redex wrote the helper into the picker, the pages it chooses from are read instead
- * ([pickerPages]). Fails before anything changes when any of it isn't there exactly once.
+ * Finds the two lists of pages Instagram's picker takes a post's sizes from. The helper [site] calls
+ * for the screen's size makes one static call to Media's helpers with the post and a width, and that
+ * one, the picker, picks the size with one static call handed a post's sizes first. Every 460 build
+ * has the read of those sizes written into the picker (09bt.A0D on 386614099, with no static answering
+ * a Media's sizes left): every size list it hands on is one field of Media's holder, the post's own or
+ * a page's, the first of one list or the first of a kind in the other, so those two lists are what's
+ * found. Under two of Instagram's server flags the picker takes a carousel page's sizes rather than the
+ * post's own. Fails before anything changes when any of it isn't there exactly once.
  */
 internal fun findPickerSizes(site: FullResolutionSite): PickerSizes {
-    val widthHelper = { call: MethodReference -> call.parameterTypes.map(CharSequence::toString) == listOf(MEDIA, "I") }
-    val forWidth = if (widthHelper(site.forScreen)) {
-        site.forScreen
-    } else {
-        helper(site.forScreen).instructions().mapNotNull { it.staticCall() }.filter {
-            it.definingClass == MEDIA_EXT && widthHelper(it) && it.returnType == EXTENDED_IMAGE_URL
-        }.singleOrNull() ?: refuse("expected ${site.forScreen} to ask Media's helpers once for the size for a width")
-    }
-    val picker = helper(forWidth)
-    val code = picker.instructions()
-    val reads = code.indices.filter { at ->
-        val called = code[at].staticCall()
-        called != null && called.definingClass == MEDIA_EXT &&
-            called.parameterTypes.map(CharSequence::toString) == listOf(MEDIA) && called.returnType == IMAGE_INFO
-    }
-    if (reads.isEmpty()) pickerPages(forWidth, code)?.let { return it }
-    val read = reads.singleOrNull()
-        ?: refuse("expected $forWidth to ask Media's helpers once for the post's sizes, found ${reads.size}")
-    val kept = code.getOrNull(read + 1)
-    if (kept?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$forWidth doesn't keep the sizes it reads")
-    val sizes = (kept as OneRegisterInstruction).registerA
-    val handedOn = code.drop(read + 2).takeWhile { !it.writes(sizes) }.any { instruction ->
-        val called = instruction.staticCall()
-        called != null && called.returnType == EXTENDED_IMAGE_URL &&
-            called.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO && instruction.arguments().firstOrNull() == sizes
-    }
-    if (!handedOn) refuse("$forWidth doesn't pick the size from the sizes it reads")
-    return PickerSizes(code[read].staticCall()!!)
-}
-
-/**
- * What Instagram's picker reads a post's sizes through: [helper], Media's static answering them, or,
- * where the picker reads them itself, the two lists it takes a page from, [pages], both in Media's
- * holder [holder].
- */
-internal class PickerSizes(val helper: MethodReference?, val holder: FieldReference? = null, val pages: List<FieldReference> = emptyList())
-
-/**
- * The two lists of pages the picker [forWidth] takes a page's sizes from, for a build with the helper
- * written into it (460's 09bt.A0D on 386614099, which has no static answering a Media's sizes left).
- * Every size list the picker hands on is one field of Media's holder, the post's own or a page's: the
- * first of one list, or the first of a kind in the other. Null when the picker doesn't read them so.
- */
-private fun pickerPages(forWidth: MethodReference, code: List<Instruction>): PickerSizes? {
-    val pick = code.singleOrNull { instruction ->
+    val forWidth = helper(site.forScreen).instructions().mapNotNull { it.staticCall() }.filter {
+        it.definingClass == MEDIA_EXT && it.parameterTypes.map(CharSequence::toString) == listOf(MEDIA, "I") &&
+            it.returnType == EXTENDED_IMAGE_URL
+    }.singleOrNull() ?: refuse("expected ${site.forScreen} to ask Media's helpers once for the size for a width")
+    val code = helper(forWidth).instructions()
+    val picks = code.filter { instruction ->
         instruction.staticCall()?.let {
             it.returnType == EXTENDED_IMAGE_URL && it.parameterTypes.firstOrNull()?.toString() == IMAGE_INFO
         } == true
-    } ?: return null
+    }
+    val pick = picks.singleOrNull() ?: refuse("expected $forWidth to pick the size from a post's sizes once, found ${picks.size}")
     val sizes = pick.arguments().first()
     val fields = code.filter { it.opcode == Opcode.IGET_OBJECT }.map { it to (it as ReferenceInstruction).reference as FieldReference }
     val handedOn = fields.filter { (read, field) -> field.type == IMAGE_INFO && (read as OneRegisterInstruction).registerA == sizes }
-        .map { it.second }.distinctBy(FieldReference::toString).singleOrNull() ?: return null
+        .map { it.second }.distinctBy(FieldReference::toString).singleOrNull()
+        ?: refuse("expected $forWidth to hand its pick the sizes of one field")
     val holder = fields.map { it.second }.filter { it.definingClass == MEDIA && it.type == handedOn.definingClass }
-        .distinctBy(FieldReference::toString).singleOrNull() ?: return null
-    if (code.none { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == MEDIA }) return null
+        .distinctBy(FieldReference::toString).singleOrNull()
+        ?: refuse("expected $forWidth to read one holder of ${handedOn.definingClass} off the post")
+    if (code.none { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == MEDIA }) {
+        refuse("$forWidth doesn't cast a page to a post")
+    }
     val pages = fields.map { it.second }.filter { it.definingClass == handedOn.definingClass && it.type == LIST }
         .distinctBy(FieldReference::toString)
     if (pages.size != 2) refuse("expected $forWidth to take a page's sizes from two lists of pages, found ${pages.size}")
-    return PickerSizes(null, holder, pages)
+    return PickerSizes(holder, pages)
 }
+
+/** The two lists Instagram's picker takes a page from, [pages], both in Media's holder [holder]. */
+internal class PickerSizes(val holder: FieldReference, val pages: List<FieldReference>)
 
 /** Media's helper [reference], which must be there with code. */
 private fun helper(reference: MethodReference): Method =
@@ -285,12 +238,6 @@ private fun Instruction.methodReference(): MethodReference? = (this as? Referenc
 
 private fun Instruction.staticCall(): MethodReference? =
     methodReference()?.takeIf { opcode == Opcode.INVOKE_STATIC || opcode == Opcode.INVOKE_STATIC_RANGE }
-
-private fun Instruction.writes(register: Int): Boolean {
-    if (!opcode.setsRegister()) return false
-    val destination = (this as? OneRegisterInstruction)?.registerA ?: return false
-    return destination == register || (opcode.setsWideRegister() && destination + 1 == register)
-}
 
 /** The registers an invoke hands over, in order. */
 private fun Instruction.arguments(): List<Int> = when (this) {

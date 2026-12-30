@@ -28,6 +28,8 @@ internal val PROMO_POPUP_FEATURES: List<Pair<String, HevalFeature>> = listOf(
         calm = true,
         name = "Hide $title pop-up",
         description = "Stops the $title pop-up.",
+        checklist = "Hide promo pop-ups",
+        label = title.replaceFirstChar(Char::uppercase),
         category = SofascoreControlsCategory.POPUPS,
     )
 }

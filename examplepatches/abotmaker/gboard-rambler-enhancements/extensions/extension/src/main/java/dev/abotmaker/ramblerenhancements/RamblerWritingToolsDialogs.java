@@ -2,6 +2,7 @@ package dev.abotmaker.ramblerenhancements;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -18,10 +19,12 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Dialogs for creating and editing saved AI Write ("Describe your edit") custom instructions.
@@ -62,7 +65,11 @@ final class RamblerWritingToolsDialogs {
         labelInput.setHint(RamblerText.get(activity, R.string.rambler_wt_editor_chip_label_hint));
         labelInput.setSingleLine(true);
         labelInput.setText(existing == null ? "" : existing.displayLabel());
-        container.addView(labelInput);
+        RamblerUiKit.styleInput(activity, labelInput);
+        LinearLayout.LayoutParams lblInputLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lblInputLp.topMargin = dp * 5;
+        container.addView(labelInput, lblInputLp);
 
         TextView instrHeader = new TextView(activity);
         instrHeader.setText(RamblerText.get(activity, R.string.rambler_wt_editor_instr_header));
@@ -81,20 +88,53 @@ final class RamblerWritingToolsDialogs {
                 | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         instrInput.setMinLines(3);
         instrInput.setMaxLines(7);
+        instrInput.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
         instrInput.setText(existing == null ? "" : existing.instruction);
-        container.addView(instrInput);
+        RamblerUiKit.styleInput(activity, instrInput);
+        LinearLayout.LayoutParams instrInputLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        instrInputLp.topMargin = dp * 5;
+        container.addView(instrInput, instrInputLp);
 
-        android.widget.CheckBox showInMainCheck = new android.widget.CheckBox(activity);
-        showInMainCheck.setText(RamblerText.get(activity, R.string.rambler_wt_editor_show_in_main));
-        showInMainCheck.setTextColor(pal.primary);
-        showInMainCheck.setChecked(existing == null || existing.showInMainPanel);
+        TextView lengthNote = new TextView(activity);
+        lengthNote.setTag("prompt_length_note");
+        lengthNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        container.addView(lengthNote);
+        showPromptLength(lengthNote, instrInput.getText(), pal);
+        instrInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable text) {
+                showPromptLength(lengthNote, text, pal);
+            }
+        });
+
+        RamblerUiKit.DialogSwitchRow showInMainCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_editor_show_in_main),
+                existing == null || existing.showInMainPanel,
+                null);
         LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        checkLp.topMargin = dp * 10;
-        container.addView(showInMainCheck, checkLp);
+        checkLp.topMargin = dp * 12;
+        container.addView(showInMainCheck.view, checkLp);
 
         RamblerPromptServicePicker servicePicker = new RamblerPromptServicePicker(
                 activity, container, pal, existing == null ? "" : existing.service);
+
+        attachPromptTester(
+                activity,
+                container,
+                pal,
+                () -> instrInput.getText() == null ? "" : instrInput.getText().toString().trim(),
+                servicePicker);
 
         if (existing == null) {
             List<RamblerUiKit.TemplateChip> chips = new ArrayList<RamblerUiKit.TemplateChip>();
@@ -149,6 +189,13 @@ final class RamblerWritingToolsDialogs {
                                 Toast.LENGTH_SHORT).show();
                         return;
                     }
+                    if (instr.length() > RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH) {
+                        Toast.makeText(
+                                activity,
+                                promptTooLong(activity, instr.length()),
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     if (!servicePicker.saveKey()) {
                         return;
                     }
@@ -163,12 +210,219 @@ final class RamblerWritingToolsDialogs {
                                     instr,
                                     showInMainCheck.isChecked(),
                                     servicePicker.selected());
+                    if (saved == null) {
+                        Toast.makeText(
+                                activity,
+                                RamblerText.get(activity, R.string.rambler_ci_toast_default_err),
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
                     dialog.dismiss();
-                    if (saved != null && onSave != null) {
+                    if (onSave != null) {
                         onSave.onSaved(saved);
                     }
                 }));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
+    }
+
+    /**
+     * Adds an inline "Test this prompt" card inside prompt editors so users can try their
+     * instruction against a sample sentence using the prompt's chosen AI service without leaving
+     * settings.
+     */
+    static void attachPromptTester(
+            Activity activity,
+            LinearLayout container,
+            RamblerWaveformDialogs.Palette pal,
+            Supplier<String> instructionSupplier,
+            RamblerPromptServicePicker servicePicker) {
+        int dp = RamblerUiKit.dp(activity, 1);
+
+        LinearLayout box = new LinearLayout(activity);
+        box.setTag("prompt_tester_card");
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp * 12, dp * 10, dp * 12, dp * 10);
+        box.setBackground(RamblerUiKit.roundedBackground(activity, 14, pal.surfaceAlt, pal.stroke, 1));
+        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        boxLp.topMargin = dp * 12;
+
+        LinearLayout headerRow = new LinearLayout(activity);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+
+        TextView title = new TextView(activity);
+        title.setText(RamblerText.get(activity, R.string.rambler_wt_test_header));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(pal.accent);
+        headerRow.addView(title, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.0f));
+
+        TextView runBtn = RamblerUiKit.createPillButton(
+                activity, RamblerText.get(activity, R.string.rambler_wt_test_btn), true, pal, null);
+        runBtn.setTag("prompt_test_btn");
+        runBtn.setPadding(dp * 12, dp * 5, dp * 12, dp * 5);
+        runBtn.setMinimumHeight(dp * 32);
+        headerRow.addView(runBtn);
+        box.addView(headerRow);
+
+        EditText sampleInput = new EditText(activity);
+        sampleInput.setTag("prompt_test_sample_input");
+        sampleInput.setHint(RamblerText.get(activity, R.string.rambler_wt_test_sample_hint));
+        sampleInput.setText(RamblerText.get(activity, R.string.rambler_wt_test_sample_default));
+        sampleInput.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        sampleInput.setMinLines(1);
+        sampleInput.setMaxLines(3);
+        RamblerUiKit.styleInput(activity, sampleInput);
+        LinearLayout.LayoutParams sampleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sampleLp.topMargin = dp * 8;
+        box.addView(sampleInput, sampleLp);
+
+        TextView metaView = new TextView(activity);
+        metaView.setTag("prompt_test_meta");
+        metaView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        metaView.setTypeface(Typeface.DEFAULT_BOLD);
+        metaView.setTextColor(pal.secondary);
+        metaView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        metaLp.topMargin = dp * 8;
+        box.addView(metaView, metaLp);
+
+        TextView outputView = new TextView(activity);
+        outputView.setTag("prompt_test_output");
+        outputView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        outputView.setTextColor(pal.primary);
+        outputView.setPadding(dp * 10, dp * 8, dp * 10, dp * 8);
+        outputView.setBackground(RamblerUiKit.roundedBackground(
+                activity, 10, pal.surface, pal.stroke, 1));
+        outputView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams outLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        outLp.topMargin = dp * 4;
+        box.addView(outputView, outLp);
+
+        runBtn.setOnClickListener(v -> {
+            String instruction = instructionSupplier == null ? "" : instructionSupplier.get();
+            if (instruction == null || instruction.trim().isEmpty()) {
+                Toast.makeText(
+                        activity,
+                        RamblerText.get(activity, R.string.rambler_wt_editor_err_enter_instr),
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String sample = sampleInput.getText() == null
+                    ? ""
+                    : sampleInput.getText().toString().trim();
+            if (sample.isEmpty()) {
+                Toast.makeText(
+                        activity,
+                        RamblerText.get(activity, R.string.rambler_wt_test_err_no_sample),
+                        Toast.LENGTH_SHORT).show();
+                return;
+            }
+            RamblerWritingToolsByokClient.Config cfg = servicePicker != null
+                    ? servicePicker.resolveConfigForTest()
+                    : RamblerWritingToolsByokClient.readConfig(activity);
+            if (cfg == null || !cfg.isReady()) {
+                metaView.setText(RamblerText.get(activity, R.string.rambler_wt_test_no_service));
+                metaView.setTextColor(pal.secondary);
+                metaView.setVisibility(View.VISIBLE);
+                outputView.setVisibility(View.GONE);
+                return;
+            }
+            runBtn.setEnabled(false);
+            runBtn.setAlpha(0.5f);
+            metaView.setText(RamblerText.format(
+                    activity, R.string.rambler_wt_test_running, cfg.serviceName()));
+            metaView.setTextColor(pal.secondary);
+            metaView.setVisibility(View.VISIBLE);
+            outputView.setVisibility(View.GONE);
+
+            String systemPrompt = "You are a writing assistant inside a mobile keyboard. "
+                    + "Follow the user's instruction accurately to rewrite or transform the "
+                    + "provided text. Return ONLY the final text with no preamble or quotes.";
+            String userMsg = "Instruction:\n" + instruction.trim()
+                    + "\n\nText:\n" + sample;
+
+            Runnable runCall = () -> {
+                Thread worker = new Thread(() -> {
+                    RamblerWritingToolsByokClient.CallResult res =
+                            RamblerWritingToolsByokClient.callCustom(cfg, systemPrompt, userMsg);
+                    activity.runOnUiThread(() -> {
+                        if (activity.isFinishing() || activity.isDestroyed()) {
+                            return;
+                        }
+                        runBtn.setEnabled(true);
+                        runBtn.setAlpha(1.0f);
+                        if (res.success) {
+                            String usedName = res.service != null
+                                    ? res.service.serviceName()
+                                    : cfg.serviceName();
+                            metaView.setText(RamblerText.format(
+                                    activity,
+                                    R.string.rambler_wt_test_meta,
+                                    usedName,
+                                    Long.valueOf(res.elapsedMs)));
+                            metaView.setTextColor(pal.accent);
+                            metaView.setVisibility(View.VISIBLE);
+                            outputView.setText(res.text);
+                            outputView.setTextColor(pal.primary);
+                            outputView.setVisibility(View.VISIBLE);
+                        } else {
+                            metaView.setText("\u2717 " + RamblerByokError.message(activity, res, cfg));
+                            metaView.setTextColor(pal.isDark ? 0xFFF28B82 : 0xFFC5221F);
+                            metaView.setVisibility(View.VISIBLE);
+                            outputView.setVisibility(View.GONE);
+                        }
+                    });
+                }, "rambler-prompt-test");
+                worker.setDaemon(true);
+                worker.start();
+            };
+
+            if (activity instanceof RamblerEnhancementsActivity) {
+                ((RamblerEnhancementsActivity) activity).askHomeNetworkPermission(
+                        cfg.baseUrl, runCall);
+            } else {
+                runCall.run();
+            }
+        });
+
+        container.addView(box, boxLp);
+    }
+
+    /** Says nothing about short prompts, warns about long ones and explains why one can't be saved. */
+    private static void showPromptLength(
+            TextView note, CharSequence text, RamblerWaveformDialogs.Palette pal) {
+        int length = text == null ? 0 : text.toString().trim().length();
+        boolean tooLong = length > RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH;
+        note.setVisibility(length > RamblerWritingToolsPrompts.LONG_INSTRUCTION_LENGTH
+                ? View.VISIBLE : View.GONE);
+        note.setTextColor(tooLong ? (pal.isDark ? 0xFFF28B82 : 0xFFC5221F) : pal.secondary);
+        note.setText(tooLong
+                ? promptTooLong(note.getContext(), length)
+                : RamblerText.format(
+                        note.getContext(),
+                        R.string.rambler_wt_editor_long_note,
+                        count(length),
+                        count(RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH)));
+    }
+
+    private static String promptTooLong(Context context, int length) {
+        return RamblerText.format(
+                context,
+                R.string.rambler_wt_editor_err_too_long,
+                count(length),
+                count(RamblerWritingToolsPrompts.MAX_INSTRUCTION_LENGTH));
+    }
+
+    private static String count(int characters) {
+        return NumberFormat.getIntegerInstance().format(characters);
     }
 
     static void showByokConfigDialog(RamblerEnhancementsActivity activity, Runnable onSaved) {
@@ -222,16 +476,16 @@ final class RamblerWritingToolsDialogs {
         intro.setTextColor(pal.secondary);
         container.addView(intro);
 
-        android.widget.CheckBox enableByokCheck = new android.widget.CheckBox(activity);
-        enableByokCheck.setText(RamblerText.get(activity, R.string.rambler_wt_byok_enable_check));
-        enableByokCheck.setTextColor(pal.primary);
-        enableByokCheck.setTypeface(Typeface.DEFAULT_BOLD);
-        enableByokCheck.setChecked(current.hasCredentials() ? current.enabled : true);
+        RamblerUiKit.DialogSwitchRow enableByokCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_enable_check),
+                current.hasCredentials() ? current.enabled : true,
+                null);
         LinearLayout.LayoutParams enLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        enLp.topMargin = dp * 8;
+        enLp.topMargin = dp * 10;
         enableByokCheck.setVisibility(showEnableSwitch ? View.VISIBLE : View.GONE);
-        container.addView(enableByokCheck, enLp);
+        container.addView(enableByokCheck.view, enLp);
 
         // Fields created upfront so preset chips & format pills can update them cleanly
         EditText apiKeyInput = new EditText(activity);
@@ -305,7 +559,7 @@ final class RamblerWritingToolsDialogs {
         extraKeysBox.setOrientation(LinearLayout.VERTICAL);
         final TextView extraKeysNote = new TextView(activity);
         final TextView addKeyBtn = RamblerUiKit.createPillButton(activity, "", false, pal, null);
-        final android.widget.CheckBox showKeyCheck = new android.widget.CheckBox(activity);
+        final RamblerUiKit.DialogSwitchRow[] showKeyCheckRef = new RamblerUiKit.DialogSwitchRow[1];
 
         // Backup services, in the order they are tried
         final List<String> backupIds = new ArrayList<String>();
@@ -339,10 +593,15 @@ final class RamblerWritingToolsDialogs {
             input.setTag("byok_extra_key_" + extraKeyInputs.size());
             input.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_hint));
             input.setSingleLine(true);
-            input.setInputType(keyInputType(showKeyCheck.isChecked()));
+            input.setInputType(keyInputType(
+                    showKeyCheckRef[0] != null && showKeyCheckRef[0].isChecked()));
             input.setText(text);
+            RamblerUiKit.styleInput(activity, input);
             extraKeyInputs.add(input);
-            extraKeysBox.addView(input);
+            LinearLayout.LayoutParams extraLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            extraLp.topMargin = dp * 6;
+            extraKeysBox.addView(input, extraLp);
             return input;
         };
         Runnable fillExtraKeys = () -> {
@@ -499,7 +758,11 @@ final class RamblerWritingToolsDialogs {
         apiKeyInput.setSingleLine(true);
         apiKeyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         apiKeyInput.setText(current.apiKey);
-        container.addView(apiKeyInput);
+        RamblerUiKit.styleInput(activity, apiKeyInput);
+        LinearLayout.LayoutParams apiKeyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        apiKeyLp.topMargin = dp * 5;
+        container.addView(apiKeyInput, apiKeyLp);
         container.addView(extraKeysBox);
         extraKeysNote.setText(RamblerText.get(activity, R.string.rambler_byok_extra_keys_note));
         extraKeysNote.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
@@ -531,20 +794,25 @@ final class RamblerWritingToolsDialogs {
         addKeyLp.topMargin = dp * 6;
         keyActionRow.addView(addKeyBtn, addKeyLp);
 
-        showKeyCheck.setText(RamblerText.get(activity, R.string.rambler_wt_byok_show_key));
-        showKeyCheck.setTextColor(pal.secondary);
-        showKeyCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        showKeyCheck.setOnCheckedChangeListener((btn, checked) -> {
-            int pos = apiKeyInput.getSelectionEnd();
-            apiKeyInput.setInputType(keyInputType(checked));
-            for (EditText input : extraKeyInputs) {
-                input.setInputType(keyInputType(checked));
-            }
-            if (pos >= 0 && pos <= apiKeyInput.length()) {
-                apiKeyInput.setSelection(pos);
-            }
-        });
-        keyActionRow.addView(showKeyCheck);
+        RamblerUiKit.DialogSwitchRow showKeyCheck = RamblerUiKit.createDialogSwitchRow(
+                activity,
+                RamblerText.get(activity, R.string.rambler_wt_byok_show_key),
+                false,
+                checked -> {
+                    int pos = apiKeyInput.getSelectionEnd();
+                    apiKeyInput.setInputType(keyInputType(checked));
+                    for (EditText input : extraKeyInputs) {
+                        input.setInputType(keyInputType(checked));
+                    }
+                    if (pos >= 0 && pos <= apiKeyInput.length()) {
+                        apiKeyInput.setSelection(pos);
+                    }
+                });
+        showKeyCheckRef[0] = showKeyCheck;
+        LinearLayout.LayoutParams showKeyLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        showKeyLp.topMargin = dp * 8;
+        keyActionRow.addView(showKeyCheck.view, showKeyLp);
 
         LinearLayout.LayoutParams getKeyLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -562,7 +830,11 @@ final class RamblerWritingToolsDialogs {
         baseUrlInput.setSingleLine(true);
         baseUrlInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         baseUrlInput.setText(current.baseUrl);
-        advancedBox.addView(baseUrlInput);
+        RamblerUiKit.styleInput(activity, baseUrlInput);
+        LinearLayout.LayoutParams baseUrlLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        baseUrlLp.topMargin = dp * 5;
+        advancedBox.addView(baseUrlInput, baseUrlLp);
 
         baseUrlInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -592,7 +864,11 @@ final class RamblerWritingToolsDialogs {
         modelInput.setSingleLine(true);
         modelInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         modelInput.setText(current.model);
-        advancedBox.addView(modelInput);
+        RamblerUiKit.styleInput(activity, modelInput);
+        LinearLayout.LayoutParams modelLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        modelLp.topMargin = dp * 5;
+        advancedBox.addView(modelInput, modelLp);
 
         // Backup services: folded, with the current choice on the button
         TextView backupToggle = RamblerUiKit.createPillButton(activity, "", false, pal, null);
@@ -642,6 +918,7 @@ final class RamblerWritingToolsDialogs {
             keyInput.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_api_key_hint));
             keyInput.setSingleLine(true);
             keyInput.setInputType(keyInputType(false));
+            RamblerUiKit.styleInput(activity, keyInput);
             backupKeyInputs.put(preset.id, keyInput);
             EditText backupModel = new EditText(activity);
             backupModel.setHint(RamblerText.get(activity, R.string.rambler_wt_byok_model_header));
@@ -649,6 +926,7 @@ final class RamblerWritingToolsDialogs {
             backupModel.setInputType(
                     InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             backupModel.setText(preset.model);
+            RamblerUiKit.styleInput(activity, backupModel);
             backupModelInputs.put(preset.id, backupModel);
             TextView pill = RamblerUiKit.createPillButton(activity, "", false, pal, () -> {
                 stashCurrentKey.run();
@@ -697,8 +975,14 @@ final class RamblerWritingToolsDialogs {
                 pill.setText(numbered);
                 RamblerUiKit.stylePillButton(activity, pill, true, pal);
                 backupFields.addView(createFieldLabel(activity, numbered, pal.accent, dp * 10));
-                backupFields.addView(backupKeyInputs.get(id));
-                backupFields.addView(backupModelInputs.get(id));
+                LinearLayout.LayoutParams bkLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                bkLp.topMargin = dp * 5;
+                backupFields.addView(backupKeyInputs.get(id), bkLp);
+                LinearLayout.LayoutParams bmLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                bmLp.topMargin = dp * 6;
+                backupFields.addView(backupModelInputs.get(id), bmLp);
             }
             backupToggle.setText(RamblerText.format(
                     activity,
@@ -786,7 +1070,7 @@ final class RamblerWritingToolsDialogs {
                     } else {
                         testResult.setText("\u2717 " + keyLabel + RamblerByokError.message(activity, res, probe)
                                 + "\n" + res.errorSummary);
-                        testResult.setTextColor(0xFFD93025);
+                        testResult.setTextColor(pal.isDark ? 0xFFF28B82 : 0xFFC5221F);
                     }
                 });
             }, "rambler-byok-test");
@@ -912,7 +1196,7 @@ final class RamblerWritingToolsDialogs {
                     }
                     activity.askHomeNetworkPermission(updated.baseUrl, () -> { });
                 }));
-        dialog.show();
+        RamblerUiKit.showM3Dialog(dialog);
     }
 
     static void openExternalUrl(Activity activity, String url) {

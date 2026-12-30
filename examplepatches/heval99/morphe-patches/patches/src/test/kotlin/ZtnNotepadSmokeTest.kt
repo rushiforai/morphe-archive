@@ -49,9 +49,10 @@ class ZtnNotepadSmokeTest {
 
         val classes = applyPatches(
             apk = apk, workDir = workDir, pkg = PKG, version = "5.4.4.19080",
-            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry"),
+            patchNames = setOf("Enable Premium", "Disable ads", "Disable telemetry", "Themed icon"),
             allPatches = loadAllPatches(newestPatchBundle(root)),
         )
+        assertThemedIcon(workDir, "@drawable/ic_launcher_foreground", "ic_launcher.xml")
         fun klass(type: String) = classes.firstOrNull { it.type == type } ?: error("$type not found in emitted dexes")
 
         val premiumData = klass("Lcom/ztnstudio/notepad/buy_ad_free/billing/model/UserPremiumData;")

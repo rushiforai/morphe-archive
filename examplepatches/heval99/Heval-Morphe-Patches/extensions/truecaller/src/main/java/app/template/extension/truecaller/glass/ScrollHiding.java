@@ -61,6 +61,12 @@ final class ScrollHiding {
         return this.hidden;
     }
 
+    /** The bar was hidden by the finger's movement instead (FingerScroll): count from here. */
+    void hide() {
+        this.travel = 0;
+        this.hidden = true;
+    }
+
     /** Shows the bar and forgets the distance scrolled; returns false (not hidden). */
     boolean reset() {
         this.travel = 0;

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.3.1",
+  "version": "0.3.3",
   "patches": [
     {
       "name": "Add settings",
@@ -1161,7 +1161,7 @@
     },
     {
       "name": "Glass navigation bar",
-      "description": "Turns the bottom tab bar into a floating iOS 26 style Liquid Glass pill with live blur, edge refraction, header blur, Reels frosted strip, and glass sheets. Enable in Melo settings > Appearance.",
+      "description": "Turns the bottom tab bar into a floating iOS 26 style Liquid Glass pill with live blur, edge refraction, header blur, Reels frosted strip, and glass sheets. Enable in Vetra settings > Appearance.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1219,7 +1219,7 @@
     },
     {
       "name": "Hide Instants",
-      "description": "Takes the stack of Instants out of your messages and the camera's Instants mode. Starts off. Turn it on in Melo settings > Instants.",
+      "description": "Takes the stack of Instants out of your messages and the camera's Instants mode. Starts off. Turn it on in Vetra settings > Instants.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1654,7 +1654,7 @@
     },
     {
       "name": "Hide the comment emoji row",
-      "description": "Hides the row of emoji above the comment box. Starts off. Turn it on in Melo settings > Comments.",
+      "description": "Hides the row of emoji above the comment box. Starts off. Turn it on in Vetra settings > Comments.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2060,7 +2060,7 @@
     },
     {
       "name": "Reels comfort",
-      "description": "Adds edge brightness/volume gestures, long-press clean view and auto-scroll to Reels. Enable in Melo settings > Reels.",
+      "description": "Adds edge brightness/volume gestures, long-press clean view and auto-scroll to Reels. Enable in Vetra settings > Reels.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2147,7 +2147,7 @@
     },
     {
       "name": "Rounded media corners in feed and story",
-      "description": "Rounds the corners of feed post media and stories, and optionally shows the next carousel page peeking in from the right edge. Turn the switches on in Melo settings > Story and > Posts.",
+      "description": "Rounds the corners of feed post media and stories, and optionally shows the next carousel page peeking in from the right edge. Turn the switches on in Vetra settings > Story and > Posts.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2350,7 +2350,7 @@
     },
     {
       "name": "Swipe through a chat's photos and posts",
-      "description": "Open a photo, video, or shared post from a chat and swipe up or down through the chat's other media in chat order. Starts off; enable in Melo Settings > Messages.",
+      "description": "Open a photo, video, or shared post from a chat and swipe up or down through the chat's other media in chat order. Starts off; enable in Vetra Settings > Messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2379,7 +2379,7 @@
     },
     {
       "name": "Swipe through a chat's reels",
-      "description": "Swiping up on a reel opened from a chat goes through other reels shared in that chat with working replies, can stop before suggested reels, skip your sent reels, point out messages sent after a reel, or block opening reels from chats. Starts off; enable in Melo Settings > Messages.",
+      "description": "Swiping up on a reel opened from a chat goes through other reels shared in that chat with working replies, can stop before suggested reels, skip your sent reels, point out messages sent after a reel, or block opening reels from chats. Starts off; enable in Vetra Settings > Messages.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2408,7 +2408,7 @@
     },
     {
       "name": "Theme",
-      "description": "Adds Material You and AMOLED controls to Piko settings on Android 12 and later. On Android 8\u201311, it applies a fixed Material You-style theme or an optional AMOLED theme.",
+      "description": "Adds Material You and AMOLED controls to Piko settings on Android 12 and later. On Android 8–11, it applies a fixed Material You-style theme or an optional AMOLED theme.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -2436,8 +2436,8 @@
       "options": [
         {
           "key": "amoled",
-          "title": "Pure-black AMOLED theme for Android 8\u201311",
-          "description": "Use a fixed pure-black AMOLED theme instead of the fixed Material You-style theme on Android 8\u201311. On Android 12 and later, use the AMOLED control in Piko settings.",
+          "title": "Pure-black AMOLED theme for Android 8–11",
+          "description": "Use a fixed pure-black AMOLED theme instead of the fixed Material You-style theme on Android 8–11. On Android 12 and later, use the AMOLED control in Piko settings.",
           "required": false,
           "type": "boolean (Kotlin reflection is not available)",
           "default": false,

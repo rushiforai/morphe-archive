@@ -1121,7 +1121,7 @@ final class AudioQualitySheet {
         }
         String rate = AudioQualityModels.formatSampleRateKHz(entry.activeRateHz);
         String maxRate = AudioQualityModels.formatSampleRateKHz(entry.maxRateHz);
-        if (entry.activeBits > 0 && entry.maxBits > 0) {
+        if (reason != AudioQualityModels.USB_HAL_MISMATCH_RATE && entry.activeBits > 0 && entry.maxBits > 0) {
             return AudioQualityStrings.text(activity, "path_sub_usb_hal_format_unsupported",
                     entry.activeBits, rate, entry.maxBits, maxRate);
         }
@@ -1160,6 +1160,9 @@ final class AudioQualitySheet {
                 }
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_STREAM_FAILED.equals(d.errorReason)) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_stream_failed");
+                }
+                if (d.settingEnabled && UsbDirectAudioEngine.ERR_DESCRIPTOR_FAILED.equals(d.errorReason)) {
+                    return AudioQualityStrings.text(activity, "path_sub_usb_direct_descriptor_failed");
                 }
                 if (d.settingEnabled && UsbDirectAudioEngine.ERR_OPEN_FAILED.equals(d.errorReason)) {
                     return AudioQualityStrings.text(activity, "path_sub_usb_direct_open_failed");

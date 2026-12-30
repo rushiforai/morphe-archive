@@ -67,7 +67,7 @@ public final class NativeImagePaging {
         return direction==0?0:direction==next?1:direction==previous?-1:0;
     }
     static boolean mixed(Activity activity){
-        if(!Haiagaru.videoViewerEnabled()||!VideoViewerSettings.prefs(activity).getBoolean("videoViewerEnabled",true))return false;
+        if(!Haiagaru.mediaViewerAvailable())return false;
         Intent intent=activity.getIntent();
         boolean thread=intent.getBooleanExtra(MediaViewerNavigation.THREAD_EXTRA,false);
         if(!VideoViewerSettings.prefs(activity).getBoolean(thread?VideoViewerSettings.THREAD_MEDIA:VideoViewerSettings.MEDIA_SWIPE,!thread))return false;

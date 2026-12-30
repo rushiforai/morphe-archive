@@ -27,6 +27,11 @@ final class Interaction {
         down = isDown;
     }
 
+    /** A finger is on the window. */
+    static boolean touching() {
+        return down;
+    }
+
     /** The content scrolled (the window's scroll listener). */
     static void scrolled() {
         lastScroll = SystemClock.uptimeMillis();

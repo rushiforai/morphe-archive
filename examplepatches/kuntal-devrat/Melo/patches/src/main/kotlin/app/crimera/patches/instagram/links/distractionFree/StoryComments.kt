@@ -32,7 +32,7 @@ internal fun hideStoryComments(preferenceCall: String) {
             storyComponentType(marker),
             filters = listOf(
                 opcode(Opcode.CHECK_CAST),
-                fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN, location = MatchAfterWithin(5)),
+                fieldAccess(type = "Z", opcode = Opcode.IGET_BOOLEAN, location = MatchAfterWithin(6)),
             ),
         )
         val read = binding.instructionMatches.last()
@@ -61,7 +61,16 @@ internal fun hideStoryComments(preferenceCall: String) {
             methodCall(definingClass = display, opcode = Opcode.INVOKE_DIRECT, parameters = emptyList(), returnType = "V", location = MatchAfterImmediately()),
             opcode(Opcode.RETURN_VOID, location = MatchAfterImmediately()),
         ),
-    )
+    ).matchOrNull() ?: storyBindingFingerprint(
+        display,
+        filters = listOf(
+            opcode(Opcode.CHECK_CAST),
+            opcode(Opcode.INSTANCE_OF),
+            opcode(Opcode.IF_EQZ, location = MatchAfterImmediately()),
+            methodCall(definingClass = display, opcode = Opcode.INVOKE_STATIC, parameters = listOf(display), returnType = "V", location = MatchAfterImmediately()),
+            opcode(Opcode.RETURN_VOID, location = MatchAfterImmediately()),
+        ),
+    ).match()
     val hidden = binding.instructionMatches[2].instruction.registersUsed.singleOrNull()
         ?: throw PatchException("Expected one story comment display state register")
     if (binding.instructionMatches[1].instruction.registersUsed.firstOrNull() != hidden) {

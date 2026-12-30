@@ -18,14 +18,14 @@ import app.template.patches.shared.misc.ads.neuterAdHooks
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Removes all ads and skips the Play license check."
+    description = "Removes ads."
 ) {
     compatibleWith(COMPATIBILITY_EXPERTPLAYER)
 
     execute {
         // 1. PairIP's license check, when the build has it. 11.6.3 (Play) ships
         // com.pairip.licensecheck.LicenseClient and needs the no-op so a non-Play install can
-        // start; 11.9.0 (official direct APK) has no PairIP classes at all, so this step is
+        // start; the official direct APK (11.9.0, 12.0.2) has no PairIP classes at all, so this step is
         // skipped. matchAllOrNull() is the optional form: matchOrNull() throws when nothing matches
         // on patcher 2.3.0.
         val pairip = PairipCheckLicenseFingerprint.matchAllOrNull().orEmpty()

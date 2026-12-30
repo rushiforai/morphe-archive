@@ -37,7 +37,7 @@ private const val RESPONSE = "Landroid/webkit/WebResourceResponse;"
 @Suppress("unused")
 val disableAdsPatch = bytecodePatch(
     name = "Disable ads",
-    description = "Blocks the website's ad requests inside the article WebView.",
+    description = "Blocks ads and trackers in articles.",
 ) {
     compatibleWith(COMPATIBILITY_BERLINGSKE, COMPATIBILITY_BT)
 

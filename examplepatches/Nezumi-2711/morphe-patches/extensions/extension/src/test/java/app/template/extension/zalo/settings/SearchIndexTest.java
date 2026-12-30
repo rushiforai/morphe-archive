@@ -34,10 +34,15 @@ public class SearchIndexTest {
     @Test
     public void everyIconIsBundled() throws Exception {
         List<String> bundled = Files.readAllLines(Paths.get("../../patches/src/main/resources/zalo/icons/index.txt"));
-        for (int id = SearchIndex.BASE_ID; id < SearchIndex.BASE_ID + SearchIndex.count(); id++) {
+        int checked = 0;
+        // Ids have gaps, so the last one is above count().
+        for (int id = SearchIndex.BASE_ID; checked < SearchIndex.count() && id < SearchIndex.BASE_ID + 10000; id++) {
             SearchIndex.Entry entry = SearchIndex.byId(id);
-            if (entry != null) assertTrue(entry.key(), bundled.contains("nezumi_ic_" + entry.icon() + ".xml"));
+            if (entry == null) continue;
+            assertTrue(entry.key(), bundled.contains("nezumi_ic_" + entry.icon() + ".xml"));
+            checked++;
         }
+        assertEquals(SearchIndex.count(), checked);
         for (Location location : Location.values()) {
             if (location.icon != null) assertTrue(location.name(), bundled.contains("nezumi_ic_" + location.icon + ".xml"));
         }

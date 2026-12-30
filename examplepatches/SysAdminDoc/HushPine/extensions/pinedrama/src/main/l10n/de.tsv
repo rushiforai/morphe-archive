@@ -241,6 +241,8 @@ Buttons, profile grids and gestures	Buttons, Profilraster und Gesten
 Capture crash reports locally	Absturzberichte lokal speichern
 Choose %1$d to %2$d videos. Values outside this range use the nearest valid limit. Restart PineDrama to apply this.	%1$d bis %2$d Videos wählen. Werte außerhalb dieses Bereichs nehmen die nächste gültige Grenze. PineDrama neu starten, damit das gilt.
 Choose a backup file. Your current settings are kept for Undo.	Wähle eine Sicherungsdatei. Deine aktuellen Einstellungen bleiben zum Rückgängigmachen erhalten.
+# context: Main settings page, the text behind the ? on Import settings. Undo is the backup page's Undo action
+Choose a settings file. Its settings apply to all the accounts in this PineDrama app, and your current ones are kept for Undo.	Wähle eine Einstellungsdatei. Ihre Einstellungen gelten für alle Konten in dieser PineDrama-App, und deine aktuellen bleiben zum Rückgängigmachen erhalten.
 Pick a folder on internal storage, not an SD card	Wähle im internen Speicher einen Ordner, keine SD-Karte
 Choose a preset to fill the SIM details.	Eine Vorlage wählen, um die SIM-Angaben auszufüllen.
 Choose a subfolder under %1$s.	Wähle einen Unterordner in %1$s.
@@ -831,6 +833,8 @@ Save field values	Feldwerte speichern
 Save full report	Vollständigen Bericht speichern
 Save media	Medien speichern
 Saves your HushPine settings and Feature Gate Lab rules to a file.	Speichert deine HushPine-Einstellungen und Feature-Gate-Lab-Regeln in einer Datei.
+# context: Main settings page, the text behind the ? on Export settings
+Save your HushPine switches and list choices to a file, with your Feature Gate Lab rules. They cover all the accounts in this PineDrama app.	Speichere deine HushPine-Schalter und Listenauswahl zusammen mit deinen Regeln aus dem Feature Gate Lab in einer Datei. Sie gelten für alle Konten in dieser PineDrama-App.
 Saves PineDrama's latest crash report on this phone so it can go in the diagnostic report.	Speichert PineDramas letzten Absturzbericht auf diesem Telefon, damit er in den Diagnosebericht aufgenommen werden kann.
 Save the sound as well	Ton ebenfalls speichern
 Save videos without sound	Videos ohne Ton speichern

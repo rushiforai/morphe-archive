@@ -88,6 +88,8 @@ final class WebEditorDialog extends Dialog {
     private final WebView web;
     /** Live titles, entries, defaults and availability, read on the main thread before the page loads. */
     private JSONObject meta = new JSONObject();
+    /** The settings screen to open at, by Morphe's key; null: the main menu. */
+    @Nullable private final String screen;
     /**
      * The settings this visit's rows edit (from meta, action rows left out). Only these values go
      * to the page and only these may be saved: Morphe keeps many settings loaded that have no row
@@ -98,7 +100,14 @@ final class WebEditorDialog extends Dialog {
     static final java.util.regex.Pattern CAPTION_EDITOR_KEY = java.util.regex.Pattern.compile(
             "morphe_(caption_(scale|width_native_percent|width_mode|position|style_profile)"
                     + "|bilingual_(caption_(scale|width|width_mode|position|style_profile|independent|gap)"
-                    + "|secondary_caption_(style|scale)|primary_below))");
+                    + "|secondary_caption_(style|scale)|primary_below)"
+                    + "|use_android_caption_style|override_publisher_caption_styles)");
+    /** Settings Morphe shows only in the dialog one of its rows opens (web/js/core.js rowless): the row, then its settings. */
+    private static final String[][] IN_ROWS_DIALOG = {
+            {"morphe_series_tracker_completion", "morphe_series_tracker_completion_percent", "morphe_series_tracker_completion_seconds"},
+            {"morphe_caption_translation_menu", "morphe_caption_favorites", "morphe_caption_show_recent_languages",
+                    "morphe_auto_translate_additional_languages"},
+    };
     private final long openedAt = SystemClock.uptimeMillis();
     /** The settings list behind the editor, hidden until the editor closes so it never flashes. */
     @Nullable private View hiddenList;
@@ -111,7 +120,7 @@ final class WebEditorDialog extends Dialog {
      * import replaces everything) can be told apart from edits made in the editor.
      */
     @Nullable private java.util.Map<String, String> beforeAction;
-    /** The row that ran was Morphe's Import / Export. */
+    /** The last row that ran was Morphe's Import / Export. */
     private boolean importRan;
     /** The editor's whole screen (dark background and page): invisible until the page is ready. */
     private final FrameLayout root;
@@ -129,10 +138,11 @@ final class WebEditorDialog extends Dialog {
     private volatile int backdrop;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
-    WebEditorDialog(Activity activity) {
+    WebEditorDialog(Activity activity, @Nullable String screen) {
         super(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         EngineWarmup.opened = true;
         this.activity = activity;
+        this.screen = screen;
         ytDark = isYouTubeDark(activity);
         backdrop = themeBackground(activity);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -332,6 +342,9 @@ final class WebEditorDialog extends Dialog {
             // buttons Morphe saw in the bar, with the ids and labels the phone has.
             for (String order : new String[]{"morphe_navigation_buttons_order", "morphe_toolbar_buttons_order"}) {
                 if (m.has(order)) editable.add(order.replace("_order", "_discovered"));
+            }
+            for (String[] row : IN_ROWS_DIALOG) {
+                if (m.has(row[0])) editable.addAll(java.util.Arrays.asList(row).subList(1, row.length));
             }
             meta = m; // not changed after this; state() hands it to the page as it is
         } catch (Throwable ex) {
@@ -560,6 +573,8 @@ final class WebEditorDialog extends Dialog {
                 if (accent != null) out.put("accent", accent);
                 JSONObject device = deviceInfo(activity);
                 if (device != null) out.put("device", device);
+                out.put("captions", captionFacts());
+                if (screen != null) out.put("screen", screen);
                 return out.toString();
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: state failed", ex);
@@ -575,6 +590,12 @@ final class WebEditorDialog extends Dialog {
                 String value = fromJson(s, json);
                 if (value == null) {
                     sendBack(s);
+                    return;
+                }
+                // turned on by Morphe's own row, which asks first, or says why it can't (incognito): off here until it is
+                if (Boolean.TRUE.toString().equals(value) && !value.equals(String.valueOf(s.get())) && LiveSettings.runsItself(key)) {
+                    sendBack(s);
+                    action(key);
                     return;
                 }
                 bridge.save(activity, key, value, () -> saved(s, value));
@@ -628,6 +649,33 @@ final class WebEditorDialog extends Dialog {
                 SettingsBridge.saveAll(values);
                 sendBack(unusable);
                 saved(values);
+            });
+        }
+
+        /**
+         * The page applied an Import text (setBulkAll): what Morphe does at the end of its own import follows. Its
+         * callbacks load the SponsorBlock categories again, and turn an imported Yandex voice or proxy server off
+         * until the user agrees to it.
+         */
+        @JavascriptInterface
+        public void imported() {
+            Utils.runOnMainThread(() -> {
+                java.util.Map<String, String> before = snapshot();
+                mirror.mark();
+                try {
+                    java.lang.reflect.Field f = Setting.class.getDeclaredField("importExportCallbacks");
+                    f.setAccessible(true);
+                    for (Object callback : new java.util.ArrayList<>((java.util.List<?>) f.get(null))) {
+                        ((Setting.ImportExportCallback) callback).settingsImported(activity);
+                    }
+                } catch (Throwable ex) {
+                    Logger.printException(() -> "Visual editor: Morphe's work after an import failed", ex);
+                }
+                actionRan = true;
+                if (beforeAction == null) beforeAction = before;
+                mirror.scanSoon();
+                afterAction();
+                js("window.morpheReloadValues && morpheReloadValues()");
             });
         }
 
@@ -754,13 +802,14 @@ final class WebEditorDialog extends Dialog {
         @JavascriptInterface
         public void action(String key) {
             Utils.runOnMainThread(() -> {
+                afterAction(); // the row before this one: what an import must leave alone, this row may change
                 java.util.Map<String, String> before = snapshot();
                 mirror.mark();
                 messagesToPage();
                 if (LiveSettings.runAction(key)) {
                     actionRan = true;
                     if (beforeAction == null) beforeAction = before;
-                    if (key != null && key.contains("import_export")) importRan = true;
+                    importRan = key != null && key.contains("import_export");
                     mirror.scanSoon();
                 } else Utils.showToastShort("Not available right now");
             });
@@ -781,6 +830,21 @@ final class WebEditorDialog extends Dialog {
                 } catch (Exception ex) {
                     Logger.printException(() -> "ytSettings failure", ex);
                     Utils.showToastShort("Not available right now");
+                }
+            });
+        }
+
+        /** Android's caption settings ("Use Android caption style" is on), opened as Morphe's caption editor opens them. */
+        @JavascriptInterface
+        public void captionSettings() {
+            Utils.runOnMainThread(() -> {
+                try {
+                    // (not from the activity: YouTube's own routes this intent back to its caption screen)
+                    activity.getApplicationContext().startActivity(new android.content.Intent(
+                            android.provider.Settings.ACTION_CAPTIONING_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception ex) {
+                    String text = LiveSettings.str("morphe_caption_appearance_android_unavailable");
+                    Utils.showToastShort(text == null ? "Could not open Android caption settings" : text);
                 }
             });
         }
@@ -1074,6 +1138,31 @@ final class WebEditorDialog extends Dialog {
         }
     }
 
+    /**
+     * How much of Customize captions works here, as Morphe's CaptionAppearanceEditor decides it: full (Android 10 and a
+     * YouTube with its hooks; else only the size) and styling (fonts, colours, publisher styles). What this Morphe
+     * doesn't tell is left out, and the page then shows it.
+     */
+    private static JSONObject captionFacts() throws org.json.JSONException {
+        JSONObject o = new JSONObject();
+        Boolean full = Build.VERSION.SDK_INT < 29 ? Boolean.FALSE
+                : patchIncluded("app.morphe.extension.youtube.settings.preference.captions.CaptionAppearanceEditor");
+        Boolean styling = patchIncluded("app.morphe.extension.youtube.patches.captions.CaptionAppearanceStyle");
+        if (full != null) o.put("full", full);
+        if (styling != null) o.put("styling", styling);
+        return o;
+    }
+
+    /** By name: only newer Morphe versions have these classes. */
+    @Nullable
+    private static Boolean patchIncluded(String cls) {
+        try {
+            return (Boolean) Class.forName(cls).getMethod("isPatchIncluded").invoke(null);
+        } catch (Throwable ex) {
+            return null;
+        }
+    }
+
     private static String appVersion(Context c) {
         try {
             PackageInfo p = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
@@ -1142,6 +1231,7 @@ final class WebEditorDialog extends Dialog {
         if (destroyed) return;
         VisualEditorEntry.unsupported(activity);
         dismiss();
+        if (!revealed) VisualEditorEntry.openInList(screen);
     }
 
     /**

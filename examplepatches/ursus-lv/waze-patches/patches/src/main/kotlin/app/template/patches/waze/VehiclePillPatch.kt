@@ -2,29 +2,14 @@ package app.template.patches.waze
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.ApkFileType
-import app.morphe.patcher.patch.AppTarget
-import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.patch
-
-private val COMPATIBILITY_WAZE = Compatibility(
-    name = "Waze",
-    packageName = "com.waze",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0x34CCFF,
-    // The class names used here are minified, so other versions need to be checked first.
-    targets = listOf(AppTarget(version = "5.29.5.0"))
-)
 
 /**
  * Decides if Waze's own dropdown is visible.
  */
-private object PillVisibilityFingerprint : Fingerprint(
-    definingClass = "Lcom/waze/main_screen/t/al;",
+internal object PillVisibilityFingerprint : Fingerprint(
     returnType = "Z",
-    strings = listOf(
-        "com.waze.main_screen.pre_drive.rememberVehicleTypePillVisibility (PreDriveScreen.kt:1299)"
-    ),
+    strings = composable("com.waze.main_screen.pre_drive.rememberVehicleTypePillVisibility"),
 )
 
 @Suppress("unused")

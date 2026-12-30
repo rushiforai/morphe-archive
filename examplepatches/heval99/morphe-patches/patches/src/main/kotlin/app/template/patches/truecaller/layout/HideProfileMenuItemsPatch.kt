@@ -45,6 +45,9 @@ private val PREMIUM_BANNER_FEATURE = HevalFeature(
     id = "truecaller.hide_profile_premium_banner",
     name = "Hide Premium banner",
     description = "Hides the Premium banner at the top of the profile menu.",
+    checklist = "Hide profile menu items",
+    label = "Premium banner",
+    icon = "app:ic_tcx_premium_outline_24dp",
     category = TruecallerControlsCategory.PROFILE_MENU,
     default = false,
 )
@@ -64,6 +67,15 @@ internal val PROFILE_MENU_ROW_FEATURES: List<Pair<String, HevalFeature>> = listO
         id = "truecaller.hide_profile_$key",
         name = "Hide $title",
         description = "Hides $title in the profile menu.",
+        checklist = "Hide profile menu items",
+        label = title,
+        icon = when (key) {
+            "fraud_insurance" -> "app:ic_tcx_fraud_insurance_24dp"
+            "watch" -> "app:ic_outline_watch_24dp"
+            "invite" -> "app:ic_tcx_invite_outline_24dp"
+            "help" -> "app:ic_help_24dp"
+            else -> "share"
+        },
         category = TruecallerControlsCategory.PROFILE_MENU,
         default = false,
     )

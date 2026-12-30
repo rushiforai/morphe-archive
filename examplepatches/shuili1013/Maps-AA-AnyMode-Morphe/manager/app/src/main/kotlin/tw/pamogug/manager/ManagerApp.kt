@@ -16,6 +16,7 @@ import tw.pamogug.manager.points.PointStore
 import tw.pamogug.manager.settings.AppearanceStore
 import tw.pamogug.manager.settings.SettingsStore
 import tw.pamogug.manager.shizuku.ShizukuShell
+import tw.pamogug.manager.update.UpdateFlow
 import tw.pamogug.runner.AndroidPatchRunner
 import tw.pamogug.runner.KeyBackup
 
@@ -32,6 +33,11 @@ class Graph(context: Context) {
     val shizuku by lazy { ShizukuShell(context) }
     val microg by lazy {
         MicrogFlow(context.filesDir.resolve("microg"), context.getSharedPreferences("flow", Context.MODE_PRIVATE), phone, scope)
+    }
+    val update by lazy {
+        // Where 2.0.2 kept what it downloaded.
+        context.filesDir.resolve("update").deleteRecursively()
+        UpdateFlow(phone.installed(context.packageName)?.versionName.orEmpty(), scope)
     }
     val flow by lazy {
         val saved = context.getSharedPreferences("flow", Context.MODE_PRIVATE)
