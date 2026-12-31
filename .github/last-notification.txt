@@ -1,13 +1,14 @@
-# Repos reported by the last notification (12)
-Anonimos7528/PlayZTV-Patches
-CtrlasAltas/Timey-Bus-Train-Timetables
-Eziscar/Firefox-Enhanced
-Sevoni/quetta-official-patches
-Terry-Blossom/shiftboard-morphe-patches
-W0nderh0y/morphe-patches
-ZarakiTweaks/zboard-gboard-patches
-garnajee/gngpatch
-l-Nuril-l/morphe-patches
-mikhail5555/revanced-patches
-mjyoke1111/x-enhanced
-nicoleger17-lab/Cdiscount-AMOLED
+# Repos reported by the last notification (13)
+EggY0lk/morphe-patches-ytm-connect
+GPLCodeHub/Morphe-Browser-Patches
+IntelCoreI6/premium-patches
+JibrilFr/truequeue
+KoenHHH/Morphe-Patches
+Poissonmauve/waze-patches-lufop
+Taunzzz/Cdiscount-AMOLED
+cxlmkidzz/gtasa-documents-provider-patch
+ilker-binzet/hma-premium-patches
+jaydabnknt/chatreplay-morphe
+jxjoel/delens
+kvmy666/gboardplus-patches
+xvoid-nullptr/morphe-patches
